@@ -1882,6 +1882,7 @@ router.post("/:id/select-tutor", verifyToken(["admin"]), async (req, res) => {
       messageBody,
       templateName,
       templateVars,
+      forceTemplate: true, // always the template, never plain text
     });
 
     res.json({

@@ -51,6 +51,7 @@ test("a real send creates the record, fills the template, and notes Odoo", async
   const w = world();
   const r = await fb.sendFeedbackLink(LEAD, { dryRun: false }, w.deps);
   assert.equal(r.sent, true);
+  assert.equal(w.sent[0].forceTemplate, true, "always the template, never plain text");
   assert.equal(w.created.length, 1);
   assert.equal(w.created[0].tutorName, "Ravi Kumar");
   const vars = w.sent[0].templateVars;

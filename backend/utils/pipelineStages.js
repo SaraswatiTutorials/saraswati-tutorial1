@@ -1138,6 +1138,7 @@ export async function notifySelectedTutor(lead, tutorId, { dryRun = false, force
     messageBody,
     templateName: SELECTION_TEMPLATE,
     templateVars,
+    forceTemplate: true, // always the template, never plain text
   });
 
   // Only a tutor who was really told counts as assigned. Recording it first

@@ -59,6 +59,8 @@ test("real run sends the login link before the agreement and records every send"
   const w = world();
   const r = await sendVerificationLinks(lead, { group: "invited", dryRun: false }, w.deps);
   assert.equal(r.sent, 3);
+  // Always the template with its button, never plain text (24-hour window)
+  assert.ok(w.sent.every((s) => s.forceTemplate === true));
   assert.deepEqual(w.sent.map((s) => [s.templateVars.tutor_name, s.templateName]), [
     ["Bala", AGREEMENT_TEMPLATE],
     ["Chitra", PROFILE_TEMPLATE],
