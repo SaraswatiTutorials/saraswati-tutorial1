@@ -7,7 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { sendReconfirmReply, replyVars, autoReplyEnabled } from "../utils/reconfirmReply.js";
 
-function world({ reply = "Yes,Correct", lead = {}, sending = true, env = {}, sendResult = { success: true, messageId: 777 }, rc = {} } = {}) {
+// Off by default since 30 Nov 2026; these tests switch it on to check how it behaves.
+function world({ reply = "Yes,Correct", lead = {}, sending = true, env = { AUTO_REPLY_ON_RECONFIRM: "on" }, sendResult = { success: true, messageId: 777 }, rc = {} } = {}) {
   const state = { sends: [], row: { _id: "rc1", requirementId: "REQ-00700", leadId: "l700", phone: "+919876543210", sent: true, reply, ...rc } };
   const theLead = lead === null ? null : {
     _id: "l700", requirementId: "REQ-00700", parentName: "Meera Iyer", phone: "9876543210", odooLeadId: "4321",
@@ -82,8 +83,9 @@ test("AUTO_REPLY_ON_RECONFIRM=off: held, nothing sent", async () => {
   await sendReconfirmReply("rc1", w.deps);
   assert.equal(w.state.sends.length, 0);
   assert.equal(w.state.row.autoReplies.demoBooked.status, "held");
-  assert.equal(autoReplyEnabled({}), true);
-  assert.equal(autoReplyEnabled({ AUTO_REPLY_ON_RECONFIRM: "OFF" }), false);
+  assert.equal(autoReplyEnabled({}), false, "off unless switched on");
+  assert.equal(autoReplyEnabled({ AUTO_REPLY_ON_RECONFIRM: "ON" }), true);
+  assert.equal(autoReplyEnabled({ AUTO_REPLY_ON_RECONFIRM: "off" }), false);
 });
 
 test("no Odoo lead: skipped, never sent on some other lead", async () => {

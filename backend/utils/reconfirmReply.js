@@ -23,7 +23,9 @@
  *    taps "Change some details" and later "Yes,Correct" gets each reply once.
  *  • only when Panel 2 sending is on (PANEL_SENDING_ENABLED=true); otherwise
  *    it is recorded as held, for Panel 2 to show
- *  • AUTO_REPLY_ON_RECONFIRM=off switches it off
+ *  • OFF unless AUTO_REPLY_ON_RECONFIRM=on (30 Nov 2026: the owner wants only
+ *    the re-confirmation, the shortlist and the invitations to go by
+ *    themselves; everything else from Panel 2)
  *  • never in local safe mode (the inbound sync does not run there)
  * What happened is saved on the row and shown in Panel 2 at step 1.
  */
@@ -38,7 +40,7 @@ export const AUTO_REPLIES = {
 };
 
 export function autoReplyEnabled(env = process.env) {
-  return String(env.AUTO_REPLY_ON_RECONFIRM || "on").toLowerCase() !== "off";
+  return String(env.AUTO_REPLY_ON_RECONFIRM || "off").toLowerCase() === "on";
 }
 
 /** The template values: Demo Booked's two are Odoo fields, so none are passed. */
@@ -78,7 +80,7 @@ export async function sendReconfirmReply(reconfirmId, deps) {
   };
 
   try {
-    if (!autoReplyEnabled(d.env)) return finish("held", { reason: "Automatic replies are off on this server (AUTO_REPLY_ON_RECONFIRM=off)." });
+    if (!autoReplyEnabled(d.env)) return finish("held", { reason: "Automatic replies are off (set AUTO_REPLY_ON_RECONFIRM=on to turn them on)." });
     if (!d.sendingEnabled()) {
       return finish("held", { reason: "Not sent: Panel 2 sending is off on this server (PANEL_SENDING_ENABLED)." });
     }

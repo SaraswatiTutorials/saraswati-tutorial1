@@ -192,7 +192,7 @@ export function matchParamsFor(lead) {
  * `resend` (still accepted from older pages, but ignored). A failed attempt
  * does not count, so a send that never went out can be tried again.
  */
-export async function reconfirmRequirement(lead, { dryRun = false, resend = false } = {}) {
+export async function reconfirmRequirement(lead, { dryRun = false, resend = false, source = "panel 2 re-confirmation button" } = {}) {
   const stage = "reconfirm";
   const phoneNumber = lead?.phone || "";
   if (!phoneNumber) return blocked(stage, "This enquiry has no phone number.");
@@ -264,7 +264,7 @@ export async function reconfirmRequirement(lead, { dryRun = false, resend = fals
     sent: result.success === true,
     messageId: result.messageId || null,
     failureReason: result.failureReason || "",
-    source: "panel 2 re-confirmation button",
+    source,
     sentAt: new Date(),
   });
 
@@ -1138,6 +1138,7 @@ export async function notifySelectedTutor(lead, tutorId, { dryRun = false, force
     messageBody,
     templateName: SELECTION_TEMPLATE,
     templateVars,
+    forceTemplate: true, // always the template, never plain text
   });
 
   // Only a tutor who was really told counts as assigned. Recording it first

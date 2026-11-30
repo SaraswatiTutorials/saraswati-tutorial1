@@ -185,6 +185,7 @@ export async function sendFeedbackLink(lead, { dryRun = true, resend = false, tu
     templateName: FEEDBACK_TEMPLATE,
     templateLang: "en",
     templateVars: { "{{1}}": parentName || "Parent", "{{2}}": tutorName, "{{3}}": studentName || "your child", button_dynamic_url_1: link },
+    forceTemplate: true, // always the template with its button, never plain text
   });
   const send = {
     at: new Date(), status: result.success ? "Sent" : "Failed",

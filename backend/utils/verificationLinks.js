@@ -185,6 +185,9 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
         templateName,
         templateLang: "en",
         templateVars: { tutor_name: p.name || "Tutor", button_dynamic_url_1: link },
+        // Always the approved template with its button, never the plain-text
+        // version (which WhatsApp allows within 24 hours of the tutor writing).
+        forceTemplate: true,
       });
       await d.record({
         requirementId, leadId: lead?._id || null, group,

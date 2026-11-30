@@ -38,6 +38,7 @@ import { startReminderScheduler, startRetryScheduler, startSyncScheduler } from 
 import { startTopThreeScheduler } from "./utils/topThreeScheduler.js";
 import { startTutorReplyScheduler } from "./utils/tutorReplyScheduler.js";
 import { startOdooInboundSync } from "./utils/odooInboundSync.js";
+import { startAutoReconfirmScheduler } from "./utils/autoReconfirm.js";
 import { sendTutorOptions } from "./utils/tutorOptionsMessage.js";
 import { backfillPartialTutorCodes } from "./utils/tutorCodes.js";
 import { startTutorOdooRetryScheduler } from "./utils/tutorOdooRetry.js";
@@ -202,6 +203,8 @@ if (
         // Incoming WhatsApp messages, read from Odoo every minute and saved
         // in inbound_messages (this replaced the n8n router, now shut down).
         startOdooInboundSync();
+        // New enquiries get the re-confirmation by themselves (once each).
+        startAutoReconfirmScheduler();
         // Record what tutors answered, from those rows.
         startTutorReplyScheduler();
         // Every partial tutor without a tutor ID gets one, oldest first. New

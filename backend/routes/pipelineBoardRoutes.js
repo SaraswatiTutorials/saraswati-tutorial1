@@ -449,6 +449,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
               at: reconfirm.sentAt || null,
               sent: reconfirm.sent === true,
               failureReason: reconfirm.failureReason || "",
+              automatic: String(reconfirm.source || "").startsWith("automatic"),
               // "Yes,Correct" / "Change some details", from the Odoo inbound sync
               reply: reconfirm.reply || "",
               repliedAt: reconfirm.repliedAt || null,

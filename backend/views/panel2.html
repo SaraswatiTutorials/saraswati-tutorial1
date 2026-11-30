@@ -1337,7 +1337,7 @@ function stepList(b) {
     {
       n: 1, title: "Re-confirm with the parent", sends: "Sends WhatsApp to the parent",
       result: !r ? "Not sent."
-        : r.sent ? "Sent " + esc(when(r.at)) + ". " + esc(deliveryWord(r.delivery)) + ". " +
+        : r.sent ? (r.automatic ? "Sent automatically " : "Sent ") + esc(when(r.at)) + ". " + esc(deliveryWord(r.delivery)) + ". " +
           (r.reply ? reconfirmAnswerBlock(r) : "No reply from the parent yet.")
         : "Last attempt failed: " + esc(r.failureReason || "unknown reason") + ".",
       state: r && r.sent ? (r.delivery === "error" || r.delivery === "bounced" ? "failed" : "done") : r ? "failed" : "",
