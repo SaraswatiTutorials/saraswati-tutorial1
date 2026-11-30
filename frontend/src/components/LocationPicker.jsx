@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { LocateFixed, Loader2, MapPin, Search, X } from "lucide-react";
+import { Home, LocateFixed, Loader2, MapPin, Search, X } from "lucide-react";
 import { API_BASE } from "../config";
 
 const CITY_CENTERS = {
@@ -32,6 +32,9 @@ export function LocationField({
   error = "",
   onChange,
   emptyText = "Add your area on the map",
+  // Parent enquiry form: the pin must be the student's HOME (not the office
+  // the form is filled from), so the picker asks first and says so throughout.
+  homeMode = false,
 }) {
   const [open, setOpen] = useState(false);
   const hasPin = value?.latitude != null && value?.longitude != null && value?.placeLabel;
@@ -64,7 +67,9 @@ export function LocationField({
             <>
               <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">{emptyText}</span>
               <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                Search, drop a pin, or use your current location
+                {homeMode
+                  ? "Set the student's home — where the classes will happen"
+                  : "Search, drop a pin, or use your current location"}
               </span>
             </>
           )}
@@ -76,6 +81,7 @@ export function LocationField({
       {error && <p className="mt-2 text-xs font-bold text-red-600">{error}</p>}
       {open && (
         <LocationPickerSheet
+          homeMode={homeMode}
           biasCity={biasCity || value?.city || ""}
           initial={value}
           onClose={() => setOpen(false)}
@@ -89,7 +95,7 @@ export function LocationField({
   );
 }
 
-export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave }) {
+export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, homeMode = false }) {
   const mapEl = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -120,6 +126,11 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
   const [resolving, setResolving] = useState(false);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [houseError, setHouseError] = useState("");
+  // homeMode: ask "at home or not?" before anything, unless a pin is already set
+  const [asking, setAsking] = useState(homeMode && !(initial?.latitude != null && initial?.longitude != null));
+  // "gps" when the pin came from the device's location, so we can remind them
+  // that it must be the home, not wherever they are filling the form from
+  const [pinSource, setPinSource] = useState("");
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -140,17 +151,19 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
     }).addTo(map);
 
     const marker = L.marker(center, { draggable: true, autoPan: true, icon: pinIcon }).addTo(map);
-    marker.bindTooltip("Move pin to your exact location", {
+    marker.bindTooltip(homeMode ? "Drag me to your home" : "Move pin to your exact location", {
       permanent: true,
       direction: "top",
       offset: [0, -20],
       className: "location-pin-hint",
     });
     marker.on("dragend", () => {
+      setPinSource("map");
       const next = marker.getLatLng();
       reverseRef.current?.(next.lat, next.lng);
     });
     map.on("click", (event) => {
+      setPinSource("map");
       marker.setLatLng(event.latlng);
       reverseRef.current?.(event.latlng.lat, event.latlng.lng);
     });
@@ -242,6 +255,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false);
+        setPinSource("gps");
         reverseGeocode(position.coords.latitude, position.coords.longitude, { recenter: true });
       },
       () => {
@@ -253,6 +267,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
   };
 
   const chooseResult = (result) => {
+    setPinSource("search");
     setQuery("");
     setResults([]);
     setPlace(result);
@@ -290,7 +305,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
           >
             <X className="h-5 w-5" />
           </button>
-          <h2 className="text-lg font-black">Select your location</h2>
+          <h2 className="text-lg font-black">{homeMode ? "Student's home location" : "Select your location"}</h2>
         </div>
 
         <div className="relative z-[650] shrink-0 px-4 pb-3">
@@ -299,7 +314,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
             ref={searchRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search area, locality, or landmark"
+            placeholder={homeMode ? "Search your home area, locality or landmark" : "Search area, locality, or landmark"}
             className="h-12 w-full rounded-2xl border border-white/10 bg-slate-900 pl-11 pr-4 text-sm font-semibold text-white outline-none placeholder:text-slate-500 focus:border-emerald-500"
           />
           {(searching || results.length > 0 || searchError) && query.trim().length >= 3 && (
@@ -326,14 +341,21 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
 
         <div className="relative z-0 min-h-[220px] flex-1">
           <div ref={mapEl} className="location-map-canvas absolute inset-0" />
+          {homeMode && (
+            <div className="pointer-events-none absolute left-14 right-3 top-3 z-[500] rounded-2xl bg-slate-950/85 px-4 py-2.5 text-center text-xs font-bold text-white shadow-lg sm:text-sm">
+              <Home className="mr-1.5 inline h-4 w-4 -translate-y-px text-emerald-400" />
+              Search your area, then <span className="text-emerald-300">tap the map</span> or{" "}
+              <span className="text-emerald-300">drag the green pin</span> to your home
+            </div>
+          )}
           <button
             type="button"
             onClick={useCurrentLocation}
             disabled={locating}
-            className="absolute bottom-4 left-1/2 z-[500] inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-black text-white shadow-lg hover:bg-emerald-500 disabled:opacity-70"
+            className="absolute bottom-4 left-1/2 z-[500] inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-black text-white shadow-lg hover:bg-emerald-500 disabled:opacity-70"
           >
             {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-            Use current location
+            {homeMode ? "I'm at home — use my location" : "Use current location"}
           </button>
         </div>
 
@@ -344,6 +366,11 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
               {resolving ? "Finding address…" : place?.placeLabel || "Search or move the pin to choose an area"}
             </p>
             {place?.pincode && <p className="mt-1 text-xs font-semibold text-slate-400">PIN {place.pincode}</p>}
+            {homeMode && pinSource === "gps" && !resolving && (
+              <p className="mt-2 rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200">
+                This is where you are right now. Not at home (e.g. at the office)? Move the pin to your home.
+              </p>
+            )}
           </div>
 
           {searchError && query.trim().length < 3 && (
@@ -371,9 +398,46 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave })
             onClick={save}
             className="h-12 w-full rounded-2xl bg-emerald-600 text-sm font-black text-white hover:bg-emerald-500"
           >
-            Save location
+            {homeMode ? "Confirm home location" : "Save location"}
           </button>
         </div>
+
+        {asking && (
+          <div className="absolute inset-0 z-[950] flex items-center justify-center bg-black/70 p-5">
+            <div className="w-full max-w-sm rounded-3xl bg-[#1c2433] p-6 text-center shadow-2xl">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15">
+                <Home className="h-7 w-7 text-emerald-400" />
+              </div>
+              <h3 className="text-lg font-black">Where does the student live?</h3>
+              <p className="mt-2 text-sm text-slate-300">
+                Please set your <b className="text-white">home's exact location</b>, where the classes will happen
+                — not your office. We use it to find tutors near your home.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setAsking(false);
+                  useCurrentLocation();
+                }}
+                className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-sm font-black text-white hover:bg-emerald-500"
+              >
+                <LocateFixed className="h-4 w-4" />
+                I'm at home now — detect my location
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAsking(false);
+                  setTimeout(() => searchRef.current?.focus(), 50);
+                }}
+                className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-800 text-sm font-black text-white hover:bg-slate-700"
+              >
+                <MapPin className="h-4 w-4" />
+                I'm not at home — I'll set it on the map
+              </button>
+            </div>
+          </div>
+        )}
 
         {permissionBlocked && (
           <div className="absolute inset-0 z-[900] flex items-center justify-center bg-black/60 p-6">
