@@ -1520,6 +1520,7 @@ export default function ParentEnquiryForm() {
                       biasCity={form.city || selectedCity}
                       error={errors.address}
                       emptyText="Add the student's home location"
+                      homeMode
                       value={{
                         latitude: form.latitude,
                         longitude: form.longitude,
