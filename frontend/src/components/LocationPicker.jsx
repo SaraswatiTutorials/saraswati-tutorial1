@@ -68,7 +68,7 @@ export function LocationField({
               <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">{emptyText}</span>
               <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                 {homeMode
-                  ? "Set the student's home — where the classes will happen"
+                  ? "Set the student's home location"
                   : "Search, drop a pin, or use your current location"}
               </span>
             </>
@@ -355,7 +355,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, h
             className="absolute bottom-4 left-1/2 z-[500] inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-black text-white shadow-lg hover:bg-emerald-500 disabled:opacity-70"
           >
             {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-            {homeMode ? "I'm at home — use my location" : "Use current location"}
+            {homeMode ? "I'm at home, use my location" : "Use current location"}
           </button>
         </div>
 
@@ -368,7 +368,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, h
             {place?.pincode && <p className="mt-1 text-xs font-semibold text-slate-400">PIN {place.pincode}</p>}
             {homeMode && pinSource === "gps" && !resolving && (
               <p className="mt-2 rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200">
-                This is where you are right now. Not at home (e.g. at the office)? Move the pin to your home.
+                This is where you are right now. If you are not at home, move the pin to your home.
               </p>
             )}
           </div>
@@ -410,8 +410,8 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, h
               </div>
               <h3 className="text-lg font-black">Where does the student live?</h3>
               <p className="mt-2 text-sm text-slate-300">
-                Please set your <b className="text-white">home's exact location</b>, where the classes will happen
-                — not your office. We use it to find tutors near your home.
+                Please give us your <b className="text-white">home location</b> so we can find the best nearest
+                tutor for you.
               </p>
               <button
                 type="button"
@@ -422,7 +422,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, h
                 className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-sm font-black text-white hover:bg-emerald-500"
               >
                 <LocateFixed className="h-4 w-4" />
-                I'm at home now — detect my location
+                I'm at home, detect my location
               </button>
               <button
                 type="button"
@@ -433,7 +433,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, h
                 className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-800 text-sm font-black text-white hover:bg-slate-700"
               >
                 <MapPin className="h-4 w-4" />
-                I'm not at home — I'll set it on the map
+                I'm not at home, I'll set it on the map
               </button>
             </div>
           </div>
