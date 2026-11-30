@@ -37,8 +37,60 @@ html, body {
 .location-map-canvas .leaflet-container {
   height: 100%;
   width: 100%;
-  background: #0b1220;
+  background: #eef2f1;
   font-family: inherit;
+}
+
+/* Softer, cleaner map tiles (closer to the map apps people know) */
+.location-map-canvas .leaflet-tile-pane {
+  filter: saturate(0.82) contrast(1.04) brightness(1.03);
+}
+
+.location-map-canvas .leaflet-control-zoom {
+  border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+  margin-right: 10px;
+  margin-bottom: 14px;
+}
+.location-map-canvas .leaflet-control-zoom a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  color: #0f172a;
+  font-weight: 700;
+  border-bottom-color: #f1f5f9;
+}
+.location-map-canvas .leaflet-control-attribution {
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 8px 0 0 0;
+  margin-bottom: 18px;
+}
+
+/* Location picker motion */
+@keyframes lpFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes lpSheetIn {
+  from { opacity: 0; transform: translateY(24px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lpShimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: 200px 0; }
+}
+.lp-fade-in  { animation: lpFadeIn 0.2s ease-out both; }
+.lp-sheet-in { animation: lpSheetIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lp-shimmer {
+  background: linear-gradient(90deg, #eef2f6 0%, #f8fafc 50%, #eef2f6 100%);
+  background-size: 400px 100%;
+  animation: lpShimmer 1.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-fade-in, .lp-sheet-in, .lp-shimmer { animation: none; }
 }
 
 .location-pin-icon {
