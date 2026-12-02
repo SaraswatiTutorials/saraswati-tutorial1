@@ -40,8 +40,16 @@ const draft = {
   },
 };
 
-test("draft alert has parent, phone, student, location, plan, last active", () => {
-  const v = Object.values(buildDraftAlert(draft).templateVars);
+test("draft alert (v2) starts with the step the parent left on", () => {
+  const v = Object.values(buildDraftAlert({ ...draft, stepReached: 2 }).templateVars);
+  assert.equal(v.length, 6);
+  assert.equal(v[0], "Step 2 of 3 - Student Details");
+  assert.equal(v[1], "Rahul Mehta");
+  assert.ok(!v.some((x) => /Home Tuition|month/.test(x)), "no mode / plan in v2");
+});
+
+test("draft alert (v1, no step) has parent, phone, student, location, plan, last active", () => {
+  const v = Object.values(buildDraftAlert(draft, { withStep: false }).templateVars);
   assert.deepEqual(v.slice(0, 5), ["Rahul Mehta", "9876543210", "Anya (Class 7, CBSE: Maths)", "Whitefield, 560066", "Home Tuition, Monthly, ₹6000/month"]);
   assert.match(v[5], /2 Dec/);
 });
@@ -51,15 +59,20 @@ test("draft alert goes to ADMIN_WHATSAPP", async () => {
   const calls = [];
   await notifyAdminOfAbandonedDraft(draft, async (o) => { calls.push(o); return { success: true }; });
   assert.equal(calls[0].phoneNumber, "918904457689");
-  assert.equal(calls[0].templateName, "admin_parent_draft_alert");
+  assert.equal(calls[0].templateName, "admin_parent_draft_alert_v2");
+  assert.equal(Object.keys(calls[0].templateVars).length, 6);
+  calls.length = 0;
+  await notifyAdminOfAbandonedDraft(draft, async (o) => { calls.push(o); return { success: true }; }, "admin_parent_draft_alert");
+  assert.equal(Object.keys(calls[0].templateVars).length, 6);
 });
 
-function fakeDeps({ drafts, submitted = [], ok = true }) {
+function fakeDeps({ drafts, submitted = [], ok = true, template = { name: "admin_parent_draft_alert_v2", minStep: 1 } }) {
   const marks = [], notified = [], queries = [];
   return {
     marks, notified, queries,
     deps: {
       log: quiet,
+      chooseTemplate: async () => template,
       findDrafts: async (q) => { queries.push(q); return drafts; },
       hasRecentEnquiry: async (phone) => submitted.includes(phone),
       mark: async (id, f) => { marks.push({ id, ...f }); },
@@ -68,11 +81,22 @@ function fakeDeps({ drafts, submitted = [], ok = true }) {
   };
 }
 
-test("scheduler: asks only for step-3 drafts idle 30+ min, alerts and marks each once", async () => {
+test("scheduler: with v2 any step counts; with only v1, step 3 only; with neither, nothing", async () => {
+  const v2 = fakeDeps({ drafts: [] });
+  await alertAbandonedDrafts(v2.deps);
+  assert.equal(v2.queries[0].minStep, 1);
+  const v1 = fakeDeps({ drafts: [], template: { name: "admin_parent_draft_alert", minStep: 3 } });
+  await alertAbandonedDrafts(v1.deps);
+  assert.equal(v1.queries[0].minStep, 3);
+  const none = fakeDeps({ drafts: [draft], template: null });
+  assert.equal((await alertAbandonedDrafts(none.deps)).sent, 0);
+  assert.equal(none.notified.length, 0);
+});
+
+test("scheduler: asks for drafts idle 30+ min, alerts and marks each once", async () => {
   const now = new Date("2026-12-02T12:00:00Z").getTime();
   const f = fakeDeps({ drafts: [draft, { ...draft, _id: "d2", emailOrPhone: "9000000002", formData: { phone: "9000000002" } }], submitted: ["9000000002"] });
   const r = await alertAbandonedDrafts(f.deps, now);
-  assert.equal(f.queries[0].minStep, 3);
   assert.equal(f.queries[0].idleBefore.getTime(), now - 30 * 60 * 1000);
   // never earlier than when the alert was switched on, so old drafts are not sent
   assert.equal(f.queries[0].activeAfter.toISOString(), "2026-12-02T17:30:00.000Z");
