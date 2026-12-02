@@ -64,6 +64,17 @@ const partialTutorSchema = new mongoose.Schema(
       syncedAt: { type: Date, default: null },
     },
 
+    // "Agreement signed" WhatsApp confirmation (utils/agreementConfirmation.js).
+    // Kept outside odooAgreement so the agreement sync never overwrites it.
+    agreementConfirmation: {
+      signRequestId: { type: Number, default: null }, // the sign request it was for
+      sentAt: { type: Date, default: null },
+      attempts: { type: Number, default: 0 },
+      lastAttemptAt: { type: Date, default: null },
+      lastError: { type: String, default: "" },
+      whatsappMessageId: { type: String, default: "" },
+    },
+
     ipAddress: { type: String, default: "" },
     userAgent: { type: String, default: "" },
   },

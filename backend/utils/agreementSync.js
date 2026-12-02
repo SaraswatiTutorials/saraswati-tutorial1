@@ -13,6 +13,9 @@
  *
  * One tutor, several agreements: signed beats waiting beats refused beats
  * cancelled; between two of the same kind the newest one is kept.
+ *
+ * After each run, tutors who have just signed get the "Agreement signed"
+ * WhatsApp confirmation (utils/agreementConfirmation.js).
  */
 
 const SYNC_KEY = "odoo_agreement_sync";
@@ -136,13 +139,15 @@ async function defaultDeps() {
   ]);
   return {
     readOdoo: await makeOdooReader(),
-    findTutors: () => Tutor.find({}, { phone: 1, whatsapp: 1, email: 1, odooAgreement: 1 }).lean(),
+    findTutors: () => Tutor.find({}, { name: 1, tutorCode: 1, phone: 1, whatsapp: 1, email: 1, odooAgreement: 1, agreementConfirmation: 1 }).lean(),
     // Not a profile change, so updatedAt is left alone
     writeAgreements: (ops) => (ops.length ? Tutor.bulkWrite(ops, { ordered: false, timestamps: false }) : null),
     // Partial tutors who completed the registration are covered by their tutor record
-    findPartials: () => PartialTutor.find({ registeredTutorId: null }, { whatsapp: 1, odooAgreement: 1 }).lean(),
+    findPartials: () => PartialTutor.find({ registeredTutorId: null }, { name: 1, tutorCode: 1, whatsapp: 1, odooAgreement: 1, agreementConfirmation: 1 }).lean(),
     writePartialAgreements: (ops) => (ops.length ? PartialTutor.bulkWrite(ops, { ordered: false, timestamps: false }) : null),
     setState: (fields) => SyncState.findOneAndUpdate({ key: SYNC_KEY }, fields, { upsert: true }),
+    // "Agreement signed" WhatsApp to tutors who have just signed
+    confirm: async (people) => (await import("./agreementConfirmation.js")).sendSignedConfirmations(people),
     log: console,
   };
 }
@@ -163,7 +168,8 @@ export async function syncTutorAgreements(deps) {
     const { items, requests, partners } = await readOdooSigners(d.readOdoo);
     const now = new Date();
     /** The writes for one list of people, and how many signed / are waiting. */
-    const plan = (people) => {
+    const latest = []; // everyone with their agreement as it is now, for the confirmations
+    const plan = (people, source) => {
       const found = agreementsByTutor({ items, requests, partners, tutors: people });
       const ops = [];
       let signed = 0, sent = 0;
@@ -171,6 +177,7 @@ export async function syncTutorAgreements(deps) {
         // Odoo sent back no signers at all: keep what we have rather than wipe it
         const next = found.get(String(t._id)) || (items.length ? NONE : null);
         if (!next) continue;
+        if (next.status === "signed") latest.push({ person: { ...t, odooAgreement: next }, source });
         if (next.status === "signed") signed++;
         if (next.status === "sent") sent++;
         if (same(t.odooAgreement, next)) continue;
@@ -180,11 +187,11 @@ export async function syncTutorAgreements(deps) {
     };
 
     const tutors = await d.findTutors();
-    const t = plan(tutors);
+    const t = plan(tutors, "tutor");
     await d.writeAgreements(t.ops);
 
     const partials = d.findPartials ? await d.findPartials() : [];
-    const p = plan(partials);
+    const p = plan(partials, "partial");
     if (d.writePartialAgreements) await d.writePartialAgreements(p.ops);
 
     const signed = t.signed, sent = t.sent;
@@ -193,6 +200,15 @@ export async function syncTutorAgreements(deps) {
       signed, sent, changed: t.ops.length + p.ops.length, tutors: tutors.length, signers: items.length,
       partialSigned: p.signed, partialSent: p.sent, partials: partials.length,
     };
+    if (d.confirm) {
+      // A failed confirmation must not fail the sync; it is retried next run
+      try {
+        summary.confirmations = await d.confirm(latest);
+      } catch (err) {
+        d.log.error?.(`[AgreementSync] Confirmations failed: ${err.message}`);
+        summary.confirmations = { error: err.message };
+      }
+    }
     d.log.log(`[AgreementSync] ${signed} tutor(s) and ${p.signed} partial tutor(s) signed, ${sent + p.sent} waiting; ${summary.changed} updated (${items.length} Odoo signers).`);
     return summary;
   } catch (err) {

@@ -1,15 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Clock, FileSignature, KeyRound, RefreshCw, Search, Send, UserX, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, FileSignature, KeyRound, RefreshCw, Search, Send, Users, UserX, XCircle } from "lucide-react";
 import { API_BASE } from "../../config";
 
 // Tutors' Odoo Sign agreements, as stored in MongoDB by the backend's agreement
 // sync (every 30 min). GET /api/agreements/summary and /api/agreements/tutors.
 const FILTERS = [
+  { key: "all", label: "All tutors", icon: Users, tone: "text-indigo-600 bg-indigo-50 dark:text-indigo-300 dark:bg-indigo-500/10" },
   { key: "signed", label: "Signed", icon: CheckCircle2, tone: "text-emerald-600 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-500/10" },
   { key: "sent", label: "Sent, not signed", icon: Clock, tone: "text-amber-600 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10" },
   { key: "none", label: "Never sent", icon: UserX, tone: "text-slate-600 bg-slate-100 dark:text-slate-300 dark:bg-slate-800" },
   { key: "refused", label: "Refused", icon: XCircle, tone: "text-rose-600 bg-rose-50 dark:text-rose-300 dark:bg-rose-500/10" },
 ];
+
+// Agreement status badge, used in the "All tutors" list where statuses are mixed
+const STATUS_BADGE = {
+  signed: ["Signed", "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"],
+  sent: ["Sent, not signed", "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"],
+  refused: ["Refused", "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"],
+  cancelled: ["Cancelled", "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"],
+  none: ["Never sent", "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"],
+};
 
 const fmt = (d) =>
   d ? new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
@@ -97,7 +107,8 @@ export default function SignedAgreements() {
       .some((v) => String(v || "").toLowerCase().includes(q)));
   }, [tutors, query]);
 
-  const count = (key) => summary?.byStatus?.[key] ?? 0;
+  const count = (key) =>
+    key === "all" ? (summary?.totalTutors ?? 0) + (summary?.totalPartials ?? 0) : summary?.byStatus?.[key] ?? 0;
 
   return (
     <div className="animate-slideFade">
@@ -126,7 +137,7 @@ export default function SignedAgreements() {
       {notice && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">{notice}</div>}
       {summary?.lastError && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">Last Odoo check failed: {summary.lastError}</div>}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {FILTERS.map(({ key, label, icon: Icon, tone }) => (
           <button
             key={key}
@@ -172,7 +183,8 @@ export default function SignedAgreements() {
                 <tr>
                   <th className="px-4 py-3">Tutor</th>
                   <th className="px-4 py-3">Phone / Email</th>
-                  <th className="px-4 py-3">{status === "signed" ? "Signed on" : "Sent on"}</th>
+                  {status === "all" && <th className="px-4 py-3">Agreement</th>}
+                  <th className="px-4 py-3">{status === "signed" ? "Signed on" : status === "all" ? "Signed / sent on" : "Sent on"}</th>
                   <th className="px-4 py-3">Full verification</th>
                   <th className="px-4 py-3">Document</th>
                   <th className="px-4 py-3">Onboarding tick</th>
@@ -190,8 +202,18 @@ export default function SignedAgreements() {
                       <div>{t.phone || "—"}</div>
                       <div className="text-xs text-slate-500">{t.email || ""}</div>
                     </td>
+                    {status === "all" && (() => {
+                      const [label, tone] = STATUS_BADGE[t.odooAgreement?.status] || STATUS_BADGE.none;
+                      return (
+                        <td className="px-4 py-3">
+                          <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{label}</span>
+                        </td>
+                      );
+                    })()}
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {fmt(status === "signed" ? t.odooAgreement?.signedAt : t.odooAgreement?.sentAt)}
+                      {fmt(status === "signed" ? t.odooAgreement?.signedAt
+                        : status === "all" ? t.odooAgreement?.signedAt || t.odooAgreement?.sentAt
+                        : t.odooAgreement?.sentAt)}
                     </td>
                     <td className="px-4 py-3">
                       {t.fullyVerified

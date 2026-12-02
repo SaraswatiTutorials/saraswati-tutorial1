@@ -5,6 +5,10 @@ export const FEEDBACK_SOURCES = ["parent-enquiry", "tutor-registration"];
 // Kind of issue the visitor is reporting (labels live in the frontend)
 export const FEEDBACK_CATEGORIES = ["form", "upload", "location", "error", "fees", "suggestion", "other"];
 
+// Where the admin team is with each issue (labels live in the frontend).
+// Records saved before this field existed have no status and count as "new".
+export const FEEDBACK_STATUSES = ["new", "in-progress", "resolved", "wont-fix"];
+
 const feedbackSchema = new mongoose.Schema(
   {
     // Which form the feedback was sent from
@@ -54,11 +58,40 @@ const feedbackSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    // Set from the admin panel
+    status: {
+      type: String,
+      enum: FEEDBACK_STATUSES,
+      default: "new",
+    },
+
+    // The admin's latest note, e.g. what was done to fix it
+    adminNote: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    statusUpdatedAt: { type: Date, default: null },
+    statusUpdatedBy: { type: String, default: "" },
+
+    // Every change, oldest first
+    statusHistory: [
+      {
+        _id: false,
+        status: { type: String, enum: FEEDBACK_STATUSES },
+        note: { type: String, default: "" },
+        by: { type: String, default: "" },
+        at: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );
 
 feedbackSchema.index({ createdAt: -1 });
 feedbackSchema.index({ source: 1 });
+feedbackSchema.index({ status: 1 });
 
 export default mongoose.model("Feedback", feedbackSchema);

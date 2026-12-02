@@ -167,6 +167,127 @@ router.post("/api/login", (req, res) => {
 });
 
 /**
+ * The period the page asked for, as { from, to } (either may be null).
+ *   "hours:N"            the last N hours
+ *   "range:<from>~<to>"  a chosen date and time range (ISO timestamps; either side may be empty)
+ *   "all"                no window
+ *   missing / "today20"  from 8pm today, which is where the live run began
+ */
+function periodWindow(since = "today20") {
+  since = String(since);
+  if (since === "all") return { from: null, to: null };
+  if (since.startsWith("hours:")) {
+    const hours = Number(since.slice(6));
+    if (!(hours > 0)) return { error: "hours must be a positive number" };
+    return { from: new Date(Date.now() - hours * 60 * 60 * 1000), to: null };
+  }
+  if (since.startsWith("range:")) {
+    const [a, b] = since.slice(6).split("~");
+    const from = a ? new Date(a) : null;
+    const to = b ? new Date(b) : null;
+    if ((from && isNaN(from)) || (to && isNaN(to))) return { error: "The date range is not valid." };
+    if (from && to && from > to) return { error: "The start of the range is after its end." };
+    return { from, to };
+  }
+  const from = new Date();
+  from.setHours(20, 0, 0, 0);
+  if (from > new Date()) from.setDate(from.getDate() - 1); // before 8pm: use last night
+  return { from, to: null };
+}
+
+// Default view: real enquiries only. The test records exist to rehearse
+// the flow and would otherwise crowd out what is actually happening.
+function scopeMatch(scope = "real") {
+  return scope === "test" ? { isDemoRecord: true }
+    : scope === "all" ? {}
+    : { isDemoRecord: { $ne: true } };
+}
+
+// Bars on the "Enquiries received" chart are counted in India time.
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const pad2 = (n) => String(n).padStart(2, "0");
+
+/** The key Mongo's $dateToString gives a moment, worked out here too, so empty bars can be filled in. */
+function bucketKey(ms, unit) {
+  const d = new Date(ms + IST_OFFSET_MS);
+  const day = `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}`;
+  if (unit === "month") return day;
+  if (unit === "day") return `${day}-${pad2(d.getUTCDate())}`;
+  return `${day}-${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}`;
+}
+
+/** Start of the India-time hour / day / month that holds `ms`, and the start of the next one. */
+function bucketStart(ms, unit) {
+  const d = new Date(ms + IST_OFFSET_MS);
+  if (unit === "hour") d.setUTCMinutes(0, 0, 0);
+  else d.setUTCHours(0, 0, 0, 0);
+  if (unit === "month") d.setUTCDate(1);
+  return d.getTime() - IST_OFFSET_MS;
+}
+function nextBucket(ms, unit) {
+  const d = new Date(ms + IST_OFFSET_MS);
+  if (unit === "hour") d.setUTCHours(d.getUTCHours() + 1);
+  else if (unit === "day") d.setUTCDate(d.getUTCDate() + 1);
+  else d.setUTCMonth(d.getUTCMonth() + 1);
+  return d.getTime() - IST_OFFSET_MS;
+}
+
+/**
+ * The "Enquiries received" chart: how many enquiries arrived in each hour, day
+ * or month of the chosen period. Counted in the database, so unlike the board
+ * it is not limited to the newest 100.
+ */
+router.get("/api/enquiry-chart", requireLogin, async (req, res) => {
+  try {
+    const db = mongoose.connection.db;
+    if (!db) return res.status(503).json({ message: "Database not connected yet." });
+
+    const win = periodWindow(req.query.since);
+    if (win.error) return res.status(400).json({ message: win.error });
+    const match = scopeMatch(req.query.scope);
+    const enquiries = db.collection("parentenquiries");
+
+    const to = win.to || new Date();
+    let from = win.from;
+    if (!from) {
+      // No start: begin at the oldest enquiry in scope.
+      const first = await enquiries.find({ ...match, createdAt: { $type: "date", $lte: to } }, { projection: { createdAt: 1 } })
+        .sort({ createdAt: 1 }).limit(1).next();
+      from = first?.createdAt || new Date(to.getTime() - 13 * 24 * 60 * 60 * 1000);
+    }
+    match.createdAt = { $gte: from, $lte: to };
+
+    // Hourly bars up to two days, daily up to two months, monthly beyond that.
+    const span = to - from;
+    const unit = span <= 48 * 60 * 60 * 1000 ? "hour" : span <= 62 * 24 * 60 * 60 * 1000 ? "day" : "month";
+    const format = { hour: "%Y-%m-%dT%H", day: "%Y-%m-%d", month: "%Y-%m" }[unit];
+
+    const rows = await enquiries.aggregate([
+      { $match: match },
+      { $group: { _id: { $dateToString: { format, date: "$createdAt", timezone: "+05:30" } }, n: { $sum: 1 } } },
+    ]).toArray();
+    const counts = new Map(rows.map((r) => [r._id, r.n]));
+
+    const buckets = [];
+    for (let t = bucketStart(from.getTime(), unit); t <= to.getTime() && buckets.length < 400; t = nextBucket(t, unit)) {
+      const key = bucketKey(t, unit);
+      buckets.push({ start: new Date(t).toISOString(), count: counts.get(key) || 0 });
+    }
+
+    res.json({
+      unit,
+      from: from.toISOString(),
+      to: to.toISOString(),
+      total: rows.reduce((n, r) => n + r.n, 0),
+      buckets,
+    });
+  } catch (error) {
+    console.error("Panel 2 enquiry chart error:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+/**
  * One enquiry's whole journey, assembled from the collections the live
  * workflows already write to. Nothing here is computed or guessed.
  */
@@ -177,27 +298,14 @@ router.get("/api/board", requireLogin, async (req, res) => {
 
     const limit = Math.min(Number(req.query.limit) || 25, 100);
 
-    // Default view: real enquiries only. The test records exist to rehearse
-    // the flow and would otherwise crowd out what is actually happening.
-    const scope = req.query.scope || "real";
-    const match =
-      scope === "test" ? { isDemoRecord: true }
-      : scope === "all" ? {}
-      : { isDemoRecord: { $ne: true } };
+    const match = scopeMatch(req.query.scope);
 
-    // Default window: from 8pm today, which is where the live run began.
-    // "hours=N" looks back N hours instead; "all" drops the window.
-    const since = req.query.since || "today20";
-    if (since !== "all") {
-      let from;
-      if (since.startsWith("hours:")) {
-        from = new Date(Date.now() - Number(since.slice(6)) * 60 * 60 * 1000);
-      } else {
-        from = new Date();
-        from.setHours(20, 0, 0, 0);
-        if (from > new Date()) from.setDate(from.getDate() - 1); // before 8pm: use last night
-      }
-      match.createdAt = { $gte: from };
+    const win = periodWindow(req.query.since);
+    if (win.error) return res.status(400).json({ message: win.error });
+    if (win.from || win.to) {
+      match.createdAt = {};
+      if (win.from) match.createdAt.$gte = win.from;
+      if (win.to) match.createdAt.$lte = win.to;
     }
 
     const leads = await db

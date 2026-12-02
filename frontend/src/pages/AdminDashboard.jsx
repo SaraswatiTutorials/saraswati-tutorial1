@@ -11,6 +11,9 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
+  Sparkles,
+  CalendarClock,
+  Trophy,
   Search,
   Filter,
   Plus,
@@ -57,7 +60,8 @@ import {
   UserMinus,
 } from "lucide-react";
 import { API_BASE } from "../config";
-import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_SOURCE_LABELS } from "../data/feedbackConfig";
+import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
+import FeedbackCard from "../components/admin/FeedbackCard";
 import ThemeToggle from "../components/ThemeToggle";
 import AdminLayout from "../components/admin/AdminLayout";
 import EditLeadModal from "../components/admin/EditLeadModal";
@@ -84,9 +88,7 @@ const EDUCATION_CERT_PASSWORD = "saraswati7250";
 
 // Header title and breadcrumb section for each sidebar page (keys = currentMainTab values)
 const ADMIN_PAGES = {
-  leads: { title: "Parent Leads", section: "Leads" },
-  enquiries: { title: "Enquiries", section: "Leads" },
-  bookings: { title: "Bookings", section: "Leads" },
+  leads: { title: "Parent Leads", section: "Lead Stages" },
   tutors: { title: "Tutors", section: "Tutors" },
   partialTutors: { title: "Partial Forms", section: "Tutors" },
   agreements: { title: "Signed Agreements", section: "Tutors" },
@@ -113,18 +115,43 @@ const LEAD_STATUSES = [
   "Lost",
 ];
 
-const FILTER_OPTIONS = [
-  "All Leads",
-  "New Lead",
-  "Fees Finalized",
-  "Demo Scheduled",
-  "Demo Cancelled",
-  "Feedback Pending",
-  "Enrolled",
-  "Won",
-  "Rejected",
-  "Lost",
+// The lead stages, grouped into the four steps of the admission pipeline.
+// A lead filter is "All Leads", one stage name, or "phase:<key>" for a whole group.
+const LEAD_PHASES = [
+  {
+    key: "open", label: "New & in progress", short: "New & in progress", icon: Sparkles,
+    stages: ["New Lead", "Fees Finalized"],
+    dot: "bg-indigo-500", bar: "bg-indigo-500", soft: "bg-indigo-50 dark:bg-indigo-500/10", text: "text-indigo-700 dark:text-indigo-300",
+    ring: "ring-indigo-500/30 border-indigo-400 dark:border-indigo-500",
+  },
+  {
+    key: "demo", label: "Demo stage", short: "Demo stage", icon: CalendarClock,
+    stages: ["Demo Scheduled", "Demo Cancelled", "Feedback Pending"],
+    dot: "bg-amber-500", bar: "bg-amber-500", soft: "bg-amber-50 dark:bg-amber-500/10", text: "text-amber-700 dark:text-amber-300",
+    ring: "ring-amber-500/30 border-amber-400 dark:border-amber-500",
+  },
+  {
+    key: "converted", label: "Converted", short: "Converted", icon: Trophy,
+    stages: ["Enrolled", "Won"],
+    dot: "bg-emerald-500", bar: "bg-emerald-500", soft: "bg-emerald-50 dark:bg-emerald-500/10", text: "text-emerald-700 dark:text-emerald-300",
+    ring: "ring-emerald-500/30 border-emerald-400 dark:border-emerald-500",
+  },
+  {
+    key: "lost", label: "Lost & rejected", short: "Lost", icon: XCircle,
+    stages: ["Rejected", "Lost"],
+    dot: "bg-rose-500", bar: "bg-rose-500", soft: "bg-rose-50 dark:bg-rose-500/10", text: "text-rose-700 dark:text-rose-300",
+    ring: "ring-rose-500/30 border-rose-400 dark:border-rose-500",
+  },
 ];
+
+function leadMatchesFilter(status, filter) {
+  if (filter === "All Leads") return true;
+  if (filter.startsWith("phase:")) {
+    const phase = LEAD_PHASES.find((p) => p.key === filter.slice(6));
+    return Boolean(phase && phase.stages.includes(status));
+  }
+  return status === filter;
+}
 
 const emptyTutor = {
   name: "",
@@ -374,13 +401,11 @@ const DASHBOARD_CAN_SEND = String(import.meta.env.VITE_DASHBOARD_CAN_SEND || "")
 export default function AdminDashboard() {
   const navigate = useNavigate();
 
-  const [enquiries, setEnquiries] = useState([]);
   const [parentEnquiries, setParentEnquiries] = useState([]);
   const [drafts, setDrafts] = useState([]);
   const [tutorDrafts, setTutorDrafts] = useState([]);
   const [tutorDraftSearch, setTutorDraftSearch] = useState("");
   const [expandedTutorDraftId, setExpandedTutorDraftId] = useState(null);
-  const [bookings, setBookings] = useState([]);
   const [tutors, setTutors] = useState([]);
   const [leadTab, setLeadTab] = useState("active");
 
@@ -399,8 +424,6 @@ export default function AdminDashboard() {
   const [visibleTutorCount, setVisibleTutorCount] = useState(CARD_BATCH_SIZE);
   const [visibleDraftCount, setVisibleDraftCount] = useState(CARD_BATCH_SIZE);
   const [visibleTutorDraftCount, setVisibleTutorDraftCount] = useState(CARD_BATCH_SIZE);
-  const [visibleEnquiryCount, setVisibleEnquiryCount] = useState(CARD_BATCH_SIZE);
-  const [visibleBookingCount, setVisibleBookingCount] = useState(CARD_BATCH_SIZE);
   const [visibleTncRecordCount, setVisibleTncRecordCount] = useState(CARD_BATCH_SIZE);
   const [visibleTutorPanelCount, setVisibleTutorPanelCount] = useState(CARD_BATCH_SIZE);
 
@@ -454,6 +477,18 @@ export default function AdminDashboard() {
   const [feedbackCounts, setFeedbackCounts]   = useState({ total: 0, "parent-enquiry": 0, "tutor-registration": 0 });
   const [feedbackFilter, setFeedbackFilter]   = useState("all"); // "all" | "parent-enquiry" | "tutor-registration"
   const [feedbackLoading, setFeedbackLoading] = useState(false);
+  // Stage of each issue, set from the admin panel: "all" | "open" (new + in progress) | a FEEDBACK_STATUSES key
+  const [feedbackStatusFilter, setFeedbackStatusFilter] = useState("all");
+  const [feedbackStatusCounts, setFeedbackStatusCounts] = useState({});
+  const [feedbackOpen, setFeedbackOpen] = useState(0);        // not resolved, across both forms
+  const [savingFeedbackId, setSavingFeedbackId] = useState("");
+  const [feedbackError, setFeedbackError] = useState("");
+  const shownFeedback = useMemo(() => feedbackRecords.filter((r) => {
+    const st = r.status || "new";
+    if (feedbackStatusFilter === "all") return true;
+    if (feedbackStatusFilter === "open") return st === "new" || st === "in-progress";
+    return st === feedbackStatusFilter;
+  }), [feedbackRecords, feedbackStatusFilter]);
   const [visibleFeedbackCount, setVisibleFeedbackCount] = useState(CARD_BATCH_SIZE);
 
   // Partial tutor forms (short sign-ups from /partial-verification)
@@ -733,11 +768,48 @@ export default function AdminDashboard() {
         setFeedbackRecords(data.records || []);
         setVisibleFeedbackCount(CARD_BATCH_SIZE);
         setFeedbackCounts({ total: data.total || 0, ...data.counts });
+        setFeedbackStatusCounts(data.statusCounts || {});
+        setFeedbackOpen(data.open || 0);
       }
     } catch (err) {
       console.error("[Feedback] fetch error:", err);
     } finally {
       setFeedbackLoading(false);
+    }
+  };
+
+  // Moves one feedback issue to another stage and/or saves the admin note. True when saved.
+  const updateFeedback = async (fb, patch) => {
+    setSavingFeedbackId(fb._id);
+    setFeedbackError("");
+    try {
+      const token = localStorage.getItem("adminToken");
+      const res = await fetch(`${API_BASE}/feedback/${fb._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(patch),
+      });
+      if (res.status === 401) { handleLogout(); return false; }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.record) {
+        setFeedbackError(data.message || "Could not save the change. Please try again.");
+        return false;
+      }
+      const before = fb.status || "new";
+      const after = data.record.status || "new";
+      setFeedbackRecords((rows) => rows.map((r) => (r._id === fb._id ? { ...r, ...data.record, status: after } : r)));
+      if (before !== after) {
+        setFeedbackStatusCounts((c) => ({ ...c, [before]: Math.max(0, (c[before] || 0) - 1), [after]: (c[after] || 0) + 1 }));
+        const isOpen = (st) => st === "new" || st === "in-progress";
+        if (isOpen(before) !== isOpen(after)) setFeedbackOpen((n) => Math.max(0, n + (isOpen(after) ? 1 : -1)));
+      }
+      return true;
+    } catch (err) {
+      console.error("[Feedback] update error:", err);
+      setFeedbackError("Could not reach the server. Please try again.");
+      return false;
+    } finally {
+      setSavingFeedbackId("");
     }
   };
 
@@ -811,19 +883,15 @@ export default function AdminDashboard() {
         "Authorization": `Bearer ${token}`,
       };
 
-      const [eRes, peRes, bRes, tRes, dRes, tdRes] = await Promise.all([
-        fetch(`${API_BASE}/enquiries`, { headers }),
+      const [peRes, tRes, dRes, tdRes] = await Promise.all([
         fetch(`${API_BASE}/parent-enquiries`, { headers }),
-        fetch(`${API_BASE}/bookings`, { headers }),
         fetch(`${API_BASE}/tutors`, { headers }),
         fetch(`${API_BASE}/parent-enquiries/drafts`, { headers }),
         fetch(`${API_BASE}/tutors/drafts`, { headers }),
       ]);
 
       if (
-        eRes.status === 401 ||
         peRes.status === 401 ||
-        bRes.status === 401 ||
         tRes.status === 401 ||
         dRes.status === 401 ||
         tdRes.status === 401
@@ -832,10 +900,8 @@ export default function AdminDashboard() {
         return;
       }
 
-      const [eData, peData, bData, tData, dData, tdData] = await Promise.all([
-        eRes.json(),
+      const [peData, tData, dData, tdData] = await Promise.all([
         peRes.json(),
-        bRes.json(),
         tRes.json(),
         dRes.json(),
         tdRes.json(),
@@ -844,9 +910,7 @@ export default function AdminDashboard() {
       fullDataLoadedRef.current = true;
       setFullDataLoaded(true);
       setShowingFirstBatch(false);
-      setEnquiries(Array.isArray(eData) ? eData : []);
       setParentEnquiries(Array.isArray(peData) ? peData : []);
-      setBookings(Array.isArray(bData) ? bData : []);
       setTutors(Array.isArray(tData) ? tData : []);
       setDrafts(Array.isArray(dData) ? dData : []);
       setTutorDrafts(Array.isArray(tdData) ? tdData : []);
@@ -1259,14 +1323,24 @@ export default function AdminDashboard() {
     return uniqueParentEnquiries.filter((parentEnquiry) => {
       const status = normalizeLeadStatus(parentEnquiry.status);
 
-      const matchesFilter =
-        leadFilter === "All Leads" || status === leadFilter;
+      const matchesFilter = leadMatchesFilter(status, leadFilter);
 
       const matchesSearch = !q || buildSearchText(parentEnquiry).includes(q);
 
       return matchesFilter && matchesSearch;
     });
   }, [uniqueParentEnquiries, deferredSearch, leadFilter]);
+
+  // How many leads sit at each stage (whole list, not affected by the search box)
+  const leadStageCounts = useMemo(() => {
+    const counts = {};
+    for (const lead of uniqueParentEnquiries) {
+      const status = normalizeLeadStatus(lead.status);
+      counts[status] = (counts[status] || 0) + 1;
+    }
+    return counts;
+  }, [uniqueParentEnquiries]);
+  const phaseCount = (phase) => phase.stages.reduce((n, s) => n + (leadStageCounts[s] || 0), 0);
 
   const filteredDrafts = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
@@ -1377,11 +1451,8 @@ export default function AdminDashboard() {
     ? serverTotals.rejectedTutors
     : uniqueTutors.filter((t) => t.status === "rejected").length;
 
-  const totalTutorCount = serverTotals ? serverTotals.tutors : uniqueTutors.length;
   const totalLeadCount = serverTotals ? serverTotals.leads : uniqueParentEnquiries.length;
   const totalDraftCount = serverTotals ? serverTotals.drafts : drafts.length;
-  const totalEnquiryCount = serverTotals ? serverTotals.enquiries : enquiries.length;
-  const totalBookingCount = serverTotals ? serverTotals.bookings : bookings.length;
   const totalTutorDraftCount = serverTotals ? serverTotals.tutorDrafts : tutorDrafts.length;
   const visibleLeadTotal =
     serverTotals && noSearch && leadFilter === "All Leads"
@@ -1657,7 +1728,21 @@ export default function AdminDashboard() {
     }, 400);
   };
 
+  // Opens the Parent Leads page showing one stage, one stage group, or all leads
+  const showLeadStage = (filter) => {
+    setCurrentMainTab("leads");
+    setLeadFilter(filter);
+    setLeadTab("active");
+    setShowParents(true);
+  };
+
   const goToTab = (key) => {
+    // Sidebar "Lead Stages" items: "leads" or "leads:<phase key>"
+    if (key.startsWith("leads")) {
+      showLeadStage(key.includes(":") ? `phase:${key.split(":")[1]}` : "All Leads");
+      window.scrollTo({ top: 0 });
+      return;
+    }
     setCurrentMainTab(key);
     if (key === "attendance") fetchData();
     if (key === "tncAcceptances") fetchTncRecords(tncFilter);
@@ -1683,11 +1768,16 @@ export default function AdminDashboard() {
 
   const navGroups = [
     {
-      label: "Leads",
+      label: "Lead Stages",
       items: [
-        { key: "leads", label: "Parent Leads", icon: Users, badge: totalLeadCount },
-        { key: "enquiries", label: "Enquiries", icon: Mail, badge: totalEnquiryCount },
-        { key: "bookings", label: "Bookings", icon: Calendar, badge: totalBookingCount },
+        { key: "leads", label: "All Parent Leads", icon: Users, badge: totalLeadCount },
+        // Stage counts need the full lead list, so they appear once it has loaded
+        ...LEAD_PHASES.map((phase) => ({
+          key: `leads:${phase.key}`,
+          label: phase.short,
+          icon: phase.icon,
+          badge: fullDataLoaded ? phaseCount(phase) : undefined,
+        })),
       ],
     },
     {
@@ -1707,7 +1797,7 @@ export default function AdminDashboard() {
       label: "Insights",
       items: [
         { key: "analytics", label: "Analytics", icon: BarChart3 },
-        { key: "feedback", label: "Feedback", icon: MessageSquare, badge: feedbackCounts.total },
+        { key: "feedback", label: "Feedback", icon: MessageSquare, badge: feedbackOpen },
       ],
     },
     {
@@ -1877,7 +1967,13 @@ export default function AdminDashboard() {
   return (
     <AdminLayout
       navGroups={navGroups}
-      activeKey={currentMainTab}
+      activeKey={
+        currentMainTab !== "leads" ? currentMainTab
+          : leadFilter.startsWith("phase:") ? `leads:${leadFilter.slice(6)}`
+          : leadFilter === "All Leads" ? "leads"
+          // A single stage lights up the group it belongs to
+          : `leads:${(LEAD_PHASES.find((p) => p.stages.includes(leadFilter)) || { key: "" }).key}`
+      }
       onNavigate={goToTab}
       title={activePage.title}
       breadcrumb={["Admin", activePage.section]}
@@ -2300,22 +2396,36 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            {/* Stats row */}
-            <div className="grid grid-cols-3 gap-4 mb-6">
+            {/* Stage overview: click a stage to list only those issues */}
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {[
-                { label: "Total",              value: feedbackCounts.total,                  color: "text-slate-700 dark:text-slate-200",  bg: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" },
-                { label: "Parent Enquiry",     value: feedbackCounts["parent-enquiry"],     color: "text-blue-700 dark:text-blue-300",     bg: "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700" },
-                { label: "Tutor Registration", value: feedbackCounts["tutor-registration"], color: "text-violet-700 dark:text-violet-300", bg: "bg-violet-50 dark:bg-violet-900/20 border-violet-200 dark:border-violet-700" },
-              ].map(s => (
-                <div key={s.label} className={`rounded-2xl border p-4 text-center ${s.bg}`}>
-                  <p className={`text-2xl font-bold ${s.color}`}>{s.value || 0}</p>
-                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">{s.label}</p>
-                </div>
+                { key: "all", label: "All issues", value: Object.values(feedbackStatusCounts).reduce((n, v) => n + (v || 0), 0), hint: "Every stage", tone: "text-slate-700 dark:text-slate-200" },
+                { key: "open", label: "Still open", value: (feedbackStatusCounts.new || 0) + (feedbackStatusCounts["in-progress"] || 0), hint: "New + in progress", tone: "text-rose-600 dark:text-rose-300" },
+                ...FEEDBACK_STATUSES.map((st) => ({ key: st.key, label: st.label, value: feedbackStatusCounts[st.key] || 0, hint: st.hint, tone: "text-slate-900 dark:text-white", badge: st.badge })),
+              ].map((card) => (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => { setFeedbackStatusFilter(card.key); setVisibleFeedbackCount(CARD_BATCH_SIZE); }}
+                  aria-pressed={feedbackStatusFilter === card.key}
+                  className={`rounded-2xl border bg-white p-4 text-left transition dark:bg-slate-900 cursor-pointer ${
+                    feedbackStatusFilter === card.key
+                      ? "border-indigo-500 ring-2 ring-indigo-500/20"
+                      : "border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
+                  }`}
+                >
+                  {card.badge
+                    ? <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${card.badge}`}>{card.label}</span>
+                    : <span className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{card.label}</span>}
+                  <p className={`mt-2 text-2xl font-bold tabular-nums ${card.tone}`}>{card.value}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{card.hint}</p>
+                </button>
               ))}
             </div>
 
-            {/* Filter */}
-            <div className="mb-4 flex gap-2 flex-wrap">
+            {/* Which form */}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Form</span>
               {["all", "parent-enquiry", "tutor-registration"].map(f => (
                 <button
                   key={f}
@@ -2327,9 +2437,16 @@ export default function AdminDashboard() {
                   }`}
                 >
                   {f === "all" ? "All" : FEEDBACK_SOURCE_LABELS[f]}
+                  <span className="ml-1.5 opacity-70">{f === "all" ? feedbackCounts.total || 0 : feedbackCounts[f] || 0}</span>
                 </button>
               ))}
             </div>
+
+            {feedbackError && (
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300" role="alert">
+                {feedbackError}
+              </div>
+            )}
 
             {/* Cards */}
             {feedbackLoading ? (
@@ -2343,51 +2460,19 @@ export default function AdminDashboard() {
                 <p className="text-base font-bold text-slate-400 dark:text-slate-500">No feedback yet</p>
                 <p className="mt-1 text-sm text-slate-400 dark:text-slate-600">Issues appear here when parents or tutors send them with the Feedback button.</p>
               </div>
+            ) : shownFeedback.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-12 text-center">
+                <p className="text-base font-bold text-slate-400 dark:text-slate-500">Nothing at this stage</p>
+                <p className="mt-1 text-sm text-slate-400 dark:text-slate-600">Choose another stage above to see those issues.</p>
+              </div>
             ) : (
               <div className="space-y-4">
-                {feedbackRecords.slice(0, visibleFeedbackCount).map((fb) => (
-                  <div key={fb._id} className="glass-card rounded-2xl p-5">
-                    <div className="flex flex-wrap items-center gap-2 mb-3">
-                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                        fb.source === "tutor-registration"
-                          ? "bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
-                          : "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
-                      }`}>
-                        {FEEDBACK_SOURCE_LABELS[fb.source] || fb.source}
-                      </span>
-                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-                        {FEEDBACK_CATEGORY_LABELS[fb.category] || "Other"}
-                      </span>
-                      {fb.step > 0 && (
-                        <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">On step {fb.step}</span>
-                      )}
-                      <span className="ml-auto text-xs text-slate-400 dark:text-slate-500 font-medium">
-                        {formatSubmittedDate(fb.createdAt)}
-                      </span>
-                    </div>
-                    <p className="whitespace-pre-wrap break-words text-sm text-slate-800 dark:text-slate-200">{fb.message}</p>
-                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <User className="h-3.5 w-3.5" />
-                        {fb.name || <span className="italic font-normal">No name</span>}
-                      </span>
-                      {fb.phone ? (
-                        <a href={`tel:${fb.phone}`} className="flex items-center gap-1 text-indigo-600 dark:text-indigo-300 hover:underline">
-                          <Phone className="h-3.5 w-3.5" />
-                          {fb.phone}
-                        </a>
-                      ) : (
-                        <span className="flex items-center gap-1 italic font-normal">
-                          <Phone className="h-3.5 w-3.5" />
-                          No phone
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                {shownFeedback.slice(0, visibleFeedbackCount).map((fb) => (
+                  <FeedbackCard key={fb._id} fb={fb} onUpdate={updateFeedback} saving={savingFeedbackId === fb._id} />
                 ))}
-                {feedbackRecords.length > visibleFeedbackCount && (
+                {shownFeedback.length > visibleFeedbackCount && (
                   <ShowMoreButton onShowMore={() => setVisibleFeedbackCount((count) => count + CARD_BATCH_SIZE)}>
-                    Show 10 more ({feedbackRecords.length - visibleFeedbackCount} remaining)
+                    Show 10 more ({shownFeedback.length - visibleFeedbackCount} remaining)
                   </ShowMoreButton>
                 )}
               </div>
@@ -2623,7 +2708,7 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {["leads", "enquiries", "bookings", "tutors"].includes(currentMainTab) && loading && !showingFirstBatch && (
+        {["leads", "tutors"].includes(currentMainTab) && loading && !showingFirstBatch && (
           <div className="mb-6 flex items-center gap-2 rounded-xl border border-indigo-100 dark:border-indigo-900/50 bg-indigo-50/70 dark:bg-indigo-950/30 p-3.5 text-sm font-medium text-indigo-700 dark:text-indigo-300" role="status">
             <RefreshCw className="h-4 w-4 animate-spin" />
             Loading latest dashboard data...
@@ -2633,50 +2718,14 @@ export default function AdminDashboard() {
         {currentMainTab === "leads" && (
           <>
 
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <StatCard
-            title="Total Tutors"
-            value={totalTutorCount}
-            subtitle={`${approvedTutors} approved`}
-            icon={Award}
-            gradientClass="bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400"
-          />
-
-          <StatCard
-            title="Active Parent Leads"
-            value={totalLeadCount}
-            subtitle={`${visibleLeadTotal} visible`}
-            icon={Users}
-            gradientClass="bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400"
-          />
-
-          <StatCard
-            title="Incomplete Drafts"
-            value={totalDraftCount}
-            subtitle={`${filteredDraftTotal} filtered`}
-            icon={FileText}
-            gradientClass="bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400"
-          />
-
-          <StatCard
-            title="General Enquiries"
-            value={totalEnquiryCount}
-            subtitle="Website enquiries"
-            icon={Mail}
-            gradientClass="bg-teal-50 dark:bg-teal-500/15 text-teal-600 dark:text-teal-400"
-          />
-
-          <StatCard
-            title="Bookings"
-            value={totalBookingCount}
-            subtitle="Scheduled sessions"
-            icon={Calendar}
-            gradientClass="bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400"
-          />
-          <MiniStat title="Pending Tutors" value={pendingTutors} color="yellow" icon={Clock} />
-          <MiniStat title="Approved Tutors" value={approvedTutors} color="green" icon={CheckCircle2} />
-          <MiniStat title="Rejected Tutors" value={rejectedTutors} color="red" icon={XCircle} />
-        </div>
+        <LeadStages
+          counts={leadStageCounts}
+          total={fullDataLoaded ? uniqueParentEnquiries.length : totalLeadCount}
+          ready={fullDataLoaded}
+          filter={leadFilter}
+          onSelect={showLeadStage}
+          draftCount={totalDraftCount}
+        />
 
         <div className="mb-6 rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none">
           <div className="flex flex-wrap gap-3">
@@ -2723,10 +2772,14 @@ export default function AdminDashboard() {
                 onChange={(e) => setLeadFilter(e.target.value)}
                 className="h-11 w-full appearance-none rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 pr-10 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none transition duration-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 dark:focus:ring-indigo-900/40"
               >
-                {FILTER_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
+                <option value="All Leads">All Leads</option>
+                {LEAD_PHASES.map((phase) => (
+                  <optgroup key={phase.key} label={phase.label}>
+                    <option value={`phase:${phase.key}`}>All in {phase.label}</option>
+                    {phase.stages.map((stage) => (
+                      <option key={stage} value={stage}>{stage}</option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500 dark:text-slate-400">
@@ -3786,102 +3839,6 @@ export default function AdminDashboard() {
           </>
         )}
 
-        {currentMainTab === "enquiries" && (
-        <section className="mb-8 animate-slideFade">
-          <SectionHeader icon={Mail} title="Enquiries" subtitle="General website enquiries." />
-
-          {enquiries.length === 0 ? (
-            <EmptyState text="No enquiries yet." />
-          ) : (
-            <div className="xl:overflow-hidden xl:rounded-2xl xl:bg-white xl:dark:bg-slate-900 xl:shadow-[0_1px_3px_rgba(15,23,42,0.05)] xl:dark:shadow-none">
-              <div className="hidden gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 xl:grid xl:grid-cols-[2.25rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1.3fr)]">
-                <span>#</span>
-                <span>Parent</span>
-                <span>Student</span>
-                <span>Phone</span>
-                <span>Email</span>
-                <span>Subject Required</span>
-              </div>
-              <div className="space-y-3 xl:space-y-0 xl:divide-y xl:divide-slate-100 xl:dark:divide-slate-800">
-                {enquiries.slice(0, visibleEnquiryCount).map((e, enquiryIndex) => (
-                  <div key={e._id} className="grid grid-cols-2 gap-x-4 gap-y-2 overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none xl:rounded-none xl:shadow-none xl:bg-transparent xl:dark:bg-transparent px-4 py-3.5 text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800/40 sm:px-5 xl:items-center xl:grid-cols-[2.25rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1.3fr)]">
-                    <span className="hidden font-medium tabular-nums text-slate-400 xl:block">{String(enquiryIndex + 1).padStart(2, "0")}</span>
-                    <div className="col-span-2 flex min-w-0 items-center gap-3 xl:col-span-1">
-                      <Avatar name={e.parentName || e.name || "Unnamed"} />
-                      <p className="min-w-0 break-words font-semibold text-slate-900 dark:text-white">{e.parentName || e.name || "Unnamed"}</p>
-                    </div>
-                    <div className="min-w-0 break-words text-slate-700 dark:text-slate-200"><CellLabel>Student</CellLabel>{e.studentName || "Not provided"}</div>
-                    <div className="min-w-0 text-slate-700 dark:text-slate-200"><CellLabel>Phone</CellLabel>{e.phone || "No phone"}</div>
-                    <div className="col-span-2 min-w-0 text-slate-700 dark:text-slate-200 [overflow-wrap:anywhere] xl:col-span-1"><CellLabel>Email</CellLabel>{e.email || "No email"}</div>
-                    <div className="col-span-2 min-w-0 xl:col-span-1">
-                      <CellLabel>Subject required</CellLabel>
-                      <span className="inline-flex max-w-full rounded-lg bg-indigo-50 dark:bg-indigo-500/15 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 break-words">
-                        {e.subjectNeeded || e.subject || "Subject not provided"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {enquiries.length > visibleEnquiryCount && (
-                <div className="border-t border-slate-100 dark:border-slate-800 p-4 text-center">
-                  <ShowMoreButton onShowMore={() => setVisibleEnquiryCount((count) => count + CARD_BATCH_SIZE)}>
-                    Show 10 more enquiries ({enquiries.length - visibleEnquiryCount} remaining)
-                  </ShowMoreButton>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-        )}
-
-        {currentMainTab === "bookings" && (
-        <section className="mb-8 animate-slideFade">
-          <SectionHeader icon={Calendar} title="Bookings" subtitle="Student booking requests." />
-
-          {bookings.length === 0 ? (
-            <EmptyState text="No bookings yet." />
-          ) : (
-            <div className="xl:overflow-hidden xl:rounded-2xl xl:bg-white xl:dark:bg-slate-900 xl:shadow-[0_1px_3px_rgba(15,23,42,0.05)] xl:dark:shadow-none">
-              <div className="hidden gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 xl:grid xl:grid-cols-[2.25rem_minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                <span>#</span>
-                <span>Tutor</span>
-                <span>Learner</span>
-                <span>Phone</span>
-                <span>Preferred Date</span>
-                <span>Preferred Slot</span>
-              </div>
-              <div className="space-y-3 xl:space-y-0 xl:divide-y xl:divide-slate-100 xl:dark:divide-slate-800">
-                {bookings.slice(0, visibleBookingCount).map((b, bookingIndex) => (
-                  <div key={b._id} className="grid grid-cols-2 gap-x-4 gap-y-2 overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none xl:rounded-none xl:shadow-none xl:bg-transparent xl:dark:bg-transparent px-4 py-3.5 text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800/40 sm:px-5 xl:items-center xl:grid-cols-[2.25rem_minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                    <span className="hidden font-medium tabular-nums text-slate-400 xl:block">{String(bookingIndex + 1).padStart(2, "0")}</span>
-                    <div className="col-span-2 flex min-w-0 items-center gap-3 xl:col-span-1">
-                      <Avatar name={b.tutorName || "Tutor"} />
-                      <p className="min-w-0 break-words font-semibold text-slate-900 dark:text-white">{b.tutorName || "Tutor not provided"}</p>
-                    </div>
-                    <div className="min-w-0 break-words text-slate-700 dark:text-slate-200"><CellLabel>Learner</CellLabel>{b.learnerName || "Learner not provided"}</div>
-                    <div className="min-w-0 text-slate-700 dark:text-slate-200"><CellLabel>Phone</CellLabel>{b.phone || "No phone"}</div>
-                    <div className="min-w-0 text-slate-700 dark:text-slate-200"><CellLabel>Preferred date</CellLabel>{b.preferredDate || "Date not provided"}</div>
-                    <div className="min-w-0">
-                      <CellLabel>Preferred slot</CellLabel>
-                      <span className="inline-flex rounded-lg bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                        {b.preferredSlot || "Slot not provided"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {bookings.length > visibleBookingCount && (
-                <div className="border-t border-slate-100 dark:border-slate-800 p-4 text-center">
-                  <ShowMoreButton onShowMore={() => setVisibleBookingCount((count) => count + CARD_BATCH_SIZE)}>
-                    Show 10 more bookings ({bookings.length - visibleBookingCount} remaining)
-                  </ShowMoreButton>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-        )}
-
         {currentMainTab === "tutors" && (
           <>
         <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -4663,6 +4620,148 @@ function ShowMoreButton({ onShowMore, children }) {
       {children}
       <ChevronDown className="h-4 w-4" aria-hidden="true" />
     </button>
+  );
+}
+
+// The admission pipeline at a glance: every lead stage, grouped into its four steps.
+// Clicking a stage, or a whole group, filters the lead list below.
+function LeadStages({ counts, total, ready, filter, onSelect, draftCount }) {
+  const phaseTotal = (phase) => phase.stages.reduce((n, s) => n + (counts[s] || 0), 0);
+  const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+  const [open, demo, converted, lost] = LEAD_PHASES.map(phaseTotal);
+  const other = Math.max(0, total - open - demo - converted - lost);
+  const shown = (n) => (ready ? n : "…");
+
+  const summary = [
+    { label: "Total leads", value: total, note: draftCount ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
+    { label: "Still in progress", value: shown(open + demo), note: ready ? `${pct(open + demo)}% of leads` : "Counting…", icon: Clock, tone: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300" },
+    { label: "Converted", value: shown(converted), note: ready ? `${pct(converted)}% conversion rate` : "Counting…", filter: "phase:converted", icon: Trophy, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
+    { label: "Lost & rejected", value: shown(lost), note: ready ? `${pct(lost)}% of leads` : "Counting…", filter: "phase:lost", icon: XCircle, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
+  ];
+
+  return (
+    <section className="mb-6 rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:bg-slate-900 dark:shadow-none sm:p-5" aria-label="Lead stages">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Lead stages</h2>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            Where every parent lead is in the admission pipeline. Click a stage to see its leads.
+          </p>
+        </div>
+        {filter !== "All Leads" && (
+          <button
+            type="button"
+            onClick={() => onSelect("All Leads")}
+            className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            Showing: {filter.startsWith("phase:") ? LEAD_PHASES.find((p) => `phase:${p.key}` === filter)?.label : filter} · Clear
+          </button>
+        )}
+      </div>
+
+      {/* Headline numbers */}
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {summary.map(({ label, value, note, filter: target, icon: Icon, tone }) => {
+          const Tag = target ? "button" : "div";
+          return (
+            <Tag
+              key={label}
+              {...(target ? { type: "button", onClick: () => onSelect(target) } : {})}
+              className={`flex min-w-0 items-center gap-3 rounded-xl border p-3.5 text-left transition ${
+                target && filter === target
+                  ? "border-indigo-400 ring-2 ring-indigo-500/20 dark:border-indigo-500"
+                  : "border-slate-200 dark:border-slate-800"
+              } ${target ? "cursor-pointer hover:border-slate-300 dark:hover:border-slate-700" : ""}`}
+            >
+              <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-full sm:flex ${tone}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-slate-500 dark:text-slate-400">{label}</span>
+                <span className="block text-2xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white">{value}</span>
+                <span className="block truncate text-xs font-medium text-slate-500 dark:text-slate-400">{note}</span>
+              </span>
+            </Tag>
+          );
+        })}
+      </div>
+
+      {/* One bar for the whole pipeline, split by step */}
+      <div className="mb-4 flex h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="img"
+        aria-label={LEAD_PHASES.map((p, i) => `${p.label}: ${[open, demo, converted, lost][i]}`).join(", ")}>
+        {ready && LEAD_PHASES.map((phase, i) => {
+          const n = [open, demo, converted, lost][i];
+          return n ? <span key={phase.key} className={phase.bar} style={{ width: `${(n / Math.max(total, 1)) * 100}%` }} title={`${phase.label}: ${n}`} /> : null;
+        })}
+      </div>
+
+      {/* The four steps, each with its stages */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {LEAD_PHASES.map((phase, i) => {
+          const n = [open, demo, converted, lost][i];
+          const phaseFilter = `phase:${phase.key}`;
+          const PhaseIcon = phase.icon;
+          return (
+            <div
+              key={phase.key}
+              className={`overflow-hidden rounded-xl border transition ${
+                filter === phaseFilter ? `ring-2 ${phase.ring}` : "border-slate-200 dark:border-slate-800"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onSelect(phaseFilter)}
+                className={`flex w-full items-center gap-2.5 px-3.5 py-3 text-left cursor-pointer ${phase.soft}`}
+              >
+                <PhaseIcon className={`h-4.5 w-4.5 shrink-0 ${phase.text}`} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {i < 2 ? `Step ${i + 1}` : "Outcome"}
+                  </span>
+                  <span className={`block truncate text-sm font-semibold ${phase.text}`}>{phase.label}</span>
+                </span>
+                <span className="text-right">
+                  <span className="block text-xl font-semibold tabular-nums text-slate-900 dark:text-white">{shown(n)}</span>
+                  {ready && <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">{pct(n)}%</span>}
+                </span>
+              </button>
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                {phase.stages.map((stage) => {
+                  const c = counts[stage] || 0;
+                  const active = filter === stage;
+                  return (
+                    <li key={stage}>
+                      <button
+                        type="button"
+                        onClick={() => onSelect(stage)}
+                        aria-pressed={active}
+                        className={`block w-full px-3.5 py-2.5 text-left transition cursor-pointer ${
+                          active ? "bg-slate-100 dark:bg-slate-800" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 text-sm">
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${phase.dot}`} aria-hidden="true" />
+                          <span className={`flex-1 truncate ${active ? "font-semibold text-slate-900 dark:text-white" : "text-slate-700 dark:text-slate-200"}`}>{stage}</span>
+                          <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{shown(c)}</span>
+                        </span>
+                        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
+                          <span className={`block h-full rounded-full ${phase.bar}`} style={{ width: ready && n ? `${(c / n) * 100}%` : "0%" }} />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      {ready && other > 0 && (
+        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          {other} {other === 1 ? "lead has" : "leads have"} a status outside these stages and {other === 1 ? "is" : "are"} only counted in the total.
+        </p>
+      )}
+    </section>
   );
 }
 
