@@ -74,6 +74,8 @@ test("scheduler: asks only for step-3 drafts idle 30+ min, alerts and marks each
   const r = await alertAbandonedDrafts(f.deps, now);
   assert.equal(f.queries[0].minStep, 3);
   assert.equal(f.queries[0].idleBefore.getTime(), now - 30 * 60 * 1000);
+  // never earlier than when the alert was switched on, so old drafts are not sent
+  assert.equal(f.queries[0].activeAfter.toISOString(), "2026-12-02T17:30:00.000Z");
   assert.deepEqual(r, { found: 2, sent: 1, skipped: 1, failed: 0 });
   assert.deepEqual(f.notified, ["d1"]);
   assert.ok(f.marks.find((m) => m.id === "d1").draftAlertSentAt);

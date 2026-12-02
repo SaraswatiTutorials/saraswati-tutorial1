@@ -10,7 +10,9 @@
  *     so a parent still filling it in is not reported,
  *   - were last touched within DRAFT_ALERT_MAX_AGE_HOURS (default 48), so
  *     old drafts are not all sent the first time this runs, and
- *   - have not been alerted yet (draftAlertSentAt).
+ *   - have not been alerted yet (draftAlertSentAt), and
+ *   - were active after DRAFT_ALERT_SINCE (default 2 Dec 2026, 11 pm IST, when
+ *     this alert was switched on), so drafts left before then are never sent.
  * A phone that already has a submitted enquiry from the last few days is
  * skipped. Each draft is alerted at most once.
  *
@@ -23,6 +25,8 @@ const MAX_AGE_HOURS = Number(process.env.DRAFT_ALERT_MAX_AGE_HOURS || 48);
 const MIN_STEP = Number(process.env.DRAFT_ALERT_MIN_STEP || 3);
 const ENABLED = process.env.DRAFT_ALERT_ENABLED !== "false";
 const MAX_PER_RUN = 20;
+// Drafts last touched before this are old and never alerted
+export const ALERT_SINCE = new Date(process.env.DRAFT_ALERT_SINCE || "2026-12-02T17:30:00Z");
 
 const last10 = (v) => { const d = String(v || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
 
@@ -32,7 +36,7 @@ export async function alertAbandonedDrafts(deps, now = Date.now()) {
   const drafts = await d.findDrafts({
     minStep: MIN_STEP,
     idleBefore: new Date(now - IDLE_MIN * 60 * 1000),
-    activeAfter: new Date(now - MAX_AGE_HOURS * 3600 * 1000),
+    activeAfter: new Date(Math.max(now - MAX_AGE_HOURS * 3600 * 1000, ALERT_SINCE.getTime())),
     limit: MAX_PER_RUN,
   });
   let sent = 0, skipped = 0, failed = 0;
