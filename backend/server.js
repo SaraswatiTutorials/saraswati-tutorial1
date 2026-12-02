@@ -43,6 +43,7 @@ import { sendTutorOptions } from "./utils/tutorOptionsMessage.js";
 import { backfillPartialTutorCodes } from "./utils/tutorCodes.js";
 import { startTutorOdooRetryScheduler } from "./utils/tutorOdooRetry.js";
 import { startAgreementSyncScheduler } from "./utils/agreementSync.js";
+import { startDraftAlertScheduler } from "./utils/draftAlertScheduler.js";
 import { listOdooTutorCodes } from "./utils/odooService.js";
 import BroadcastLog from "./models/BroadcastLog.js";
 import compression from "compression";
@@ -217,6 +218,8 @@ if (
         startTutorOdooRetryScheduler();
         // Who has signed their agreement in Odoo Sign → Tutor.odooAgreement
         startAgreementSyncScheduler();
+        // Parents who left the enquiry form on step 3 → admin WhatsApp
+        startDraftAlertScheduler();
         // The top three go to the parent when staff press the button in
         // Panel 2, not on a timer. TOP3_AUTO_SEND=true restores the sweep.
         if (String(process.env.TOP3_AUTO_SEND || "").toLowerCase() === "true") {
