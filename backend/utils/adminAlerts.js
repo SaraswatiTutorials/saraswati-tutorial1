@@ -1,5 +1,13 @@
 // WhatsApp alerts to the admin's own number (ADMIN_WHATSAPP in .env).
 // Sent through the same Odoo WhatsApp account as tutor messages.
+//
+//   notifyAdminOfNewEnquiry     a parent submitted the enquiry form → ADMIN_WHATSAPP
+//   notifyAdminOfFeedback       someone reported an issue with the feedback button
+//                               → FEEDBACK_ALERT_WHATSAPP (default 917980775104)
+//   notifyAdminOfAbandonedDraft a parent reached step 3 of the form and left without
+//                               submitting → ADMIN_WHATSAPP (sent by utils/draftAlertScheduler.js)
+//
+// The Odoo templates: scripts/createAdminAlertTemplates.js
 
 import { sendWhatsAppToTutor } from "./whatsappService.js";
 
@@ -88,4 +96,124 @@ export async function notifyAdminOfNewEnquiry(lead) {
   } else {
     console.warn(`[Admin Alert] New enquiry ${lead.requirementId} could not be sent: ${result.failureReason}`);
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Feedback / issue reports (models/Feedback.js)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const FEEDBACK_TEMPLATE_NAME = process.env.WHATSAPP_FEEDBACK_ALERT_TEMPLATE_NAME || "admin_feedback_issue_alert";
+const DRAFT_TEMPLATE_NAME = process.env.WHATSAPP_DRAFT_ALERT_TEMPLATE_NAME || "admin_parent_draft_alert";
+
+const FORM_LABELS = { "parent-enquiry": "Parent enquiry form", "tutor-registration": "Tutor registration form" };
+const CATEGORY_LABELS = {
+  form: "Form problem", upload: "Upload problem", location: "Location problem", error: "Error on page",
+  fees: "Fees / pricing", suggestion: "Suggestion", other: "Other",
+};
+
+// WhatsApp caps a template value at 1024 characters; keep the issue well under it
+const clipText = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+const istTime = (d) => new Date(d || Date.now()).toLocaleString("en-IN", {
+  timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+});
+
+// Template values in order: {{1}} form, {{2}} issue type, {{3}} name, {{4}} phone, {{5}} step, {{6}} issue
+export function buildFeedbackAlert(fb) {
+  const values = {
+    form: templateValue(FORM_LABELS[fb.source] || fb.source),
+    category: templateValue(CATEGORY_LABELS[fb.category] || fb.category),
+    name: templateValue(fb.name),
+    phone: templateValue(fb.phone),
+    step: templateValue(fb.step ? `Step ${fb.step}` : ""),
+    issue: templateValue(clipText(String(fb.message || "").replace(/\s+/g, " ").trim(), 700)),
+  };
+
+  const messageBody = `New issue reported on the website.
+
+Form: ${values.form}
+Issue type: ${values.category}
+Name: ${values.name}
+Phone: ${values.phone}
+Step: ${values.step}
+
+Issue: ${values.issue}
+
+Please check it in the admin panel (Feedback).
+
+Saraswati Tutorials`;
+
+  return { messageBody, templateVars: values };
+}
+
+export function feedbackAlertNumber() {
+  return process.env.FEEDBACK_ALERT_WHATSAPP || "917980775104";
+}
+
+export async function notifyAdminOfFeedback(fb, send = sendWhatsAppToTutor) {
+  const adminNumber = feedbackAlertNumber();
+  const { messageBody, templateVars } = buildFeedbackAlert(fb);
+  const result = await send({
+    phoneNumber: adminNumber,
+    messageBody,
+    templateName: FEEDBACK_TEMPLATE_NAME,
+    templateVars,
+    forceTemplate: true,
+  });
+  if (result.success) console.log(`[Admin Alert] Feedback ${fb._id || ""} sent to ${adminNumber}.`);
+  else console.warn(`[Admin Alert] Feedback ${fb._id || ""} could not be sent: ${result.failureReason}`);
+  return result;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Parent left the enquiry form on step 3 (models/ParentEnquiryDraft.js)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Template values in order: {{1}} parent, {{2}} phone, {{3}} students, {{4}} location,
+// {{5}} mode / plan, {{6}} last active
+export function buildDraftAlert(draft) {
+  const f = draft.formData || {};
+  const plan = [f.preferredMode, f.planType, f.monthlyFees ? `₹${f.monthlyFees}/month` : ""].filter(Boolean).join(", ");
+  const values = {
+    parent_name: templateValue(f.parentName),
+    phone: templateValue(f.phone || draft.emailOrPhone),
+    students: templateValue(clipText(describeStudents(f), 400)),
+    location: templateValue(clipText(describeLocation({ ...f, geoInfo: draft.geoInfo }), 200)),
+    plan: templateValue(plan),
+    last_active: templateValue(istTime(draft.updatedAt)),
+  };
+
+  const messageBody = `A parent left the enquiry form on the last step (step 3) without submitting.
+
+Parent: ${values.parent_name}
+Phone: ${values.phone}
+Student: ${values.students}
+Location: ${values.location}
+Mode / plan: ${values.plan}
+Last active: ${values.last_active}
+
+Please call the parent and help them complete the enquiry.
+
+Saraswati Tutorials`;
+
+  return { messageBody, templateVars: values };
+}
+
+export async function notifyAdminOfAbandonedDraft(draft, send = sendWhatsAppToTutor) {
+  const adminNumber = process.env.ADMIN_WHATSAPP || "";
+  if (!adminNumber) {
+    console.warn("[Admin Alert] ADMIN_WHATSAPP is not set. Skipping incomplete-form alert.");
+    return { success: false, failureReason: "ADMIN_WHATSAPP not set" };
+  }
+  const { messageBody, templateVars } = buildDraftAlert(draft);
+  const result = await send({
+    phoneNumber: adminNumber,
+    messageBody,
+    templateName: DRAFT_TEMPLATE_NAME,
+    templateVars,
+    forceTemplate: true,
+  });
+  if (result.success) console.log(`[Admin Alert] Incomplete form (${draft.emailOrPhone}) sent to admin WhatsApp.`);
+  else console.warn(`[Admin Alert] Incomplete form (${draft.emailOrPhone}) could not be sent: ${result.failureReason}`);
+  return result;
 }

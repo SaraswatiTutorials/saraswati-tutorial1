@@ -53,6 +53,15 @@ const parentEnquiryDraftSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    // When the admin was WhatsApped that this parent left on step 3 (utils/draftAlertScheduler.js)
+    draftAlertSentAt: {
+      type: Date,
+      default: null,
+    },
+    draftAlertError: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true }
 );

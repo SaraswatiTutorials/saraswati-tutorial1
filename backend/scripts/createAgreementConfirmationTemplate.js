@@ -26,7 +26,7 @@ const SUBMIT = process.argv.includes("--submit");
 export const SPEC = {
   name: "Tutor Agreement Signed",
   template_name: process.env.WHATSAPP_AGREEMENT_SIGNED_TEMPLATE || "tutor_agreement_signed",
-  header_text: "Agreement Signed ✅",
+  header_text: "Tutor Agreement Confirmation", // no emoji: WhatsApp refuses them in headers
   body:
     "Hello *{{1}}*,\n\n" +
     "Thank you! Your *Tutor Engagement Agreement* with Saraswati Tutorials has been *signed successfully* on {{2}}. 🎉\n\n" +

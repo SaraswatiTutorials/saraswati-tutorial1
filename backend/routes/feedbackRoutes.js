@@ -2,6 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import Feedback, { FEEDBACK_SOURCES, FEEDBACK_CATEGORIES, FEEDBACK_STATUSES } from "../models/Feedback.js";
 import { verifyToken } from "../middleware/authMiddleware.js";
+import { notifyAdminOfFeedback } from "../utils/adminAlerts.js";
 
 const router = express.Router();
 
@@ -48,6 +49,9 @@ router.post("/", async (req, res) => {
       ipAddress: req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "",
       userAgent: req.headers["user-agent"] || "",
     });
+
+    // WhatsApp the issue to the admin; never holds up or fails the visitor's request
+    notifyAdminOfFeedback(record).catch((err) => console.error("[Feedback] Admin alert failed:", err.message));
 
     return res.status(201).json({ success: true, message: "Thank you for your feedback.", id: record._id });
   } catch (err) {
