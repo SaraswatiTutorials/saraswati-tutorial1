@@ -4,7 +4,7 @@
 //   notifyAdminOfNewEnquiry     a parent submitted the enquiry form → ADMIN_WHATSAPP
 //   notifyAdminOfFeedback       someone reported an issue with the feedback button
 //                               → FEEDBACK_ALERT_WHATSAPP (default 917980775104)
-//   notifyAdminOfAbandonedDraft a parent reached step 3 of the form and left without
+//   notifyAdminOfAbandonedDraft a parent left the enquiry form on step 1, 2 or 3 without
 //                               submitting → ADMIN_WHATSAPP (sent by utils/draftAlertScheduler.js)
 //
 // The Odoo templates: scripts/createAdminAlertTemplates.js
@@ -103,7 +103,16 @@ export async function notifyAdminOfNewEnquiry(lead) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const FEEDBACK_TEMPLATE_NAME = process.env.WHATSAPP_FEEDBACK_ALERT_TEMPLATE_NAME || "admin_feedback_issue_alert";
-const DRAFT_TEMPLATE_NAME = process.env.WHATSAPP_DRAFT_ALERT_TEMPLATE_NAME || "admin_parent_draft_alert";
+// v2 says which step the parent left on, so it is used for every step. v1 says
+// "step 3" in its wording, so until v2 is approved only step-3 drafts are sent with it.
+export const DRAFT_TEMPLATE_V2 = process.env.WHATSAPP_DRAFT_ALERT_TEMPLATE_NAME || "admin_parent_draft_alert_v2";
+export const DRAFT_TEMPLATE_V1 = "admin_parent_draft_alert";
+
+export const FORM_STEPS = { 1: "Parent Details", 2: "Student Details", 3: "Tutor Preferences & Plan" };
+export function stepLabel(step) {
+  const n = Math.min(Math.max(Number(step) || 1, 1), 3);
+  return `Step ${n} of 3 - ${FORM_STEPS[n]}`;
+}
 
 const FORM_LABELS = { "parent-enquiry": "Parent enquiry form", "tutor-registration": "Tutor registration form" };
 const CATEGORY_LABELS = {
@@ -169,27 +178,31 @@ export async function notifyAdminOfFeedback(fb, send = sendWhatsAppToTutor) {
 // Parent left the enquiry form on step 3 (models/ParentEnquiryDraft.js)
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Template values in order: {{1}} parent, {{2}} phone, {{3}} students, {{4}} location,
-// {{5}} mode / plan, {{6}} last active
-export function buildDraftAlert(draft) {
+// Template values in order (v2): {{1}} step left on, {{2}} parent, {{3}} phone,
+// {{4}} students, {{5}} location, {{6}} last active. No mode / plan: a parent
+// who left on step 1 or 2 has not chosen one.
+// v1 (step 3 only) has no step but does have mode / plan: {{1}} parent, {{2}} phone,
+// {{3}} students, {{4}} location, {{5}} mode / plan, {{6}} last active.
+export function buildDraftAlert(draft, { withStep = true } = {}) {
   const f = draft.formData || {};
   const plan = [f.preferredMode, f.planType, f.monthlyFees ? `₹${f.monthlyFees}/month` : ""].filter(Boolean).join(", ");
   const values = {
+    ...(withStep ? { step: templateValue(stepLabel(draft.stepReached)) } : {}),
     parent_name: templateValue(f.parentName),
     phone: templateValue(f.phone || draft.emailOrPhone),
     students: templateValue(clipText(describeStudents(f), 400)),
     location: templateValue(clipText(describeLocation({ ...f, geoInfo: draft.geoInfo }), 200)),
-    plan: templateValue(plan),
+    ...(withStep ? {} : { plan: templateValue(plan) }),
     last_active: templateValue(istTime(draft.updatedAt)),
   };
 
-  const messageBody = `A parent left the enquiry form on the last step (step 3) without submitting.
+  const messageBody = `A parent started the enquiry form but left without submitting.
 
+Left on: ${stepLabel(draft.stepReached)}
 Parent: ${values.parent_name}
 Phone: ${values.phone}
 Student: ${values.students}
 Location: ${values.location}
-Mode / plan: ${values.plan}
 Last active: ${values.last_active}
 
 Please call the parent and help them complete the enquiry.
@@ -199,17 +212,17 @@ Saraswati Tutorials`;
   return { messageBody, templateVars: values };
 }
 
-export async function notifyAdminOfAbandonedDraft(draft, send = sendWhatsAppToTutor) {
+export async function notifyAdminOfAbandonedDraft(draft, send = sendWhatsAppToTutor, templateName = DRAFT_TEMPLATE_V2) {
   const adminNumber = process.env.ADMIN_WHATSAPP || "";
   if (!adminNumber) {
     console.warn("[Admin Alert] ADMIN_WHATSAPP is not set. Skipping incomplete-form alert.");
     return { success: false, failureReason: "ADMIN_WHATSAPP not set" };
   }
-  const { messageBody, templateVars } = buildDraftAlert(draft);
+  const { messageBody, templateVars } = buildDraftAlert(draft, { withStep: templateName !== DRAFT_TEMPLATE_V1 });
   const result = await send({
     phoneNumber: adminNumber,
     messageBody,
-    templateName: DRAFT_TEMPLATE_NAME,
+    templateName,
     templateVars,
     forceTemplate: true,
   });

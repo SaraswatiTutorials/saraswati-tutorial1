@@ -3,7 +3,8 @@
  * variables free text, filled by utils/adminAlerts.js):
  *   admin_feedback_issue_alert  someone reported an issue with the feedback button
  *                               → FEEDBACK_ALERT_WHATSAPP (default 917980775104)
- *   admin_parent_draft_alert    a parent left the enquiry form on step 3 → ADMIN_WHATSAPP
+ *   admin_parent_draft_alert    a parent left the enquiry form on step 3 → ADMIN_WHATSAPP (old)
+ *   admin_parent_draft_alert_v2 a parent left on step 1, 2 or 3, and which → ADMIN_WHATSAPP
  *
  *   cd backend
  *   node scripts/createAdminAlertTemplates.js            show what exists, change nothing
@@ -54,6 +55,23 @@ export const TEMPLATES = [
       "Please call the parent and help them complete the enquiry.",
     footer_text: "Saraswati Tutorials · Website Alerts",
     demo: ["Rahul Mehta", "9876543210", "Anya (Class 7, CBSE: Maths)", "Whitefield, 560066", "Home Tuition, Monthly, ₹6000/month", "2 Dec, 4:30 pm"],
+  },
+  {
+    // Replaces admin_parent_draft_alert: any step, and says which one
+    name: "Admin Parent Draft Alert v2",
+    template_name: "admin_parent_draft_alert_v2",
+    header_text: "Incomplete Enquiry Form",
+    body:
+      "A parent started the enquiry form but left without submitting.\n\n" +
+      "*Left on:* {{1}}\n" +
+      "*Parent:* {{2}}\n" +
+      "*Phone:* {{3}}\n" +
+      "*Student:* {{4}}\n" +
+      "*Location:* {{5}}\n" +
+      "*Last active:* {{6}}\n\n" +
+      "Please call the parent and help them complete the enquiry.",
+    footer_text: "Saraswati Tutorials · Website Alerts",
+    demo: ["Step 2 of 3 - Student Details", "Rahul Mehta", "9876543210", "Anya (Class 7, CBSE: Maths)", "Whitefield, 560066", "2 Dec, 4:30 pm"],
   },
 ];
 
