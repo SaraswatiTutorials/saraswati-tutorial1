@@ -205,7 +205,13 @@
   .bars .tip { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); z-index: 3; padding: 4px 9px; border-radius: 7px; background: var(--ink); color: var(--surface); font-size: 13px; white-space: nowrap; }
   .bars .day:hover .tip, .bars .day:focus-visible .tip { display: block; }
   .bars-x { display: flex; gap: 8px; margin-top: 6px; color: var(--mut); font-size: 12.5px; }
-  .bars-x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; }
+  .bars-x span { position: relative; flex: 1 1 0; min-width: 0; height: 1.3em; }
+  .bars-x span i { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; white-space: nowrap; }
+  .bars.dense, .bars-x.dense { gap: 2px; }
+  .bars.dense .fill { border-radius: 2px 2px 0 0; }
+  .range-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .range-box[hidden] { display: none; }
+  .range-box .input { color: var(--ink); }
 
   .donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; flex: 1; }
   .donut { position: relative; width: 136px; height: 136px; flex-shrink: 0; }
@@ -576,9 +582,16 @@
               <option value="hours:24">Last 24 hours</option>
               <option value="hours:72">Last 3 days</option>
               <option value="hours:168">Last 7 days</option>
+              <option value="hours:720">Last 30 days</option>
               <option value="all">All time</option>
+              <option value="custom">Custom range…</option>
             </select>
           </label>
+          <span class="range-box" id="rangeBox" hidden>
+            <label>From <input type="datetime-local" id="rangeFrom" class="input"></label>
+            <label>To <input type="datetime-local" id="rangeTo" class="input"></label>
+            <button class="btn" id="rangeApply" type="button">Apply</button>
+          </span>
           <label>Records
             <select id="scope" class="select">
               <option value="real">Real enquiries</option>
@@ -688,7 +701,19 @@ const prefs = {
   scope: store.get("panel2-scope") || "real",
   every: store.get("panel2-every") || "30",
   hours: store.get("panel2-hours") || "24",
+  // The custom range, as datetime-local values ("2026-12-01T09:00") in this browser's time
+  from: store.get("panel2-from") || "",
+  to: store.get("panel2-to") || "",
 };
+
+// What the server is asked for: a custom range goes as ISO timestamps.
+function sinceParam() {
+  if (prefs.since !== "custom") return prefs.since;
+  const iso = (v) => (v ? new Date(v).toISOString() : "");
+  return "range:" + iso(prefs.from) + "~" + iso(prefs.to);
+}
+
+let chartData = null;   // the "Enquiries received" counts for the period, from /api/enquiry-chart
 
 const el = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -827,7 +852,7 @@ function signOut() {
   TOKEN = "";
   session.del("panel2"); session.del("panel2-user");
   clearInterval(timer); clearInterval(ticker);
-  lastData = null; selectedId = null; lastRowsHtml = ""; lastDetailHtml = "";
+  lastData = null; chartData = null; selectedId = null; lastRowsHtml = ""; lastDetailHtml = "";
   for (const key of MODULE_ORDER) Object.assign(MODULES[key], { data: null, error: "", loadedAt: 0 });
   shownHtml = "";
   document.body.classList.remove("detail-open", "nav-open");
@@ -843,6 +868,9 @@ function show() {
   el("userAvatar").textContent = initials(USER);
   if (store.get("panel2-nav") === "collapsed") document.body.classList.add("nav-collapsed");
   el("since").value = prefs.since;
+  el("rangeFrom").value = prefs.from;
+  el("rangeTo").value = prefs.to;
+  el("rangeBox").hidden = prefs.since !== "custom";
   el("scope").value = prefs.scope;
   el("every").value = prefs.every;
   el("hours").value = prefs.hours;
@@ -898,13 +926,19 @@ async function load() {
   loading = true;
   el("refreshBtn").disabled = true;
   try {
-    const r = await fetch("/panel2/api/board?limit=100&since=" + encodeURIComponent(prefs.since) + "&scope=" + encodeURIComponent(prefs.scope), {
-      headers: { Authorization: "Bearer " + TOKEN },
-    });
+    const qs = "since=" + encodeURIComponent(sinceParam()) + "&scope=" + encodeURIComponent(prefs.scope);
+    const headers = { Authorization: "Bearer " + TOKEN };
+    // The chart is counted separately so it covers every enquiry in the period, not only the 100 on the board.
+    const [r, chart] = await Promise.all([
+      fetch("/panel2/api/board?limit=100&" + qs, { headers }),
+      fetch("/panel2/api/enquiry-chart?" + qs, { headers })
+        .then((c) => (c.ok ? c.json() : null)).catch(() => null),
+    ]);
     if (r.status === 401) { signOut(); return; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { showError(j.message || "Could not load the board."); return; }
     showError("");
+    chartData = chart;
     lastData = j;
     lastLoadedAt = Date.now();
     render();
@@ -1037,7 +1071,9 @@ function renderTotals(rows) {
     undelivered ? '<span class="bad">' + undelivered + " not delivered</span>" : "",
   ].filter(Boolean).join(" · ");
   const items = [
-    ["Enquiries", rows.length, "inbox", "", periodText()],
+    // The real total for the period; the board itself holds only the newest 100.
+    ["Enquiries", chartData ? chartData.total : rows.length, "inbox", "",
+      periodText() + (chartData && chartData.total > rows.length ? " · newest " + rows.length + " listed" : "")],
     ["Tutors invited", invited, "users", "", "Across " + plural(rows.filter((b) => b.counts.invited).length, "enquiry").replace("enquirys", "enquiries")],
     ["Delivered", delivered, "send", "", deliveredNote],
     ["Said yes", interested, "thumb", "st-green", invited ? percent(interested, invited) + " of invited" : "No replies yet"],
@@ -1051,7 +1087,16 @@ function renderTotals(rows) {
   renderDays(rows);
 }
 
-const periodText = () => ({ "hours:24": "Last 24 hours", "hours:72": "Last 3 days", "hours:168": "Last 7 days", all: "All time" }[prefs.since] || "This period");
+function periodText() {
+  if (prefs.since === "custom") {
+    const f = (v) => new Date(v).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+    return prefs.from && prefs.to ? f(prefs.from) + " – " + f(prefs.to)
+      : prefs.from ? "Since " + f(prefs.from)
+      : prefs.to ? "Up to " + f(prefs.to)
+      : "All time";
+  }
+  return ({ "hours:24": "Last 24 hours", "hours:72": "Last 3 days", "hours:168": "Last 7 days", "hours:720": "Last 30 days", all: "All time" }[prefs.since] || "This period");
+}
 
 // Every number here is counted from the enquiries on the board.
 function renderReplies(rows) {
@@ -1083,29 +1128,43 @@ function renderReplies(rows) {
         '<li><i style="background:' + colour + '"></i><span class="name">' + label + "</span><b>" + n + '</b><span class="pct">' + percent(n, total) + "</span></li>").join("") + "</ul></div>";
 }
 
-function renderDays(rows) {
-  const span = { "hours:24": 2, "hours:72": 4, "hours:168": 8 }[prefs.since] || 14;
-  const today = new Date();
-  const days = Array.from({ length: span }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - (span - 1 - i)));
-  const key = (d) => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
-  const counts = new Map(days.map((d) => [key(d), 0]));
-  for (const b of rows) {
-    if (!b.createdAt) continue;
-    const k = key(new Date(b.createdAt));
-    if (counts.has(k)) counts.set(k, counts.get(k) + 1);
+// Counted by the server over the whole period (India time), in hourly, daily or monthly bars.
+function renderDays() {
+  const c = chartData;
+  if (!c || !c.buckets) {
+    el("chartDays").innerHTML = "<h3>Enquiries received</h3>" +
+      '<div class="note">' + esc(periodText()) + "</div>" +
+      '<div class="note">' + (lastData ? "Could not load the chart. It will try again on the next refresh." : "Loading…") + "</div>";
+    return;
   }
-  const max = Math.max(1, ...counts.values());
-  const label = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const IST = { timeZone: "Asia/Kolkata" };
+  const short = {
+    hour: (d) => d.toLocaleTimeString("en-IN", { ...IST, hour: "numeric" }),
+    day: (d) => d.toLocaleDateString("en-IN", { ...IST, day: "numeric", month: "short" }),
+    month: (d) => d.toLocaleDateString("en-IN", { ...IST, month: "short", year: "2-digit" }),
+  }[c.unit];
+  const full = {
+    hour: (d) => d.toLocaleString("en-IN", { ...IST, day: "numeric", month: "short", hour: "numeric" }),
+    day: (d) => d.toLocaleDateString("en-IN", { ...IST, weekday: "short", day: "numeric", month: "short" }),
+    month: (d) => d.toLocaleDateString("en-IN", { ...IST, month: "long", year: "numeric" }),
+  }[c.unit];
+  const bars = c.buckets.map((b) => ({ d: new Date(b.start), n: b.count }));
+  const max = Math.max(1, ...bars.map((b) => b.n));
+  const dense = bars.length > 20;
+  // Label every few bars so the labels never run into each other.
+  const step = Math.max(1, Math.ceil(bars.length / 7));
+  const unitWord = { hour: "By hour", day: "By day", month: "By month" }[c.unit];
   el("chartDays").innerHTML = "<h3>Enquiries received</h3>" +
-    '<div class="note" style="margin-bottom:0">' + (prefs.since === "all" ? "Last 14 days" : periodText()) + "</div>" +
-    '<div class="bars">' + days.map((d) => {
-      const n = counts.get(key(d));
-      return '<div class="day' + (n ? "" : " zero") + '" tabindex="0" aria-label="' + esc(label(d)) + ": " + plural(n, "enquiry").replace("enquirys", "enquiries") + '">' +
-        '<span class="tip">' + esc(label(d)) + ": " + n + "</span>" + (n ? '<span class="val">' + n + "</span>" : "") +
+    '<div class="note" style="margin-bottom:0">' + esc(periodText()) + " · " + plural(c.total, "enquiry").replace("enquirys", "enquiries") +
+      " · " + unitWord + " (India time)</div>" +
+    '<div class="bars' + (dense ? " dense" : "") + '">' + bars.map(({ d, n }) => {
+      const what = esc(full(d)) + ": " + plural(n, "enquiry").replace("enquirys", "enquiries");
+      return '<div class="day' + (n ? "" : " zero") + '" tabindex="0" aria-label="' + what + '">' +
+        '<span class="tip">' + what + "</span>" + (n && !dense ? '<span class="val">' + n + "</span>" : "") +
         '<span class="fill" style="height:' + (n / max) * 78 + '%"></span></div>';
     }).join("") + "</div>" +
-    '<div class="bars-x" aria-hidden="true">' + days.map((d, i) =>
-      "<span>" + (span <= 8 || i % 2 === 0 ? esc(label(d)) : "") + "</span>").join("") + "</div>";
+    '<div class="bars-x' + (dense ? " dense" : "") + '" aria-hidden="true">' + bars.map(({ d }, i) =>
+      "<span>" + (i % step === 0 ? "<i>" + esc(short(d)) + "</i>" : "") + "</span>").join("") + "</div>";
 }
 
 function listEmpty(total, searched) {
@@ -2595,8 +2654,32 @@ el("detail").addEventListener("click", (e) => {
   lastDetailHtml = el("detail").innerHTML;
 });
 
-el("since").addEventListener("change", () => { prefs.since = el("since").value; store.set("panel2-since", prefs.since); renderLoading(); load(); });
-el("scope").addEventListener("change", () => { prefs.scope = el("scope").value; store.set("panel2-scope", prefs.scope); renderLoading(); load(); });
+el("since").addEventListener("change", () => {
+  prefs.since = el("since").value;
+  el("rangeBox").hidden = prefs.since !== "custom";
+  if (prefs.since === "custom") {
+    // Start from today, 00:00 to now, unless a range was picked before.
+    const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    if (!prefs.from && !prefs.to) {
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      el("rangeFrom").value = local(start);
+      el("rangeTo").value = local(new Date());
+    }
+    el("rangeFrom").focus();
+    return;   // wait for Apply
+  }
+  store.set("panel2-since", prefs.since);
+  chartData = null; renderLoading(); load();
+});
+el("rangeApply").addEventListener("click", () => {
+  const from = el("rangeFrom").value, to = el("rangeTo").value;
+  if (from && to && new Date(from) > new Date(to)) { showError("The From date and time must be before the To date and time."); return; }
+  Object.assign(prefs, { since: "custom", from, to });
+  store.set("panel2-since", "custom"); store.set("panel2-from", from); store.set("panel2-to", to);
+  chartData = null; renderLoading(); load();
+});
+["rangeFrom", "rangeTo"].forEach((id) => el(id).addEventListener("keydown", (e) => { if (e.key === "Enter") el("rangeApply").click(); }));
+el("scope").addEventListener("change", () => { prefs.scope = el("scope").value; store.set("panel2-scope", prefs.scope); chartData = null; renderLoading(); load(); });
 el("every").addEventListener("change", () => { prefs.every = el("every").value; store.set("panel2-every", prefs.every); restart(); });
 
 let searchTimer = null;

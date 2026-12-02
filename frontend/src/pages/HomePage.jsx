@@ -266,249 +266,128 @@ function InfoPill({ icon: Icon, text, highlight }) {
   );
 }
 
-const LawScaleSVG = () => (
-  <svg className="h-3.5 w-3.5 text-[#E2B755]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3v17" />
-    <path d="M12 5l-8 3" />
-    <path d="M12 5l8 3" />
-    <path d="M4 17a4 4 0 0 0 8 0" />
-    <path d="M12 17a4 4 0 0 0 8 0" />
-  </svg>
-);
+// Joined in the last 30 days: the card says "New".
+const NEW_TUTOR_DAYS = 30;
+const isNewTutor = (tutor) =>
+  Boolean(tutor.createdAt) && Date.now() - new Date(tutor.createdAt).getTime() < NEW_TUTOR_DAYS * 24 * 60 * 60 * 1000;
 
-const MathSVG = () => (
-  <svg className="h-3.5 w-3.5 text-[#E2B755]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="4" y="2" width="16" height="20" rx="2" />
-    <line x1="8" y1="6" x2="16" y2="6" />
-    <line x1="16" y1="14" x2="16" y2="18" />
-    <line x1="8" y1="14" x2="12" y2="14" />
-    <line x1="8" y1="18" x2="12" y2="18" />
-  </svg>
-);
-
-const ScienceSVG = () => (
-  <svg className="h-3.5 w-3.5 text-[#E2B755]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="3" />
-    <path d="M12 21a9 9 0 0 0 0-18 9 9 0 0 0 0 18z" />
-    <path d="M12 3v18" />
-    <path d="M3 12h18" />
-  </svg>
-);
-
-const AcademicSVG = () => (
-  <svg className="h-3.5 w-3.5 text-[#E2B755]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-  </svg>
-);
-
-const RatingShieldIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-[#CAA036]" strokeWidth="1.5">
-    <path d="M 12 2 C 12 2 20 4 20 8 C 20 14 15 20 12 22 C 9 20 4 14 4 8 C 4 4 12 2 12 2 Z" />
-    <path d="M 9 11 L 11 13 L 15 9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="stroke-[#CAA036]" />
-  </svg>
-);
-
-const ExperienceCalendarIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-emerald-600" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-    <line x1="16" y1="2" x2="16" y2="6" />
-    <line x1="8" y1="2" x2="8" y2="6" />
-    <line x1="3" y1="10" x2="21" y2="10" />
-    <path d="m9 16 2 2 4-4" />
-  </svg>
-);
-
-const ColumnIcon = () => (
-  <svg className="h-4 w-4 text-[#E2B755]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 2h16M4 22h16M8 6v12M12 6v12M16 6v12M6 6h12M6 18h12" />
-  </svg>
-);
-
-const getSubjectBadgeIcon = (subjectStr = "") => {
-  const s = subjectStr.toLowerCase();
-  if (s.includes("law") || s.includes("legal") || s.includes("constitution")) {
-    return <LawScaleSVG />;
-  }
-  if (s.includes("math") || s.includes("algebra") || s.includes("geometry") || s.includes("stat")) {
-    return <MathSVG />;
-  }
-  if (s.includes("science") || s.includes("physic") || s.includes("chemist") || s.includes("biolog")) {
-    return <ScienceSVG />;
-  }
-  return <AcademicSVG />;
-};
+function TutorFact({ icon: Icon, label, value, tone }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-white/[0.04]">
+      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", tone)}>
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[13px] font-bold leading-tight text-slate-800 dark:text-slate-100">{value}</span>
+        <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
+      </span>
+    </div>
+  );
+}
 
 function TutorCard({ tutor, onViewProfile, onBook, swipeMode = false }) {
-  const subjectIcon = getSubjectBadgeIcon(tutor.subject || tutor.category || "");
+  const location = tutor.location || tutor.locations?.[0];
+  // Only real details are shown: nothing is filled in for a tutor who has not given it.
+  const facts = [
+    location && { icon: MapPin, label: "Location", value: location, tone: "bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300" },
+    tutor.experience && { icon: Calendar, label: "Experience", value: tutor.experience, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-300" },
+    tutor.mode && { icon: GraduationCap, label: "Teaching mode", value: tutor.mode, tone: "bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300" },
+    tutor.qualification && { icon: Award, label: "Qualification", value: tutor.qualification, tone: "bg-sky-50 text-sky-600 dark:bg-sky-400/10 dark:text-sky-300" },
+  ].filter(Boolean).slice(0, 4);
 
   return (
     <motion.div
-      whileHover={{ y: -6 }}
-      transition={{ duration: 0.22 }}
-      className={
-        swipeMode
-          ? "w-[88vw] max-w-sm flex-shrink-0 snap-start sm:w-[420px]"
-          : ""
-      }
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.2 }}
+      className={swipeMode ? "w-[88vw] max-w-sm flex-shrink-0 snap-start sm:w-[420px]" : ""}
     >
-      <Card className="group h-full overflow-hidden rounded-[2rem] border-0 bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] ring-1 ring-slate-100 dark:ring-slate-800 transition hover:shadow-2xl hover:shadow-slate-200/80 dark:hover:shadow-blue-900/20">
-        <CardContent className="p-0 flex flex-col h-full">
-          {/* Header section (Dark cosmic background) */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#061530] via-[#091f42] to-[#041126] p-6 text-white rounded-t-[2rem] z-10 shrink-0">
-            {/* Ambient glows */}
-            <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-blue-500/20 blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-8 h-20 w-20 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
-
-            <div className="relative flex flex-wrap items-center justify-between gap-3 sm:gap-4 z-10">
-              <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                {/* Hexagon image container */}
-                <div className="relative shrink-0 select-none">
-                  <div 
-                    className="h-[84px] w-[84px] bg-gradient-to-br from-[#E2B755] to-[#B88728] flex items-center justify-center p-[2.5px] shadow-lg"
-                    style={{ clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)" }}
-                  >
-                    <div 
-                      className="h-full w-full bg-[#081730] flex items-center justify-center p-[1px]"
-                      style={{ clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)" }}
-                    >
-                      {tutor.photo ? (
-                        <img
-                          src={getTutorImage(tutor.photo)}
-                          alt={tutor.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                          style={{ clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)" }}
-                        />
-                      ) : (
-                        <div className="h-full w-full bg-[#091f42] flex items-center justify-center text-lg font-black text-white">
-                          {getInitials(tutor.name)}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+      <Card className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_6px_24px_rgba(15,23,42,0.05)] transition duration-300 hover:border-slate-300 hover:shadow-[0_18px_40px_rgba(15,23,42,0.10)] dark:border-white/[0.08] dark:bg-slate-900/80 dark:shadow-none dark:hover:border-white/15 dark:hover:shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+        <CardContent className="flex h-full flex-col p-5 sm:p-6">
+          {/* Photo, name, subject */}
+          <div className="flex items-start gap-4">
+            <div className="relative shrink-0">
+              {tutor.photo ? (
+                <img
+                  src={getTutorImage(tutor.photo)}
+                  alt={tutor.name || "Tutor"}
+                  loading="lazy"
+                  className="h-20 w-20 rounded-2xl object-cover object-[50%_25%] shadow-md ring-1 ring-black/5 dark:ring-white/10 sm:h-[88px] sm:w-[88px]"
+                />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-xl font-black text-white shadow-md sm:h-[88px] sm:w-[88px]">
+                  {getInitials(tutor.name)}
                 </div>
+              )}
+              {tutor.verified && (
+                <span
+                  className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white ring-[3px] ring-white dark:ring-slate-900"
+                  title="Verified tutor"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span className="sr-only">Verified tutor</span>
+                </span>
+              )}
+            </div>
 
-                <div className="min-w-0 leading-tight">
-                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <h3 className="text-lg sm:text-xl font-black text-white tracking-tight truncate max-w-[130px] sm:max-w-[200px]">
-                      {tutor.name || "Expert Tutor"}
-                    </h3>
-                  </div>
-
-                  <p className="mt-1 text-sm font-semibold text-blue-300 truncate">
-                    {tutor.subject || tutor.category || "Subject expert"}
-                  </p>
-
-                  <div className="h-[2px] w-8 bg-gradient-to-r from-[#E2B755] to-transparent mt-2" />
-
-                  {/* Clean Tagline line */}
-                  <p className="mt-2 text-xs font-semibold text-slate-300 truncate max-w-[170px] sm:max-w-[220px]">
-                    {tutor.tagline || tutor.about || "Experienced faculty tutor"}
-                  </p>
-                </div>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="truncate text-lg font-black tracking-tight text-slate-900 dark:text-white sm:text-xl">
+                  {tutor.name || "Expert Tutor"}
+                </h3>
+                {isNewTutor(tutor) && (
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/25">
+                    New
+                  </span>
+                )}
               </div>
-
-              {/* Price starts fee container */}
-              <div className="flex items-center gap-2.5 bg-[#081a36]/65 border border-white/10 rounded-2xl p-2.5 shadow-inner shrink-0">
-                <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#F4D068] to-[#CAA036] flex items-center justify-center text-slate-950 font-extrabold text-sm shadow-md shrink-0 select-none">
-                  ₹
-                </div>
-                <div className="text-right">
-                  <div className="text-lg font-black text-white leading-none">
-                    ₹{tutor.price || 500}/hr
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold mt-0.5">Starting fee</div>
-                </div>
-              </div>
+              <p className="mt-0.5 truncate text-sm font-semibold text-blue-600 dark:text-blue-400">
+                {tutor.subject || tutor.category || "Subject expert"}
+              </p>
+              {tutor.rating ? (
+                <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  {tutor.rating}
+                  <span className="font-medium text-slate-400 dark:text-slate-500">rating</span>
+                </p>
+              ) : null}
             </div>
           </div>
 
-          {/* Body Section */}
-          <div className="p-6 flex flex-col justify-between flex-1 bg-white dark:bg-slate-900">
-            <div>
-              {/* 2x2 Details Grid */}
-              <div className="grid grid-cols-2 gap-3">
-                {/* Rating */}
-                <div className="flex items-center gap-3 bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 rounded-2xl p-3 shadow-sm">
-                  <div className="h-9 w-9 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
-                    <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-extrabold text-slate-800 dark:text-slate-100 leading-tight">
-                      {tutor.rating || "4.8"}
-                    </div>
-                    <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">Rating</div>
-                  </div>
-                </div>
+          {(tutor.tagline || tutor.about) && (
+            <p className="mt-4 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300/80">
+              {tutor.tagline || tutor.about}
+            </p>
+          )}
 
-                {/* Location */}
-                <div className="flex items-center gap-3 bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 rounded-2xl p-3 shadow-sm">
-                  <div className="h-9 w-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                    <MapPin className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate leading-tight">
-                      {tutor.location || tutor.locations?.[0] || "Bangalore"}
-                    </div>
-                    <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">Location</div>
-                  </div>
-                </div>
-
-                {/* Experience */}
-                <div className="flex items-center gap-3 bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 rounded-2xl p-3 shadow-sm">
-                  <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                    <Calendar className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-extrabold text-slate-800 dark:text-slate-100 leading-tight">
-                      {tutor.experience || "10+ years"}
-                    </div>
-                    <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">Experience</div>
-                  </div>
-                </div>
-
-                {/* Teaching Mode */}
-                <div className="flex items-center gap-3 bg-slate-50/80 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 rounded-2xl p-3 shadow-sm">
-                  <div className="h-9 w-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                    <GraduationCap className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-extrabold text-slate-800 dark:text-slate-100 leading-tight">
-                      {tutor.mode || "Online/Home"}
-                    </div>
-                    <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">Teaching Mode</div>
-                  </div>
-                </div>
-              </div>
+          {facts.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              {facts.map((f) => <TutorFact key={f.label} {...f} />)}
             </div>
+          )}
 
-            {/* Action Buttons Row */}
-            <div className="mt-6 flex flex-col sm:flex-row gap-2">
-              <Button
-                className="flex-1 rounded-xl bg-[#0B1B33] dark:bg-blue-600 dark:hover:bg-blue-500 px-3.5 py-2.5 font-bold text-white shadow-md hover:bg-slate-900 transition duration-200 flex items-center justify-center gap-1.5 text-xs cursor-pointer"
-                onClick={() => onBook(tutor)}
-              >
-                <span>Request Demo</span>
-                <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-              </Button>
-              
-              <Link
-                to="/payment"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#008A3B] px-3.5 py-2.5 font-bold text-white shadow-md hover:bg-green-700 transition duration-200 text-xs cursor-pointer"
-              >
-                <span>Pay for Demo</span>
-                <ChevronRight className="h-3.5 w-3.5 text-green-200" />
-              </Link>
-
-              <Button
-                className="flex-1 rounded-xl border border-blue-200 dark:border-blue-800/80 bg-white dark:bg-slate-800 px-3.5 py-2.5 font-bold text-blue-600 dark:text-blue-400 shadow-sm hover:bg-blue-50/50 dark:hover:bg-slate-700 transition duration-200 flex items-center justify-center gap-1.5 text-xs cursor-pointer"
-                onClick={() => onViewProfile(tutor)}
-              >
-                <span>View Profile</span>
-                <ChevronRight className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
-              </Button>
-            </div>
+          {/* Actions, pinned to the bottom so cards in a row line up */}
+          <div className="mt-auto grid grid-cols-1 gap-2 pt-5 sm:grid-cols-3">
+            <Button
+              className="flex items-center justify-center gap-1 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 cursor-pointer"
+              onClick={() => onBook(tutor)}
+            >
+              Request Demo
+              <ChevronRight className="h-3.5 w-3.5 opacity-80" />
+            </Button>
+            <Link
+              to="/payment"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 cursor-pointer"
+            >
+              Pay for Demo
+              <ChevronRight className="h-3.5 w-3.5 opacity-80" />
+            </Link>
+            <Button
+              className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 shadow-none transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08] cursor-pointer"
+              onClick={() => onViewProfile(tutor)}
+            >
+              View Profile
+              <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -756,8 +635,9 @@ export default function HomePage() {
           matchesQuery && matchesCategory && matchesVerified && matchesOnline
         );
       })
+      // Newest tutors first
       .sort(
-        (a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0)
+        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
       );
   }, [tutors, query, selectedCategory, verifiedOnly, onlineOnly]);
 
@@ -1548,7 +1428,7 @@ export default function HomePage() {
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="h-12 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 text-sm font-semibold text-slate-700 dark:text-slate-200 outline-none"
               >
-                <option>All Categories</option>
+                <option value="All">All Categories</option>
                 {categories.map((category) => (
                   <option key={category.name} value={category.name}>{category.name}</option>
                 ))}
@@ -1676,7 +1556,7 @@ export default function HomePage() {
       <section id="why-choose" className="py-16 md:py-24">
         <div className="mx-auto max-w-7xl px-6">
           <div className="text-center">
-            <p className="text-xs font-black uppercase tracking-[0.25em] text-blue-600">Core Benefits</p>
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-blue-600 dark:text-blue-400">Core Benefits</p>
             <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-white md:text-5xl">
               Why Parents Prefer Saraswati Tutorials in Bangalore
             </h2>
@@ -1688,31 +1568,33 @@ export default function HomePage() {
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {whyChooseUs.map((item, idx) => {
               const IconComp = item.icon;
+              // Light mode: tinted glass badges. Dark mode: soft tinted tiles without the white shine,
+              // which glowed like outlines on the dark background.
               const glassThemes = [
-                // 1. Verified Tutors (Blue Glass)
-                { bg: "bg-blue-500/12", border: "border-blue-300/70", icon: "text-blue-600", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)]" },
-                // 2. One-to-One (Purple Glass)
-                { bg: "bg-purple-500/12", border: "border-purple-300/70", icon: "text-purple-600", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)]" },
-                // 3. Home & Online (Orange Glass)
-                { bg: "bg-orange-500/12", border: "border-orange-300/70", icon: "text-orange-500", glow: "group-hover:shadow-[0_12px_28px_rgba(249,115,22,0.18)]" },
-                // 4. Bi-Weekly Tests (Green Glass)
-                { bg: "bg-emerald-500/12", border: "border-emerald-300/70", icon: "text-emerald-600", glow: "group-hover:shadow-[0_12px_28px_rgba(16,185,129,0.18)]" },
-                // 5. Flexible Timings (Pink Glass)
-                { bg: "bg-rose-500/12", border: "border-rose-300/70", icon: "text-rose-500", glow: "group-hover:shadow-[0_12px_28px_rgba(244,63,94,0.18)]" },
-                // 6. All Boards (Blue Glass)
-                { bg: "bg-blue-500/12", border: "border-blue-300/70", icon: "text-blue-600", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)]" },
-                // 7. Affordable Fee (Amber Glass)
-                { bg: "bg-amber-500/12", border: "border-amber-300/70", icon: "text-amber-500", glow: "group-hover:shadow-[0_12px_28px_rgba(245,158,11,0.18)]" },
-                // 8. Free Demo (Pink Glass)
-                { bg: "bg-pink-500/12", border: "border-pink-300/70", icon: "text-pink-500", glow: "group-hover:shadow-[0_12px_28px_rgba(236,72,153,0.18)]" },
-                // 9. Fast Progress (Teal Glass)
-                { bg: "bg-teal-500/12", border: "border-teal-300/70", icon: "text-teal-600", glow: "group-hover:shadow-[0_12px_28px_rgba(20,184,166,0.18)]" },
-                // 10. Expert Teachers (Purple Glass)
-                { bg: "bg-purple-500/12", border: "border-purple-300/70", icon: "text-purple-600", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)]" },
-                // 11. Regular Attendance (Blue Glass)
-                { bg: "bg-blue-500/12", border: "border-blue-300/70", icon: "text-blue-600", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)]" },
-                // 12. Parent Support (Cyan Glass)
-                { bg: "bg-cyan-500/12", border: "border-cyan-300/70", icon: "text-cyan-600", glow: "group-hover:shadow-[0_12px_28px_rgba(6,182,212,0.18)]" },
+                // 1. Verified Tutors
+                { bg: "bg-blue-500/12 dark:bg-blue-400/10", border: "border-blue-300/70 dark:border-blue-400/25", icon: "text-blue-600 dark:text-blue-300", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(96,165,250,0.22)]" },
+                // 2. One-to-One
+                { bg: "bg-purple-500/12 dark:bg-purple-400/10", border: "border-purple-300/70 dark:border-purple-400/25", icon: "text-purple-600 dark:text-purple-300", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(192,132,252,0.22)]" },
+                // 3. Home & Online
+                { bg: "bg-orange-500/12 dark:bg-orange-400/10", border: "border-orange-300/70 dark:border-orange-400/25", icon: "text-orange-500 dark:text-orange-300", glow: "group-hover:shadow-[0_12px_28px_rgba(249,115,22,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(251,146,60,0.22)]" },
+                // 4. Bi-Weekly Tests
+                { bg: "bg-emerald-500/12 dark:bg-emerald-400/10", border: "border-emerald-300/70 dark:border-emerald-400/25", icon: "text-emerald-600 dark:text-emerald-300", glow: "group-hover:shadow-[0_12px_28px_rgba(16,185,129,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(52,211,153,0.22)]" },
+                // 5. Flexible Timings
+                { bg: "bg-rose-500/12 dark:bg-rose-400/10", border: "border-rose-300/70 dark:border-rose-400/25", icon: "text-rose-500 dark:text-rose-300", glow: "group-hover:shadow-[0_12px_28px_rgba(244,63,94,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(251,113,133,0.22)]" },
+                // 6. All Boards
+                { bg: "bg-blue-500/12 dark:bg-blue-400/10", border: "border-blue-300/70 dark:border-blue-400/25", icon: "text-blue-600 dark:text-blue-300", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(96,165,250,0.22)]" },
+                // 7. Affordable Fee
+                { bg: "bg-amber-500/12 dark:bg-amber-400/10", border: "border-amber-300/70 dark:border-amber-400/25", icon: "text-amber-500 dark:text-amber-300", glow: "group-hover:shadow-[0_12px_28px_rgba(245,158,11,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(251,191,36,0.22)]" },
+                // 8. Free Demo
+                { bg: "bg-pink-500/12 dark:bg-pink-400/10", border: "border-pink-300/70 dark:border-pink-400/25", icon: "text-pink-500 dark:text-pink-300", glow: "group-hover:shadow-[0_12px_28px_rgba(236,72,153,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(244,114,182,0.22)]" },
+                // 9. Fast Progress
+                { bg: "bg-teal-500/12 dark:bg-teal-400/10", border: "border-teal-300/70 dark:border-teal-400/25", icon: "text-teal-600 dark:text-teal-300", glow: "group-hover:shadow-[0_12px_28px_rgba(20,184,166,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(45,212,191,0.22)]" },
+                // 10. Expert Teachers
+                { bg: "bg-purple-500/12 dark:bg-purple-400/10", border: "border-purple-300/70 dark:border-purple-400/25", icon: "text-purple-600 dark:text-purple-300", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(192,132,252,0.22)]" },
+                // 11. Regular Attendance
+                { bg: "bg-blue-500/12 dark:bg-blue-400/10", border: "border-blue-300/70 dark:border-blue-400/25", icon: "text-blue-600 dark:text-blue-300", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(96,165,250,0.22)]" },
+                // 12. Parent Support
+                { bg: "bg-cyan-500/12 dark:bg-cyan-400/10", border: "border-cyan-300/70 dark:border-cyan-400/25", icon: "text-cyan-600 dark:text-cyan-300", glow: "group-hover:shadow-[0_12px_28px_rgba(6,182,212,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(34,211,238,0.22)]" },
               ];
               const theme = glassThemes[idx % glassThemes.length];
 
@@ -1721,21 +1603,20 @@ export default function HomePage() {
                   whileHover={{ y: -6, scale: 1.02 }}
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   key={idx}
-                  className="group relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.35)] transition-all duration-300 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-[0_20px_35px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_20px_35px_rgba(0,0,0,0.35)]"
+                  className="group relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.07] bg-white dark:bg-slate-900/60 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-none transition-all duration-300 hover:border-slate-300 dark:hover:border-white/15 dark:hover:bg-slate-900 hover:shadow-[0_20px_35px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_18px_35px_rgba(0,0,0,0.45)]"
                 >
-                  {/* 3D Transparent Water Glass Badge Container */}
-                  <div className={`relative flex h-16 w-16 items-center justify-center rounded-[1.35rem] ${theme.bg} backdrop-blur-xl border ${theme.border} shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.9),0_6px_16px_rgba(0,0,0,0.04)] transition-all duration-300 group-hover:scale-105 group-hover:-rotate-2 ${theme.glow}`}>
-                    {/* Water gloss highlight reflection */}
-                    <div className="absolute top-1 left-2.5 right-2.5 h-[3px] rounded-full bg-gradient-to-r from-transparent via-white/90 to-transparent pointer-events-none" />
-                    {/* Inner glass bevel rim */}
-                    <div className="absolute inset-0 rounded-[1.35rem] ring-1 ring-inset ring-white/60 pointer-events-none" />
-                    <IconComp className={`relative z-10 h-7 w-7 ${theme.icon} filter drop-shadow-[0_2px_3px_rgba(0,0,0,0.08)] stroke-[2.2]`} />
+                  {/* Glass badge */}
+                  <div className={`relative flex h-14 w-14 items-center justify-center rounded-2xl ${theme.bg} backdrop-blur-xl border ${theme.border} shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.9),0_6px_16px_rgba(0,0,0,0.04)] dark:shadow-none transition-all duration-300 group-hover:scale-105 group-hover:-rotate-2 ${theme.glow}`}>
+                    {/* Gloss highlight and bevel rim: light mode only */}
+                    <div className="absolute top-1 left-2.5 right-2.5 h-[3px] rounded-full bg-gradient-to-r from-transparent via-white/90 to-transparent pointer-events-none dark:hidden" />
+                    <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/60 pointer-events-none dark:hidden" />
+                    <IconComp className={`relative z-10 h-6 w-6 ${theme.icon} stroke-[2.2]`} />
                   </div>
 
-                  <h4 className="mt-5 text-lg font-black text-slate-900 dark:text-white leading-snug">
+                  <h4 className="mt-5 text-lg font-black text-slate-900 dark:text-slate-50 leading-snug">
                     {item.title}
                   </h4>
-                  <p className="mt-2 text-xs font-semibold leading-relaxed text-slate-500 dark:text-slate-400">
+                  <p className="mt-2 text-[13px] font-medium leading-relaxed text-slate-500 dark:text-slate-300/80">
                     {item.desc}
                   </p>
                 </motion.div>
@@ -2198,8 +2079,8 @@ export default function HomePage() {
                 label="Experience"
               />
               <ProfileStat
-                title={`₹${selectedTutor.price || 0}/hr`}
-                label="Starting fee"
+                title={selectedTutor.mode || "Online / Home"}
+                label="Teaching mode"
               />
             </div>
 
@@ -2227,8 +2108,8 @@ export default function HomePage() {
           <div className="space-y-5">
             <div className="rounded-3xl bg-slate-50 dark:bg-slate-800/60 p-4">
               <p className="font-black text-slate-950 dark:text-white">{bookingTutor.name}</p>
-              <p className="mt-1 text-sm text-slate-600">
-                {bookingTutor.subject} • ₹{bookingTutor.price || 0}/hr
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                {bookingTutor.subject || bookingTutor.category || "Subject expert"}
               </p>
             </div>
 

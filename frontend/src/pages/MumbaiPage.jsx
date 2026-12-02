@@ -899,31 +899,33 @@ export default function MumbaiPage() {
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {whyChooseUs.map((item, idx) => {
               const IconComp = item.icon;
+              // Light mode: tinted glass badges. Dark mode: soft tinted tiles without the white shine,
+              // which glowed like outlines on the dark background.
               const glassThemes = [
-                // 1. Verified Tutors (Blue Glass)
-                { bg: "bg-blue-500/12 dark:bg-blue-500/20", border: "border-blue-300/70 dark:border-blue-400/30", icon: "text-blue-600 dark:text-blue-400", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(59,130,246,0.25)]" },
-                // 2. One-to-One (Purple Glass)
-                { bg: "bg-purple-500/12 dark:bg-purple-500/20", border: "border-purple-300/70 dark:border-purple-400/30", icon: "text-purple-600 dark:text-purple-400", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(168,85,247,0.25)]" },
-                // 3. Home & Online (Orange Glass)
-                { bg: "bg-orange-500/12 dark:bg-orange-500/20", border: "border-orange-300/70 dark:border-orange-400/30", icon: "text-orange-500 dark:text-orange-400", glow: "group-hover:shadow-[0_12px_28px_rgba(249,115,22,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(251,146,60,0.25)]" },
-                // 4. Bi-Weekly Tests (Green Glass)
-                { bg: "bg-emerald-500/12 dark:bg-emerald-500/20", border: "border-emerald-300/70 dark:border-emerald-400/30", icon: "text-emerald-600 dark:text-emerald-400", glow: "group-hover:shadow-[0_12px_28px_rgba(16,185,129,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(52,211,153,0.25)]" },
-                // 5. Flexible Timings (Pink Glass)
-                { bg: "bg-rose-500/12 dark:bg-rose-500/20", border: "border-rose-300/70 dark:border-rose-400/30", icon: "text-rose-500 dark:text-rose-400", glow: "group-hover:shadow-[0_12px_28px_rgba(244,63,94,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(251,113,133,0.25)]" },
-                // 6. All Boards (Blue Glass)
-                { bg: "bg-blue-500/12 dark:bg-blue-500/20", border: "border-blue-300/70 dark:border-blue-400/30", icon: "text-blue-600 dark:text-blue-400", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(59,130,246,0.25)]" },
-                // 7. Affordable Fee (Amber Glass)
-                { bg: "bg-amber-500/12 dark:bg-amber-500/20", border: "border-amber-300/70 dark:border-amber-400/30", icon: "text-amber-500 dark:text-amber-400", glow: "group-hover:shadow-[0_12px_28px_rgba(245,158,11,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(251,191,36,0.25)]" },
-                // 8. Free Demo (Pink Glass)
-                { bg: "bg-pink-500/12 dark:bg-pink-500/20", border: "border-pink-300/70 dark:border-pink-400/30", icon: "text-pink-500 dark:text-pink-400", glow: "group-hover:shadow-[0_12px_28px_rgba(236,72,153,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(244,114,182,0.25)]" },
-                // 9. Fast Progress (Teal Glass)
-                { bg: "bg-teal-500/12 dark:bg-teal-500/20", border: "border-teal-300/70 dark:border-teal-400/30", icon: "text-teal-600 dark:text-teal-400", glow: "group-hover:shadow-[0_12px_28px_rgba(20,184,166,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(45,212,191,0.25)]" },
-                // 10. Expert Teachers (Purple Glass)
-                { bg: "bg-purple-500/12 dark:bg-purple-500/20", border: "border-purple-300/70 dark:border-purple-400/30", icon: "text-purple-600 dark:text-purple-400", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(168,85,247,0.25)]" },
-                // 11. Regular Attendance (Blue Glass)
-                { bg: "bg-blue-500/12 dark:bg-blue-500/20", border: "border-blue-300/70 dark:border-blue-400/30", icon: "text-blue-600 dark:text-blue-400", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(59,130,246,0.25)]" },
-                // 12. Parent Support (Cyan Glass)
-                { bg: "bg-cyan-500/12 dark:bg-cyan-500/20", border: "border-cyan-300/70 dark:border-cyan-400/30", icon: "text-cyan-600 dark:text-cyan-400", glow: "group-hover:shadow-[0_12px_28px_rgba(6,182,212,0.18)] dark:group-hover:shadow-[0_12px_28px_rgba(34,211,238,0.25)]" },
+                // 1. Verified Tutors
+                { bg: "bg-blue-500/12 dark:bg-blue-400/10", border: "border-blue-300/70 dark:border-blue-400/25", icon: "text-blue-600 dark:text-blue-300", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(96,165,250,0.22)]" },
+                // 2. One-to-One
+                { bg: "bg-purple-500/12 dark:bg-purple-400/10", border: "border-purple-300/70 dark:border-purple-400/25", icon: "text-purple-600 dark:text-purple-300", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(192,132,252,0.22)]" },
+                // 3. Home & Online
+                { bg: "bg-orange-500/12 dark:bg-orange-400/10", border: "border-orange-300/70 dark:border-orange-400/25", icon: "text-orange-500 dark:text-orange-300", glow: "group-hover:shadow-[0_12px_28px_rgba(249,115,22,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(251,146,60,0.22)]" },
+                // 4. Bi-Weekly Tests
+                { bg: "bg-emerald-500/12 dark:bg-emerald-400/10", border: "border-emerald-300/70 dark:border-emerald-400/25", icon: "text-emerald-600 dark:text-emerald-300", glow: "group-hover:shadow-[0_12px_28px_rgba(16,185,129,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(52,211,153,0.22)]" },
+                // 5. Flexible Timings
+                { bg: "bg-rose-500/12 dark:bg-rose-400/10", border: "border-rose-300/70 dark:border-rose-400/25", icon: "text-rose-500 dark:text-rose-300", glow: "group-hover:shadow-[0_12px_28px_rgba(244,63,94,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(251,113,133,0.22)]" },
+                // 6. All Boards
+                { bg: "bg-blue-500/12 dark:bg-blue-400/10", border: "border-blue-300/70 dark:border-blue-400/25", icon: "text-blue-600 dark:text-blue-300", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(96,165,250,0.22)]" },
+                // 7. Affordable Fee
+                { bg: "bg-amber-500/12 dark:bg-amber-400/10", border: "border-amber-300/70 dark:border-amber-400/25", icon: "text-amber-500 dark:text-amber-300", glow: "group-hover:shadow-[0_12px_28px_rgba(245,158,11,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(251,191,36,0.22)]" },
+                // 8. Free Demo
+                { bg: "bg-pink-500/12 dark:bg-pink-400/10", border: "border-pink-300/70 dark:border-pink-400/25", icon: "text-pink-500 dark:text-pink-300", glow: "group-hover:shadow-[0_12px_28px_rgba(236,72,153,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(244,114,182,0.22)]" },
+                // 9. Fast Progress
+                { bg: "bg-teal-500/12 dark:bg-teal-400/10", border: "border-teal-300/70 dark:border-teal-400/25", icon: "text-teal-600 dark:text-teal-300", glow: "group-hover:shadow-[0_12px_28px_rgba(20,184,166,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(45,212,191,0.22)]" },
+                // 10. Expert Teachers
+                { bg: "bg-purple-500/12 dark:bg-purple-400/10", border: "border-purple-300/70 dark:border-purple-400/25", icon: "text-purple-600 dark:text-purple-300", glow: "group-hover:shadow-[0_12px_28px_rgba(147,51,234,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(192,132,252,0.22)]" },
+                // 11. Regular Attendance
+                { bg: "bg-blue-500/12 dark:bg-blue-400/10", border: "border-blue-300/70 dark:border-blue-400/25", icon: "text-blue-600 dark:text-blue-300", glow: "group-hover:shadow-[0_12px_28px_rgba(37,99,235,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(96,165,250,0.22)]" },
+                // 12. Parent Support
+                { bg: "bg-cyan-500/12 dark:bg-cyan-400/10", border: "border-cyan-300/70 dark:border-cyan-400/25", icon: "text-cyan-600 dark:text-cyan-300", glow: "group-hover:shadow-[0_12px_28px_rgba(6,182,212,0.18)] dark:group-hover:shadow-[0_10px_28px_rgba(34,211,238,0.22)]" },
               ];
               const theme = glassThemes[idx % glassThemes.length];
 
@@ -932,21 +934,20 @@ export default function MumbaiPage() {
                   whileHover={{ y: -6, scale: 1.02 }}
                   transition={{ duration: 0.25, ease: "easeOut" }}
                   key={idx}
-                  className="group relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-slate-700/60 bg-white dark:bg-slate-900 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)] transition-all duration-300 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-[0_20px_35px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_20px_35px_rgba(0,0,0,0.4)]"
+                  className="group relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.07] bg-white dark:bg-slate-900/60 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-none transition-all duration-300 hover:border-slate-300 dark:hover:border-white/15 dark:hover:bg-slate-900 hover:shadow-[0_20px_35px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_18px_35px_rgba(0,0,0,0.45)]"
                 >
-                  {/* 3D Transparent Water Glass Badge Container */}
-                  <div className={`relative flex h-16 w-16 items-center justify-center rounded-[1.35rem] ${theme.bg} backdrop-blur-xl border ${theme.border} shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.9),0_6px_16px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.1),0_6px_16px_rgba(0,0,0,0.3)] transition-all duration-300 group-hover:scale-105 group-hover:-rotate-2 ${theme.glow}`}>
-                    {/* Water gloss highlight reflection */}
-                    <div className="absolute top-1 left-2.5 right-2.5 h-[3px] rounded-full bg-gradient-to-r from-transparent via-white/90 to-transparent pointer-events-none" />
-                    {/* Inner glass bevel rim */}
-                    <div className="absolute inset-0 rounded-[1.35rem] ring-1 ring-inset ring-white/60 dark:ring-white/10 pointer-events-none" />
-                    <IconComp className={`relative z-10 h-7 w-7 ${theme.icon} filter drop-shadow-[0_2px_3px_rgba(0,0,0,0.08)] stroke-[2.2]`} />
+                  {/* Glass badge */}
+                  <div className={`relative flex h-14 w-14 items-center justify-center rounded-2xl ${theme.bg} backdrop-blur-xl border ${theme.border} shadow-[inset_0_1.5px_2px_rgba(255,255,255,0.9),0_6px_16px_rgba(0,0,0,0.04)] dark:shadow-none transition-all duration-300 group-hover:scale-105 group-hover:-rotate-2 ${theme.glow}`}>
+                    {/* Gloss highlight and bevel rim: light mode only */}
+                    <div className="absolute top-1 left-2.5 right-2.5 h-[3px] rounded-full bg-gradient-to-r from-transparent via-white/90 to-transparent pointer-events-none dark:hidden" />
+                    <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/60 pointer-events-none dark:hidden" />
+                    <IconComp className={`relative z-10 h-6 w-6 ${theme.icon} stroke-[2.2]`} />
                   </div>
 
-                  <h4 className="mt-5 text-lg font-black text-slate-900 dark:text-white leading-snug">
+                  <h4 className="mt-5 text-lg font-black text-slate-900 dark:text-slate-50 leading-snug">
                     {item.title}
                   </h4>
-                  <p className="mt-2 text-xs font-semibold leading-relaxed text-slate-500 dark:text-slate-400">
+                  <p className="mt-2 text-[13px] font-medium leading-relaxed text-slate-500 dark:text-slate-300/80">
                     {item.desc}
                   </p>
                 </motion.div>
