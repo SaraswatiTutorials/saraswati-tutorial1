@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import {
   ShieldCheck, CheckCircle, Loader2, Users, Home, Clock, RefreshCw, LayoutDashboard,
-  BadgeCheck, AlertTriangle, Info, IndianRupee, CalendarX2, ArrowRight, X as XIcon,
+  BadgeCheck, Info, IndianRupee, CalendarX2, ArrowRight, X as XIcon,
   HelpCircle, CheckSquare, MessageCircle, FileText, Sparkles, Lock, Check, Calendar,
   CreditCard, AlertCircle,
 } from "lucide-react";
@@ -610,44 +610,69 @@ export default function TermsConditions() {
               <Section
                 id="sec-terms"
                 num={4}
-                icon={AlertTriangle}
-                tone="bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300"
+                icon={Lock}
+                tone="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                 title="Bypass Policy and Notice Period"
               >
-                <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 sm:p-5 dark:border-rose-900/60 dark:bg-rose-950/25">
-                  <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-                    <p className="text-sm font-bold text-rose-900 dark:text-rose-200">No Direct Off-Platform Hiring</p>
-                  </div>
-                  <p className="mt-2 text-[13px] leading-relaxed text-rose-800 dark:text-rose-300">
-                    Parents are strictly prohibited from hiring or paying assigned home tutors directly outside Saraswati Tutorials without written confirmation.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-white p-3.5 dark:border-rose-900/50 dark:bg-slate-900">
-                    <div>
-                      <p className="text-xs font-semibold text-rose-500">Bypass Penalty Rate</p>
-                      <p className="text-sm font-bold text-rose-700 dark:text-rose-300">Equivalent to {TNC_CONFIG.bypassPenaltyMonths} Months' Tuition Fee</p>
-                    </div>
-                    <p className="text-xl font-extrabold text-rose-600 dark:text-rose-400">{formatINR(fees.bypassPenalty)}</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 sm:p-5 dark:border-blue-900/60 dark:bg-blue-950/25">
-                    <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
-                      <CalendarX2 className="h-4 w-4" />
-                      <p className="text-xs font-semibold">Notice Period</p>
-                    </div>
-                    <p className="mt-1.5 text-base font-bold text-blue-900 dark:text-blue-100">{TNC_CONFIG.noticePeriodDays} Days' Advance Notice Required</p>
-                    <p className="mt-1 text-[13px] leading-relaxed text-blue-700 dark:text-blue-300">15 days advance notice required for replacement and termination of service.</p>
-                  </div>
-                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 sm:p-5 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-                    <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                      <Calendar className="h-4 w-4" />
-                      <p className="text-xs font-semibold">Service Validity</p>
-                    </div>
-                    <p className="mt-1.5 text-base font-bold text-emerald-900 dark:text-emerald-100">{TNC_CONFIG.academicYearValidity}</p>
-                    <p className="mt-1 text-[13px] leading-relaxed text-emerald-700 dark:text-emerald-300">Onboarding agreement remains active throughout the ongoing academic session, until the student promotes to next grade.</p>
-                  </div>
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                  <table className="w-full text-left text-sm">
+                    <thead className="hidden bg-slate-50 text-xs font-semibold text-slate-500 sm:table-header-group dark:bg-slate-950/60 dark:text-slate-400">
+                      <tr>
+                        <th scope="col" className="w-[34%] px-5 py-3">Policy</th>
+                        <th scope="col" className="px-5 py-3">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {[
+                        {
+                          icon: Lock,
+                          policy: "No Direct Off-Platform Hiring",
+                          text: "Parents are strictly prohibited from hiring or paying assigned home tutors directly outside Saraswati Tutorials without written confirmation.",
+                        },
+                        {
+                          icon: IndianRupee,
+                          policy: "Bypass Penalty Rate",
+                          value: `Equivalent to ${TNC_CONFIG.bypassPenaltyMonths} Months' Tuition Fee`,
+                          amount: formatINR(fees.bypassPenalty),
+                        },
+                        {
+                          icon: CalendarX2,
+                          policy: "Notice Period",
+                          value: `${TNC_CONFIG.noticePeriodDays} Days' Advance Notice Required`,
+                          text: "15 days advance notice required for replacement and termination of service.",
+                        },
+                        {
+                          icon: Calendar,
+                          policy: "Service Validity",
+                          value: TNC_CONFIG.academicYearValidity,
+                          text: "Onboarding agreement remains active throughout the ongoing academic session, until the student promotes to next grade.",
+                        },
+                      ].map((row) => {
+                        const Icon = row.icon;
+                        return (
+                          <tr key={row.policy} className="block sm:table-row">
+                            <th scope="row" className="block px-5 pb-1 pt-4 align-top font-semibold text-slate-900 sm:table-cell sm:py-4 dark:text-white">
+                              <span className="flex items-center gap-2">
+                                <Icon className="h-4 w-4 shrink-0 text-slate-400" />
+                                {row.policy}
+                              </span>
+                            </th>
+                            <td className="block px-5 pb-4 pt-0 align-top sm:table-cell sm:py-4">
+                              {row.value && (
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                  <p className="font-semibold text-slate-900 dark:text-white">{row.value}</p>
+                                  {row.amount && <p className="text-lg font-bold text-slate-900 dark:text-white">{row.amount}</p>}
+                                </div>
+                              )}
+                              {row.text && (
+                                <p className={`text-[13px] leading-relaxed text-slate-600 dark:text-slate-400 ${row.value ? "mt-1" : ""}`}>{row.text}</p>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </Section>
 
