@@ -31,6 +31,7 @@ import { LOCAL_SAFE_MODE } from "../utils/localSafeMode.js";
 import { buildDataHealth, MAX_HOURS } from "../utils/dataHealth.js";
 import { buildMongoHealth } from "../utils/mongoHealth.js";
 import { buildOdooHealth } from "../utils/odooHealth.js";
+import { buildMetaHealth } from "../utils/metaHealth.js";
 import { AUTO_BY, AUTO_SHORTLIST_SOURCE } from "../utils/autoPipeline.js";
 
 // What WhatsApp actually did with each message, read from Odoo. Our own logs
@@ -884,6 +885,31 @@ router.get("/api/health/odoo", requireLogin, async (req, res) => {
     res.json(value);
   } catch (error) {
     console.error("Panel 2 Odoo health error:", error);
+    res.status(500).json({ message: error.message });
+  }
+});
+
+/**
+ * WhatsApp straight from Meta: may the number send, why not, quality rating,
+ * daily limit, template status, and Meta's own sent/delivered counts. Only
+ * reads from Meta. "Check again" asks Meta at most every 30 seconds.
+ */
+const metaHealthCache = new Map();
+const META_FRESH_MIN_MS = 30 * 1000;
+
+router.get("/api/health/meta", requireLogin, async (req, res) => {
+  try {
+    const hours = Math.min(Math.max(Math.round(Number(req.query.hours) || 24), 1), MAX_HOURS);
+    const held = metaHealthCache.get(hours);
+    const age = held ? Date.now() - held.at : Infinity;
+    const fresh = req.query.fresh === "1" && age > META_FRESH_MIN_MS;
+    if (held && age < HEALTH_TTL_MS * 4 && !fresh) return res.json(held.value);
+    const value = await buildMetaHealth({ hours });
+    if (metaHealthCache.size > 10) metaHealthCache.clear();
+    metaHealthCache.set(hours, { at: Date.now(), value });
+    res.json(value);
+  } catch (error) {
+    console.error("Panel 2 Meta health error:", error.message);
     res.status(500).json({ message: error.message });
   }
 });
