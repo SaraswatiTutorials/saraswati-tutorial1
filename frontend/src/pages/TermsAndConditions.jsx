@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import {
-  ShieldCheck, CheckCircle, XCircle, Loader2, ChevronDown, ChevronUp,
-  Users, MapPin, Home, Clock, RefreshCw, LayoutDashboard,
-  BadgeCheck, AlertTriangle, Info, IndianRupee, CalendarX2,
-  ArrowRight, X as XIcon, HelpCircle, CheckSquare, MessageCircle,
-  FileText, Sparkles, Lock, ArrowUpRight, Check, Calendar,
-  CreditCard, TrendingUp, AlertCircle
+  ShieldCheck, CheckCircle, Loader2, Users, Home, Clock, RefreshCw, LayoutDashboard,
+  BadgeCheck, AlertTriangle, Info, IndianRupee, CalendarX2, ArrowRight, X as XIcon,
+  HelpCircle, CheckSquare, MessageCircle, FileText, Sparkles, Lock, Check, Calendar,
+  CreditCard, AlertCircle,
 } from "lucide-react";
 import { API_BASE } from "../config";
 import { TNC_CONFIG, computeFees, formatINR } from "../data/tncConfig";
@@ -108,152 +106,186 @@ const FEE_BREAKDOWN = [
   { label: "Backup & Replacement", pct: 20, desc: "Guaranteed replacement support within 72h max." },
 ];
 
+const SECTIONS = [
+  { id: "sec-services", label: "Services", short: "1. Services" },
+  { id: "sec-fees", label: "Fee & Payment", short: "2. Fee & Payment" },
+  { id: "sec-policies", label: "Replacement", short: "3. Replacement" },
+  { id: "sec-terms", label: "Hiring Policy", short: "4. Hiring Policy" },
+  { id: "sec-sign", label: "Sign & Accept", short: "5. Sign & Accept" },
+];
+const SECTION_IDS = SECTIONS.map((s) => s.id);
+
+/** The section nearest the top of the screen, for the contents list. */
+function useActiveSection(ids) {
+  const [active, setActive] = useState(ids[0]);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const seen = new Map();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen.set(e.target.id, e.isIntersecting);
+        const first = ids.find((id) => seen.get(id));
+        if (first) setActive(first);
+      },
+      { rootMargin: "-90px 0px -55% 0px" }
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [ids]);
+  return active;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
-// PAYMENT TIMELINE COMPONENT — the most important UX element
+// SMALL BUILDING BLOCKS
 // ─────────────────────────────────────────────────────────────────────────────
-function PaymentTimeline({ fees }) {
+function Section({ id, num, icon: Icon, title, tone, children, sectionRef, highlight }) {
   return (
-    <div className="space-y-4">
-      {/* Section header */}
-      <div className="flex items-center gap-2">
-        <div className="h-1 flex-1 rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 opacity-40" />
-        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 px-2">
-          Your Payment Schedule at a Glance
+    <section
+      id={id}
+      ref={sectionRef}
+      className={`scroll-mt-24 rounded-3xl border bg-white p-5 shadow-sm sm:p-7 dark:bg-slate-900 ${
+        highlight
+          ? "border-indigo-200 ring-4 ring-indigo-50 dark:border-indigo-800 dark:ring-indigo-950/40"
+          : "border-slate-200/80 dark:border-slate-800"
+      }`}
+    >
+      <div className="mb-5 flex items-center gap-3">
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
+          <Icon className="h-5 w-5" />
         </span>
-        <div className="h-1 flex-1 rounded-full bg-gradient-to-l from-blue-500 to-emerald-500 opacity-40" />
-      </div>
-
-      {/* Two-card layout */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch">
-
-        {/* ── MONTH 1 CARD ── */}
-        <div className="flex-1 rounded-2xl overflow-hidden border-2 border-blue-300 dark:border-blue-700 shadow-md shadow-blue-100 dark:shadow-blue-950/30">
-          {/* Card header */}
-          <div className="bg-blue-600 dark:bg-blue-700 px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-blue-200 shrink-0" />
-              <span className="text-xs font-black text-white uppercase tracking-widest">First Month</span>
-            </div>
-
-          </div>
-
-          {/* Card body */}
-          <div className="bg-blue-50 dark:bg-blue-950/30 px-4 py-4 space-y-3 h-full">
-            {/* Fee name */}
-            <div className="flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-              <strong className="text-sm font-black text-blue-900 dark:text-blue-200">
-                Parents Onboarding Fee
-              </strong>
-            </div>
-            <strong className="block text-2xl font-black text-blue-700 dark:text-blue-300">
-              {formatINR(fees.admissionFee)}
-            </strong>
-
-            {/* Bullets */}
-            <ul className="space-y-1.5">
-              {[
-                "Payable after tutor confirmation",
-                "Payable before the first class",
-                "One-time payment only",
-              ].map((point) => (
-                <li key={point} className="flex items-start gap-2">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-                  <span className="text-[11px] font-semibold text-blue-800 dark:text-blue-300 leading-relaxed">
-                    {point}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {/* "No monthly tuition" callout — the key message */}
-            <div className="mt-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 px-3 py-2.5 flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-              <p className="text-[11px] font-black text-amber-800 dark:text-amber-300 leading-snug uppercase tracking-wide">
-                Onboarding Fee Only
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* ── CONNECTOR ARROW ── */}
-        <div className="flex items-center justify-center sm:flex-col gap-2 sm:gap-0 py-0 sm:py-4 px-2 sm:px-0">
-          <div className="hidden sm:block h-full w-px bg-gradient-to-b from-blue-300 via-slate-300 to-emerald-300 dark:from-blue-700 dark:via-slate-600 dark:to-emerald-700" />
-          <div className="sm:my-3 flex flex-col sm:flex-row items-center gap-1">
-            <div className="h-px sm:h-0 w-8 sm:w-px bg-slate-300 dark:bg-slate-600 block sm:hidden" />
-            <div className="rounded-full bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 p-1.5 shadow-sm">
-              <ArrowRight className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 sm:rotate-0 rotate-0" />
-            </div>
-            <div className="h-px sm:h-0 w-8 sm:w-px bg-slate-300 dark:bg-slate-600 block sm:hidden" />
-          </div>
-          <div className="hidden sm:block h-full w-px bg-gradient-to-b from-blue-300 via-slate-300 to-emerald-300 dark:from-blue-700 dark:via-slate-600 dark:to-emerald-700" />
-        </div>
-
-        {/* ── MONTH 2 CARD ── */}
-        <div className="flex-1 rounded-2xl overflow-hidden border-2 border-emerald-300 dark:border-emerald-700 shadow-md shadow-emerald-100 dark:shadow-emerald-950/30">
-          {/* Card header */}
-          <div className="bg-emerald-600 dark:bg-emerald-700 px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-emerald-200 shrink-0" />
-              <span className="text-xs font-black text-white uppercase tracking-widest">Second Month Onwards</span>
-            </div>
-
-          </div>
-
-          {/* Card body */}
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 px-4 py-4 space-y-3 h-full">
-            {/* Fee name */}
-            <div className="flex items-center gap-2">
-              <IndianRupee className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <strong className="text-sm font-black text-emerald-900 dark:text-emerald-200">
-                Monthly Tuition Fee
-              </strong>
-            </div>
-            <strong className="block text-2xl font-black text-emerald-700 dark:text-emerald-300">
-              {formatINR(fees.tuition)}
-              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">/month</span>
-            </strong>
-
-            {/* Bullets */}
-            <ul className="space-y-1.5">
-              {[
-                "Tuition begins from the second month",
-                "First monthly payment is due in the second month",
-                "Billed monthly thereafter",
-              ].map((point) => (
-                <li key={point} className="flex items-start gap-2">
-                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-                  <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 leading-relaxed">
-                    {point}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {/* Timing callout */}
-            <div className="mt-1 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-300 dark:border-orange-700 px-3 py-2.5 flex items-start gap-2">
-              <Clock className="h-4 w-4 text-orange-600 dark:text-orange-400 mt-0.5 shrink-0" />
-              <p className="text-[11px] font-black text-orange-800 dark:text-orange-300 leading-snug uppercase tracking-wide">
-                Your First Tuition Payment is Due from Month 2
-              </p>
-            </div>
-          </div>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">Section {num}</p>
+          <h2 className="text-lg font-bold leading-tight text-slate-900 sm:text-xl dark:text-white">{title}</h2>
         </div>
       </div>
+      <div className="space-y-5">{children}</div>
+    </section>
+  );
+}
 
-      {/* Summary sentence */}
-      <div className="bg-slate-100 dark:bg-slate-800/60 rounded-2xl px-4 py-3 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-relaxed text-center">
-        <strong className="text-slate-900 dark:text-white">In summary:</strong>{" "}
-        Parents Onboarding Fee ({formatINR(fees.admissionFee)}) is payable after tutor confirmation and before the first class.{" "}
-        Monthly tuition starts from the beginning of the second month.{" "}
-        Your first monthly tuition payment ({formatINR(fees.tuition)}) is due from the second month.
+function KeyFact({ icon: Icon, label, value, note }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur-sm">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-200">
+        <Icon className="h-3.5 w-3.5" />
+        {label}
       </div>
+      <p className="mt-1 text-lg font-bold leading-tight text-white">{value}</p>
+      {note && <p className="mt-0.5 text-[11px] text-slate-300">{note}</p>}
+    </div>
+  );
+}
+
+function Callout({ tone = "slate", icon: Icon, children }) {
+  const tones = {
+    amber: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200",
+    orange: "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-200",
+    slate: "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300",
+  };
+  return (
+    <div className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[13px] font-semibold leading-snug ${tones[tone]}`}>
+      {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0" />}
+      <span>{children}</span>
     </div>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MAIN PAGE (FULLY READABLE SINGLE-PAGE LAYOUT)
+// PAYMENT TIMELINE — the most important UX element
+// ─────────────────────────────────────────────────────────────────────────────
+function PaymentStep({ step, tone, icon: Icon, period, name, amount, suffix, points, callout }) {
+  const t = {
+    blue: {
+      ring: "border-blue-200 dark:border-blue-900/70",
+      dot: "bg-blue-600 text-white",
+      head: "text-blue-700 dark:text-blue-300",
+      amount: "text-blue-700 dark:text-blue-300",
+    },
+    emerald: {
+      ring: "border-emerald-200 dark:border-emerald-900/70",
+      dot: "bg-emerald-600 text-white",
+      head: "text-emerald-700 dark:text-emerald-300",
+      amount: "text-emerald-700 dark:text-emerald-300",
+    },
+  }[tone];
+  return (
+    <div className={`relative flex-1 rounded-2xl border bg-white p-4 sm:p-5 dark:bg-slate-950/60 ${t.ring}`}>
+      <div className="flex items-center gap-2.5">
+        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${t.dot}`}>{step}</span>
+        <span className={`text-xs font-bold uppercase tracking-wider ${t.head}`}>{period}</span>
+      </div>
+      <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+        <Icon className="h-4 w-4 shrink-0 text-slate-400" />
+        {name}
+      </div>
+      <p className={`mt-1 text-3xl font-extrabold tracking-tight ${t.amount}`}>
+        {amount}
+        {suffix && <span className="ml-0.5 text-sm font-semibold opacity-80">{suffix}</span>}
+      </p>
+      <ul className="mt-3 space-y-1.5">
+        {points.map((point) => (
+          <li key={point} className="flex items-start gap-2 text-[13px] text-slate-600 dark:text-slate-300">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+            {point}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4">{callout}</div>
+    </div>
+  );
+}
+
+function PaymentTimeline({ fees }) {
+  return (
+    <div className="space-y-3">
+      <h3 className="text-sm font-bold text-slate-900 dark:text-white">Your payment schedule at a glance</h3>
+
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row">
+        <PaymentStep
+          step="1"
+          tone="blue"
+          icon={CreditCard}
+          period="First Month"
+          name="Parents Onboarding Fee"
+          amount={formatINR(fees.admissionFee)}
+          points={["Payable after tutor confirmation", "Payable before the first class", "One-time payment only"]}
+          callout={<Callout tone="amber" icon={AlertCircle}>Onboarding Fee Only</Callout>}
+        />
+
+        <div className="flex items-center justify-center" aria-hidden="true">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-400 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <ArrowRight className="h-4 w-4 rotate-90 sm:rotate-0" />
+          </span>
+        </div>
+
+        <PaymentStep
+          step="2"
+          tone="emerald"
+          icon={IndianRupee}
+          period="Second Month Onwards"
+          name="Monthly Tuition Fee"
+          amount={formatINR(fees.tuition)}
+          suffix="/month"
+          points={["Tuition begins from the second month", "First monthly payment is due in the second month", "Billed monthly thereafter"]}
+          callout={<Callout tone="orange" icon={Clock}>Your First Tuition Payment is Due from Month 2</Callout>}
+        />
+      </div>
+
+      <Callout tone="slate" icon={Info}>
+        <strong className="text-slate-900 dark:text-white">In summary:</strong>{" "}
+        Parents Onboarding Fee ({formatINR(fees.admissionFee)}) is payable after tutor confirmation and before the first class.{" "}
+        Monthly tuition starts from the beginning of the second month.{" "}
+        Your first monthly tuition payment ({formatINR(fees.tuition)}) is due from the second month.
+      </Callout>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN PAGE
 // ─────────────────────────────────────────────────────────────────────────────
 export default function TermsConditions() {
   const [monthlyTuition] = useState(() => getMonthlyTuition());
@@ -263,6 +295,7 @@ export default function TermsConditions() {
   const [flow, setFlow] = useState("idle"); // "idle" | "preview" | "submitting" | "accepted" | "declined"
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const acceptRef = useRef(null);
+  const active = useActiveSection(SECTION_IDS);
 
   const handleAcceptClick = () => setFlow("preview");
 
@@ -294,6 +327,8 @@ export default function TermsConditions() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const canAccept = fullName.trim() && agreedToTerms && flow !== "submitting";
+
   return (
     <>
       <Helmet>
@@ -315,371 +350,415 @@ export default function TermsConditions() {
       {/* Accepted state overlay */}
       {flow === "accepted" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm">
-          <div className="text-center space-y-4 px-6">
-            <div className="h-16 w-16 rounded-full bg-emerald-500 flex items-center justify-center mx-auto shadow-xl shadow-emerald-500/30">
+          <div className="animate-fadeIn space-y-4 px-6 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 shadow-xl shadow-emerald-500/30">
               <Check className="h-8 w-8 text-white" />
             </div>
-            <h2 className="text-xl font-black text-white">Terms Accepted!</h2>
-            <p className="text-sm text-slate-300 font-medium">Opening WhatsApp to schedule your demo…</p>
+            <h2 className="text-xl font-bold text-white">Terms Accepted!</h2>
+            <p className="text-sm font-medium text-slate-300">Opening WhatsApp to schedule your demo…</p>
           </div>
         </div>
       )}
 
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200 pb-24">
-        {/* Sticky Header */}
-        <header className="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 shadow-xs">
-          <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div className="min-h-screen bg-slate-50 pb-24 text-slate-800 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+        {/* Sticky header */}
+        <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
             <div className="flex items-center gap-3">
-              <BrandLogo alt="Saraswati Tutorials" className="h-9 sm:h-10 w-auto object-contain shrink-0" />
-              <div className="h-6 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block" />
+              <BrandLogo alt="Saraswati Tutorials" className="h-9 w-auto shrink-0 object-contain sm:h-10" />
+              <div className="hidden h-6 w-px bg-slate-200 sm:block dark:bg-slate-700" />
               <div className="hidden sm:block">
-                <p className="text-xs font-black text-slate-900 dark:text-white leading-tight">Saraswati Tutorials</p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">Bangalore & Mumbai</p>
+                <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">Saraswati Tutorials</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Bangalore & Mumbai</p>
               </div>
             </div>
-
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-3 py-1 rounded-full">
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 sm:inline-flex dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Verified Document
               </span>
-            </div>
-          </div>
-        </header>
-
-        <div className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
-
-          {/* Hero Banner */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-xl">
-            <div className="relative z-10 space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Parent Onboarding & Terms
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-2xl font-medium leading-relaxed">
-                Please read the official policies below. All terms are clearly laid out for your complete transparency before signing.
-              </p>
+              <button
+                type="button"
+                onClick={() => scrollToSection("sec-sign")}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              >
+                Sign & Accept
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
 
-          {/* Quick Jump Bar */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-2 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-2 text-xs overflow-x-auto scrollbar-none">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 pl-2 shrink-0">
-              Quick Jump:
-            </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {[
-                { id: "sec-services", label: "1. Services" },
-                { id: "sec-fees", label: "2. Fee & Payment" },
-                { id: "sec-policies", label: "3. Replacement" },
-                { id: "sec-terms", label: "4. Hiring Policy" },
-                { id: "sec-sign", label: "5. Sign & Accept" },
-              ].map((item) => (
+          {/* Mobile: jump to a section */}
+          <nav aria-label="Sections" className="border-t border-slate-100 lg:hidden dark:border-slate-800">
+            <div className="scrollbar-none mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-4 py-2">
+              {SECTIONS.map((s) => (
                 <button
-                  key={item.id}
-                  onClick={() => scrollToSection(item.id)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-600 hover:text-white font-bold transition-all cursor-pointer whitespace-nowrap text-[11px]"
+                  key={s.id}
+                  type="button"
+                  onClick={() => scrollToSection(s.id)}
+                  className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    active === s.id
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  }`}
                 >
-                  {item.label}
+                  {s.short}
                 </button>
               ))}
             </div>
+          </nav>
+        </header>
+
+        <div className="mx-auto max-w-6xl px-4 pt-6">
+          {/* Hero */}
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 text-white shadow-xl sm:p-8">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-indigo-500/25 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
+            <div className="relative">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-indigo-100">
+                <FileText className="h-3.5 w-3.5" />
+                Terms Version {TNC_CONFIG.termsVersion} · Effective April 2026
+              </span>
+              <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-4xl">Parent Onboarding & Terms</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
+                Please read the official policies below. All terms are clearly laid out for your complete transparency before signing.
+              </p>
+
+              <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                <KeyFact icon={Sparkles} label="1st Demo Session" value="₹0" note={`${TNC_CONFIG.demoDurationHours} Hour, 100% free`} />
+                <KeyFact icon={CreditCard} label="Parents Onboarding Fee" value={formatINR(fees.admissionFee)} note="One-time payment only" />
+                <KeyFact icon={RefreshCw} label="Tutor Replacement" value={`${TNC_CONFIG.replacementTimelineHours} hours`} note="Maximum" />
+                <KeyFact icon={CalendarX2} label="Notice Period" value={`${TNC_CONFIG.noticePeriodDays} days`} note="Advance notice" />
+              </div>
+            </div>
           </div>
 
-          {/* ─────────────────────────────────────────────────────────────── */}
-          {/* SECTION 1: SERVICES & DEMO POLICY */}
-          {/* ─────────────────────────────────────────────────────────────── */}
-          <section id="sec-services" className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-2.5 text-indigo-600 dark:text-indigo-400 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <ShieldCheck className="h-5 w-5 shrink-0" />
-              <h2 className="text-base font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                1. What You Get &amp; Free Demo
-              </h2>
-            </div>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+            {/* Desktop: contents */}
+            <aside className="hidden lg:block">
+              <nav aria-label="Sections" className="sticky top-24 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <p className="px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">On this page</p>
+                <ol className="space-y-0.5">
+                  {SECTIONS.map((s, i) => {
+                    const on = active === s.id;
+                    return (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => scrollToSection(s.id)}
+                          aria-current={on ? "true" : undefined}
+                          className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2 text-left text-sm transition ${
+                            on
+                              ? "bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                              : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                          }`}
+                        >
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                              on ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                            }`}
+                          >
+                            {i + 1}
+                          </span>
+                          {s.label}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <button
+                  type="button"
+                  onClick={openClarificationWhatsApp}
+                  className="mt-3 flex w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-emerald-400"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Questions? WhatsApp us
+                </button>
+              </nav>
+            </aside>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {SERVICES.map((s) => {
-                const Icon = s.icon;
-                return (
-                  <div key={s.title} className="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-4 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className={`p-1.5 rounded-lg ${s.color}`}>
-                        <Icon className="h-4 w-4" />
+            <main className="min-w-0 space-y-6">
+              {/* SECTION 1: SERVICES & DEMO POLICY */}
+              <Section
+                id="sec-services"
+                num={1}
+                icon={ShieldCheck}
+                tone="bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"
+                title="What You Get & Free Demo"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {SERVICES.map((s) => {
+                    const Icon = s.icon;
+                    return (
+                      <div key={s.title} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                        <span className={`inline-flex rounded-xl p-2 ${s.color}`}>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{s.title}</p>
+                        <p className="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">{s.body}</p>
                       </div>
-                      <strong className="text-xs font-black text-slate-800 dark:text-white">{s.title}</strong>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex items-center gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-base font-extrabold text-white shadow-sm">₹0</span>
+                    <div>
+                      <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">1st Demo Session</p>
+                      <p className="mt-0.5 text-[13px] text-emerald-700 dark:text-emerald-300">100% FREE (1 Hour duration) with zero upfront risk.</p>
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                      {s.body}
+                  </div>
+                  <div className="flex items-center gap-3.5 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/60 dark:bg-blue-950/30">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-sm font-extrabold text-white shadow-sm">₹{TNC_CONFIG.additionalDemoFeeRs}</span>
+                    <div>
+                      <p className="text-sm font-bold text-blue-900 dark:text-blue-200">2nd Demo Session Onwards</p>
+                      <p className="mt-0.5 text-[13px] text-blue-700 dark:text-blue-300">₹{TNC_CONFIG.additionalDemoFeeRs} per class, where applicable.</p>
+                    </div>
+                  </div>
+                </div>
+              </Section>
+
+              {/* SECTION 2: FEE STRUCTURE & PAYMENT TIMELINE */}
+              <Section
+                id="sec-fees"
+                num={2}
+                icon={IndianRupee}
+                tone="bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300"
+                title="Fee Structure"
+              >
+                {/* How the onboarding fee is worked out */}
+                <div className="grid grid-cols-1 items-center gap-3 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-emerald-50/60 p-5 text-center sm:grid-cols-[1fr_auto_1fr] sm:text-left dark:border-indigo-900/50 dark:from-indigo-950/30 dark:to-emerald-950/20">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Monthly Tuition Quote</p>
+                    <p className="text-2xl font-extrabold text-slate-900 dark:text-white">{formatINR(fees.tuition)}</p>
+                  </div>
+                  <p className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-600 shadow-sm dark:bg-slate-900 dark:text-indigo-300">
+                    × {TNC_CONFIG.admissionFeePercent}% Onboarding Rate =
+                  </p>
+                  <div className="sm:text-right">
+                    <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Parents Onboarding Fee</p>
+                    <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{formatINR(fees.admissionFee)}</p>
+                  </div>
+                </div>
+
+                <PaymentTimeline fees={fees} />
+
+                {/* Itemised breakdown */}
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    What The {formatINR(fees.admissionFee)} Parents Onboarding Fee Covers:
+                  </h3>
+                  <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+                    {FEE_BREAKDOWN.map((item) => {
+                      const amount = Math.round((fees.admissionFee * item.pct) / 100);
+                      return (
+                        <li key={item.label} className="flex items-center gap-3 bg-white px-4 py-3 dark:bg-slate-950/40">
+                          <span className="w-11 shrink-0 rounded-lg bg-indigo-50 py-1 text-center text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                            {item.pct}%
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.label}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">{item.desc}</p>
+                          </div>
+                          <span className="shrink-0 text-sm font-bold text-slate-900 dark:text-white">{formatINR(amount)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </Section>
+
+              {/* SECTION 3: TUTOR REPLACEMENT & CLASS COMPENSATION */}
+              <Section
+                id="sec-policies"
+                num={3}
+                icon={RefreshCw}
+                tone="bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-300"
+                title="Tutor Replacement & Class Compensation"
+              >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950/60">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-lg bg-amber-100 p-1.5 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"><RefreshCw className="h-4 w-4" /></span>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">72-Hour Max Replacement</p>
+                    </div>
+                    <p className="mt-3 text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+                      If any genuine academic concern arises, Saraswati Tutorials commits to assigning a qualified replacement tutor within <strong>{TNC_CONFIG.replacementTimelineHours} hours</strong>.
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                      If we fail to provide a replacement, the {TNC_CONFIG.backupReplacementPercent}% backup component ({formatINR(fees.backupComponent)}) is fully refundable.
                     </p>
                   </div>
-                );
-              })}
-            </div>
 
-            {/* Demo Policy Callout */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-2xl p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
-                  ₹0
-                </div>
-                <div>
-                  <strong className="text-xs font-black text-emerald-900 dark:text-emerald-300 uppercase tracking-wider block">1st Demo Session</strong>
-                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">100% FREE (1 Hour duration) with zero upfront risk.</p>
-                </div>
-              </div>
-
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 border border-blue-200 dark:border-blue-800/80 rounded-2xl p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-                  <span className="text-xs font-black leading-tight text-center">₹{TNC_CONFIG.additionalDemoFeeRs}</span>
-                </div>
-                <div>
-                  <strong className="text-xs font-black text-blue-900 dark:text-blue-300 uppercase tracking-wider block">2nd Demo Session Onwards</strong>
-                  <p className="text-[11px] text-blue-700 dark:text-blue-400 font-semibold mt-0.5">₹{TNC_CONFIG.additionalDemoFeeRs} per class, where applicable.</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* ─────────────────────────────────────────────────────────────── */}
-          {/* SECTION 2: FEE STRUCTURE & PAYMENT TIMELINE */}
-          {/* ─────────────────────────────────────────────────────────────── */}
-          <section id="sec-fees" className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-2.5 text-blue-600 dark:text-blue-400 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <IndianRupee className="h-5 w-5 shrink-0" />
-              <h2 className="text-base font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                2. Fee Structure
-              </h2>
-            </div>
-
-            {/* Formula Calculation Box */}
-            <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20 p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center sm:text-left items-center">
-              <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">Monthly Tuition Quote</span>
-                <strong className="text-2xl font-black text-slate-900 dark:text-white">{formatINR(fees.tuition)}</strong>
-              </div>
-              <div className="text-indigo-600 dark:text-indigo-400 font-bold text-sm text-center">
-                × {TNC_CONFIG.admissionFeePercent}% Onboarding Rate =
-              </div>
-              <div className="sm:text-right">
-                <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block">Parents Onboarding Fee</span>
-                <strong className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{formatINR(fees.admissionFee)}</strong>
-              </div>
-            </div>
-
-            {/* ── PAYMENT TIMELINE — THE KEY UX ELEMENT ── */}
-            <PaymentTimeline fees={fees} />
-
-            {/* Itemized breakdown */}
-            <div className="space-y-2">
-              <h3 className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
-                What The {formatINR(fees.admissionFee)} Parents Onboarding Fee Covers:
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {FEE_BREAKDOWN.map((item) => {
-                  const amount = Math.round((fees.admissionFee * item.pct) / 100);
-                  return (
-                    <div key={item.label} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-black text-[10px] px-2 py-0.5 rounded-md">
-                          {item.pct}%
-                        </span>
-                        <div>
-                          <strong className="text-slate-800 dark:text-white font-bold block">{item.label}</strong>
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{item.desc}</span>
-                        </div>
-                      </div>
-                      <strong className="text-slate-900 dark:text-white font-black shrink-0">{formatINR(amount)}</strong>
+                  <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950/60">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-lg bg-emerald-100 p-1.5 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"><BadgeCheck className="h-4 w-4" /></span>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">Class Compensation</p>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* ─────────────────────────────────────────────────────────────── */}
-          {/* SECTION 3: TUTOR REPLACEMENT & CLASS COMPENSATION */}
-          {/* ─────────────────────────────────────────────────────────────── */}
-          <section id="sec-policies" className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-2.5 text-teal-600 dark:text-teal-400 border-b border-teal-100 dark:border-teal-900/40 pb-3">
-              <RefreshCw className="h-5 w-5 shrink-0" />
-              <h2 className="text-base font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                3. Tutor Replacement &amp; Class Compensation
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-slate-50 dark:bg-slate-950 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 space-y-2">
-                <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                  <RefreshCw className="h-4 w-4" />
-                  <strong className="text-xs font-black uppercase text-slate-900 dark:text-white">72-Hour Max Replacement</strong>
+                    <p className="mt-3 text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+                      Missed classes are eligible for full makeup/compensation sessions provided parents inform the institute at least <strong>{TNC_CONFIG.classCompensationNoticeHours} hours</strong> in advance.
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                      Tutor reservation after demo requires confirmation within {TNC_CONFIG.tutorReservationHours} hours.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-semibold">
-                  If any genuine academic concern arises, Saraswati Tutorials commits to assigning a qualified replacement tutor within <strong>{TNC_CONFIG.replacementTimelineHours} hours</strong>.
-                </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  If we fail to provide a replacement, the {TNC_CONFIG.backupReplacementPercent}% backup component ({formatINR(fees.backupComponent)}) is fully refundable.
-                </p>
-              </div>
+              </Section>
 
-              <div className="bg-slate-50 dark:bg-slate-950 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 space-y-2">
-                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                  <BadgeCheck className="h-4 w-4" />
-                  <strong className="text-xs font-black uppercase text-slate-900 dark:text-white">Class Compensation</strong>
+              {/* SECTION 4: HIRING POLICY & NOTICE PERIOD */}
+              <Section
+                id="sec-terms"
+                num={4}
+                icon={AlertTriangle}
+                tone="bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300"
+                title="Bypass Policy and Notice Period"
+              >
+                <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 sm:p-5 dark:border-rose-900/60 dark:bg-rose-950/25">
+                  <div className="flex items-center gap-2">
+                    <Lock className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+                    <p className="text-sm font-bold text-rose-900 dark:text-rose-200">No Direct Off-Platform Hiring</p>
+                  </div>
+                  <p className="mt-2 text-[13px] leading-relaxed text-rose-800 dark:text-rose-300">
+                    Parents are strictly prohibited from hiring or paying assigned home tutors directly outside Saraswati Tutorials without written confirmation.
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-white p-3.5 dark:border-rose-900/50 dark:bg-slate-900">
+                    <div>
+                      <p className="text-xs font-semibold text-rose-500">Bypass Penalty Rate</p>
+                      <p className="text-sm font-bold text-rose-700 dark:text-rose-300">Equivalent to {TNC_CONFIG.bypassPenaltyMonths} Months' Tuition Fee</p>
+                    </div>
+                    <p className="text-xl font-extrabold text-rose-600 dark:text-rose-400">{formatINR(fees.bypassPenalty)}</p>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-semibold">
-                  Missed classes are eligible for full makeup/compensation sessions provided parents inform the institute at least <strong>{TNC_CONFIG.classCompensationNoticeHours} hours</strong> in advance.
-                </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Tutor reservation after demo requires confirmation within {TNC_CONFIG.tutorReservationHours} hours.
-                </p>
-              </div>
-            </div>
-          </section>
 
-          {/* ─────────────────────────────────────────────────────────────── */}
-          {/* SECTION 4: HIRING POLICY & NOTICE PERIOD */}
-          {/* ─────────────────────────────────────────────────────────────── */}
-          <section id="sec-terms" className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
-            <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              <h2 className="text-base font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                4. Bypass Policy and Notice Period
-              </h2>
-            </div>
-
-            {/* Bypass Penalty Box */}
-            <div className="bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-5 space-y-3">
-              <strong className="text-xs font-black uppercase text-rose-900 dark:text-rose-300 block">
-                No Direct Off-Platform Hiring
-              </strong>
-              <p className="text-xs text-rose-800 dark:text-rose-300 font-medium leading-relaxed">
-                Parents are strictly prohibited from hiring or paying assigned home tutors directly outside Saraswati Tutorials without written confirmation.
-              </p>
-
-              <div className="bg-white dark:bg-slate-900 rounded-xl p-3.5 border border-rose-200 dark:border-rose-900/40 flex items-center justify-between gap-3 flex-wrap">
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase text-rose-500 block">Bypass Penalty Rate</span>
-                  <strong className="text-xs font-black text-rose-700 dark:text-rose-300">Equivalent to {TNC_CONFIG.bypassPenaltyMonths} Months' Tuition Fee</strong>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 sm:p-5 dark:border-blue-900/60 dark:bg-blue-950/25">
+                    <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+                      <CalendarX2 className="h-4 w-4" />
+                      <p className="text-xs font-semibold">Notice Period</p>
+                    </div>
+                    <p className="mt-1.5 text-base font-bold text-blue-900 dark:text-blue-100">{TNC_CONFIG.noticePeriodDays} Days' Advance Notice Required</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-blue-700 dark:text-blue-300">15 days advance notice required for replacement and termination of service.</p>
+                  </div>
+                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 sm:p-5 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+                    <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                      <Calendar className="h-4 w-4" />
+                      <p className="text-xs font-semibold">Service Validity</p>
+                    </div>
+                    <p className="mt-1.5 text-base font-bold text-emerald-900 dark:text-emerald-100">{TNC_CONFIG.academicYearValidity}</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-emerald-700 dark:text-emerald-300">Onboarding agreement remains active throughout the ongoing academic session, until the student promotes to next grade.</p>
+                  </div>
                 </div>
-                <strong className="text-lg font-black text-rose-600 dark:text-rose-400">{formatINR(fees.bypassPenalty)}</strong>
-              </div>
-            </div>
+              </Section>
 
-            {/* Notice Period & Validity */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60 rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] font-extrabold uppercase text-blue-500 dark:text-blue-400 block">Notice Period</span>
-                <strong className="text-blue-900 dark:text-blue-200 font-black">{TNC_CONFIG.noticePeriodDays} Days' Advance Notice Required</strong>
-                <p className="text-[11px] text-blue-700 dark:text-blue-300 font-medium">15 days advance notice required for replacement and termination of service.</p>
-              </div>
-              <div className="bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] font-extrabold uppercase text-emerald-500 dark:text-emerald-400 block">Service Validity</span>
-                <strong className="text-emerald-900 dark:text-emerald-200 font-black">{TNC_CONFIG.academicYearValidity}</strong>
-                <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">Onboarding agreement remains active throughout the ongoing academic session, until the student promotes to next grade.</p>
-              </div>
-            </div>
-          </section>
-
-          {/* ─────────────────────────────────────────────────────────────── */}
-          {/* SECTION 5: SIGN & ACCEPT */}
-          {/* ─────────────────────────────────────────────────────────────── */}
-          <section id="sec-sign" ref={acceptRef} className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-indigo-200 dark:border-indigo-800 shadow-xl p-6 space-y-5">
-            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h2 className="text-base font-black uppercase tracking-widest text-slate-900 dark:text-white">
-                  5. Sign & Accept
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">Enter your name to digitally sign and confirm your acceptance.</p>
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-3 py-1 rounded-full border border-indigo-200 dark:border-indigo-800">
-                Official Consent
-              </span>
-            </div>
-
-            {/* Name Input */}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                Full Name —{" "}
-                <span className="text-indigo-600 dark:text-indigo-400 font-black">NAME AS PER DOCUMENTATION</span>{" "}
-                <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Enter your name exactly as on your ID (e.g. Ramesh Sharma)"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder:font-medium"
-              />
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium pl-1">
-                Please enter your name exactly as it appears on your official ID or student documents.
-              </p>
-            </div>
-
-            {/* Checkbox Clause */}
-            <div className="flex items-start gap-3 select-none">
-              <div
-                onClick={() => setAgreedToTerms((v) => !v)}
-                role="checkbox"
-                aria-checked={agreedToTerms}
-                tabIndex={0}
-                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setAgreedToTerms((v) => !v); } }}
-                className={`mt-0.5 h-5 w-5 shrink-0 rounded-lg border-2 flex items-center justify-center transition-all cursor-pointer ${
-                  agreedToTerms
-                    ? "bg-indigo-600 border-indigo-600 text-white"
-                    : "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600"
-                }`}
+              {/* SECTION 5: SIGN & ACCEPT */}
+              <Section
+                id="sec-sign"
+                num={5}
+                icon={CheckSquare}
+                tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300"
+                title="Sign & Accept"
+                sectionRef={acceptRef}
+                highlight
               >
-                {agreedToTerms && <Check className="h-3.5 w-3.5 text-white" />}
-              </div>
-              <span
-                onClick={() => setAgreedToTerms((v) => !v)}
-                className="text-xs text-slate-700 dark:text-slate-300 font-semibold leading-relaxed cursor-pointer"
-              >
-                I, <strong className="text-slate-900 dark:text-white underline">{fullName.trim() || "___________"}</strong>, have read and agree to all the Terms &amp; Conditions outlined above for <strong>Saraswati Tutorials</strong> home tutoring services.
-              </span>
-            </div>
+                <p className="-mt-2 text-sm text-slate-500 dark:text-slate-400">Enter your name to digitally sign and confirm your acceptance.</p>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <button
-                id="tnc-accept-btn"
-                onClick={handleAcceptClick}
-                disabled={!fullName.trim() || !agreedToTerms || flow === "submitting"}
-                className={`flex-1 flex items-center justify-center gap-2 rounded-2xl font-black text-xs uppercase tracking-wider py-3.5 transition-all shadow-md ${
-                  !fullName.trim() || !agreedToTerms || flow === "submitting"
-                    ? "bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed border border-slate-200 dark:border-slate-700"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 cursor-pointer active:scale-[0.99]"
-                }`}
-              >
-                {flow === "submitting" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
-                Accept Terms & Conditions
-              </button>
-              <button
-                id="tnc-decline-btn"
-                onClick={handleDeclineClick}
-                disabled={flow === "submitting"}
-                className="px-6 py-3.5 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 font-black text-xs uppercase tracking-wider hover:bg-rose-100 dark:hover:bg-rose-950/50 transition cursor-pointer"
-              >
-                Decline
-              </button>
-            </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="tnc-full-name" className="block text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    Full Name <span className="font-medium text-indigo-600 dark:text-indigo-400">(name as per documentation)</span>{" "}
+                    <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="tnc-full-name"
+                    type="text"
+                    required
+                    autoComplete="name"
+                    placeholder="Enter your name exactly as on your ID (e.g. Ramesh Sharma)"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 transition placeholder:font-normal placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-900/40"
+                  />
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Please enter your name exactly as it appears on your official ID or student documents.
+                  </p>
+                </div>
 
-            {/* WhatsApp Clarification Option */}
-            <div className="text-center pt-1 border-t border-slate-100 dark:border-slate-800">
-              <button
-                onClick={openClarificationWhatsApp}
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition cursor-pointer"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-                Need clarification before signing? Contact us on WhatsApp
-              </button>
-            </div>
-          </section>
+                <label
+                  htmlFor="tnc-agree"
+                  className={`flex cursor-pointer select-none items-start gap-3 rounded-2xl border p-4 transition ${
+                    agreedToTerms
+                      ? "border-indigo-300 bg-indigo-50/70 dark:border-indigo-800 dark:bg-indigo-950/30"
+                      : "border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-950/50"
+                  }`}
+                >
+                  <input
+                    id="tnc-agree"
+                    type="checkbox"
+                    checked={agreedToTerms}
+                    onChange={(e) => setAgreedToTerms(e.target.checked)}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-200 ${
+                      agreedToTerms ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800"
+                    }`}
+                  >
+                    {agreedToTerms && <Check className="h-3.5 w-3.5" />}
+                  </span>
+                  <span className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                    I, <strong className="text-slate-900 underline decoration-indigo-300 underline-offset-2 dark:text-white">{fullName.trim() || "___________"}</strong>, have read and agree to all the Terms &amp; Conditions outlined above for <strong>Saraswati Tutorials</strong> home tutoring services.
+                  </span>
+                </label>
 
-          {/* Footer */}
-          <footer className="text-center text-[10px] text-slate-400 dark:text-slate-500 pt-4 font-semibold">
-            © {new Date().getFullYear()} Saraswati Tutorials. Effective Date: April 2026 | Terms Version: {TNC_CONFIG.termsVersion}
-          </footer>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <button
+                    id="tnc-accept-btn"
+                    type="button"
+                    onClick={handleAcceptClick}
+                    disabled={!canAccept}
+                    className={`flex flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition ${
+                      canAccept
+                        ? "cursor-pointer bg-emerald-600 text-white shadow-lg shadow-emerald-600/20 hover:bg-emerald-700 active:scale-[0.99]"
+                        : "cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500"
+                    }`}
+                  >
+                    {flow === "submitting" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
+                    Accept Terms & Conditions
+                  </button>
+                  <button
+                    id="tnc-decline-btn"
+                    type="button"
+                    onClick={handleDeclineClick}
+                    disabled={flow === "submitting"}
+                    className="cursor-pointer rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-rose-900 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
+                  >
+                    Decline
+                  </button>
+                </div>
+                {!canAccept && flow !== "submitting" && (
+                  <p className="-mt-2 text-xs text-slate-400">
+                    {!fullName.trim() ? "Enter your full name and tick the box above to continue." : "Tick the box above to continue."}
+                  </p>
+                )}
+
+                <div className="border-t border-slate-100 pt-4 text-center dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={openClarificationWhatsApp}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+                  >
+                    <HelpCircle className="h-4 w-4" />
+                    Need clarification before signing? Contact us on WhatsApp
+                  </button>
+                </div>
+              </Section>
+
+              <footer className="pt-2 text-center text-xs text-slate-400 dark:text-slate-500">
+                © {new Date().getFullYear()} Saraswati Tutorials. Effective Date: April 2026 | Terms Version: {TNC_CONFIG.termsVersion}
+              </footer>
+            </main>
+          </div>
         </div>
       </div>
     </>
@@ -693,26 +772,39 @@ function PreviewModal({ fees, fullName, onConfirm, onBack, submitting }) {
   const cfg = TNC_CONFIG;
   useEffect(() => {
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
+    const onKey = (e) => { if (e.key === "Escape" && !submitting) onBack(); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onBack, submitting]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-between shrink-0">
+    <div className="animate-fadeIn fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tnc-preview-title"
+        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:rounded-3xl dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex shrink-0 items-start justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Final Onboarding Review</span>
-            <h3 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">Confirm Your Acceptance</h3>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">Final Onboarding Review</p>
+            <h3 id="tnc-preview-title" className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">Confirm Your Acceptance</h3>
           </div>
-          <button onClick={onBack} className="p-1.5 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 transition cursor-pointer">
-            <XIcon className="h-4 w-4 text-slate-500" />
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Close"
+            className="cursor-pointer rounded-xl p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <XIcon className="h-5 w-5 text-slate-500" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="overflow-y-auto flex-1 px-6 py-4 space-y-3 text-xs font-medium">
-          <Row label="NAME AS PER DOCUMENTATION" value={fullName} accent />
+        <div className="flex-1 overflow-y-auto px-6 py-3 text-sm">
+          <Row label="Name as per documentation" value={fullName} accent />
           <Row label="Monthly Tuition Fee" value={formatINR(fees.tuition)} />
           <Row label="Parents Onboarding Fee" value={`${cfg.admissionFeePercent}% — ${formatINR(fees.admissionFee)}`} accent />
           <Row label="Demo Sessions" value={`1st Demo FREE (₹0), 2nd Demo onwards ₹${cfg.additionalDemoFeeRs} per class, where applicable`} />
@@ -722,29 +814,32 @@ function PreviewModal({ fees, fullName, onConfirm, onBack, submitting }) {
           <Row label="Bypass Penalty" value={`${cfg.bypassPenaltyMonths} Months' Tuition`} warn />
           <Row label="Notice Period" value={`${cfg.noticePeriodDays} Days`} />
 
-          {/* Acceptance message preview */}
-          <div className="mt-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-4 py-3">
-            <p className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 mb-1">WhatsApp Message on Confirm:</p>
-            <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 italic">
+          <div className="my-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/30">
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp Message on Confirm:
+            </p>
+            <p className="text-sm italic text-emerald-800 dark:text-emerald-300">
               "I agree with your Terms & Conditions, please schedule a demo."
             </p>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex gap-3 shrink-0 bg-slate-50 dark:bg-slate-950">
+        <div className="flex shrink-0 gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-950">
           <button
+            type="button"
             onClick={onBack}
             disabled={submitting}
-            className="flex-1 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="flex-1 cursor-pointer rounded-2xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Go Back
           </button>
           <button
             id="tnc-confirm-btn"
+            type="button"
             onClick={onConfirm}
             disabled={submitting}
-            className="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-md shadow-emerald-600/20 transition active:scale-[0.98] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
             Confirm & Accept
@@ -757,9 +852,9 @@ function PreviewModal({ fees, fullName, onConfirm, onBack, submitting }) {
 
 function Row({ label, value, accent, warn }) {
   return (
-    <div className="flex items-start justify-between gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800/60 last:border-0">
-      <span className="text-slate-500 dark:text-slate-400 font-semibold shrink-0">{label}</span>
-      <span className={`font-bold text-right ${warn ? "text-rose-600 dark:text-rose-400 font-black" : accent ? "text-emerald-600 dark:text-emerald-400 font-black" : "text-slate-900 dark:text-white"}`}>
+    <div className="flex items-start justify-between gap-4 border-b border-slate-100 py-2.5 last:border-0 dark:border-slate-800/60">
+      <span className="shrink-0 text-slate-500 dark:text-slate-400">{label}</span>
+      <span className={`text-right font-semibold ${warn ? "text-rose-600 dark:text-rose-400" : accent ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-white"}`}>
         {value}
       </span>
     </div>

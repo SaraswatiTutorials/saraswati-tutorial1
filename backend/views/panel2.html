@@ -713,6 +713,8 @@ function sinceParam() {
   return "range:" + iso(prefs.from) + "~" + iso(prefs.to);
 }
 
+let pendingTimer = null; // a follow-up load while delivery states are still coming from Odoo
+let pendingTries = 0;
 let chartData = null;   // the "Enquiries received" counts for the period, from /api/enquiry-chart
 
 const el = (id) => document.getElementById(id);
@@ -851,7 +853,7 @@ el("p").addEventListener("blur", () => { el("caps").hidden = true; });
 function signOut() {
   TOKEN = "";
   session.del("panel2"); session.del("panel2-user");
-  clearInterval(timer); clearInterval(ticker);
+  clearInterval(timer); clearInterval(ticker); clearTimeout(pendingTimer); pendingTries = 0;
   lastData = null; chartData = null; selectedId = null; lastRowsHtml = ""; lastDetailHtml = "";
   for (const key of MODULE_ORDER) Object.assign(MODULES[key], { data: null, error: "", loadedAt: 0 });
   shownHtml = "";
@@ -877,8 +879,10 @@ function show() {
   el("themeBtn").hidden = !window.PANEL_DARK_MODE_ENABLED;
   renderLoading();
   setView(view);
-  load();
-  loadHealth();
+  // The board first. The health checks (Odoo's especially) are slower and only feed
+  // the menu badges, so they start once the board is on screen; a health page
+  // opened directly is loaded by setView above straight away.
+  load().finally(() => setTimeout(() => { if (TOKEN) loadHealth(); }, 300));
   restart();
   clearInterval(ticker);
   ticker = setInterval(tickUpdated, 1000);
@@ -942,6 +946,13 @@ async function load() {
     lastData = j;
     lastLoadedAt = Date.now();
     render();
+    // The board came back before Odoo had answered: ask again shortly, by when the
+    // server has the delivery states. A few tries at most, so a stuck Odoo is not polled.
+    clearTimeout(pendingTimer);
+    pendingTries = j.deliveryPending ? pendingTries + 1 : 0;
+    if (j.deliveryPending && pendingTries <= 5) {
+      pendingTimer = setTimeout(() => { if (TOKEN && !document.hidden) load(); }, 4000);
+    }
   } catch {
     showError("Could not reach the server. It will try again on the next refresh.");
   } finally {
@@ -1051,6 +1062,8 @@ function renderNotices() {
       esc(p.reason) + ". Refused messages are not sent again on their own.</div>"
     : lastData.deliveryUnavailable
       ? '<div class="notice warn" role="alert"><b>Delivery status unavailable.</b> Odoo could not be reached, so this board cannot show which messages WhatsApp delivered.</div>'
+    : lastData.deliveryPending
+      ? '<div class="notice" role="status"><b>Checking delivery with WhatsApp.</b> Odoo is slow to answer; delivery shows here in a few seconds.</div>'
       : "";
 }
 
@@ -1196,7 +1209,7 @@ function deliveryWord(state, sendStatus) {
   const map = { read: "Read", replied: "Replied", delivered: "Delivered", sent: "Sent", outgoing: "Queued", error: "Not delivered", bounced: "Bounced", cancel: "Cancelled" };
   if (map[state]) return map[state];
   if (sendStatus === "Failed") return "Not delivered";
-  return lastData && lastData.deliveryUnavailable ? "Unknown" : "No status";
+  return lastData && lastData.deliveryUnavailable ? "Unknown" : lastData && lastData.deliveryPending ? "Checking…" : "No status";
 }
 function deliveryCell(state, reason, sendStatus, failureReason) {
   const word = deliveryWord(state, sendStatus);

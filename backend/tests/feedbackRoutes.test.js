@@ -22,12 +22,24 @@ const FakeFeedback = {
     };
     return query;
   },
-  async aggregate() {
+  // Two aggregations: totals per form, and (after a $match on the chosen form) per status
+  async aggregate(pipeline) {
+    const match = pipeline[0].$match;
+    const rows = match ? store.filter((r) => !match.source || r.source === match.source) : store;
+    const key = match ? (r) => r.status || "new" : (r) => r.source;
     const counts = {};
-    for (const r of store) counts[r.source] = (counts[r.source] || 0) + 1;
+    for (const r of rows) counts[key(r)] = (counts[key(r)] || 0) + 1;
     return Object.entries(counts).map(([_id, count]) => ({ _id, count }));
   },
+  // Not resolved and not closed: the sidebar badge
+  async countDocuments(filter) {
+    const closed = filter?.status?.$nin || [];
+    return store.filter((r) => !closed.includes(r.status || "new")).length;
+  },
 };
+
+// The route WhatsApps the admin about each issue; the tests must never send a real message.
+const alerts = [];
 
 let handlers;
 let router;
@@ -38,7 +50,11 @@ before(async () => {
     namedExports: {
       FEEDBACK_SOURCES: ["parent-enquiry", "tutor-registration"],
       FEEDBACK_CATEGORIES: ["form", "upload", "location", "error", "fees", "suggestion", "other"],
+      FEEDBACK_STATUSES: ["new", "in-progress", "resolved", "wont-fix"],
     },
+  });
+  mock.module(modulePath("utils/adminAlerts.js"), {
+    namedExports: { notifyAdminOfFeedback: async (record) => { alerts.push(record); return { success: true }; } },
   });
   ({ default: router } = await import(modulePath("routes/feedbackRoutes.js")));
   const handlerFor = (method) => {
@@ -48,7 +64,7 @@ before(async () => {
   handlers = { submit: handlerFor("post"), list: handlerFor("get") };
 });
 
-beforeEach(() => store.splice(0));
+beforeEach(() => { store.splice(0); alerts.splice(0); });
 
 const call = async (handler, { body = {}, query = {} } = {}) => {
   const res = {
@@ -111,6 +127,10 @@ describe("admin feedback list", () => {
     const tutors = await list({ source: "tutor-registration" });
     assert.deepEqual(tutors.payload.records.map((r) => r.message), ["second"]);
     assert.equal(tutors.payload.total, 3); // totals stay for all forms
+    // Stages: records saved before stages existed count as "new"
+    assert.deepEqual(all.payload.statusCounts, { new: 3, "in-progress": 0, resolved: 0, "wont-fix": 0 });
+    assert.equal(all.payload.open, 3);
+    assert.ok(all.payload.records.every((r) => r.status === "new"));
   });
 });
 
