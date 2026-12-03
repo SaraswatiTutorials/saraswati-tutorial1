@@ -51,61 +51,106 @@ const BROADCAST_FIELDS = {
   tutorSource: 1,
 };
 
-// Set when Odoo could not be asked, so the page can say delivery is unknown
-// rather than let every row look as if it went through.
-let deliveryLookupFailed = false;
+// How long the board waits for Odoo before it goes out without the delivery
+// states it has not got yet (they are marked "Checking…" and the page asks
+// again a few seconds later, by when the lookups below have filled the caches).
+const ODOO_WAIT_MS = Number(process.env.PANEL2_ODOO_WAIT_MS || 2500);
+// Options lookups are one Odoo call per parent; this many run at a time.
+const OPTIONS_LOOKUPS_AT_ONCE = 6;
 
-async function readDeliveryStates(ids) {
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.());
+
+// Odoo's login answer (the uid) does not change, so it is asked for once and
+// reused for a while, instead of logging in again before every lookup.
+const UID_TTL_MS = 10 * 60 * 1000;
+let uidHeld = null; // { at, promise }
+function odooUid() {
+  if (uidHeld && Date.now() - uidHeld.at < UID_TTL_MS) return uidHeld.promise;
+  const promise = getOdooUid();
+  uidHeld = { at: Date.now(), promise };
+  promise.catch(() => { if (uidHeld?.promise === promise) uidHeld = null; });
+  return promise;
+}
+
+// Lookups already on their way to Odoo, so a load that comes in while one is
+// still running waits for it rather than asking Odoo the same thing again.
+const deliveryInflight = new Map(); // Odoo message id -> promise
+const optionsInflight = new Map();  // optionsKey -> promise
+
+/**
+ * Fills deliveryCache for these Odoo message ids (the ones not fresh in it).
+ * Never throws: sets status.failed when Odoo could not be asked, so the page
+ * can say delivery is unknown rather than let every row look as if it went through.
+ */
+async function readDeliveryStates(ids, status) {
   const now = Date.now();
-  const stale = ids.filter((id) => {
+  const waits = new Set();
+  const stale = [];
+  for (const id of ids) {
     const hit = deliveryCache.get(id);
-    return !hit || now - hit.at > DELIVERY_TTL_MS;
-  });
+    if (hit && now - hit.at <= DELIVERY_TTL_MS) continue;
+    if (deliveryInflight.has(id)) waits.add(deliveryInflight.get(id));
+    else stale.push(id);
+  }
   if (stale.length) {
-    try {
-      const uid = await getOdooUid();
+    const job = (async () => {
+      const uid = await odooUid();
       // search_read rather than read: read fails the whole batch if a single
       // message has since been deleted in Odoo.
       const rows = await callOdooMethod(uid, "whatsapp.message", "search_read",
         [[["id", "in", stale]]], { fields: ["state", "failure_reason"] });
-      for (const r of rows) {
-        deliveryCache.set(r.id, { state: r.state || "", reason: r.failure_reason || "", at: now });
-      }
-    } catch (err) {
-      deliveryLookupFailed = true;
-      console.error("Panel 2 delivery lookup failed:", err.message);
-    }
+      const at = Date.now();
+      for (const r of rows) deliveryCache.set(r.id, { state: r.state || "", reason: r.failure_reason || "", at });
+    })()
+      .catch((err) => { console.error("Panel 2 delivery lookup failed:", err.message); throw err; })
+      .finally(() => { for (const id of stale) deliveryInflight.delete(id); });
+    for (const id of stale) deliveryInflight.set(id, job);
+    waits.add(job);
   }
-  return new Map(ids.map((id) => [id, deliveryCache.get(id) || null]));
+  const settled = await Promise.allSettled(waits);
+  if (settled.some((s) => s.status === "rejected")) status.failed = true;
 }
 
-// The top-three record may not hold the Odoo message id, so find the options
-// message sent to that parent at about the time it was prepared.
-async function findOptionsDelivery(phone, preparedAt, messageId) {
-  if (messageId) return (await readDeliveryStates([Number(messageId)])).get(Number(messageId));
+// The top-three record may not hold the Odoo message id, so the options
+// message sent to that parent at about the time it was prepared is looked up.
+const optionsKey = (phone, preparedAt) => {
   const last10 = String(phone || "").replace(/\D/g, "").slice(-10);
   if (last10.length !== 10 || !preparedAt) return null;
+  return `${last10}|${new Date(preparedAt).getTime()}`;
+};
 
-  const key = `${last10}|${new Date(preparedAt).getTime()}`;
+/** Fills optionsCache[key] with { value: { state, reason } | null }. Never throws; see readDeliveryStates. */
+async function findOptionsDelivery(key, status) {
   const held = optionsCache.get(key);
-  if (held && Date.now() - held.at < DELIVERY_TTL_MS) return held.value;
-
-  try {
-    const from = new Date(new Date(preparedAt).getTime() - 5 * 60000)
-      .toISOString().slice(0, 19).replace("T", " ");
-    const uid = await getOdooUid();
-    const rows = await callOdooMethod(uid, "whatsapp.message", "search_read",
-      [[["mobile_number", "like", last10], ["message_type", "!=", "inbound"], ["create_date", ">=", from]]],
-      { fields: ["state", "failure_reason", "wa_template_id"], order: "id asc", limit: 10 });
-    const hit = rows.find((r) => String(r.wa_template_id?.[1] || "").startsWith("Tutor Options"));
-    const value = hit ? { state: hit.state || "", reason: hit.failure_reason || "" } : null;
-    optionsCache.set(key, { value, at: Date.now() });
-    return value;
-  } catch (err) {
-    deliveryLookupFailed = true;
-    console.error("Panel 2 options lookup failed:", err.message);
-    return null;
+  if (held && Date.now() - held.at < DELIVERY_TTL_MS) return;
+  if (!optionsInflight.has(key)) {
+    const [last10, preparedMs] = key.split("|");
+    const job = (async () => {
+      const from = new Date(Number(preparedMs) - 5 * 60000).toISOString().slice(0, 19).replace("T", " ");
+      const uid = await odooUid();
+      const rows = await callOdooMethod(uid, "whatsapp.message", "search_read",
+        [[["mobile_number", "like", last10], ["message_type", "!=", "inbound"], ["create_date", ">=", from]]],
+        { fields: ["state", "failure_reason", "wa_template_id"], order: "id asc", limit: 10 });
+      const hit = rows.find((r) => String(r.wa_template_id?.[1] || "").startsWith("Tutor Options"));
+      optionsCache.set(key, { value: hit ? { state: hit.state || "", reason: hit.failure_reason || "" } : null, at: Date.now() });
+    })()
+      .catch((err) => { console.error("Panel 2 options lookup failed:", err.message); throw err; })
+      .finally(() => optionsInflight.delete(key));
+    optionsInflight.set(key, job);
   }
+  try {
+    await optionsInflight.get(key);
+  } catch {
+    status.failed = true;
+  }
+}
+
+/** Runs fn over items, at most `limit` at a time. */
+async function eachLimited(items, limit, fn) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) await fn(items[next++]);
+  }));
 }
 
 const router = express.Router();
@@ -354,12 +399,28 @@ router.get("/api/board", requireLogin, async (req, res) => {
       }).sort({ createdAt: 1 }).toArray(),
     ]);
 
-    deliveryLookupFailed = false;
-    const delivery = await readDeliveryStates([...new Set([
+    // Delivery states come from Odoo, which can be slow. Every lookup starts now,
+    // together, while the tutor records are read below; the board then waits for
+    // them at most ODOO_WAIT_MS.
+    // The latest top-three message that went out, per enquiry (rows are oldest first).
+    const top3Out = new Map();
+    for (const t of top3s) if (t.sent) top3Out.set(t.requirementId, t);
+    const messageIds = [...new Set([
       ...logs.map((l) => Number(l.whatsappMessageId)),
       ...reconfirmations.map((r) => Number(r.messageId)),
       ...verificationSends.map((v) => Number(v.whatsappMessageId)),
-    ].filter(Boolean))]);
+      ...[...top3Out.values()].map((t) => Number(t.messageId)),
+    ].filter(Boolean))];
+    const optionKeys = [...new Set(leads.map((lead) => {
+      const t3 = top3Out.get(lead.requirementId);
+      return t3 && !t3.messageId ? optionsKey(lead.phone, t3.preparedAt) : null;
+    }).filter(Boolean))];
+    const odooStatus = { failed: false };
+    const odooWork = Promise.all([
+      readDeliveryStates(messageIds, odooStatus),
+      // Once Odoo has failed, the remaining lookups would only fail too
+      eachLimited(optionKeys, OPTIONS_LOOKUPS_AT_ONCE, (key) => (odooStatus.failed ? null : findOptionsDelivery(key, odooStatus))),
+    ]);
 
     // Broadcast logs record who was messaged, not what they are like, so the
     // tutors' own records supply experience and occupation for the table.
@@ -383,6 +444,11 @@ router.get("/api/board", requireLogin, async (req, res) => {
     const tutorById = new Map(tutorDocs.map((t) => [String(t._id), t]));
     const partialByCode = new Map(partialDocs.filter((p) => p.tutorCode).map((p) => [p.tutorCode, p]));
     const partialById = new Map(partialDocs.map((p) => [String(p._id), p]));
+
+    // Past ODOO_WAIT_MS the board goes out with the delivery states already known;
+    // the lookups carry on and fill the caches for the page's next load.
+    const odooDone = await Promise.race([odooWork.then(() => true), wait(ODOO_WAIT_MS).then(() => false)]);
+    const delivery = new Map(messageIds.map((id) => [id, deliveryCache.get(id) || null]));
 
     // Has this tutor done full verification, and signed the agreement in Odoo
     // Sign? From the copies the agreement sync keeps (utils/agreementSync.js).
@@ -454,8 +520,9 @@ router.get("/api/board", requireLogin, async (req, res) => {
     for (const lead of leads) {
       const t3 = sentTop3(lead.requirementId);
       if (t3?.sent) {
-        top3Delivery.set(lead.requirementId,
-          await findOptionsDelivery(lead.phone, t3.preparedAt, t3.messageId));
+        top3Delivery.set(lead.requirementId, t3.messageId
+          ? delivery.get(Number(t3.messageId)) || null
+          : optionsCache.get(optionsKey(lead.phone, t3.preparedAt))?.value || null);
       }
     }
 
@@ -691,7 +758,9 @@ router.get("/api/board", requireLogin, async (req, res) => {
 
     res.json({
       deliveryProblem: worst ? { reason: worst[0], count: worst[1] } : null,
-      deliveryUnavailable: deliveryLookupFailed,
+      deliveryUnavailable: odooStatus.failed,
+      // Odoo had not answered in time: the page shows "Checking…" and asks again shortly.
+      deliveryPending: !odooDone && !odooStatus.failed,
       generatedAt: new Date().toISOString(),
       count: shown.length,
       hidden: board.length - shown.length,
