@@ -224,8 +224,8 @@ export function templateChecklist(env = process.env) {
     { key: "feedback", use: "Step 7: tutor feedback link to the parent", names: [env.WHATSAPP_FEEDBACK_TEMPLATE || "tutor_feedback_request"] },
     { key: "assigned", use: "Demo assigned to tutor (admin panel)", names: [env.WHATSAPP_ASSIGNMENT_TEMPLATE_NAME || "Demo Assigned To Tutor"] },
     { key: "terms", use: "Terms & Conditions to the parent (admin panel button)", names: [termsTemplateName(env)] },
-    { key: "agreement", use: "Tutor agreement after registration", names: [env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement"] },
-    { key: "missed", use: "Attendance not marked reminder", names: [env.WHATSAPP_MISSED_CLASS_TEMPLATE_NAME || "tutor_attendance_not_marked"] },
+    { key: "agreement", use: "Tutor agreement after registration", names: [env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4"] },
+    { key: "missed", use: "Attendance not marked reminder", names: [env.WHATSAPP_MISSED_CLASS_TEMPLATE_NAME || "tutor_attendance_not_marked2"] },
     { key: "admin", use: "New enquiry alert to the admin", names: [env.WHATSAPP_ADMIN_ENQUIRY_TEMPLATE_NAME || "admin_new_enquiry_alert"] },
   ];
 }

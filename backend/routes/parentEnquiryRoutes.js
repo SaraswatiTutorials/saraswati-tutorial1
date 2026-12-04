@@ -1022,7 +1022,7 @@ router.post("/:id/broadcast", verifyToken(["admin"]), async (req, res) => {
         const sendResult = await sendWhatsAppToTutor({
           phoneNumber: whatsappNumber,
           messageBody,
-          templateName: "Tutor Agreement",
+          templateName: process.env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4",
           templateLang: "en",
           templateVars: {
             button_dynamic_url_1: tutorSignLink,
@@ -1036,7 +1036,7 @@ router.post("/:id/broadcast", verifyToken(["admin"]), async (req, res) => {
           retryCount: sendResult.retryCount || 0,
           whatsappMessageId: sendResult.messageId || "",
           usedTemplate: sendResult.usedTemplate || false,
-          templateName: sendResult.usedTemplate ? "Tutor Agreement" : "",
+          templateName: sendResult.usedTemplate ? (process.env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4") : "",
         });
 
         if (sendResult.success) {
@@ -2348,7 +2348,7 @@ async function autoBroadcastTutorsForLead(leadData) {
         const sendResult = await sendWhatsAppToTutor({
           phoneNumber: whatsappNumber,
           messageBody,
-          templateName: "Tutor Agreement",
+          templateName: process.env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4",
           templateLang: "en",
           templateVars: {
             button_dynamic_url_1: tutorSignLink,
@@ -2362,7 +2362,7 @@ async function autoBroadcastTutorsForLead(leadData) {
           retryCount: sendResult.retryCount || 0,
           whatsappMessageId: sendResult.messageId || "",
           usedTemplate: sendResult.usedTemplate || false,
-          templateName: sendResult.usedTemplate ? "Tutor Agreement" : "",
+          templateName: sendResult.usedTemplate ? (process.env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4") : "",
         });
 
         if (sendResult.success) {

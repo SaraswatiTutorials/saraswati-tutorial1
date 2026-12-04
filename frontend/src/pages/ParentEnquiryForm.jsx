@@ -150,8 +150,14 @@ const dayOptions = [
   "Sunday",
 ];
 
+// Classes 1–5 are listed one by one but cost the same: the fee engine puts
+// all five in one price group ("Grades 1–5").
 const classOptions = [
-  "1-5",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
   "6",
   "7",
   "8",
@@ -162,11 +168,11 @@ const classOptions = [
   "Degree Courses",
 ];
 
-// Maps retired class values (single classes 1–5, "PUC") from saved drafts or the
-// homepage onto the current options; anything else unknown becomes "".
+// Maps retired class values ("PUC") from saved drafts or the homepage onto the
+// current options. The old combined "1-5" becomes "" so the parent picks the
+// exact class; anything else unknown becomes "" too.
 const normalizeClassGrade = (value) => {
   const cg = String(value || "").trim();
-  if (["1", "2", "3", "4", "5", "1–5", "1 to 5"].includes(cg)) return "1-5";
   if (cg === "PUC") return "12";
   return classOptions.includes(cg) ? cg : "";
 };
@@ -174,7 +180,7 @@ const normalizeClassGrade = (value) => {
 const getCurriculumOptions = (classGrade) => {
   if (!classGrade) return [];
   const cg = String(classGrade).trim();
-  if (["1-5", "6", "7", "8", "9", "10"].includes(cg)) {
+  if (["1", "2", "3", "4", "5", "1-5", "6", "7", "8", "9", "10"].includes(cg)) {
     return ["CBSE", "ICSE", "IGCSE", "IB", "NIOS", "Others"];
   }
   if (["11", "12"].includes(cg)) {

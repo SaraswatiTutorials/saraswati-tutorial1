@@ -49,3 +49,12 @@ test("an enquiry never re-confirmed can be sent (preview shown)", async () => {
     assert.equal(r.templateName, "re_confirmation_copy");
   } finally { restore(); }
 });
+
+test("the re-confirmation shows the class as an ordinal and fills the board ({{9}})", async () => {
+  const restore = useRecorded([]);
+  try {
+    const r = await reconfirmRequirement({ ...lead, wards: [{ classGrade: "3", curriculum: "CBSE" }] }, { dryRun: true });
+    assert.equal(r.templateVars["{{9}}"], "CBSE"); // was never sent: Odoo showed "Sample Value"
+    assert.match(r.messageBody, /Grade\(s\): \*3rd CBSE\*/);
+  } finally { restore(); }
+});
