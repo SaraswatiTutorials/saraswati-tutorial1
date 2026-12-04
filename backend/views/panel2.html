@@ -26,7 +26,8 @@
     --warn: #a15c00; --warn-soft: #fdf1dc; --warn-mark: #f59e0b;
     --bad: #c9271b; --bad-soft: #fdecea; --bad-mark: #dc2626;
     --violet: #6d3fd6; --violet-soft: #f0eafd; --teal: #0b7f8c; --teal-soft: #e2f5f7; --grey-soft: #eef1f5;
-    --radius: 10px; --side-w: 248px; --bar-h: 64px;
+    --radius: 10px; --rail-w: 76px; --sub-w: 236px; --side-w: calc(var(--rail-w) + var(--sub-w)); --bar-h: 64px;
+    --rail-bg: #0f1b33; --rail-ink: #9fb0cc;
     --shadow: 0 1px 2px rgba(16, 24, 40, .04);
     color-scheme: light;
   }
@@ -96,11 +97,22 @@
   }
 
   /* ---------- Sidebar ---------- */
-  .sidebar { position: fixed; inset: 0 auto 0 0; width: var(--side-w); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); z-index: 30; transition: transform .2s ease; }
-  .side-brand { display: flex; align-items: center; gap: 10px; height: var(--bar-h); padding: 0 18px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-  .side-brand img { width: 38px; height: 38px; }
-  .side-brand b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
-  .side-brand span { font-size: 13px; color: var(--mut); font-weight: 500; }
+  /* A dark rail of sections on the far left, then the open section's own menu. */
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: var(--side-w); display: flex; z-index: 30; transition: transform .2s ease, width .2s ease; }
+  .rail { width: var(--rail-w); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; background: var(--rail-bg); overflow-y: auto; }
+  .rail-logo { width: 44px; height: 44px; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: #fff; }
+  .rail button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; padding: 9px 0 7px; border: 0; border-radius: 12px;
+    background: transparent; color: var(--rail-ink); font-size: 11px; font-weight: 600; letter-spacing: .01em; transition: background .12s, color .12s; }
+  .rail button:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+  .rail button[aria-current="true"] { background: rgba(96, 140, 255, .22); color: #fff; }
+  .rail button[aria-current="true"]::before { content: ""; position: absolute; left: -6px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: #7aa2ff; }
+  .rail .badge { position: absolute; top: 3px; right: 9px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ef4444; color: #fff;
+    font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--rail-bg); }
+  .rail .badge.green { background: #16a34a; }
+  .subnav { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
+  .side-brand { display: flex; flex-direction: column; justify-content: center; height: var(--bar-h); padding: 0 18px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .side-brand b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+  .side-brand span { font-size: 12.5px; color: var(--mut); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .queues { flex: 1; overflow-y: auto; padding: 14px 12px; }
   .queues .group { font-size: 12.5px; font-weight: 600; color: var(--mut); padding: 14px 10px 6px; }
   .queues .group:first-child { padding-top: 2px; }
@@ -113,14 +125,20 @@
   .queues .n { color: var(--mut); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .queues button[aria-current="true"] .n { color: var(--accent); font-weight: 600; }
   .queues .has-problem .n { color: var(--bad); font-weight: 700; }
+  .queues .side-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: var(--ink-2); font-size: 14px; text-decoration: none; }
+  .queues .side-link svg { color: var(--mut); }
+  .queues .side-link:hover { background: var(--surface-2); }
   .scrim { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 25; }
 
   .main { margin-left: var(--side-w); min-width: 0; transition: margin-left .2s ease; }
-  body.nav-collapsed .sidebar { transform: translateX(-100%); }
-  body.nav-collapsed .main { margin-left: 0; }
+  /* Collapsed: only the rail stays. */
+  body.nav-collapsed .sidebar { width: var(--rail-w); }
+  body.nav-collapsed .subnav { display: none; }
+  body.nav-collapsed .main { margin-left: var(--rail-w); }
   @media (max-width: 1099px) {
-    .sidebar { transform: translateX(-100%); }
-    .main { margin-left: 0; }
+    .sidebar, body.nav-collapsed .sidebar { transform: translateX(-100%); width: var(--side-w); }
+    body.nav-collapsed .subnav { display: flex; }
+    .main, body.nav-collapsed .main { margin-left: 0; }
     body.nav-open .sidebar { transform: none; box-shadow: 0 10px 40px rgba(15, 23, 42, .25); }
     body.nav-open .scrim { display: block; }
     body.nav-open { overflow: hidden; }
@@ -522,6 +540,153 @@
     details.ex li { grid-template-columns: minmax(0, 1fr); }
     details.ex time { grid-row: auto; grid-column: 1; }
   }
+  /* ---------- Board pages: Overview, Enquiries, Chats, Feedback ---------- */
+  /* The trigger settings belong to Overview and Enquiries; Chats needs the height. */
+  body[data-page="chats"] #modes, body[data-page="feedback"] #modes { display: none; }
+  body[data-page="chats"] .page-head .lede { display: none; }
+
+  /* Overview */
+  .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
+  .dash-card { overflow: hidden; }
+  .dash-card .pane-head { align-items: center; flex-wrap: nowrap; }
+  .dash-card .pane-head .btn { min-height: 32px; padding: 4px 11px; font-size: 13px; }
+  .dash-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 18px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; text-align: left; }
+  .dash-list button:last-child { border-bottom: 0; }
+  .dash-list button:hover { background: var(--surface-2); }
+  .dash-list .dl-main { flex: 1; min-width: 0; }
+  .dash-list .dl-main b { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dash-list .dl-main span { display: block; color: var(--mut); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dash-list time { color: var(--mut); font-size: 12.5px; white-space: nowrap; }
+  .dash-empty { padding: 26px 18px; color: var(--mut); text-align: center; font-size: 14px; }
+  .h-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: var(--faint); }
+  .h-dot.ok { background: var(--ok-mark); } .h-dot.warn { background: var(--warn-mark); } .h-dot.bad { background: var(--bad-mark); }
+
+  /* Chats: list of parents, the conversation, and who they are */
+  .chat { display: grid; grid-template-columns: 340px minmax(0, 1fr) 310px; height: calc(100vh - var(--bar-h) - 128px); height: calc(100dvh - var(--bar-h) - 128px); min-height: 540px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+  .chat-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  .chat-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .chat-list-head h2 { font-size: 16px; font-weight: 700; }
+  .chat-list-head span { color: var(--mut); font-size: 13px; }
+  .chat-items { flex: 1; overflow-y: auto; }
+  .chat-item { display: flex; gap: 12px; width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--line-soft); background: transparent; text-align: left; transition: background .12s; }
+  .chat-item:hover { background: var(--surface-2); }
+  .chat-item[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .chat-item .avatar { width: 44px; height: 44px; font-size: 14.5px; }
+  .ci-main { flex: 1; min-width: 0; }
+  .ci-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ci-top b { font-weight: 650; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-top time { flex-shrink: 0; color: var(--mut); font-size: 12px; }
+  .ci-top time.fresh { color: var(--ok-mark); font-weight: 700; }
+  .ci-phone { color: var(--mut); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-last { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--ink-2); font-size: 13.5px; }
+  .ci-last span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-last.fail span { color: var(--bad); }
+  .ci-dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--ok-mark); }
+  .ci-dot.bad { background: var(--bad-mark); }
+
+  .chat-thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .th-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; min-height: 64px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .th-head .avatar { width: 42px; height: 42px; }
+  .th-title { flex: 1; min-width: 0; }
+  .th-title b { display: block; font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .th-title span { display: block; color: var(--mut); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .th-acts { display: flex; gap: 6px; }
+  .th-acts a.icon-btn { color: var(--ink-2); }
+  .th-back { display: none; }
+  .th-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 18px 22px;
+    background: #eef1f6 radial-gradient(rgba(23, 28, 38, .05) 1px, transparent 1px) 0 0 / 18px 18px; }
+  .day-sep { align-self: center; margin: 10px 0 4px; padding: 3px 12px; border-radius: 8px; background: var(--surface); color: var(--mut); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
+  .b-row { display: flex; }
+  .b-row.out { justify-content: flex-end; }
+  .b-row.note { justify-content: center; }
+  .bubble { max-width: min(560px, 80%); padding: 8px 11px 5px; border-radius: 12px; background: var(--surface); box-shadow: 0 1px 1px rgba(16, 24, 40, .08); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+  .in .bubble { border-top-left-radius: 4px; }
+  .out .bubble { border-top-right-radius: 4px; background: #d9fdd3; }
+  .out.tutor .bubble { background: #e4ecff; }
+  .in.tutor .bubble { background: #fffaf0; }
+  .bubble .who { margin-bottom: 2px; font-size: 12px; font-weight: 700; color: var(--teal); }
+  .out .bubble .who { color: #1f7a4d; }
+  .out.tutor .bubble .who, .in.tutor .bubble .who { color: var(--violet); }
+  .bubble .ttl { font-weight: 650; }
+  .bubble ol, .bubble ul { margin: 4px 0 0; padding-left: 18px; list-style: decimal; }
+  .bubble ul { list-style: disc; }
+  .bubble .chips { margin-top: 6px; }
+  .bubble .txt { white-space: pre-wrap; }
+  .bubble .tpl { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; color: var(--mut); font-size: 11.5px; font-weight: 600; }
+  .b-row.note .pill.warn-pill { background: var(--warn-soft); color: var(--warn); }
+  .bubble .meta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 3px; color: #667781; font-size: 11.5px; white-space: nowrap; }
+  .bubble.fail { background: #fdecea !important; }
+  .bubble .why { margin-top: 3px; color: var(--bad); font-size: 12.5px; }
+  .b-row.note .pill { max-width: 90%; padding: 5px 12px; border-radius: 8px; background: rgba(255, 255, 255, .92); color: var(--ink-2); font-size: 12.5px; text-align: center; box-shadow: var(--shadow); }
+  .tick { display: inline-flex; color: #8696a0; }
+  .tick.read { color: #3aa9e0; }
+  .tick.bad { color: var(--bad-mark); }
+  .th-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface); }
+  .composer { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface-2); color: var(--mut); font-size: 13.5px; }
+  .chat-empty { flex: 1; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--mut); }
+  .chat-empty b { display: block; color: var(--ink); font-size: 16px; margin: 10px 0 2px; }
+  .chat-empty svg { margin: 0 auto; color: var(--faint); }
+
+  .chat-info { min-height: 0; overflow-y: auto; border-left: 1px solid var(--line); }
+  .ci-card { padding: 16px 18px; border-bottom: 1px solid var(--line-soft); }
+  .ci-card:last-child { border-bottom: 0; }
+  .ci-card h4 { margin-bottom: 10px; color: var(--mut); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .ci-profile { text-align: center; }
+  .ci-profile .avatar { width: 68px; height: 68px; margin: 0 auto 10px; font-size: 22px; display: grid; }
+  .ci-profile b { display: block; font-size: 16px; font-weight: 700; }
+  .ci-profile .mut { font-size: 13px; }
+  .ci-profile .status { margin-top: 8px; }
+  .ci-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13.5px; }
+  .ci-rows dt { color: var(--mut); flex-shrink: 0; }
+  .ci-rows dd { min-width: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .progress li { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 13.5px; color: var(--mut); }
+  .progress .dot { width: 18px; height: 18px; flex-shrink: 0; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 50%; background: var(--surface); }
+  .progress .done { color: var(--ink); }
+  .progress .done .dot { border-color: var(--ok-mark); background: var(--ok-mark); color: #fff; }
+  .progress .fail { color: var(--bad); }
+  .progress .fail .dot { border-color: var(--bad-mark); background: var(--bad-mark); color: #fff; }
+  .ci-card .btn { width: 100%; margin-top: 4px; }
+  @media (max-width: 1499px) { .chat { grid-template-columns: 320px minmax(0, 1fr); } .chat-info { display: none; } }
+  @media (max-width: 899px) {
+    .chat { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - 200px); min-height: 460px; }
+    .chat-thread { display: none; }
+    body.chat-open .chat-list { display: none; }
+    body.chat-open .chat-thread { display: flex; }
+    .th-back { display: inline-grid; }
+    .th-body { padding: 14px 12px; }
+    .bubble { max-width: 88%; }
+  }
+  @media (max-width: 560px) { .th-acts .status { display: none; } }
+
+  /* Feedback */
+  .fb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-bottom: 16px; }
+  .fb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; align-items: start; }
+  .fb-card { display: flex; flex-direction: column; overflow: hidden; }
+  .fb-head { display: flex; align-items: center; gap: 12px; padding: 15px 18px 10px; }
+  .fb-head .t { flex: 1; min-width: 0; }
+  .fb-head .t b { display: block; font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fb-head .t span { color: var(--mut); font-size: 13px; }
+  .fb-score { text-align: right; }
+  .fb-score b { display: block; font-size: 22px; font-weight: 700; line-height: 1.1; }
+  .fb-score .stars { font-size: 13px; }
+  .fb-body { display: grid; gap: 10px; padding: 0 18px 14px; font-size: 14px; }
+  .fb-parent { color: var(--ink-2); font-size: 13.5px; }
+  .fb-parent b { font-weight: 600; color: var(--ink); }
+  .fb-rates { display: grid; gap: 5px; }
+  .fb-rates div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 18px; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; }
+  .fb-rates .bar { height: 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
+  .fb-rates .bar i { display: block; height: 100%; border-radius: 3px; background: #f59e0b; }
+  .fb-rates b { color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--grey-soft); color: var(--ink-2); }
+  .chip.good { background: var(--ok-soft); color: var(--ok); }
+  .chip.bad { background: var(--warn-soft); color: var(--warn); }
+  .fb-quote { padding: 9px 12px; border-left: 3px solid var(--accent); border-radius: 0 7px 7px 0; background: var(--surface-2); color: var(--ink-2); font-style: italic; overflow-wrap: anywhere; }
+  .fb-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; border-top: 1px solid var(--line-soft); background: var(--surface-2); color: var(--mut); font-size: 13px; }
+  .fb-foot .btn { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+  @media (max-width: 480px) { .fb-rates div { grid-template-columns: 110px minmax(0, 1fr) 18px; } }
+
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -556,11 +721,14 @@
 
 <div id="boardView" hidden>
   <aside class="sidebar" aria-label="Main menu">
-    <div class="side-brand">
-      <img src="/panel2/assets/logo.png" alt="">
-      <div><b>Saraswati Tutorials</b><span>Tutor pipeline</span></div>
+    <nav class="rail" aria-label="Sections">
+      <img class="rail-logo" src="/panel2/assets/logo.png" alt="Saraswati Tutorials">
+      <div id="rail" style="display:contents"></div>
+    </nav>
+    <div class="subnav">
+      <div class="side-brand"><b id="secTitle">Overview</b><span id="secSub">Saraswati Tutorials</span></div>
+      <nav class="queues" id="queues" aria-label="Section menu"></nav>
     </div>
-    <nav class="queues" id="queues" aria-label="Enquiry queues"></nav>
   </aside>
   <div class="scrim" onclick="closeNav()"></div>
 
@@ -585,7 +753,10 @@
     <main class="content">
       <div id="pipelineView">
       <div class="page-head">
-        <h1>Tutor pipeline</h1>
+        <div>
+          <h1 id="pageTitle">Tutor pipeline</h1>
+          <p class="lede" id="pageLede"></p>
+        </div>
         <div class="filters">
           <label>Period
             <select id="since" class="select">
@@ -623,12 +794,37 @@
       <div id="error"></div>
       <div id="notices"></div>
 
-      <section class="overview" aria-label="Summary for this period">
-        <div class="stats" id="totals"></div>
-        <div class="card chart" id="chartReplies"></div>
-        <div class="card chart" id="chartDays"></div>
-      </section>
+      <div id="dashPage" hidden>
+        <section class="overview" aria-label="Summary for this period">
+          <div class="stats" id="totals"></div>
+          <div class="card chart" id="chartReplies"></div>
+          <div class="card chart" id="chartDays"></div>
+        </section>
+        <div class="dash-grid">
+          <section class="card dash-card" id="dashAttention" aria-label="Needs attention"></section>
+          <section class="card dash-card" id="dashLatest" aria-label="Latest messages"></section>
+          <section class="card dash-card" id="dashFeedback" aria-label="Latest feedback"></section>
+          <section class="card dash-card" id="dashHealth" aria-label="System health"></section>
+        </div>
+      </div>
 
+      <div id="chatPage" hidden>
+        <div class="chat">
+          <section class="chat-list" aria-label="Chats">
+            <div class="chat-list-head"><h2 id="chatCrumb">All chats</h2><span id="chatShown"></span></div>
+            <div class="chat-items" id="chatList"></div>
+          </section>
+          <section class="chat-thread" id="chatThread" aria-label="Conversation"></section>
+          <aside class="chat-info" id="chatInfo" aria-label="Contact details"></aside>
+        </div>
+      </div>
+
+      <div id="fbPage" hidden>
+        <div class="fb-stats" id="fbStats"></div>
+        <div id="fbBody"></div>
+      </div>
+
+      <div id="enqPage" hidden>
       <div class="workspace">
         <section class="pane list-pane" aria-label="Enquiries">
           <div class="list-head"><h2 id="crumb">All enquiries</h2><span class="shown" id="shown"></span></div>
@@ -647,6 +843,7 @@
         </section>
         <div class="detail-scrim" onclick="closeDetail()"></div>
         <section class="pane detail-pane" id="detail" aria-label="Enquiry details"></section>
+      </div>
       </div>
       </div>
 
@@ -704,7 +901,16 @@ const running = {};    // requirementId -> true while a step is running; survive
 
 // Which page is open: the pipeline, or a health check module (see MODULES).
 // "health" was the old name of the pipeline data page.
-let view = ((v) => (v === "health" ? "data" : v || "pipeline"))(store.get("panel2-view"));
+let view = ((v) => (v === "health" ? "data" : v || "dashboard"))(store.get("panel2-view"));
+// The pages that read the board (the rest are health check modules).
+const BOARD_VIEWS = ["dashboard", "pipeline", "chats", "feedback"];
+let chatFilter = "all";
+let fbFilter = "all";
+let chatId = null;
+let lastChatListHtml = "";
+let lastThreadHtml = "";
+let lastInfoHtml = "";
+let lastFbHtml = "";
 
 const prefs = {
   since: store.get("panel2-since") || "hours:72",
@@ -759,7 +965,18 @@ const distanceNote = (mode) => ({
   straight: "≈ Straight-line distances (road distance not available)",
 }[mode] || "");
 const initials = (name) => (String(name || "").trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => [...w][0]).join("") || "?").toUpperCase();
-const avatar = (name) => '<span class="avatar" aria-hidden="true">' + esc(initials(name)) + "</span>";
+// Each name always gets the same soft colour, so a person is easy to spot again.
+const AVATAR_TONES = [["#e3ecff", "#2f55c9"], ["#e4f6ec", "#137a45"], ["#fdf1dc", "#9a5a00"], ["#f0eafd", "#6233c4"],
+  ["#e2f5f7", "#0b6f7b"], ["#fde8ef", "#b4235a"], ["#eef1f5", "#3d4553"]];
+const avatarTone = (name) => {
+  let h = 0;
+  for (const ch of String(name || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return AVATAR_TONES[h % AVATAR_TONES.length];
+};
+const avatar = (name) => {
+  const [bg, fg] = avatarTone(name);
+  return '<span class="avatar" aria-hidden="true" style="background:' + bg + ";color:" + fg + '">' + esc(initials(name)) + "</span>";
+};
 
 const svg = (d, size = 19) => '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
 const ICON = {
@@ -778,7 +995,52 @@ const ICON = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.5Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',
   plug: '<path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0Z"/><path d="M12 17v5"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+  pulse: '<path d="M22 12h-4l-3 8-6-16-3 8H2"/>',
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-2-2 8-8-1.3-1.3a4 4 0 0 1-5-5L11 3 9 5"/><path d="m3 21 6-6"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
+  back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  open: '<path d="M14 3h7v7M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
 };
+
+/* ---------------- Sections and their menus ---------------- */
+
+// The rail on the left. Each section has its own menu (see menuFor).
+const SECTIONS = [
+  { key: "dashboard", label: "Overview", icon: "home", sub: "Everything at a glance" },
+  { key: "pipeline", label: "Enquiries", icon: "all", sub: "Tutor pipeline, step by step" },
+  { key: "chats", label: "Chats", icon: "chat", sub: "WhatsApp with parents and tutors" },
+  { key: "feedback", label: "Feedback", icon: "star", sub: "What parents said after the demo" },
+  { key: "health", label: "Health", icon: "pulse", sub: "Database, Odoo and WhatsApp" },
+  { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
+];
+const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "demo" ? "tools" : "health");
+
+const PAGE_HEAD = {
+  dashboard: ["Overview", "Enquiries, messages, feedback and system health for the period."],
+  pipeline: ["Tutor pipeline", "Every enquiry with its steps. Pick one to see what has happened and what to press next."],
+  chats: ["Chats", ""],
+  feedback: ["Tutor feedback", "What parents said about the tutor after the demo class."],
+};
+
+const CHAT_FILTERS = [
+  { key: "all", label: "All chats", icon: "chat" },
+  { key: "replied", label: "Parent replied", icon: "inbox" },
+  { key: "waiting", label: "Waiting on parent", icon: "clock" },
+  { key: "tutors", label: "Tutor replies", icon: "users" },
+  { key: "failed", label: "Not delivered", icon: "alert", problem: true },
+  { key: "feedback", label: "Feedback received", icon: "star" },
+];
+const FB_FILTERS = [
+  { key: "all", label: "All feedback", icon: "star" },
+  { key: "answered", label: "Answered", icon: "check" },
+  { key: "waiting", label: "Waiting for answer", icon: "clock" },
+  { key: "continue", label: "Wants to continue", icon: "thumb" },
+  { key: "another", label: "Wants another tutor", icon: "users", problem: true },
+  { key: "low", label: "Low rating (1–2★)", icon: "alert", problem: true },
+];
 
 /* ---------------- What each stage means ---------------- */
 
@@ -805,13 +1067,6 @@ const QUEUES = [
   { key: "chosen", label: "Tutor confirmed", icon: "check" },
   { group: "Needs attention" },
   { key: "problems", label: "Problems", icon: "alert", problem: true },
-  { group: "Health checks" },
-  { module: "mongodb" },
-  { module: "odoo" },
-  { module: "meta" },
-  { module: "data" },
-  { group: "Tools" },
-  { module: "demo" },
 ];
 const inQueue = (b, key) => key === "all" ? true : key === "problems" ? PROBLEMS.includes(b.stage) : b.stage === key;
 const queueLabel = (key) => (QUEUES.find((q) => q.key === key) || {}).label || key;
@@ -867,9 +1122,10 @@ function signOut() {
   session.del("panel2"); session.del("panel2-user");
   clearInterval(timer); clearInterval(ticker); clearTimeout(pendingTimer); pendingTries = 0;
   lastData = null; chartData = null; selectedId = null; lastRowsHtml = ""; lastDetailHtml = "";
+  chatId = null; lastChatListHtml = ""; lastThreadHtml = ""; lastInfoHtml = ""; lastFbHtml = "";
   for (const key of MODULE_ORDER) Object.assign(MODULES[key], { data: null, error: "", loadedAt: 0 });
   shownHtml = "";
-  document.body.classList.remove("detail-open", "nav-open");
+  document.body.classList.remove("detail-open", "nav-open", "chat-open");
   el("boardView").hidden = true;
   el("loginView").hidden = false;
   el("u").focus();
@@ -988,7 +1244,8 @@ function tickUpdated() {
 
 function matchesQuery(b) {
   if (!query) return true;
-  const hay = [b.parentName, b.phone, b.requirementId, b.area, b.subjects, b.grade].join(" ").toLowerCase();
+  const hay = [b.parentName, b.phone, String(b.phone || "").replace(/\D/g, ""), b.requirementId, b.area, b.subjects, b.grade, b.assignedTutor,
+    ...(b.feedback || []).map((f) => f.tutorName)].join(" ").toLowerCase();
   return query.split(/\s+/).every((word) => hay.includes(word));
 }
 const visibleRows = () => (lastData?.board || []).filter(matchesQuery).filter((b) => inQueue(b, queue));
@@ -1002,18 +1259,33 @@ function renderLoading() {
   el("chartReplies").innerHTML = "";
   el("chartDays").innerHTML = "";
   el("shown").textContent = "";
+  lastChatListHtml = ""; lastThreadHtml = ""; lastInfoHtml = ""; lastFbHtml = "";
+  el("chatList").innerHTML = Array.from({ length: 7 }, () =>
+    '<div class="chat-item" aria-hidden="true"><span class="avatar"></span><div class="ci-main"><span class="skeleton" style="width:' + (35 + Math.random() * 30) +
+    '%"></span><span class="skeleton" style="margin-top:9px;width:' + (50 + Math.random() * 35) + '%"></span></div></div>').join("");
+  el("chatThread").innerHTML = "";
+  el("chatInfo").innerHTML = "";
+  el("fbStats").innerHTML = "";
+  el("fbBody").innerHTML = "";
+  for (const id of ["dashAttention", "dashLatest", "dashFeedback"]) el(id).innerHTML = '<div class="dash-empty"><span class="skeleton" style="width:60%;margin:0 auto"></span></div>';
 }
 
 function render() {
   if (!lastData) return;
   const all = lastData.board || [];
   const searched = all.filter(matchesQuery);
-  const shown = searched.filter((b) => inQueue(b, queue));
 
   renderQueues(searched);
   renderModes();
   renderNotices();
-  renderTotals(all);
+  if (view === "dashboard") { renderTotals(all); renderDashboard(searched); }
+  else if (view === "chats") renderChats(searched);
+  else if (view === "feedback") renderFeedback(searched);
+  else if (view === "pipeline") renderPipeline(searched, all);
+}
+
+function renderPipeline(searched, all) {
+  const shown = searched.filter((b) => inQueue(b, queue));
   el("crumb").textContent = queueLabel(queue);
 
   el("shown").textContent = plural(shown.length, "enquiry").replace("enquirys", "enquiries") +
@@ -1034,22 +1306,94 @@ function render() {
   renderDetail();
 }
 
-function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
-  el("queues").innerHTML = QUEUES.map((q) => {
-    if (q.group) return '<div class="group">' + esc(q.group) + "</div>";
-    if (q.module) {
-      // How many problems the module found, once it has run.
-      const m = MODULES[q.module];
-      const n = m.problems(m.data);
-      return '<button data-queue="' + q.module + '" aria-current="' + (view === q.module) + '"' +
-        (n ? ' class="has-problem"' : "") + ">" + svg(ICON[m.icon]) +
-        '<span class="label">' + esc(m.label) + '</span><span class="n">' + (n || "") + "</span></button>";
-    }
-    const n = lastData ? rows.filter((b) => inQueue(b, q.key)).length : "";
-    return '<button data-queue="' + q.key + '" aria-current="' + (view === "pipeline" && queue === q.key) + '"' +
-      (q.problem && n ? ' class="has-problem"' : "") + ">" + svg(ICON[q.icon]) +
-      '<span class="label">' + esc(q.label) + '</span><span class="n">' + n + "</span></button>";
+// One menu button. `go` is "page|filter": where pressing it takes you.
+function menuButton({ go, label, icon, n, current, problem }) {
+  return '<button data-go="' + esc(go) + '" aria-current="' + !!current + '"' + (problem && n ? ' class="has-problem"' : "") + ">" +
+    svg(ICON[icon]) + '<span class="label">' + esc(label) + '</span><span class="n">' + (n === 0 || n ? n : "") + "</span></button>";
+}
+const moduleProblems = (key) => { const m = MODULES[key]; return m.problems(m.data); };
+const healthProblems = () => MODULE_ORDER.reduce((n, k) => n + moduleProblems(k), 0);
+
+// What each section's own menu holds.
+function menuFor(section, rows) {
+  const have = !!lastData;
+  const count = (list, test) => (have ? list.filter(test).length : "");
+  if (section === "dashboard") {
+    const threads = rows.map((b) => ({ b, s: chatState(b) }));
+    const fbs = feedbackRows(rows);
+    return [
+      menuButton({ go: "dashboard|", label: "Overview", icon: "home", current: view === "dashboard" }),
+      '<div class="group">Go straight to</div>',
+      menuButton({ go: "pipeline|problems", label: "Enquiry problems", icon: "alert", n: count(rows, (b) => inQueue(b, "problems")), problem: true }),
+      menuButton({ go: "pipeline|due", label: "Ready for top 3", icon: "star", n: count(rows, (b) => inQueue(b, "due")) }),
+      menuButton({ go: "chats|replied", label: "Parents who replied", icon: "inbox", n: count(threads, (t) => t.s.replied) }),
+      menuButton({ go: "chats|failed", label: "Messages not delivered", icon: "send", n: count(threads, (t) => t.s.failed), problem: true }),
+      menuButton({ go: "feedback|answered", label: "Feedback answered", icon: "thumb", n: count(fbs, (x) => x.f.submittedAt) }),
+      menuButton({ go: "health|", label: "Health problems", icon: "pulse", n: healthProblems() || "", problem: true }),
+    ].join("");
+  }
+  if (section === "pipeline") {
+    return QUEUES.map((q) => q.group ? '<div class="group">' + esc(q.group) + "</div>"
+      : menuButton({ go: "pipeline|" + q.key, label: q.label, icon: q.icon, n: count(rows, (b) => inQueue(b, q.key)),
+          current: view === "pipeline" && queue === q.key, problem: q.problem })).join("");
+  }
+  if (section === "chats") {
+    const states = rows.map(chatState);
+    return '<div class="group">Conversations</div>' + CHAT_FILTERS.map((f) =>
+      menuButton({ go: "chats|" + f.key, label: f.label, icon: f.icon, n: count(states, (s) => inChatFilter(s, f.key)),
+        current: view === "chats" && chatFilter === f.key, problem: f.problem })).join("");
+  }
+  if (section === "feedback") {
+    const fbs = feedbackRows(rows);
+    return '<div class="group">Parent feedback</div>' + FB_FILTERS.map((f) =>
+      menuButton({ go: "feedback|" + f.key, label: f.label, icon: f.icon, n: count(fbs, (x) => inFbFilter(x.f, f.key)),
+        current: view === "feedback" && fbFilter === f.key, problem: f.problem })).join("") +
+      '<div class="group">Form</div><a class="side-link" href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">' +
+        svg(ICON.open) + "<span>See the form parents get</span></a>";
+  }
+  const keys = section === "tools" ? ["demo"] : MODULE_ORDER;
+  return '<div class="group">' + (section === "tools" ? "Tools" : "Health checks") + "</div>" + keys.map((k) => {
+    const n = moduleProblems(k);
+    return menuButton({ go: k + "|", label: MODULES[k].label, icon: MODULES[k].icon, n: n || "", current: view === k, problem: true });
   }).join("");
+}
+
+function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
+  const here = sectionOf(view);
+  const badge = {
+    pipeline: lastData ? rows.filter((b) => inQueue(b, "problems")).length : 0,
+    chats: lastData ? rows.filter((b) => chatState(b).replied).length : 0,
+    feedback: lastData ? feedbackRows(rows).filter((x) => x.f.submittedAt && Date.now() - new Date(x.f.submittedAt) < 7 * 864e5).length : 0,
+    health: healthProblems(),
+    tools: moduleProblems("demo"),
+  };
+  el("rail").innerHTML = SECTIONS.map((s) => {
+    const n = badge[s.key] || 0;
+    const tone = s.key === "chats" || s.key === "feedback" ? " green" : "";
+    return '<button data-section="' + s.key + '" aria-current="' + (here === s.key) + '" title="' + esc(s.label + " · " + s.sub) + '">' +
+      svg(ICON[s.icon], 21) + "<span>" + esc(s.label) + "</span>" + (n ? '<span class="badge' + tone + '">' + (n > 99 ? "99+" : n) + "</span>" : "") + "</button>";
+  }).join("");
+  const sec = SECTIONS.find((s) => s.key === here);
+  el("secTitle").textContent = sec.label;
+  el("secSub").textContent = sec.sub;
+  el("queues").innerHTML = menuFor(here, rows);
+}
+
+// Goes to a page, and to a filter on it ("chats|failed", "pipeline|due", "odoo|").
+function go(target) {
+  const [page, filter] = String(target).split("|");
+  if (page === "health") return setView(store.get("panel2-health") || "mongodb");
+  if (page === "pipeline" && filter) queue = filter;
+  if (page === "chats" && filter) chatFilter = filter;
+  if (page === "feedback" && filter) fbFilter = filter;
+  setView(page);
+  window.scrollTo(0, 0);
+}
+const SECTION_HOME = { dashboard: "dashboard", pipeline: "pipeline", chats: "chats", feedback: "feedback", tools: "demo" };
+function goSection(key) {
+  if (key === "health") return go("health|");
+  setView(SECTION_HOME[key]);
+  window.scrollTo(0, 0);
 }
 
 // The two triggers, as this server reports them.
@@ -1850,6 +2194,485 @@ function detail(b) {
     "</section>";
 }
 
+/* ---------------- Chats ---------------- */
+
+// Every enquiry as one conversation: what went to the parent and to tutors, and
+// what came back, from the same records the steps use. Nothing here sends.
+
+const fmtPhone = (p) => {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  return d.length === 10 ? "+91 " + d.slice(0, 5) + " " + d.slice(5) : String(p || "");
+};
+const waLink = (p) => {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) d = "91" + d;
+  return "https://wa.me/" + d;
+};
+const dayKey = (d) => new Date(d).toDateString();
+function shortTime(d) {
+  if (!d) return "";
+  const x = new Date(d), now = new Date(), y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (x.toDateString() === now.toDateString()) return hhmm(x);
+  if (x.toDateString() === y.toDateString()) return "Yesterday";
+  return x.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+function dayLabel(d) {
+  const t = shortTime(d);
+  return t === "Yesterday" ? t : new Date(d).toDateString() === new Date().toDateString() ? "Today"
+    : new Date(d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+const starText = (n) => '<span class="stars">' + "★".repeat(n || 0) + "☆".repeat(5 - (n || 0)) + "</span>";
+const isRefused = (e) => e.side === "out" && (e.failed || e.delivery === "error" || e.delivery === "bounced");
+
+// Ticks like WhatsApp's: one for sent, two for delivered, blue for read.
+const TICK_ONE = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
+const TICK_TWO = '<path d="m2 12.5 4.5 4.5L16 7.5"/><path d="m9.5 16 1 1L20 7.5"/>';
+function tickFor(e) {
+  if (e.side !== "out") return "";
+  if (isRefused(e)) return '<span class="tick bad" title="Not delivered">' + svg(ICON.alert, 13) + "</span>";
+  if (e.pending || e.delivery === "outgoing") return '<span class="tick" title="Sending">' + svg(ICON.clock, 13) + "</span>";
+  if (e.delivery === "read" || e.delivery === "replied") return '<span class="tick read" title="Read">' + svg(TICK_TWO, 16) + "</span>";
+  if (e.delivery === "delivered") return '<span class="tick" title="Delivered">' + svg(TICK_TWO, 16) + "</span>";
+  return '<span class="tick" title="' + esc(e.delivery === "sent" ? "Sent" : "Sent · " + deliveryWord(e.delivery, "")) + '">' + svg(TICK_ONE, 16) + "</span>";
+}
+
+function feedbackSummary(f) {
+  if (f.demoHappened !== "yes") return "Says the demo has <b>not happened yet</b>" + (f.comment ? '<div style="margin-top:4px">“' + esc(f.comment) + "”</div>" : "");
+  const chips = [...(f.liked || []).map((x) => '<span class="chip good">' + esc(x) + "</span>"),
+    ...(f.improve || []).map((x) => '<span class="chip ' + (x === "Nothing, all good" ? "good" : "bad") + '">' + esc(x) + "</span>")].join("");
+  return starText(f.overall) + " <b>" + esc(f.overall) + "/5</b> · " + esc(FEEDBACK_DECISION[f.decision] || f.decision) +
+    (chips ? '<div class="chips">' + chips + "</div>" : "") +
+    (f.comment ? '<div style="margin-top:6px">“' + esc(f.comment) + "”</div>" : "");
+}
+
+const threadCache = new WeakMap();
+function threadFor(b) {
+  if (threadCache.has(b)) return threadCache.get(b);
+  const ev = [];
+  const add = (e) => ev.push(e);
+  add({ at: b.createdAt, side: "note", html: "Enquiry received" + (b.grade || b.subjects ? " · " + esc([b.grade, b.subjects].filter(Boolean).join(" · ")) : "") });
+
+  const r = b.reconfirm;
+  if (r) {
+    add({ at: r.at, side: "out", party: "parent", title: "Please confirm your enquiry details",
+      html: "Re-confirmation of the class, subjects and area" + (r.automatic ? " · sent automatically" : ""),
+      delivery: r.delivery, failed: !r.sent, why: r.sent ? r.deliveryError : r.failureReason });
+    if (r.reply) add({ at: r.repliedAt, side: "in", party: "parent", html: r.reply === "Yes,Correct" ? "✅ <b>Yes, Correct</b>" : "✏️ <b>Change some details</b>" });
+    for (const c of r.changeRequests || []) add({ at: c.at, side: "in", party: "parent", html: esc(c.text) });
+    for (const a of Object.values(r.autoReplies || {})) {
+      if (!a.status) continue;
+      const label = a.label || a.templateName || "Automatic reply";
+      if (a.status === "held") { add({ at: a.at, side: "note", html: "⏸️ " + esc(label) + " not sent: " + esc(a.reason) }); continue; }
+      const ok = a.status === "sent" || a.status === "sending";
+      add({ at: a.at, side: "out", party: "parent", title: label, html: a.status === "sent" ? "Sent automatically" : a.status === "sending" ? "Sending…" : "Not sent",
+        pending: a.status === "sending", failed: !ok, why: ok ? "" : a.reason || a.status });
+    }
+    if (r.autoRun) add({ at: r.autoRun.at, side: "note", noTime: true, html: autoRunText(r.autoRun) });
+  }
+
+  const s = b.shortlisted;
+  if (s) add({ at: s.at, side: "note", html: "📋 Shortlist made: " + plural(s.count, "tutor") + (s.radiusKm ? " within " + esc(s.radiusKm) + " km" : "") + (s.auto ? " · automatic" : "") });
+
+  const c = b.counts;
+  if (b.invited.length) {
+    const names = b.invited.slice(0, 8).map((t) => esc(t.name || t.code)).join(", ") + (b.invited.length > 8 ? " and " + (b.invited.length - 8) + " more" : "");
+    add({ at: b.firstInviteAt, side: "out", party: "tutor", who: "To " + plural(c.invited, "tutor"), title: "New tuition near you — interested?", html: names +
+      '<div class="small mut">' + [c.delivered + " delivered", c.undelivered ? c.undelivered + " not delivered" : "", c.interested + " said yes"].filter(Boolean).join(" · ") + "</div>",
+      delivery: c.delivered === c.invited ? "delivered" : "", failed: c.undelivered === c.invited,
+      why: c.undelivered === c.invited ? (b.invited.find((t) => t.deliveryError || t.failureReason) || {}).deliveryError || "No invitation was delivered" : "" });
+    for (const t of b.invited) {
+      if (!t.repliedAt || t.reply === "No Response") continue;
+      const yes = t.reply === "Interested" || t.reply === "Assigned";
+      add({ at: t.repliedAt, side: "in", party: "tutor", who: (t.name || t.code || "Tutor") + " · tutor",
+        html: yes ? "👍 <b>Interested</b>" : t.reply === "Not Interested" ? "👎 Not interested" : esc(t.reply),
+        sub: [t.code, t.distanceKm != null ? t.distanceKm + " km away" : "", t.experience].filter(Boolean).join(" · ") });
+    }
+  }
+
+  const t3 = b.top3;
+  if (t3) add({ at: t3.at, side: "out", party: "parent", title: "Top 3 tutors for your child",
+    html: t3.tutors.length ? "<ol>" + t3.tutors.map((t) => "<li>" + esc(t.name) + (t.experience ? ' <span class="mut">· ' + esc(t.experience) + "</span>" : "") + "</li>").join("") + "</ol>" : "",
+    delivery: t3.delivery, failed: !t3.sent, why: t3.sent ? t3.deliveryError : t3.failureReason || t3.outcome });
+  if (b.chosen) add({ at: b.chosen.at, side: "note", html: "✅ Tutor confirmed: <b>" + esc(b.chosen.name) + "</b>" });
+
+  for (const v of b.verification || []) {
+    for (const [title, x] of [["Complete your full verification", v.profile], ["Tutor agreement to sign", v.agreementSend]]) {
+      if (!x) continue;
+      add({ at: x.at, side: "out", party: "tutor", who: "To " + (v.name || v.code || "tutor"), title,
+        delivery: x.delivery, failed: x.status === "Failed", why: x.status === "Failed" ? x.failureReason : x.deliveryError });
+    }
+  }
+
+  for (const f of b.feedback || []) {
+    if (f.sentAt || f.lastStatus === "Failed") add({ at: f.sentAt, side: "out", party: "parent", title: "How was the demo class?",
+      html: "Feedback form about <b>" + esc(f.tutorName) + "</b>", failed: f.lastStatus === "Failed", why: f.lastStatus === "Failed" ? f.lastFailure : "" });
+    if (f.openedAt && !f.submittedAt) add({ at: f.openedAt, side: "note", html: "👀 Parent opened the feedback form" });
+    if (f.submittedAt) add({ at: f.submittedAt, side: "in", party: "parent", keep: true, who: "Feedback form", title: "Feedback on " + f.tutorName, html: feedbackSummary(f) });
+  }
+
+  // Oldest first; anything without a time keeps its place at the end.
+  const t = (e) => (e.at ? new Date(e.at).getTime() : Infinity);
+  ev.forEach((e, i) => { e.i = i; });
+  ev.sort((a, z) => (t(a) - t(z)) || a.i - z.i);
+  threadCache.set(b, ev);
+  return ev;
+}
+
+// Where each conversation stands, for the menu, the list and its filters.
+const stateCache = new WeakMap();
+function chatState(b) {
+  if (stateCache.has(b)) return stateCache.get(b);
+  const talk = threadFor(b).filter((e) => e.side !== "note");
+  const timed = talk.filter((e) => e.at);
+  const last = talk[talk.length - 1] || null;
+  const parentTalk = talk.filter((e) => e.party === "parent");
+  const lastParent = parentTalk[parentTalk.length - 1] || null;
+  const s = {
+    last,
+    lastAt: (timed[timed.length - 1] || {}).at || b.createdAt,
+    replied: !!lastParent && lastParent.side === "in",
+    waiting: !!lastParent && lastParent.side === "out" && !isRefused(lastParent),
+    tutors: talk.some((e) => e.party === "tutor" && e.side === "in"),
+    failed: talk.some(isRefused),
+    feedback: (b.feedback || []).some((f) => f.submittedAt),
+  };
+  stateCache.set(b, s);
+  return s;
+}
+const inChatFilter = (s, key) => key === "all" || !!s[key];
+
+/* ---- The real messages, from Odoo ---- */
+
+// Loaded when a chat is opened (one Odoo call per parent), then every 30 seconds while it stays open.
+const chatMsgs = new Map(); // last 10 digits -> { status: "loading" | "ok" | "error", messages, at, error }
+const phoneKeyOf = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
+const CHAT_REFRESH_MS = 30000;
+
+function ensureChat(b) {
+  const key = phoneKeyOf(b.phone);
+  if (!key) return null;
+  const held = chatMsgs.get(key);
+  if (held && (held.status === "loading" || Date.now() - held.at < CHAT_REFRESH_MS)) return held;
+  const entry = { status: "loading", messages: held ? held.messages : null, at: Date.now(), error: "" };
+  chatMsgs.set(key, entry);
+  fetch("/panel2/api/chat?phone=" + encodeURIComponent(key), { headers: { Authorization: "Bearer " + TOKEN } })
+    .then(async (r) => {
+      if (r.status === 401) { signOut(); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || "Could not load the WhatsApp messages.");
+      Object.assign(entry, { status: "ok", messages: j.messages || [], at: Date.now(), error: "" });
+    })
+    .catch((e) => Object.assign(entry, { status: "error", error: e.message || "Could not load the WhatsApp messages.", at: Date.now() }))
+    .finally(() => { if (TOKEN && view === "chats") render(); });
+  return entry;
+}
+const realChat = (b) => { const c = chatMsgs.get(phoneKeyOf(b.phone)); return c && c.messages && c.messages.length ? c.messages : null; };
+
+const tmplName = (t) => String(t || "").replace(/\s*\[[^\]]*\]\s*$/, "");
+// The parent's real conversation, with what only our records know (tutors, shortlist,
+// feedback answers, sends that never reached WhatsApp) slotted in by time.
+function mergedThread(b) {
+  const ev = threadFor(b);
+  const real = realChat(b);
+  if (!real) return ev;
+  const ours = ev.filter((e) => e.party !== "parent" || e.keep || (e.side === "out" && e.failed));
+  const theirs = real.map((m, i) => ({
+    at: m.at, side: m.dir, party: "parent", real: true, template: tmplName(m.template), text: m.text,
+    delivery: m.state, failed: m.state === "cancel", why: m.failure || (m.state === "cancel" ? "Cancelled" : ""), i: 1e6 + i,
+  }));
+  const t = (e) => (e.at ? new Date(e.at).getTime() : Infinity);
+  return [...ours, ...theirs].sort((a, z) => (t(a) - t(z)) || a.i - z.i);
+}
+
+// WhatsApp's own marks: *bold*, plus clickable links. Escaped first, so no HTML gets in.
+function waText(s) {
+  return esc(s)
+    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+
+// One line of plain text for the list. The parts were escaped when the thread was built.
+function previewText(e, withWho = true) {
+  if (!e) return "No messages yet";
+  const body = e.real ? esc(e.text.replace(/\*/g, "").replace(/\s+/g, " ").trim() || (e.template ? "Template: " + e.template : "(no text)"))
+    : String((e.title ? e.title + (e.html ? ": " : "") : "") + (e.html || "")).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const who = !withWho ? "" : e.party === "tutor" ? (e.side === "in" ? (e.who || "Tutor").replace(" · tutor", "") + ": " : (e.who || "To tutors") + ": ")
+    : e.side === "out" ? "You: " : "";
+  return esc(who) + body;
+}
+
+function chatRow(b) {
+  const id = idOf(b), base = chatState(b);
+  // Once a chat's real messages are loaded, the list shows its real last message too.
+  let s = base;
+  if (realChat(b)) {
+    const talk = mergedThread(b).filter((e) => e.side !== "note" && e.at);
+    const last = talk[talk.length - 1];
+    if (last) s = { ...base, last, lastAt: last.at, replied: last.side === "in" && last.party === "parent" };
+  }
+  const fresh = s.replied && s.lastAt && Date.now() - new Date(s.lastAt) < 864e5;
+  const lastBad = s.last && isRefused(s.last);
+  return '<button class="chat-item" data-chat="' + esc(id) + '" aria-current="' + (id === chatId) + '">' + avatar(b.parentName) +
+    '<div class="ci-main">' +
+      '<div class="ci-top"><b>' + esc(b.parentName || "(no name)") + (b.isDemo ? '<span class="test-mark">Test</span>' : "") + "</b>" +
+        '<time class="' + (fresh ? "fresh" : "") + '">' + esc(shortTime(s.lastAt)) + "</time></div>" +
+      '<div class="ci-phone">' + esc(fmtPhone(b.phone) || "No number") + (b.requirementId ? " · " + esc(b.requirementId) : "") + "</div>" +
+      '<div class="ci-last' + (lastBad ? " fail" : "") + '">' + (s.last ? tickFor(s.last) : "") + "<span>" + previewText(s.last) + "</span>" +
+        (s.replied ? '<i class="ci-dot" title="Parent replied"></i>' : s.failed ? '<i class="ci-dot bad" title="A message was not delivered"></i>' : "") + "</div>" +
+    "</div></button>";
+}
+
+function bubble(e) {
+  if (e.side === "note") return '<div class="b-row note"><div class="pill">' + e.html + (e.at && !e.noTime ? ' <span class="mut">· ' + esc(hhmm(e.at)) + "</span>" : "") + "</div></div>";
+  const bad = isRefused(e);
+  if (e.real) {
+    return '<div class="b-row ' + e.side + ' parent"><div class="bubble' + (bad ? " fail" : "") + '">' +
+      (e.template ? '<div class="tpl">' + svg(ICON.doc, 12) + esc(e.template) + "</div>" : "") +
+      '<div class="txt">' + (e.text ? waText(e.text) : '<span class="mut">(no text)</span>') + "</div>" +
+      (bad ? '<div class="why">' + esc(e.why || "Not delivered") + "</div>" : "") +
+      '<div class="meta">' + esc(e.at ? hhmm(e.at) : "") + tickFor(e) + "</div></div></div>";
+  }
+  return '<div class="b-row ' + e.side + " " + (e.party || "") + '"><div class="bubble' + (bad ? " fail" : "") + '">' +
+    (e.who ? '<div class="who">' + esc(e.who) + "</div>" : "") +
+    (e.title ? '<div class="ttl">' + esc(e.title) + "</div>" : "") +
+    (e.html ? "<div>" + e.html + "</div>" : "") +
+    (e.sub ? '<div class="small mut">' + esc(e.sub) + "</div>" : "") +
+    (bad ? '<div class="why">' + esc(e.why || "Not delivered") + "</div>" : "") +
+    '<div class="meta">' + esc(e.at ? hhmm(e.at) : "") + tickFor(e) + "</div></div></div>";
+}
+
+function renderChats(rows) {
+  const list = rows.filter((b) => inChatFilter(chatState(b), chatFilter))
+    .sort((a, z) => new Date(chatState(z).lastAt || 0) - new Date(chatState(a).lastAt || 0));
+  el("chatCrumb").textContent = (CHAT_FILTERS.find((f) => f.key === chatFilter) || CHAT_FILTERS[0]).label;
+  el("chatShown").textContent = plural(list.length, "chat") + (query ? " found" : "");
+  if (!list.some((b) => idOf(b) === chatId)) chatId = isNarrowChat() || !list[0] ? null : idOf(list[0]);
+  if (!chatId) document.body.classList.remove("chat-open");
+  const listHtml = list.length ? list.map(chatRow).join("")
+    : '<div class="dash-empty">' + (!rows.length ? (query ? "Nothing matches your search." : "No enquiries in this period.") : "No chats here.") + "</div>";
+  if (listHtml !== lastChatListHtml) {
+    const top = el("chatList").scrollTop;
+    el("chatList").innerHTML = listHtml;
+    el("chatList").scrollTop = top;
+    lastChatListHtml = listHtml;
+  }
+  renderThread(list.find((b) => idOf(b) === chatId) || null);
+}
+const isNarrowChat = () => window.matchMedia("(max-width: 899px)").matches;
+
+function renderThread(b) {
+  const thread = el("chatThread"), info = el("chatInfo");
+  if (!b) {
+    const html = '<div class="chat-empty"><div>' + svg(ICON.chat, 44) + "<b>Pick a chat</b>Every WhatsApp message to the parent and their tutors shows here, newest at the bottom.</div></div>";
+    if (html !== lastThreadHtml) { thread.innerHTML = html; thread.dataset.chat = ""; lastThreadHtml = html; }
+    if (lastInfoHtml) { info.innerHTML = ""; lastInfoHtml = ""; }
+    return;
+  }
+  const id = idOf(b);
+  const live = ensureChat(b);
+  let day = "";
+  const status = !live ? "" : live.status === "error"
+      ? '<div class="b-row note"><div class="pill warn-pill">⚠️ ' + esc(live.error) + " Showing what our records have.</div></div>"
+    : live.status === "loading" && !live.messages ? '<div class="b-row note"><div class="pill">Loading WhatsApp messages from Odoo…</div></div>'
+    : live.messages && !live.messages.length ? '<div class="b-row note"><div class="pill">Odoo has no WhatsApp messages for this number, so this shows what our records have.</div></div>'
+    : "";
+  const body = mergedThread(b).map((e) => {
+    let sep = "";
+    if (e.at && dayKey(e.at) !== day) { day = dayKey(e.at); sep = '<div class="day-sep">' + esc(dayLabel(e.at)) + "</div>"; }
+    return sep + bubble(e);
+  }).join("");
+  const html =
+    '<header class="th-head">' +
+      '<button class="icon-btn th-back" data-action="chat-back" aria-label="Back to chats">' + svg(ICON.back) + "</button>" +
+      avatar(b.parentName) +
+      '<div class="th-title"><b>' + esc(b.parentName || "(no name)") + "</b><span>" + esc([fmtPhone(b.phone) || "No number", b.requirementId].filter(Boolean).join(" · ")) + "</span></div>" +
+      '<div class="th-acts">' +
+        (b.phone ? '<a class="icon-btn" href="tel:' + esc(b.phone) + '" title="Call" aria-label="Call">' + svg(ICON.phone, 17) + "</a>" +
+          '<a class="icon-btn" href="' + esc(waLink(b.phone)) + '" target="_blank" rel="noopener" title="Open in WhatsApp" aria-label="Open in WhatsApp">' + svg(ICON.open, 17) + "</a>" : "") +
+        stageMark(b.stage) +
+      "</div>" +
+    "</header>" +
+    '<div class="th-body">' + body + status + "</div>" +
+    '<footer class="th-foot"><div class="composer">' + svg(ICON.lock, 15) + "<span>Messages go out as approved WhatsApp templates, from the enquiry’s steps.</span></div>" +
+      '<button class="btn btn-primary" data-open-steps="' + esc(id) + '">Open steps</button></footer>';
+  if (html !== lastThreadHtml) {
+    const old = thread.querySelector(".th-body");
+    const sameChat = thread.dataset.chat === id;
+    const atBottom = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 60;
+    const top = old ? old.scrollTop : 0;
+    thread.innerHTML = html;
+    thread.dataset.chat = id;
+    const nb = thread.querySelector(".th-body");
+    nb.scrollTop = sameChat && !atBottom ? top : nb.scrollHeight;
+    lastThreadHtml = html;
+  }
+  const infoHtml = contactInfo(b);
+  if (infoHtml !== lastInfoHtml) { info.innerHTML = infoHtml; lastInfoHtml = infoHtml; }
+}
+
+function contactInfo(b) {
+  const r = b.reconfirm, fb = b.feedback || [], c = b.counts;
+  const steps = [
+    ["Details confirmed", r && r.reply === "Yes,Correct" ? "done" : r && !r.sent ? "fail" : ""],
+    ["Shortlist made", b.shortlisted ? "done" : ""],
+    ["Tutors invited", c.invited ? (c.undelivered === c.invited ? "fail" : "done") : ""],
+    ["Top 3 sent", b.top3 ? (b.top3.sent ? "done" : "fail") : ""],
+    ["Tutor confirmed", b.assignedTutor ? "done" : ""],
+    ["Verification sent", (b.verification || []).length ? "done" : ""],
+    ["Feedback received", fb.some((f) => f.submittedAt) ? "done" : fb.some((f) => f.lastStatus === "Failed") ? "fail" : ""],
+  ];
+  const rows = [
+    ["Phone", b.phone ? '<a href="tel:' + esc(b.phone) + '">' + esc(fmtPhone(b.phone)) + "</a>" : "—"],
+    ["Class", esc(b.grade || "—")], ["Subjects", esc(b.subjects || "—")], ["Area", esc(b.area || "—")],
+    ["Received", esc(when(b.createdAt) || "—")], ["Lead status", esc(b.status || "—")], ["Odoo lead", b.hasOdooLead ? "Linked" : "Not linked"],
+  ];
+  const DONE = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
+  return '<div class="ci-card ci-profile">' + avatar(b.parentName) + "<b>" + esc(b.parentName || "(no name)") + "</b>" +
+      '<div class="mut">' + esc(b.requirementId || "No ID") + "</div>" + stageMark(b.stage) + "</div>" +
+    '<div class="ci-card"><h4>Contact</h4><dl class="ci-rows">' + rows.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>").join("") + "</dl></div>" +
+    '<div class="ci-card"><h4>Progress</h4><ol class="progress">' + steps.map(([label, st]) =>
+      '<li class="' + st + '"><span class="dot">' + (st === "done" ? svg(DONE, 11) : st === "fail" ? svg(ICON.x, 10) : "") + "</span>" + esc(label) + "</li>").join("") + "</ol></div>" +
+    '<div class="ci-card"><h4>Tutors</h4><dl class="ci-rows">' +
+      "<div><dt>Invited</dt><dd>" + c.invited + "</dd></div><div><dt>Said yes</dt><dd>" + c.interested + "</dd></div>" +
+      "<div><dt>Confirmed</dt><dd>" + esc(b.assignedTutor || "—") + "</dd></div></dl>" +
+      '<button class="btn" data-open-steps="' + esc(idOf(b)) + '">' + svg(ICON.list, 16) + "Open steps and actions</button></div>";
+}
+
+function selectChat(id) {
+  chatId = id;
+  render();
+  if (isNarrowChat()) document.body.classList.add("chat-open");
+}
+function openChat(id) {
+  chatFilter = "all";
+  chatId = id;
+  setView("chats");
+  if (isNarrowChat()) document.body.classList.add("chat-open");
+}
+function openEnquiry(id) {
+  queue = "all";
+  setView("pipeline");
+  window.scrollTo(0, 0);
+  select(id);
+  const tr = document.querySelector('#rows tr[aria-selected="true"]');
+  if (tr) tr.scrollIntoView({ block: "nearest" });
+}
+
+/* ---------------- Feedback ---------------- */
+
+const RATING_WORDS = { teaching: "Teaching", knowledge: "Subject knowledge", punctuality: "Punctuality", behaviour: "Behaviour", comfort: "Child’s comfort" };
+const feedbackRows = (rows) => rows.flatMap((b) => (b.feedback || []).map((f) => ({ b, f })));
+function inFbFilter(f, key) {
+  if (key === "answered") return !!f.submittedAt;
+  if (key === "waiting") return !f.submittedAt;
+  if (key === "continue") return !!f.submittedAt && f.decision === "continue";
+  if (key === "another") return !!f.submittedAt && f.decision === "another";
+  if (key === "low") return !!f.submittedAt && f.demoHappened === "yes" && f.overall > 0 && f.overall <= 2;
+  return true;
+}
+
+function fbCard({ b, f }) {
+  const done = !!f.submittedAt, happened = done && f.demoHappened === "yes";
+  const failed = !done && f.lastStatus === "Failed";
+  const score = happened ? '<div class="fb-score"><b>' + esc(f.overall) + "/5</b>" + starText(f.overall) + "</div>"
+    : '<span class="status ' + (done ? "s-wait" : failed ? "s-bad" : f.openedAt ? "s-act" : "s-none") + '">' +
+      (done ? "Demo not held yet" : failed ? "Send failed" : f.openedAt ? "Opened, not answered" : f.sentAt ? "Not opened yet" : "Not sent") + "</span>";
+  const rates = happened ? Object.entries(RATING_WORDS).filter(([k]) => f.ratings && f.ratings[k]).map(([k, label]) =>
+    "<div><span>" + esc(label) + '</span><span class="bar"><i style="width:' + f.ratings[k] * 20 + '%"></i></span><b>' + f.ratings[k] + "</b></div>").join("") : "";
+  const chips = [...(f.liked || []).map((x) => '<span class="chip good">' + esc(x) + "</span>"),
+    ...(f.improve || []).map((x) => '<span class="chip ' + (x === "Nothing, all good" ? "good" : "bad") + '">' + esc(x) + "</span>")].join("");
+  const decision = happened && f.decision ? '<div><span class="status ' + (f.decision === "continue" ? "s-ok" : f.decision === "another" ? "s-bad" : "s-wait") + '">' +
+    esc(FEEDBACK_DECISION[f.decision] || f.decision) + "</span></div>" : "";
+  return '<article class="card fb-card"><div class="fb-head">' + avatar(f.tutorName) +
+      '<div class="t"><b>' + esc(f.tutorName || "(tutor)") + "</b><span>" + esc(f.tutorCode || "Tutor") + "</span></div>" + score + "</div>" +
+    '<div class="fb-body"><div class="fb-parent">Parent <b>' + esc(b.parentName || "(no name)") + "</b> · " + esc(fmtPhone(b.phone) || "no number") +
+      (b.requirementId ? " · " + esc(b.requirementId) : "") + "</div>" +
+      decision + (rates ? '<div class="fb-rates">' + rates + "</div>" : "") + (chips ? '<div class="chips">' + chips + "</div>" : "") +
+      (f.comment ? '<div class="fb-quote">“' + esc(f.comment) + "”</div>" : "") +
+      (failed ? '<div class="alert" style="margin:0">' + esc(f.lastFailure || "The WhatsApp message did not go out.") + "</div>" : "") +
+    "</div>" +
+    '<div class="fb-foot"><span>' + esc(done ? "Answered " + when(f.submittedAt) : f.sentAt ? "Sent " + when(f.sentAt) : "Not sent") + "</span>" +
+      '<button class="btn" data-chat-open="' + esc(idOf(b)) + '">' + svg(ICON.chat, 15) + "Open chat</button></div></article>";
+}
+
+const statTile = (label, value, icon, tone, sub) => '<div class="stat ' + tone + '"><span class="tile">' + svg(ICON[icon], 19) + '</span><div style="min-width:0">' +
+  '<div class="label">' + esc(label) + '</div><div class="value">' + value + '</div><div class="sub">' + sub + "</div></div></div>";
+
+function renderFeedback(rows) {
+  const all = feedbackRows(rows);
+  const answered = all.filter((x) => x.f.submittedAt);
+  const rated = answered.filter((x) => x.f.demoHappened === "yes" && x.f.overall);
+  const avg = rated.length ? rated.reduce((n, x) => n + x.f.overall, 0) / rated.length : 0;
+  const stay = answered.filter((x) => x.f.decision === "continue").length;
+  const change = answered.filter((x) => x.f.decision === "another").length;
+  const label = (FB_FILTERS.find((f) => f.key === fbFilter) || FB_FILTERS[0]).label;
+  const list = all.filter((x) => inFbFilter(x.f, fbFilter))
+    .sort((a, z) => new Date(z.f.submittedAt || z.f.sentAt || 0) - new Date(a.f.submittedAt || a.f.sentAt || 0));
+  const stats =
+    statTile("Forms sent", all.length, "send", "", (all.length - answered.length) + " not answered yet") +
+    statTile("Answered", answered.length, "check", "st-green", all.length ? percent(answered.length, all.length) + " of forms" : "None yet") +
+    statTile("Average rating", rated.length ? avg.toFixed(1) + " ★" : "—", "star", "st-amber", rated.length ? "From " + plural(rated.length, "rating") : "No ratings yet") +
+    statTile("Want to continue", stay, "thumb", "st-green", change ? '<span class="bad">' + change + " want another tutor</span>" : "Nobody asked for another tutor");
+  const body = list.length ? '<div class="fb-grid">' + list.map(fbCard).join("") + "</div>"
+    : '<div class="card dash-empty">' + (all.length ? "No feedback under “" + esc(label) + "”."
+      : query ? "No feedback matches your search." : "No feedback forms in this period. They go out from step 7 of an enquiry, after the demo class.") + "</div>";
+  if (stats + body === lastFbHtml) return;
+  el("fbStats").innerHTML = stats;
+  el("fbBody").innerHTML = body;
+  lastFbHtml = stats + body;
+}
+
+/* ---------------- Overview ---------------- */
+
+const dashHead = (title, sub, target, label) => '<div class="pane-head"><div><h2>' + esc(title) + "</h2><p>" + esc(sub) + "</p></div>" +
+  '<button class="btn" data-go="' + esc(target) + '">' + esc(label) + "</button></div>";
+
+function renderDashboard(rows) {
+  const attention = rows.filter((b) => inQueue(b, "problems") || chatState(b).failed)
+    .sort((a, z) => new Date(z.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 6);
+  el("dashAttention").innerHTML = dashHead("Needs attention", "Stuck enquiries, and messages that did not go out", "pipeline|problems", "All problems") +
+    (attention.length ? '<div class="dash-list">' + attention.map((b) => '<button data-open-enquiry="' + esc(idOf(b)) + '">' + avatar(b.parentName) +
+      '<span class="dl-main"><b>' + esc(b.parentName || "(no name)") + "</b><span>" +
+        esc((inQueue(b, "problems") ? STAGES[b.stage].label : "A message was not delivered") + (b.requirementId ? " · " + b.requirementId : "")) + "</span></span>" +
+      stageMark(b.stage) + "</button>").join("") + "</div>"
+      : '<div class="dash-empty">Nothing needs attention right now.</div>');
+
+  const incoming = rows.flatMap((b) => threadFor(b).filter((e) => e.side === "in" && e.at).map((e) => ({ b, e })))
+    .sort((a, z) => new Date(z.e.at) - new Date(a.e.at)).slice(0, 7);
+  el("dashLatest").innerHTML = dashHead("Latest replies", "Newest messages from parents and tutors", "chats|all", "All chats") +
+    (incoming.length ? '<div class="dash-list">' + incoming.map(({ b, e }) => {
+      const tutor = e.party === "tutor";
+      const name = tutor ? (e.who || "Tutor").replace(" · tutor", "") : b.parentName || "(no name)";
+      return '<button data-chat-open="' + esc(idOf(b)) + '">' + avatar(name) +
+        '<span class="dl-main"><b>' + esc(name) + (tutor ? ' <span class="test-mark" style="background:var(--violet-soft);color:var(--violet)">Tutor</span>' : "") + "</b>" +
+        "<span>" + previewText(e, false) + "</span></span><time>" + esc(shortTime(e.at)) + "</time></button>";
+    }).join("") + "</div>"
+      : '<div class="dash-empty">No replies in this period yet.</div>');
+
+  const fbs = feedbackRows(rows).filter((x) => x.f.submittedAt)
+    .sort((a, z) => new Date(z.f.submittedAt) - new Date(a.f.submittedAt)).slice(0, 5);
+  el("dashFeedback").innerHTML = dashHead("Latest feedback", "Parents’ ratings after the demo class", "feedback|answered", "All feedback") +
+    (fbs.length ? '<div class="dash-list">' + fbs.map(({ b, f }) => '<button data-chat-open="' + esc(idOf(b)) + '">' + avatar(f.tutorName) +
+      '<span class="dl-main"><b>' + esc(f.tutorName || "(tutor)") + "</b><span>From " + esc(b.parentName || "parent") +
+        (f.demoHappened === "yes" ? " · " + esc(FEEDBACK_DECISION[f.decision] || f.decision) : " · demo not held yet") + "</span></span>" +
+      (f.demoHappened === "yes" ? starText(f.overall) : "") + "</button>").join("") + "</div>"
+      : '<div class="dash-empty">No feedback answered in this period yet.</div>');
+  renderDashHealth();
+}
+
+function renderDashHealth() {
+  el("dashHealth").innerHTML = dashHead("System health", "Database, Odoo and WhatsApp", "health|", "Open") + '<div class="dash-list">' + MODULE_ORDER.map((k) => {
+    const m = MODULES[k], d = m.data, n = m.problems(d);
+    const tone = m.error ? "bad" : !d ? "" : n ? "bad" : d.setup || d.status === "warn" || d.status === "unknown" || (d.warnings || []).length ? "warn" : "ok";
+    const word = m.error ? "Could not check" : !d ? "Checking…" : n ? plural(n, "problem") : d.setup ? "Not set up yet" : tone === "warn" ? "Worth a look" : "Working";
+    return '<button data-go="' + k + '|"><i class="h-dot ' + tone + '"></i>' + svg(ICON[m.icon], 18) +
+      '<span class="dl-main"><b>' + esc(m.label) + "</b><span>" + esc(word) + "</span></span></button>";
+  }).join("") + "</div>";
+}
+
 /* ---------------- Data checks ---------------- */
 
 const HEALTH_STATUS = {
@@ -1914,16 +2737,33 @@ for (const key of [...MODULE_ORDER, "demo"]) Object.assign(MODULES[key], { data:
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
 let shownHtml = "";
 
+const SEARCH_HINT = {
+  dashboard: "Search parent, phone, ID, area",
+  pipeline: "Search parent, phone, ID, area",
+  chats: "Search chats by name or number",
+  feedback: "Search parent, tutor or phone",
+};
+
 function setView(next) {
-  view = isModule(next) ? next : "pipeline";
+  view = isModule(next) || BOARD_VIEWS.includes(next) ? next : "dashboard";
   store.set("panel2-view", view);
-  const onModule = view !== "pipeline";
+  const onModule = isModule(view);
+  if (onModule && view !== "demo") store.set("panel2-health", view);
   el("pipelineView").hidden = onModule;
   el("healthView").hidden = !onModule;
+  for (const [v, id] of [["dashboard", "dashPage"], ["pipeline", "enqPage"], ["chats", "chatPage"], ["feedback", "fbPage"]]) el(id).hidden = view !== v;
   el("healthView").querySelector(".filters").hidden = !!(onModule && MODULES[view].noPeriod);
   // The search box looks through enquiries, so it has nothing to do on these pages.
   document.body.classList.toggle("page-health", onModule);
-  document.body.classList.remove("detail-open");
+  document.body.dataset.page = view;
+  document.body.classList.remove("detail-open", "chat-open");
+  if (!onModule) {
+    el("pageTitle").textContent = PAGE_HEAD[view][0];
+    el("pageLede").textContent = PAGE_HEAD[view][1];
+    el("pageLede").hidden = !PAGE_HEAD[view][1];
+    el("search").placeholder = SEARCH_HINT[view];
+    lastChatListHtml = ""; lastThreadHtml = ""; lastInfoHtml = "";
+  }
   renderQueues();
   if (onModule) {
     const m = MODULES[view];
@@ -1971,7 +2811,7 @@ async function loadModule(key, fresh = false, { method = "GET", path = "" } = {}
     m.loading = false;
   }
   if (again) { loadModule(key, true); return; }
-  if (TOKEN) { renderHealth(); renderQueues(); }
+  if (TOKEN) { renderHealth(); renderQueues(); if (view === "dashboard") renderDashHealth(); }
 }
 
 function renderHealth() {
@@ -2748,14 +3588,28 @@ function select(id) {
 }
 
 el("queues").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-queue]");
+  const btn = e.target.closest("[data-go]");
   if (!btn) return;
   closeNav();
-  if (isModule(btn.dataset.queue)) { setView(btn.dataset.queue); window.scrollTo(0, 0); return; }
-  queue = btn.dataset.queue;
-  if (view !== "pipeline") { setView("pipeline"); window.scrollTo(0, 0); return; }
-  document.body.classList.remove("detail-open");
-  render();
+  go(btn.dataset.go);
+});
+
+el("rail").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-section]");
+  if (!btn) return;
+  // On a phone the rail and the menu open together; picking a section keeps the menu open to choose from.
+  goSection(btn.dataset.section);
+});
+
+// Overview, Chats and Feedback: links between the pages.
+el("pipelineView").addEventListener("click", (e) => {
+  const t = (sel) => e.target.closest(sel);
+  let x;
+  if ((x = t("[data-chat]"))) { selectChat(x.dataset.chat); return; }
+  if ((x = t("[data-chat-open]"))) { openChat(x.dataset.chatOpen); return; }
+  if ((x = t("[data-open-steps]")) || (x = t("[data-open-enquiry]"))) { openEnquiry(x.dataset.openSteps || x.dataset.openEnquiry); return; }
+  if (t('[data-action="chat-back"]')) { document.body.classList.remove("chat-open"); return; }
+  if ((x = t("#dashPage [data-go]"))) go(x.dataset.go);
 });
 
 el("healthBody").addEventListener("toggle", (e) => {
@@ -2869,16 +3723,25 @@ window.matchMedia("(min-width: 1800px)").addEventListener("change", () => {
 document.addEventListener("keydown", (e) => {
   if (el("boardView").hidden) return;
   const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
-  // The enquiry shortcuts belong to the pipeline page only.
-  if (view !== "pipeline" && e.key !== "Escape") return;
+  // The search and arrow shortcuts belong to the board pages only.
+  if (!BOARD_VIEWS.includes(view) && e.key !== "Escape") return;
   if (e.key === "/" && !typing) {
     e.preventDefault();
     el("search").focus();
   } else if (e.key === "Escape") {
     if (document.body.classList.contains("nav-open")) closeNav();
     else if (document.body.classList.contains("detail-open")) closeDetail();
+    else if (document.body.classList.contains("chat-open")) document.body.classList.remove("chat-open");
     else if (document.activeElement === el("search")) { el("search").value = ""; query = ""; render(); el("search").blur(); }
-  } else if (!typing && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+  } else if (!typing && view === "chats" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+    const ids = [...el("chatList").querySelectorAll("[data-chat]")].map((b) => b.dataset.chat);
+    if (!ids.length) return;
+    e.preventDefault();
+    const at = ids.indexOf(chatId);
+    selectChat(ids[e.key === "ArrowDown" ? Math.min(ids.length - 1, at + 1) : Math.max(0, at - 1)]);
+    const item = el("chatList").querySelector('[aria-current="true"]');
+    if (item) { item.scrollIntoView({ block: "nearest" }); item.focus(); }
+  } else if (!typing && view === "pipeline" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
     const ids = visibleRows().map(idOf);
     if (!ids.length) return;
     e.preventDefault();
