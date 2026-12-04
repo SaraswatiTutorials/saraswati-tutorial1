@@ -32,6 +32,7 @@ import { buildDataHealth, MAX_HOURS } from "../utils/dataHealth.js";
 import { buildMongoHealth } from "../utils/mongoHealth.js";
 import { buildOdooHealth } from "../utils/odooHealth.js";
 import { buildMetaHealth } from "../utils/metaHealth.js";
+import { readChat, phoneKey } from "../utils/odooChat.js";
 import { AUTO_BY, AUTO_SHORTLIST_SOURCE } from "../utils/autoPipeline.js";
 
 // What WhatsApp actually did with each message, read from Odoo. Our own logs
@@ -896,6 +897,32 @@ router.get("/api/health/odoo", requireLogin, async (req, res) => {
  */
 const metaHealthCache = new Map();
 const META_FRESH_MIN_MS = 30 * 1000;
+
+// The Chats page: one parent's real WhatsApp messages, read from Odoo when
+// that chat is opened. Kept briefly so the page's refresh does not ask again.
+const chatCache = new Map();    // last 10 digits -> { at, messages }
+const chatInflight = new Map(); // last 10 digits -> promise
+const CHAT_TTL_MS = 15 * 1000;
+
+router.get("/api/chat", requireLogin, async (req, res) => {
+  const key = phoneKey(req.query.phone);
+  if (!key) return res.status(400).json({ message: "This enquiry has no phone number to look up." });
+  const held = chatCache.get(key);
+  if (held && Date.now() - held.at < CHAT_TTL_MS) return res.json({ messages: held.messages, checkedAt: held.at });
+  try {
+    if (!chatInflight.has(key)) {
+      chatInflight.set(key, (async () => readChat(key, { uid: await odooUid(), call: callOdooMethod }))()
+        .finally(() => chatInflight.delete(key)));
+    }
+    const messages = await chatInflight.get(key);
+    chatCache.set(key, { at: Date.now(), messages });
+    if (chatCache.size > 300) chatCache.delete(chatCache.keys().next().value);
+    res.json({ messages, checkedAt: Date.now() });
+  } catch (err) {
+    console.error("Panel 2 chat lookup failed:", err.message);
+    res.status(502).json({ message: "Odoo could not be reached, so the WhatsApp messages could not be loaded." });
+  }
+});
 
 router.get("/api/health/meta", requireLogin, async (req, res) => {
   try {
