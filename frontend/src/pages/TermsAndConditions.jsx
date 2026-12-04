@@ -49,12 +49,10 @@ function openClarificationWhatsApp() {
   window.open(`${TNC_CONFIG.whatsappBusinessUrl}?text=${text}`, "_blank", "noopener,noreferrer");
 }
 
-function openAcceptanceWhatsApp() {
-  const text = encodeURIComponent("I agree with your Terms & Conditions, please schedule a demo.");
-  // Extract phone number from the business URL (wa.me/XXXXXXXXXX) and build with pre-filled text
-  const phoneMatch = TNC_CONFIG.whatsappBusinessUrl.match(/wa\.me\/(\d+)/);
-  const phone = phoneMatch ? phoneMatch[1] : "918904457689";
-  window.open(`https://wa.me/${phone}?text=${text}`, "_blank", "noopener,noreferrer");
+/** A small "ex." after an amount that comes from the example tuition, not the parent's own fee. */
+function ExTag({ show, className = "" }) {
+  if (!show) return null;
+  return <span className={`ml-1 align-middle text-[11px] font-semibold opacity-60 ${className}`}>ex.</span>;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -235,7 +233,7 @@ function Callout({ tone = "slate", icon: Icon, children }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // PAYMENT TIMELINE — the most important UX element
 // ─────────────────────────────────────────────────────────────────────────────
-function PaymentStep({ step, tone, icon: Icon, period, name, amount, suffix, points, callout }) {
+function PaymentStep({ step, tone, icon: Icon, period, name, amount, suffix, ex, points, callout }) {
   const t = {
     blue: {
       ring: "border-blue-200 dark:border-blue-900/70",
@@ -263,6 +261,7 @@ function PaymentStep({ step, tone, icon: Icon, period, name, amount, suffix, poi
       <p className={`mt-1 text-3xl font-extrabold tracking-tight ${t.amount}`}>
         {amount}
         {suffix && <span className="ml-0.5 text-sm font-semibold opacity-80">{suffix}</span>}
+        <ExTag show={ex} />
       </p>
       <ul className="mt-3 space-y-1.5">
         {points.map((point) => (
@@ -277,7 +276,7 @@ function PaymentStep({ step, tone, icon: Icon, period, name, amount, suffix, poi
   );
 }
 
-function PaymentTimeline({ fees }) {
+function PaymentTimeline({ fees, ex }) {
   return (
     <div className="space-y-3">
       <h3 className="text-sm font-bold text-slate-900 dark:text-white">Your payment schedule at a glance</h3>
@@ -287,9 +286,10 @@ function PaymentTimeline({ fees }) {
           step="1"
           tone="blue"
           icon={CreditCard}
-          period="First Month"
+          period="Starting First Month"
           name="Parents Onboarding Fee"
           amount={formatINR(fees.admissionFee)}
+          ex={ex}
           points={["Payable after tutor confirmation", "Payable before the first class", "One-time payment only"]}
           callout={<Callout tone="amber" icon={AlertCircle}>Onboarding Fee Only</Callout>}
         />
@@ -308,6 +308,7 @@ function PaymentTimeline({ fees }) {
           name="Monthly Tuition Fee"
           amount={formatINR(fees.tuition)}
           suffix="/month"
+          ex={ex}
           points={["Tuition begins from the second month", "First monthly payment is due in the second month", "Billed monthly thereafter"]}
           callout={<Callout tone="orange" icon={Clock}>Your First Tuition Payment is Due from Month 2</Callout>}
         />
@@ -357,10 +358,8 @@ export default function TermsConditions() {
         backupComponent: fees.backupComponent,
       },
     });
+    // Acceptance is saved on our side only; nothing is sent on WhatsApp.
     setFlow("accepted");
-    setTimeout(() => {
-      openAcceptanceWhatsApp();
-    }, 1500);
   };
 
   const handleBack = () => setFlow("idle");
@@ -390,6 +389,7 @@ export default function TermsConditions() {
       {(flow === "preview" || flow === "submitting") && (
         <PreviewModal
           fees={fees}
+          ex={!ownTuition}
           fullName={fullName}
           onConfirm={handleConfirm}
           onBack={handleBack}
@@ -405,7 +405,14 @@ export default function TermsConditions() {
               <Check className="h-8 w-8 text-white" />
             </div>
             <h2 className="text-xl font-bold text-white">Terms Accepted!</h2>
-            <p className="text-sm font-medium text-slate-300">Opening WhatsApp to schedule your demo…</p>
+            <p className="text-sm font-medium text-slate-300">Thank you. Our team will contact you to schedule your demo.</p>
+            <button
+              type="button"
+              onClick={() => setFlow("idle")}
+              className="cursor-pointer rounded-xl bg-white/10 px-5 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              Close
+            </button>
           </div>
         </div>
       )}
@@ -476,7 +483,7 @@ export default function TermsConditions() {
 
               <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                 <KeyFact icon={Sparkles} label="1st Demo Session" value="₹0" note={`${TNC_CONFIG.demoDurationHours} Hour, 100% free`} />
-                <KeyFact icon={CreditCard} label="Parents Onboarding Fee" value={formatINR(fees.admissionFee)} note="One-time payment only" />
+                <KeyFact icon={CreditCard} label="Parents Onboarding Fee" value={<>{formatINR(fees.admissionFee)}<ExTag show={!ownTuition} /></>} note="One-time payment only" />
                 <KeyFact icon={RefreshCw} label="Tutor Replacement" value={`${TNC_CONFIG.replacementTimelineHours} hours`} note="Maximum" />
                 <KeyFact icon={CalendarX2} label="Notice Period" value={`${TNC_CONFIG.noticePeriodDays} days`} note="Advance notice" />
               </div>
@@ -615,14 +622,14 @@ export default function TermsConditions() {
                   <div className="grid grid-cols-1 items-center gap-3 text-center sm:grid-cols-[1fr_auto_1fr] sm:text-left">
                     <div>
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Monthly Tuition Quote</p>
-                      <p className="text-2xl font-extrabold text-slate-900 dark:text-white">{formatINR(fees.tuition)}</p>
+                      <p className="text-2xl font-extrabold text-slate-900 dark:text-white">{formatINR(fees.tuition)}<ExTag show={!ownTuition} /></p>
                     </div>
                     <p className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-600 shadow-sm dark:bg-slate-900 dark:text-indigo-300">
                       × {TNC_CONFIG.admissionFeePercent}% Onboarding Rate =
                     </p>
                     <div className="sm:text-right">
                       <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Parents Onboarding Fee</p>
-                      <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{formatINR(fees.admissionFee)}</p>
+                      <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{formatINR(fees.admissionFee)}<ExTag show={!ownTuition} /></p>
                     </div>
                   </div>
                   <p className="mt-4 border-t border-indigo-100 pt-3 text-[13px] leading-relaxed text-slate-700 dark:border-indigo-900/50 dark:text-slate-300">
@@ -632,7 +639,7 @@ export default function TermsConditions() {
                   </p>
                 </div>
 
-                <PaymentTimeline fees={fees} />
+                <PaymentTimeline fees={fees} ex={!ownTuition} />
 
                 {/* Itemised breakdown */}
                 <Dropdown title={`What the ${formatINR(fees.admissionFee)} Parents Onboarding Fee covers`}>
@@ -752,7 +759,7 @@ export default function TermsConditions() {
                               {row.value && (
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                   <p className="font-semibold text-slate-900 dark:text-white">{row.value}</p>
-                                  {row.amount && <p className="text-lg font-bold text-slate-900 dark:text-white">{row.amount}</p>}
+                                  {row.amount && <p className="text-lg font-bold text-slate-900 dark:text-white">{row.amount}<ExTag show={!ownTuition} /></p>}
                                 </div>
                               )}
                               {row.text && (
@@ -884,7 +891,7 @@ export default function TermsConditions() {
 // ─────────────────────────────────────────────────────────────────────────────
 // PREVIEW MODAL — shown after clicking Accept
 // ─────────────────────────────────────────────────────────────────────────────
-function PreviewModal({ fees, fullName, onConfirm, onBack, submitting }) {
+function PreviewModal({ fees, ex, fullName, onConfirm, onBack, submitting }) {
   const cfg = TNC_CONFIG;
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -921,24 +928,14 @@ function PreviewModal({ fees, fullName, onConfirm, onBack, submitting }) {
 
         <div className="flex-1 overflow-y-auto px-6 py-3 text-sm">
           <Row label="Name as per documentation" value={fullName} accent />
-          <Row label="Monthly Tuition Fee" value={formatINR(fees.tuition)} />
-          <Row label="Parents Onboarding Fee" value={`${cfg.admissionFeePercent}% — ${formatINR(fees.admissionFee)}`} accent />
+          <Row label="Monthly Tuition Fee" value={`${formatINR(fees.tuition)}${ex ? " ex." : ""}`} />
+          <Row label="Parents Onboarding Fee" value={`${cfg.admissionFeePercent}% — ${formatINR(fees.admissionFee)}${ex ? " ex." : ""}`} accent />
           <Row label="Demo Sessions" value={`1st Demo FREE (₹0), 2nd Demo onwards ₹${cfg.additionalDemoFeeRs} per class, where applicable`} />
           <Row label="Tutor Replacement" value={`Within ${cfg.replacementTimelineHours} hours`} />
           <Row label="Class Compensation" value={`With ${cfg.classCompensationNoticeHours}h advance notice`} />
           <Row label="Payment Schedule" value="Month 1: Onboarding Fee Only · Month 2: Tuition Fee" />
           <Row label="Bypass Penalty" value={`${cfg.bypassPenaltyMonths} Months' Tuition`} warn />
           <Row label="Notice Period" value={`${cfg.noticePeriodDays} Days`} />
-
-          <div className="my-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/30">
-            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              <MessageCircle className="h-3.5 w-3.5" />
-              WhatsApp Message on Confirm:
-            </p>
-            <p className="text-sm italic text-emerald-800 dark:text-emerald-300">
-              "I agree with your Terms & Conditions, please schedule a demo."
-            </p>
-          </div>
         </div>
 
         <div className="flex shrink-0 gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-950">
