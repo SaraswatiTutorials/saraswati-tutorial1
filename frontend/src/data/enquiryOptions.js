@@ -11,8 +11,13 @@ export const dayOptions = [
   "Sunday",
 ];
 
+// Classes 1–5 are listed one by one but cost the same (one fee group).
 export const classOptions = [
-  "1-5",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
   "6",
   "7",
   "8",
@@ -26,7 +31,7 @@ export const classOptions = [
 export const getCurriculumOptions = (classGrade) => {
   if (!classGrade) return [];
   const cg = String(classGrade).trim();
-  if (["1-5", "6", "7", "8", "9", "10"].includes(cg)) {
+  if (["1", "2", "3", "4", "5", "1-5", "6", "7", "8", "9", "10"].includes(cg)) {
     return ["CBSE", "ICSE", "IGCSE", "IB", "NIOS", "Others"];
   }
   if (["11", "12"].includes(cg)) {

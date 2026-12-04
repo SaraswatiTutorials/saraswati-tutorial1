@@ -24,7 +24,7 @@ import {
 } from "./missedClassWarning.js";
 
 const MAX_RETRY_COUNT = Number(process.env.RETRY_COUNT || 3);
-const MISSED_CLASS_TEMPLATE_NAME = process.env.WHATSAPP_MISSED_CLASS_TEMPLATE_NAME || "tutor_attendance_not_marked";
+const MISSED_CLASS_TEMPLATE_NAME = process.env.WHATSAPP_MISSED_CLASS_TEMPLATE_NAME || "tutor_attendance_not_marked2";
 // The missed-class warning to tutors is paused for now; set
 // MISSED_CLASS_WARNINGS=on to send it again.
 const MISSED_CLASS_WARNINGS_ON = process.env.MISSED_CLASS_WARNINGS === "on";

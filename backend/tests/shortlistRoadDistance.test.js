@@ -53,7 +53,7 @@ before(async () => {
   });
   mock.module(modulePath("utils/tutorOptionsMessage.js"), { namedExports: { sendTutorCards: noop, sendTutorOptions: noop } });
   mock.module(modulePath("utils/topThreeScheduler.js"), { namedExports: { rankInterested: () => [] } });
-  mock.module(modulePath("utils/odooService.js"), { namedExports: { updateLeadAssignment: noop } });
+  mock.module(modulePath("utils/odooService.js"), { namedExports: { updateLeadAssignment: noop, updateLead: noop } });
   globalThis.fetch = async () => { throw new Error("Network access is disabled in tests"); };
 });
 

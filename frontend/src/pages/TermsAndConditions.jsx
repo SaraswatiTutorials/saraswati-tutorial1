@@ -4,18 +4,19 @@ import {
   ShieldCheck, CheckCircle, Loader2, Users, Home, Clock, RefreshCw, LayoutDashboard,
   BadgeCheck, Info, IndianRupee, CalendarX2, ArrowRight, X as XIcon,
   HelpCircle, CheckSquare, MessageCircle, FileText, Sparkles, Lock, Check, Calendar,
-  CreditCard, AlertCircle,
+  CreditCard, AlertCircle, ChevronDown,
 } from "lucide-react";
 import { API_BASE } from "../config";
 import { TNC_CONFIG, computeFees, formatINR } from "../data/tncConfig";
 import BrandLogo from "../components/BrandLogo";
+import { ParentDashboardPopup } from "./ParentDashboardPreview";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Read monthly tuition from URL param ?fee= or session storage */
-function getMonthlyTuition() {
+/** The parent's own monthly tuition from URL param ?fee= or session storage, or null. */
+function getOwnMonthlyTuition() {
   try {
     const params = new URLSearchParams(window.location.search);
     const urlFee = parseInt(params.get("fee"), 10);
@@ -23,7 +24,7 @@ function getMonthlyTuition() {
     const storedFee = parseInt(sessionStorage.getItem("parentMonthlyFee") || "", 10);
     if (!isNaN(storedFee) && storedFee > 0) return storedFee;
   } catch { /* ignore */ }
-  return TNC_CONFIG.exampleMonthlyTuition;
+  return null;
 }
 
 async function recordAction(action, snapshot = {}) {
@@ -108,7 +109,7 @@ const FEE_BREAKDOWN = [
 
 const SECTIONS = [
   { id: "sec-services", label: "Services", short: "1. Services" },
-  { id: "sec-fees", label: "Fee & Payment", short: "2. Fee & Payment" },
+  { id: "sec-fees", label: "Pricing & Payment", short: "2. Pricing & Payment" },
   { id: "sec-policies", label: "Replacement", short: "3. Replacement" },
   { id: "sec-terms", label: "Hiring Policy", short: "4. Hiring Policy" },
   { id: "sec-sign", label: "Sign & Accept", short: "5. Sign & Accept" },
@@ -141,7 +142,22 @@ function useActiveSection(ids) {
 // ─────────────────────────────────────────────────────────────────────────────
 // SMALL BUILDING BLOCKS
 // ─────────────────────────────────────────────────────────────────────────────
-function Section({ id, num, icon: Icon, title, tone, children, sectionRef, highlight }) {
+/**
+ * A numbered section. With `collapsible` its heading is a dropdown button and
+ * the body shows only while `open`.
+ */
+function Section({ id, num, icon: Icon, title, tone, children, sectionRef, highlight, collapsible, open = true, onToggle }) {
+  const heading = (
+    <>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">Section {num}</p>
+        <h2 className="text-lg font-bold leading-tight text-slate-900 sm:text-xl dark:text-white">{title}</h2>
+      </div>
+    </>
+  );
   return (
     <section
       id={id}
@@ -152,17 +168,44 @@ function Section({ id, num, icon: Icon, title, tone, children, sectionRef, highl
           : "border-slate-200/80 dark:border-slate-800"
       }`}
     >
-      <div className="mb-5 flex items-center gap-3">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone}`}>
-          <Icon className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">Section {num}</p>
-          <h2 className="text-lg font-bold leading-tight text-slate-900 sm:text-xl dark:text-white">{title}</h2>
-        </div>
-      </div>
-      <div className="space-y-5">{children}</div>
+      {collapsible ? (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={`${id}-body`}
+          className={`flex w-full cursor-pointer items-center gap-3 text-left ${open ? "mb-5" : ""}`}
+        >
+          {heading}
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {open ? "Hide" : "Read"}
+            <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+          </span>
+        </button>
+      ) : (
+        <div className="mb-5 flex items-center gap-3">{heading}</div>
+      )}
+      {open && <div id={`${id}-body`} className="space-y-5">{children}</div>}
     </section>
+  );
+}
+
+/** A small dropdown inside a section, for detail most parents can skip. */
+function Dropdown({ title, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full cursor-pointer items-center justify-between gap-3 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-900 transition hover:bg-slate-100 dark:bg-slate-950/60 dark:text-white dark:hover:bg-slate-800"
+      >
+        {title}
+        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="border-t border-slate-200 dark:border-slate-800">{children}</div>}
+    </div>
   );
 }
 
@@ -288,9 +331,20 @@ function PaymentTimeline({ fees }) {
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────────────────────
 export default function TermsConditions() {
-  const [monthlyTuition] = useState(() => getMonthlyTuition());
+  const [ownTuition] = useState(() => getOwnMonthlyTuition());
+  const monthlyTuition = ownTuition ?? TNC_CONFIG.exampleMonthlyTuition;
   const fees = computeFees(monthlyTuition);
   const [fullName, setFullName] = useState("");
+  const [showDashboard, setShowDashboard] = useState(false);
+  // Fees and Sign & Accept stay open; the rest are dropdowns a parent can open.
+  const [openSections, setOpenSections] = useState(() => new Set(["sec-fees", "sec-sign"]));
+  const toggleSection = (id) =>
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const [flow, setFlow] = useState("idle"); // "idle" | "preview" | "submitting" | "accepted" | "declined"
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -323,8 +377,12 @@ export default function TermsConditions() {
   const handleBack = () => setFlow("idle");
 
   const scrollToSection = (id) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Jumping to a closed section opens it first
+    setOpenSections((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const canAccept = fullName.trim() && agreedToTerms && flow !== "submitting";
@@ -332,9 +390,16 @@ export default function TermsConditions() {
   return (
     <>
       <Helmet>
-        <title>Parent Onboarding & Terms | Saraswati Tutorials</title>
-        <meta name="description" content="Read and accept official Saraswati Tutorials Parent Onboarding Guide — fees, service guarantees, and policy." />
+        <title>Parent Service and Onboarding Fee | Saraswati Tutorials</title>
+        <meta name="description" content="Saraswati Tutorials parent service and onboarding fee — what you get, what you pay and when, and the terms to accept." />
       </Helmet>
+
+      {showDashboard && (
+        <ParentDashboardPopup
+          names={{ parentName: fullName.trim(), studentName: "" }}
+          onClose={() => setShowDashboard(false)}
+        />
+      )}
 
       {/* Preview modal */}
       {(flow === "preview" || flow === "submitting") && (
@@ -419,9 +484,9 @@ export default function TermsConditions() {
                 <FileText className="h-3.5 w-3.5" />
                 Terms Version {TNC_CONFIG.termsVersion} · Effective April 2026
               </span>
-              <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-4xl">Parent Onboarding & Terms</h1>
+              <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-4xl">Parent Service and Onboarding Fee</h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
-                Please read the official policies below. All terms are clearly laid out for your complete transparency before signing.
+                What you get, what you pay and when. Open any section below to read the full terms before signing.
               </p>
 
               <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
@@ -429,6 +494,27 @@ export default function TermsConditions() {
                 <KeyFact icon={CreditCard} label="Parents Onboarding Fee" value={formatINR(fees.admissionFee)} note="One-time payment only" />
                 <KeyFact icon={RefreshCw} label="Tutor Replacement" value={`${TNC_CONFIG.replacementTimelineHours} hours`} note="Maximum" />
                 <KeyFact icon={CalendarX2} label="Notice Period" value={`${TNC_CONFIG.noticePeriodDays} days`} note="Advance notice" />
+              </div>
+
+              {/* The same sample dashboard the Elite plan card opens on the enquiry form */}
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-300/20 text-amber-200">
+                    <LayoutDashboard className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-white">Your Parents Dashboard</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-300">See attendance, topics covered and class dates the way you will see them. Sample data.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDashboard(true)}
+                  className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-300/60 bg-amber-300/10 px-4 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-300/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                >
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  View Dashboard
+                </button>
               </div>
             </div>
           </div>
@@ -485,6 +571,9 @@ export default function TermsConditions() {
                 icon={ShieldCheck}
                 tone="bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"
                 title="What You Get & Free Demo"
+                collapsible
+                open={openSections.has("sec-services")}
+                onToggle={() => toggleSection("sec-services")}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {SERVICES.map((s) => {
@@ -496,6 +585,16 @@ export default function TermsConditions() {
                         </span>
                         <p className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{s.title}</p>
                         <p className="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">{s.body}</p>
+                        {s.icon === LayoutDashboard && (
+                          <button
+                            type="button"
+                            onClick={() => setShowDashboard(true)}
+                            className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-violet-600 hover:underline dark:text-violet-400"
+                          >
+                            View sample dashboard
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     );
                   })}
@@ -525,8 +624,24 @@ export default function TermsConditions() {
                 num={2}
                 icon={IndianRupee}
                 tone="bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300"
-                title="Fee Structure"
+                title="Pricing & Payment"
               >
+                {/* The pricing written as one short example */}
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                    {ownTuition ? "Your fee" : "Example"}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                    {ownTuition ? "Your" : "If your"} monthly tuition is <strong>{formatINR(fees.tuition)}</strong>,
+                    the one-time Parents Onboarding Fee is {TNC_CONFIG.admissionFeePercent}% of it ={" "}
+                    <strong>{formatINR(fees.admissionFee)}</strong>, paid once before the first class.
+                    From the second month you pay only the tuition, <strong>{formatINR(fees.tuition)}</strong> a month.
+                  </p>
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    The 1st demo is free. Classes 1 to 5 have the same tuition fee.
+                  </p>
+                </div>
+
                 {/* How the onboarding fee is worked out */}
                 <div className="grid grid-cols-1 items-center gap-3 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-emerald-50/60 p-5 text-center sm:grid-cols-[1fr_auto_1fr] sm:text-left dark:border-indigo-900/50 dark:from-indigo-950/30 dark:to-emerald-950/20">
                   <div>
@@ -545,11 +660,8 @@ export default function TermsConditions() {
                 <PaymentTimeline fees={fees} />
 
                 {/* Itemised breakdown */}
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    What The {formatINR(fees.admissionFee)} Parents Onboarding Fee Covers:
-                  </h3>
-                  <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+                <Dropdown title={`What the ${formatINR(fees.admissionFee)} Parents Onboarding Fee covers`}>
+                  <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                     {FEE_BREAKDOWN.map((item) => {
                       const amount = Math.round((fees.admissionFee * item.pct) / 100);
                       return (
@@ -566,7 +678,7 @@ export default function TermsConditions() {
                       );
                     })}
                   </ul>
-                </div>
+                </Dropdown>
               </Section>
 
               {/* SECTION 3: TUTOR REPLACEMENT & CLASS COMPENSATION */}
@@ -576,6 +688,9 @@ export default function TermsConditions() {
                 icon={RefreshCw}
                 tone="bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-300"
                 title="Tutor Replacement & Class Compensation"
+                collapsible
+                open={openSections.has("sec-policies")}
+                onToggle={() => toggleSection("sec-policies")}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950/60">
@@ -613,6 +728,9 @@ export default function TermsConditions() {
                 icon={Lock}
                 tone="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                 title="Bypass Policy and Notice Period"
+                collapsible
+                open={openSections.has("sec-terms")}
+                onToggle={() => toggleSection("sec-terms")}
               >
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                   <table className="w-full text-left text-sm">

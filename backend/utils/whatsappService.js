@@ -19,6 +19,7 @@
 import dotenv from "dotenv";
 import fetch from "node-fetch";
 import { watchOdooCall } from "./odooCallLog.js";
+import { classOrdinal } from "./classOrdinal.js";
 
 dotenv.config();
 
@@ -686,7 +687,7 @@ export async function sendWhatsAppToTutor(options) {
  * ALWAYS includes: Grade, Board, Subjects, Mode, Timing, Area, City, Pincode, Budget, Req ID
  */
 export function buildBroadcastMessage(tutorName, lead, ward, distanceTier) {
-  const grade = ward?.classGrade ? `Class ${ward.classGrade}` : "N/A";
+  const grade = classOrdinal(ward?.classGrade) || "N/A";
   const board = ward?.curriculum || "N/A";
   const subjects = Array.isArray(ward?.subjectsNeeded)
     ? ward.subjectsNeeded.join(", ")
@@ -753,7 +754,8 @@ Are you *available* for this tuition assignment?
  * right template and builder together from chooseRequirementTemplate().
  */
 export function buildRequirementTemplateVars(tutorName, lead, ward) {
-  const grade = ward?.classGrade ? `Class ${ward.classGrade}` : "N/A";
+  // "8th (CBSE)", "1st (ICSE)": the class as an ordinal, as parents and tutors say it.
+  const grade = classOrdinal(ward?.classGrade) || "N/A";
   const board = ward?.curriculum || "";
   const subjects = Array.isArray(ward?.subjectsNeeded)
     ? ward.subjectsNeeded.join(", ")

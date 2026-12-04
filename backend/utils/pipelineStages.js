@@ -39,7 +39,8 @@ import {
 } from "./whatsappService.js";
 import { sendTutorCards, sendTutorOptions } from "./tutorOptionsMessage.js";
 import { rankInterested } from "./topThreeScheduler.js";
-import { updateLeadAssignment } from "./odooService.js";
+import { updateLeadAssignment, updateLead } from "./odooService.js";
+import { classOrdinal } from "./classOrdinal.js";
 
 /**
  * The master switch for Panel 2's real sends. Off unless PANEL_SENDING_ENABLED=true
@@ -214,7 +215,11 @@ export async function reconfirmRequirement(lead, { dryRun = false, resend = fals
   }
 
   const ward = firstWardOf(lead);
+  const studentClass = classOrdinal(ward.classGrade);
   const templateVars = {
+    // {{9}} is the board, shown after the class: "Grade(s): 8th CBSE". Left
+    // unfilled, Odoo put its demo text there ("10 Sample Value").
+    "{{9}}": ward.curriculum || "",
     "{{6}}": lead.preferredTime || lead.classTimingSlot || "—",
     "{{8}}": lead.monthlyFees != null && lead.monthlyFees !== "" ? String(lead.monthlyFees) : "—",
     "{{10}}": PLAN_NAMES[lead.planType] || lead.planType || "—",
@@ -224,7 +229,7 @@ export async function reconfirmRequirement(lead, { dryRun = false, resend = fals
   // last 24 hours and a plain message is allowed.
   const messageBody =
     `Hello *Parent,*\n\nAs discussed over the call, here are your requirement details:\n\n` +
-    `• Grade(s): *${ward.classGrade || "—"} ${ward.curriculum || ""}*\n` +
+    `• Grade(s): *${studentClass || "—"} ${ward.curriculum || ""}*\n` +
     `• Subject(s): *${subjectsOf(ward) || "—"}*\n` +
     `• Location: *${[lead.area, lead.city].filter(Boolean).join(", ") || "—"}*\n` +
     `• Tutor Gender: *${lead.preferredGender || "No Preference"}*\n` +
@@ -246,6 +251,17 @@ export async function reconfirmRequirement(lead, { dryRun = false, resend = fals
     buttons: ["Yes,Correct", "Change some details"],
   };
   if (dryRun) return { ...plan, sent: false, note: "Dry run — nothing was sent." };
+
+  // {{2}} is read from the Odoo lead's Class field. Leads synced before it
+  // was written as "8th" still hold "8", so it is brought up to date first.
+  // If that fails the message still goes, just with the plain number.
+  if (studentClass) {
+    try {
+      await updateLead(lead.odooLeadId, { student_class: studentClass });
+    } catch (err) {
+      console.warn(`[Reconfirm] Could not update the class on Odoo lead ${lead.odooLeadId}: ${err.message}`);
+    }
+  }
 
   const result = await sendWhatsAppToTutor({
     phoneNumber,

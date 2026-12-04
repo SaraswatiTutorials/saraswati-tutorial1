@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import fetch from "node-fetch";
 import { watchOdooCall } from "./odooCallLog.js";
+import { classOrdinal } from "./classOrdinal.js";
 
 dotenv.config();
 
@@ -759,7 +760,8 @@ export async function createLead(data) {
         contact_name: data.parentName || "",
         parent_name: data.parentName || "",
         student_name: studentName,
-        student_class: studentClass,
+        // "8th", "1st": the re-confirmation template reads this field as {{2}}.
+        student_class: classOrdinal(studentClass),
         ward_name: studentName,
         phone: data.phone || "",
         tuition_parent_whatsapp: data.phone || "",

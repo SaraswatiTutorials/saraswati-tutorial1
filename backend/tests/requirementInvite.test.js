@@ -25,7 +25,7 @@ test("invite values are in the v6 / v4 {{1}}–{{9}} order", () => {
   assert.deepEqual(Object.values(vars), [
     "Test Tutor",                     // {{1}}
     "₹4000/month",                    // {{2}} monthly fee
-    "Class 8 (CBSE)",                 // {{3}} grade (board)
+    "8th (CBSE)",                     // {{3}} class as an ordinal (board)
     "Maths, Science",                 // {{4}}
     "Jayanagar, Bengaluru, 560041",   // {{5}}
     "5-7 PM",                         // {{6}}
@@ -45,7 +45,7 @@ test("no value is ever empty (Meta rejects empty values)", () => {
 
 test("grade without a board has no brackets", () => {
   const vars = buildRequirementTemplateVars("T", lead, { ...ward, curriculum: "" });
-  assert.equal(vars.free_text_3, "Class 8");
+  assert.equal(vars.free_text_3, "8th");
 });
 
 test("v3 values keep v3's old order (used until v4 is approved)", () => {
