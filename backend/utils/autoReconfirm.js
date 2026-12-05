@@ -9,7 +9,7 @@
  * Everything else is sent from Panel 2 by a person.
  *
  * Every few minutes this looks for enquiries that are new and ready, and
- * sends each one the Re-Confirmation template (re_confirmation_copy) through
+ * sends each one the Re-Confirmation template (re_confirmation_v2) through
  * the same function as Panel 2's step 1 button (reconfirmRequirement), so the
  * message, the record and the once-per-enquiry rule are identical.
  *

@@ -14,8 +14,12 @@
  *      and sends the parent PARENT_CONFIRMED_TEMPLATE; "Need another time"
  *      shows on Panel 2, where the link can be sent to the parent again.
  *
- * Odoo's templates cannot carry WhatsApp's own calendar (a Flow button), so
- * the calendar is a web page, opened from the template's link button.
+ * Odoo's templates cannot carry WhatsApp's own calendar (a Flow button). With
+ * DEMO_TIME_CHANNEL=flow (and Meta set up, see utils/demoFlow.js), step 1
+ * instead sends Meta's template DEMO_FLOW_TEMPLATE straight from Meta, whose
+ * button opens a calendar inside WhatsApp; the pick comes back to
+ * routes/demoFlowRoutes.js and goes on from step 2 exactly as above. The web
+ * page keeps working with the same token either way.
  * Automatic messages (to the tutor after a pick, to the parent after the
  * tutor says yes) obey Panel 2's sending switch, PANEL_SENDING_ENABLED.
  */
@@ -195,12 +199,16 @@ export async function sendDemoCalendar(lead, { dryRun = true, resend = false } =
   const lastSent = record?.sends?.filter((s) => s.status === "Sent").at(-1);
   const token = record?.token || newToken();
   const link = linkFor(token);
-  const approved = await d.isApproved(DEMO_LINK_TEMPLATE);
+  // "flow": WhatsApp's own calendar, sent from Meta. "link": the Odoo template and the web page.
+  const channel = d.channel ? d.channel() : "link";
+  const templateName = channel === "flow" ? d.flowTemplate : DEMO_LINK_TEMPLATE;
+  const approved = channel === "flow" ? await d.isFlowApproved() : await d.isApproved(DEMO_LINK_TEMPLATE);
 
   const plan = {
     stage, ok: true, dryRun, requirementId,
     to: phone, parentName, studentName, tutorName, tutorCode: tutor?.tutorCode || "",
-    link, templateName: DEMO_LINK_TEMPLATE, templateApproved: approved,
+    link, channel, templateName, templateApproved: approved,
+    sentFrom: channel === "flow" ? "Meta (calendar inside WhatsApp)" : "Odoo (link to the web page)",
     tutorTemplateName: TUTOR_CONFIRM_TEMPLATE, confirmedTemplateName: PARENT_CONFIRMED_TEMPLATE,
     slots: `${twelveHour(FIRST_HOUR)} to ${twelveHour(LAST_HOUR)}, hourly, next ${DEMO_DAYS_AHEAD} days`,
     alreadySentAt: lastSent?.at || null,
@@ -228,22 +236,28 @@ export async function sendDemoCalendar(lead, { dryRun = true, resend = false } =
     });
   }
 
-  const result = await d.send({
-    phoneNumber: phone,
-    messageBody: linkMessage({ parentName, tutorName, studentName, link }),
-    templateName: DEMO_LINK_TEMPLATE,
-    templateLang: "en",
-    templateVars: { "{{1}}": parentName || "Parent", "{{2}}": tutorName, "{{3}}": studentName || "your child", button_dynamic_url_1: link },
-    forceTemplate: true, // always the template with its button, never plain text
-  });
+  const result = channel === "flow"
+    ? await d.sendFlow({ phone, parentName: parentName || "Parent", tutorName, studentName: studentName || "your child", token })
+    : await d.send({
+      phoneNumber: phone,
+      messageBody: linkMessage({ parentName, tutorName, studentName, link }),
+      templateName: DEMO_LINK_TEMPLATE,
+      templateLang: "en",
+      templateVars: { "{{1}}": parentName || "Parent", "{{2}}": tutorName, "{{3}}": studentName || "your child", button_dynamic_url_1: link },
+      forceTemplate: true, // always the template with its button, never plain text
+    });
   const send = {
     at: new Date(), status: result.success ? "Sent" : "Failed",
-    failureReason: result.failureReason || "", whatsappMessageId: String(result.messageId || ""),
+    failureReason: result.failureReason || "", whatsappMessageId: String(result.messageId || ""), channel,
   };
   await d.recordSend(record, send);
-  if (!result.success) return { ...plan, sent: false, failureReason: notApprovedReason(DEMO_LINK_TEMPLATE, result) };
+  if (!result.success) return { ...plan, sent: false, failureReason: notApprovedReason(templateName, result) };
 
-  if (lead.odooLeadId) d.note(lead.odooLeadId, `Demo time link sent to the parent on WhatsApp, for tutor ${tutorName}.`).catch(() => {});
+  if (lead.odooLeadId) {
+    d.note(lead.odooLeadId, channel === "flow"
+      ? `Demo time calendar sent to the parent on WhatsApp, for tutor ${tutorName}. It went from Meta directly, so it is not in Odoo's WhatsApp chat.`
+      : `Demo time link sent to the parent on WhatsApp, for tutor ${tutorName}.`).catch(() => {});
+  }
   return { ...plan, sent: true, sentAt: send.at };
 }
 
@@ -322,9 +336,9 @@ export async function handleTutorReply(id, intent, text = "", deps) {
 
 export async function defaultDeps() {
   const [{ default: mongoose }, { default: Tutor }, { default: PartialTutor },
-    { sendWhatsAppToTutor, validateTemplate, getOdooUid }, { addOdooChatterMessage }, { panelSendingEnabled }] = await Promise.all([
+    { sendWhatsAppToTutor, validateTemplate, getOdooUid }, { addOdooChatterMessage }, { panelSendingEnabled }, flow] = await Promise.all([
     import("mongoose"), import("../models/Tutor.js"), import("../models/PartialTutor.js"),
-    import("./whatsappService.js"), import("./odooService.js"), import("./pipelineStages.js"),
+    import("./whatsappService.js"), import("./odooService.js"), import("./pipelineStages.js"), import("./demoFlow.js"),
   ]);
   const coll = () => {
     const db = mongoose.connection.db;
@@ -361,6 +375,10 @@ export async function defaultDeps() {
       .updateOne({ _id: leadId }, { $set: { demoDate: pick.date, demoTime: pick.slotLabel } }),
     isApproved: async (name) => validateTemplate(await getOdooUid(), name),
     send: (opts) => sendWhatsAppToTutor(opts),
+    channel: () => flow.demoChannel(),
+    flowTemplate: flow.DEMO_FLOW_TEMPLATE,
+    isFlowApproved: async () => (await flow.flowTemplateStatus().catch(() => "")) === "APPROVED",
+    sendFlow: (opts) => flow.sendFlowTemplate(opts),
     sendingEnabled: () => panelSendingEnabled(),
     note: (odooLeadId, text) => addOdooChatterMessage(odooLeadId, text),
   };

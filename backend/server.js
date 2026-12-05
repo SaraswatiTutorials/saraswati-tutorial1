@@ -34,6 +34,7 @@ import panelActionRoutes from "./routes/panelActionRoutes.js";
 import partialTutorRoutes from "./routes/partialTutorRoutes.js";
 import agreementRoutes from "./routes/agreementRoutes.js";
 import demoTimeRoutes from "./routes/demoTimeRoutes.js";
+import demoFlowRoutes from "./routes/demoFlowRoutes.js";
 
 import { startReminderScheduler, startRetryScheduler, startSyncScheduler } from "./utils/reminderScheduler.js";
 import { startTopThreeScheduler } from "./utils/topThreeScheduler.js";
@@ -71,7 +72,8 @@ app.use(
     maxAge: 86400,
   })
 );
-app.use(express.json());
+// Keeps the raw bytes for the WhatsApp Flow endpoint, which checks Meta's signature on them
+app.use(express.json({ verify: (req, _res, buf) => { if (req.originalUrl.startsWith("/api/demo-flow")) req.rawBody = Buffer.from(buf); } }));
 app.use(compression());
 
 // ── Health check ──────────────────────────────────────────────────────────────
@@ -125,6 +127,7 @@ app.use("/api/portal",           portalRoutes);
 app.use("/api/partial-tutors",   partialTutorRoutes);
 app.use("/api/agreements",       agreementRoutes);
 app.use("/api/demo-time",        demoTimeRoutes); // the parent picks the demo day and time
+app.use("/api/demo-flow",        demoFlowRoutes); // the same, inside WhatsApp (Flow endpoint, called by Meta)
 
 // Panel 2: the tutor pipeline, with its own login. Mounted outside /api on
 // purpose, so it shares no middleware with the existing routes.
