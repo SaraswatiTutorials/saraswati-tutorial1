@@ -39,7 +39,7 @@ import {
 } from "./whatsappService.js";
 import { sendTutorCards, sendTutorOptions } from "./tutorOptionsMessage.js";
 import { rankInterested } from "./topThreeScheduler.js";
-import { updateLeadAssignment, updateLead } from "./odooService.js";
+import { updateLeadAssignment } from "./odooService.js";
 import { classOrdinal } from "./classOrdinal.js";
 
 /**
@@ -129,9 +129,20 @@ export const INVITE_SIZE = Number(process.env.PIPELINE_INVITE_SIZE || 10);
 /** Send an option card per tutor before the list of three. */
 const SEND_PHOTO_CARDS = String(process.env.TOP3_PHOTO_CARDS || "true").toLowerCase() !== "false";
 
-/** Stage 1's template. Its buttons are "Yes,Correct" and "Change some details". */
+/**
+ * Stage 1's template. Its buttons are "Yes,Correct" and "Change some details".
+ * re_confirmation_v2 (#167, 5 Dec 2026) replaced re_confirmation_copy (#33),
+ * whose eleven variables Odoo sent to Meta in the wrong order.
+ */
 export const RECONFIRM_TEMPLATE =
-  process.env.WHATSAPP_RECONFIRM_TEMPLATE_NAME || "re_confirmation_copy";
+  process.env.WHATSAPP_RECONFIRM_TEMPLATE_NAME || "re_confirmation_v2";
+
+/** "5 Days a week, 1.5 Hr each" from the enquiry's numbers. */
+export function sessionsLine(daysPerWeek, hoursPerDay) {
+  const days = Number(daysPerWeek) > 0 ? `${Number(daysPerWeek)} Days a week` : "";
+  const hours = Number(hoursPerDay) > 0 ? `${Number(hoursPerDay)} Hr each` : "";
+  return [days, hours].filter(Boolean).join(", ") || "—";
+}
 
 /** Stage 5's template. */
 export const SELECTION_TEMPLATE =
@@ -216,28 +227,34 @@ export async function reconfirmRequirement(lead, { dryRun = false, resend = fals
 
   const ward = firstWardOf(lead);
   const studentClass = classOrdinal(ward.classGrade);
+  const parentName = String(lead.parentName || "").trim() || "Parent";
+  // re_confirmation_v2 has nine variables. {{3}} subject, {{4}} location and
+  // {{5}} tutor gender are Odoo fields read from the lead; the rest are filled
+  // here. Keep it under ten: with ten or more, Odoo hands a template's values
+  // to Meta sorted as text ({{10}} before {{2}}), so a template mixing Odoo
+  // fields and free text shows every value on the wrong line (re_confirmation_copy
+  // did, 5 Dec 2026).
   const templateVars = {
-    // {{9}} is the board, shown after the class: "Grade(s): 8th CBSE". Left
-    // unfilled, Odoo put its demo text there ("10 Sample Value").
-    "{{9}}": ward.curriculum || "",
-    "{{6}}": lead.preferredTime || lead.classTimingSlot || "—",
-    "{{8}}": lead.monthlyFees != null && lead.monthlyFees !== "" ? String(lead.monthlyFees) : "—",
-    "{{10}}": PLAN_NAMES[lead.planType] || lead.planType || "—",
+    "{{1}}": parentName,                                                  // Hello *Priya Sharma,*
+    "{{2}}": [studentClass, ward.curriculum].filter(Boolean).join(" ") || "—", // Grade(s): *8th CBSE*
+    "{{6}}": lead.preferredTime || lead.classTimingSlot || "—",          // Class Timing
+    "{{7}}": sessionsLine(lead.daysPerWeek, lead.hoursPerDay),           // Sessions: *5 Days a week, 1.5 Hr each*
+    "{{8}}": PLAN_NAMES[lead.planType] || lead.planType || "—",          // Plan
+    "{{9}}": lead.monthlyFees != null && lead.monthlyFees !== "" ? String(lead.monthlyFees) : "—", // Monthly Fees: ₹
   };
 
   // Worded like the template, for the case where the parent messaged us in the
   // last 24 hours and a plain message is allowed.
   const messageBody =
-    `Hello *Parent,*\n\nAs discussed over the call, here are your requirement details:\n\n` +
-    `• Grade(s): *${studentClass || "—"} ${ward.curriculum || ""}*\n` +
-    `• Subject(s): *${subjectsOf(ward) || "—"}*\n` +
+    `Hello *${parentName},*\n\nAs discussed over the call, here are your requirement details:\n\n` +
+    `• Grade(s): *${templateVars["{{2}}"]}*\n` +
+    `• Subject(s): *${subjectsOf(ward) || "—"}*\n\n` +
     `• Location: *${[lead.area, lead.city].filter(Boolean).join(", ") || "—"}*\n` +
     `• Tutor Gender: *${lead.preferredGender || "No Preference"}*\n` +
     `• Class Timing: *${templateVars["{{6}}"]}*\n` +
-    `• Sessions/Week: *${lead.daysPerWeek || "—"}*\n` +
-    `• Duration: *${lead.hoursPerDay || "—"}*\n` +
-    `• Plan: *${templateVars["{{10}}"]}*\n\n` +
-    `• Monthly Fees: ₹${templateVars["{{8}}"]}\n\nKindly Re-confirm the details:`;
+    `• Sessions: *${templateVars["{{7}}"]}*\n` +
+    `• Plan: *${templateVars["{{8}}"]}*\n\n` +
+    `• Monthly Fees: ₹${templateVars["{{9}}"]}\n\nKindly Re-confirm the details:`;
 
   const plan = {
     stage,
@@ -252,16 +269,6 @@ export async function reconfirmRequirement(lead, { dryRun = false, resend = fals
   };
   if (dryRun) return { ...plan, sent: false, note: "Dry run — nothing was sent." };
 
-  // {{2}} is read from the Odoo lead's Class field. Leads synced before it
-  // was written as "8th" still hold "8", so it is brought up to date first.
-  // If that fails the message still goes, just with the plain number.
-  if (studentClass) {
-    try {
-      await updateLead(lead.odooLeadId, { student_class: studentClass });
-    } catch (err) {
-      console.warn(`[Reconfirm] Could not update the class on Odoo lead ${lead.odooLeadId}: ${err.message}`);
-    }
-  }
 
   const result = await sendWhatsAppToTutor({
     phoneNumber,

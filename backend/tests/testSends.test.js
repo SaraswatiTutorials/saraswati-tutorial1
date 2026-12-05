@@ -12,7 +12,7 @@ const INPUT = { parentPhone: "+91 98111 11111", parentName: "Test Parent", tutor
 function world({ testLead = { _id: "lead-demo", requirementId: "REQ-DEMO-01", odooLeadId: 962 }, sendOk = true } = {}) {
   const log = { sent: [], inserts: [], updates: [], feedbacks: [], logs: [] };
   const deps = {
-    reconfirmTemplate: "re_confirmation_copy",
+    reconfirmTemplate: "re_confirmation_v2",
     selectionTemplate: "demo_confirmation_tutor",
     demo: demoSchedule,
     feedback: tutorFeedback,
@@ -65,6 +65,9 @@ test("re-confirmation: the test enquiry's Odoo lead, and a row marked isTest", a
   assert.equal(w.log.sent[0].resId, 962);
   assert.equal(w.log.sent[0].phoneNumber, "9811111111");
   assert.equal(w.log.sent[0].forceTemplate, true);
+  // {{1}} is the parent's name: "Hello *Test Parent,*"
+  assert.equal(w.log.sent[0].templateVars["{{1}}"], "Test Parent");
+  assert.match(w.log.sent[0].messageBody, /^Hello \*Test Parent,\*/);
   const row = w.log.inserts[0];
   assert.equal(row.coll, "parent_reconfirmations");
   assert.equal(row.doc.requirementId, "TEST-SENDS");

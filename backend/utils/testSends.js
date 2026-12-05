@@ -29,6 +29,7 @@ export const SAMPLE = {
   area: "Koramangala", city: "Bangalore", pincode: "560034",
   timing: "5 PM – 7 PM", daysPerWeek: "5 days", hoursPerDay: "1 hour", fees: 6500, plan: "Elite Mentor Plan",
 };
+const SAMPLE_SESSIONS = "5 Days a week, 1 Hr each"; // the Sessions line of the re-confirmation
 
 /** In the order the pipeline sends them; `step` is the Panel 2 step. */
 export const TEST_MESSAGES = [
@@ -125,12 +126,17 @@ export async function testSend(key, input = {}, deps) {
     msg = {
       templateName: d.reconfirmTemplate,
       resId: Number(testLead.odooLeadId),
-      templateVars: { "{{9}}": SAMPLE.curriculum, "{{6}}": SAMPLE.timing, "{{8}}": String(SAMPLE.fees), "{{10}}": SAMPLE.plan },
-      messageBody: `Hello *Parent,*\n\nAs discussed over the call, here are your requirement details:\n\n` +
-        `• Grade(s): *${classOrdinal(SAMPLE.classGrade)} ${SAMPLE.curriculum}*\n• Subject(s): *${SAMPLE.subjects.join(", ")}*\n` +
-        `• Location: *${SAMPLE.area}, ${SAMPLE.city}*\n• Class Timing: *${SAMPLE.timing}*\n• Plan: *${SAMPLE.plan}*\n\n` +
+      // Same nine variables as pipelineStages.reconfirmRequirement
+      templateVars: {
+        "{{1}}": parentName, "{{2}}": `${classOrdinal(SAMPLE.classGrade)} ${SAMPLE.curriculum}`, "{{6}}": SAMPLE.timing,
+        "{{7}}": SAMPLE_SESSIONS, "{{8}}": SAMPLE.plan, "{{9}}": String(SAMPLE.fees),
+      },
+      messageBody: `Hello *${parentName},*\n\nAs discussed over the call, here are your requirement details:\n\n` +
+        `• Grade(s): *${classOrdinal(SAMPLE.classGrade)} ${SAMPLE.curriculum}*\n• Subject(s): *${SAMPLE.subjects.join(", ")}*\n\n` +
+        `• Location: *${SAMPLE.area}, ${SAMPLE.city}*\n• Class Timing: *${SAMPLE.timing}*\n` +
+        `• Sessions: *${SAMPLE_SESSIONS}*\n• Plan: *${SAMPLE.plan}*\n\n` +
         `• Monthly Fees: ₹${SAMPLE.fees}\n\nKindly Re-confirm the details:`,
-      note: `Class, subjects and area in the real template come from the test enquiry ${testLead.requirementId}'s Odoo lead (#${testLead.odooLeadId}).`,
+      note: `Subject, location and tutor gender in the real template come from the test enquiry ${testLead.requirementId}'s Odoo lead (#${testLead.odooLeadId}).`,
       after: (r) => d.insert("parent_reconfirmations", {
         requirementId: TEST_REQUIREMENT, leadId: String(testLead._id), phone, templateName: d.reconfirmTemplate,
         sent: r.success === true, messageId: r.messageId || null, failureReason: r.failureReason || "",
@@ -166,11 +172,18 @@ export async function testSend(key, input = {}, deps) {
     const ds = d.demo;
     const token = ds.newToken();
     const link = ds.linkFor(token);
+    // DEMO_TIME_CHANNEL=flow: WhatsApp's own calendar, sent from Meta (utils/demoFlow.js)
+    const flow = d.demoFlow && d.demoFlow.demoChannel() === "flow" ? d.demoFlow : null;
     msg = {
-      templateName: ds.DEMO_LINK_TEMPLATE, link,
-      templateVars: { "{{1}}": parentName, "{{2}}": tutorName, "{{3}}": SAMPLE.studentName, button_dynamic_url_1: link },
-      messageBody: ds.linkMessage({ parentName, tutorName, studentName: SAMPLE.studentName, link }),
-      note: `The tutor is asked with ${ds.TUTOR_CONFIRM_TEMPLATE}; the parent is told with ${ds.PARENT_CONFIRMED_TEMPLATE}.`,
+      templateName: flow ? flow.DEMO_FLOW_TEMPLATE : ds.DEMO_LINK_TEMPLATE, link,
+      templateVars: { "{{1}}": parentName, "{{2}}": tutorName, "{{3}}": SAMPLE.studentName, ...(flow ? {} : { button_dynamic_url_1: link }) },
+      messageBody: ds.linkMessage({ parentName, tutorName, studentName: SAMPLE.studentName, link: flow ? "" : link }),
+      note: (flow ? "Sent from Meta: the button opens a calendar inside WhatsApp. " : "") +
+        `The tutor is asked with ${ds.TUTOR_CONFIRM_TEMPLATE}; the parent is told with ${ds.PARENT_CONFIRMED_TEMPLATE}.`,
+      ...(flow ? {
+        approved: async () => (await flow.flowTemplateStatus().catch(() => "")) === "APPROVED",
+        sendWith: () => flow.sendFlowTemplate({ phone: parentPhone, parentName, tutorName, studentName: SAMPLE.studentName, token }),
+      } : {}),
       before: () => d.insert("demo_schedules", {
         token, leadId: null, requirementId: TEST_REQUIREMENT, odooLeadId: null, isTest: true,
         parentName, parentPhone, studentName: SAMPLE.studentName, studentClass: SAMPLE.classGrade,
@@ -203,13 +216,13 @@ export async function testSend(key, input = {}, deps) {
   }
 
   const out = {
-    ...base, templateName: msg.templateName, templateApproved: await d.isApproved(msg.templateName),
+    ...base, templateName: msg.templateName, templateApproved: msg.approved ? await msg.approved() : await d.isApproved(msg.templateName),
     templateVars: msg.templateVars, messageBody: msg.messageBody, link: msg.link || "", note: msg.note || "",
   };
   if (dryRun) return { ...out, sent: false };
 
   if (msg.before) await msg.before();
-  const result = await d.send({
+  const result = msg.sendWith ? await msg.sendWith() : await d.send({
     phoneNumber: phone, messageBody: msg.messageBody, templateName: msg.templateName, templateLang: "en",
     templateVars: msg.templateVars, ...(msg.resId ? { resId: msg.resId } : {}),
     forceTemplate: true, // the buttons only exist on the template
@@ -256,6 +269,7 @@ export async function defaultDeps() {
     import("mongoose"), import("./whatsappService.js"), import("./pipelineStages.js"), import("./tutorOptionsMessage.js"),
     import("./demoSchedule.js"), import("./tutorFeedback.js"), import("./demoVerification.js"), import("../models/TutorFeedback.js"),
   ]);
+  const demoFlow = await import("./demoFlow.js");
   const db = () => {
     if (!mongoose.connection.db) throw new Error("database not connected");
     return mongoose.connection.db;
@@ -265,6 +279,7 @@ export async function defaultDeps() {
     reconfirmTemplate: stages.RECONFIRM_TEMPLATE,
     selectionTemplate: stages.SELECTION_TEMPLATE,
     demo: demoSchedule,
+    demoFlow,
     feedback: tutorFeedback,
     async testLead() {
       const byId = Number(process.env.TEST_ODOO_LEAD_ID || 0);

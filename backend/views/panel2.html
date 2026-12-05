@@ -2237,7 +2237,8 @@ function previewBody(stage, j) {
       ["Tutor", esc(j.tutorName) + (j.tutorCode ? " (" + esc(j.tutorCode) + ")" : "")],
       ["Times offered", esc(j.slots)],
       ["Template", esc(j.templateName) + (j.templateApproved ? "" : ' <span class="status s-wait">Waiting for Meta approval</span>')],
-      ["Link", esc(j.link)],
+      ["Sent from", esc(j.sentFrom)],
+      ["Link", j.channel === "flow" ? "" : esc(j.link)],
       ["Tutor asked with", esc(j.tutorTemplateName) + " (Yes, I can / Need another time)"],
       ["Parent told with", esc(j.confirmedTemplateName)],
       ["Already sent", j.alreadySentAt ? esc(when(j.alreadySentAt)) : ""],
@@ -2246,7 +2247,10 @@ function previewBody(stage, j) {
       (j.reason ? '<div class="note">' + esc(j.reason) + "</div>" : "") +
       (j.warning ? '<div class="note">' + esc(j.warning) + "</div>" : "") +
       '<div class="msg">' + esc(j.messagePreview) + "</div>" +
-      '<div class="small mut" style="margin-top:6px">The Pick demo time button opens the days and times to choose from. When the parent picks, the tutor is asked to confirm, and the parent is told once they do.</div>';
+      '<div class="small mut" style="margin-top:6px">' + (j.channel === "flow"
+        ? "The Pick demo time button opens a calendar and a time list inside WhatsApp."
+        : "The Pick demo time button opens the days and times to choose from on our website.") +
+      " When the parent picks, the tutor is asked to confirm, and the parent is told once they do.</div>";
   }
   if (stage === "feedback") {
     return kv([

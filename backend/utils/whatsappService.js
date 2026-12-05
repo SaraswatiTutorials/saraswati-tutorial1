@@ -35,6 +35,7 @@ const RETRY_DELAY_MS = 2000;
 
 // Errors that should NOT be retried
 const PERMANENT_FAILURE_PATTERNS = [
+  "values to meta in the wrong order", // a template Odoo would scramble (the byPlaceholder check below)
   "invalid number",
   "invalid phone",
   "number does not exist",
@@ -68,6 +69,8 @@ export function isPermanentFailure(errorMessage) {
 export function classifyFailureReason(errorMessage) {
   if (!errorMessage) return "Unknown Error";
   const msg = String(errorMessage).toLowerCase();
+  // Our own refusal: the whole sentence says what to change
+  if (msg.includes("values to meta in the wrong order")) return String(errorMessage);
   
   if (msg.includes("invalid number") || msg.includes("invalid phone") || msg.includes("number does not exist")) {
     return "Invalid Number";
@@ -488,6 +491,17 @@ async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang,
       // list put every value of a ten-variable template one line out
       // (checked against Odoo's own preview on 25 Nov 2026).
       const num = (v) => Number(/\d+/.exec(v.name)?.[0] || 0);
+      // When Odoo sends, it walks the variables in that text order ({{10}},
+      // {{11}}, {{1}}, {{2}} …) and hands Meta the values in that order, while
+      // Meta fills {{1}}, {{2}} … by position. All free text still lines up
+      // (free_text_n is handed out along the same walk), but once Odoo fields
+      // are mixed in, every value lands on another line: re_confirmation_copy
+      // reached a parent's phone that way on 5 Dec 2026. Refuse to send it.
+      const body = vars.filter((v) => v.line_type === "body");
+      if (body.some((v) => num(v) >= 10) && body.some((v) => v.field_type !== "free_text")) {
+        throw new Error(`"${templateName}" has ${body.length} variables and some are filled from Odoo fields. ` +
+          "Odoo sends such a template's values to Meta in the wrong order, so it was not sent. Keep it to 9 variables, or make them all free text.");
+      }
       const slots = new Map(
         vars.filter((v) => v.line_type === "body" && v.field_type === "free_text")
           .sort((a, b) => num(a) - num(b))

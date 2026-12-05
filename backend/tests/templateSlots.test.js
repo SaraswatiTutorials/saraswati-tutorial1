@@ -45,6 +45,20 @@ test("a ten-variable template: each value goes into its own free_text slot", asy
   for (let i = 1; i <= 10; i++) assert.equal(composer[`free_text_${i}`], `value ${i}`, `free_text_${i}`);
 });
 
+test("a mixed template with ten or more variables is refused: Odoo would scramble it", async () => {
+  // re_confirmation_copy: {{1}}–{{5}} and {{7}} Odoo fields, the rest free text
+  variables = ["{{10}}", "{{11}}", "{{1}}", "{{2}}", "{{3}}", "{{4}}", "{{5}}", "{{6}}", "{{7}}", "{{8}}", "{{9}}"].map((name) => ({
+    name, line_type: "body", field_type: ["{{1}}", "{{2}}", "{{3}}", "{{4}}", "{{5}}", "{{7}}"].includes(name) ? "field" : "free_text",
+  }));
+  calls.length = 0;
+  const { sendWhatsAppToTutor } = await import("../utils/whatsappService.js");
+  const r = await sendWhatsAppToTutor({ phoneNumber: "910000000000", messageBody: "", templateName: "re_confirmation_copy",
+    templateVars: { "{{6}}": "a", "{{8}}": "b", "{{9}}": "c", "{{10}}": "d", "{{11}}": "e" }, forceTemplate: true });
+  assert.equal(r.success, false);
+  assert.match(JSON.stringify(r), /wrong order/);
+  assert.equal(calls.some((c) => c.model === "whatsapp.composer" && c.method === "create"), false);
+});
+
 test("a mixed template (Odoo field + free text) still counts free-text slots alone", async () => {
   // {{1}}–{{5}} are Odoo fields; {{6}} and {{7}} are free text → slots 1 and 2
   variables = [
