@@ -603,6 +603,8 @@
   .th-back { display: none; }
   .th-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 18px 22px;
     background: #eef1f6 radial-gradient(rgba(23, 28, 38, .05) 1px, transparent 1px) 0 0 / 18px 18px; }
+  .demo-talk { display: flex; flex-direction: column; gap: 6px; max-height: 460px; overflow-y: auto; padding: 14px 16px; border-radius: 12px;
+    background: #eef1f6 radial-gradient(rgba(23, 28, 38, .05) 1px, transparent 1px) 0 0 / 18px 18px; }
   .day-sep { align-self: center; margin: 10px 0 4px; padding: 3px 12px; border-radius: 8px; background: var(--surface); color: var(--mut); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); }
   .b-row { display: flex; }
   .b-row.out { justify-content: flex-end; }
@@ -1009,7 +1011,7 @@
               <th class="col-who">Enquiry</th>
               <th class="col-class">Class and subjects</th>
               <th class="col-area">Area</th>
-              <th class="col-stage">Stage</th>
+              <th class="col-stage" id="stageHead">Stage</th>
               <th class="r col-count col-invited">Invited</th>
               <th class="r col-count col-yes">Yes</th>
               <th class="col-time">Received</th>
@@ -1162,6 +1164,7 @@ const avatar = (name) => {
 
 const svg = (d, size = 19) => '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
 const ICON = {
+  calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h.01M12 13.5h.01M16.5 13.5h.01M7.5 17h.01M12 17h.01"/>',
   all: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"/>',
   list: '<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -1274,10 +1277,13 @@ const QUEUES = [
   { key: "due", label: "Ready for top 3", icon: "star" },
   { key: "top3_sent", label: "Top 3 sent", icon: "send" },
   { key: "chosen", label: "Tutor confirmed", icon: "check" },
+  { key: "demo", label: "Demo time", icon: "calendar" },
   { group: "Needs attention" },
   { key: "problems", label: "Problems", icon: "alert", problem: true },
 ];
-const inQueue = (b, key) => key === "all" ? true : key === "problems" ? PROBLEMS.includes(b.stage) : b.stage === key;
+// "demo": every enquiry with a confirmed tutor, whatever its stage, so the demo time can be sent and followed
+const inQueue = (b, key) => key === "all" ? true : key === "problems" ? PROBLEMS.includes(b.stage)
+  : key === "demo" ? !!b.assignedTutor : b.stage === key;
 const queueLabel = (key) => (QUEUES.find((q) => q.key === key) || {}).label || key;
 const stageMark = (stage) => {
   const s = STAGES[stage] || { label: stage, tone: "s-none" };
@@ -1503,6 +1509,7 @@ function render() {
 function renderPipeline(searched, all) {
   const shown = searched.filter((b) => inQueue(b, queue));
   el("crumb").textContent = queueLabel(queue);
+  el("stageHead").textContent = queue === "demo" ? "Demo time" : "Stage";
 
   el("shown").textContent = plural(shown.length, "enquiry").replace("enquirys", "enquiries") +
     (queue === "all" ? "" : " in " + queueLabel(queue)) +
@@ -1827,7 +1834,7 @@ function row(b) {
       '<div class="sub">' + esc(b.requirementId || "No ID") + "</div></div></div></td>" +
     '<td class="col-class">' + esc(b.grade || "—") + '<div class="sub" title="' + esc(b.subjects || "") + '">' + esc(b.subjects || "") + "</div></td>" +
     '<td class="col-area">' + esc(b.area || "—") + "</td>" +
-    "<td>" + stageMark(b.stage) + "</td>" +
+    "<td>" + (queue === "demo" ? demoMark(b) : stageMark(b.stage)) + "</td>" +
     '<td class="r col-count' + (b.counts.invited ? "" : " none-yet") + '">' + (b.counts.invited || 0) + "</td>" +
     '<td class="r col-count' + (b.counts.interested ? " count-yes" : " none-yet") + '">' + (b.counts.interested || 0) + "</td>" +
     '<td class="col-time">' + esc(ago(b.createdAt)) + "</td>" +
@@ -2131,9 +2138,10 @@ function stepList(b) {
       const pick = current && current.pick;
       const ask = current && current.tutorAsk;
       const result = !current
-        ? "Not sent. Sends the parent a link to pick the demo day and a one-hour time (7 AM – 9 PM); the tutor then confirms it."
+        ? "Not sent. Sends the parent a WhatsApp message to pick the demo day and a one-hour time (7 AM – 9 PM); the tutor then confirms it."
         : current.lastStatus === "Failed" && !current.sentAt ? "Last send failed: " + esc(current.lastFailure || "unknown reason") + "."
-        : !pick ? "Link sent " + esc(when(current.sentAt)) + (current.openedAt ? ", opened" : ", not opened yet") + ". The parent has not picked a time yet."
+        : !pick ? (current.channel === "flow" ? "WhatsApp calendar sent " + esc(when(current.sentAt))
+            : "Link sent " + esc(when(current.sentAt)) + (current.openedAt ? ", opened" : ", not opened yet")) + ". The parent has not picked a time yet."
         : "Parent picked <b>" + esc(pick.dateLabel) + ", " + esc(pick.slotLabel) + "</b>" + (pick.at ? " (" + esc(when(pick.at)) + ")" : "") + ".<br>" +
           (current.status === "confirmed" ? "✅ " + esc(current.tutorName) + " confirmed this time" + (current.tutorRepliedAt ? " " + esc(when(current.tutorRepliedAt)) : "") + "." +
               (current.parentNotice ? " Parent " + (current.parentNotice.status === "Sent" ? "told on WhatsApp." : "not told: " + esc(current.parentNotice.failureReason || current.parentNotice.status) + ".") : "")
@@ -2188,6 +2196,20 @@ function stepList(b) {
   ];
   return steps.map((s) => ({ ...s, state: s.n === nextStep && s.state !== "failed" ? "next" : s.state }));
 }
+// The demo time record for the tutor confirmed now (a new tutor gets a new one), or null
+const currentDemo = (b) => (b.demo && b.assignedTutor && b.demo.tutorName === b.assignedTutor ? b.demo : null);
+// Where the demo time stands, in a few words, for the Demo time list
+function demoState(b) {
+  const d = currentDemo(b);
+  if (!d) return ["Not sent", "s-act"];
+  if (d.lastStatus === "Failed" && !d.sentAt) return ["Send failed", "s-bad"];
+  if (d.status === "confirmed" && d.pick) return ["Confirmed · " + d.pick.dateLabel + ", " + d.pick.slotLabel.split(" – ")[0], "s-ok"];
+  if (d.status === "tutor_busy") return ["Tutor can't then", "s-bad"];
+  if (d.pick) return d.tutorAsk && d.tutorAsk.status === "Failed" ? ["Tutor not asked", "s-bad"] : ["Waiting for tutor", "s-wait"];
+  return ["Waiting for parent", "s-wait"];
+}
+const demoMark = (b) => { const [label, tone] = demoState(b); return '<span class="status ' + tone + '">' + esc(label) + "</span>"; };
+
 // The demo time link went out for the confirmed tutor and is not settled yet
 const demoPending = (b) => !!(b.demo && b.assignedTutor && b.demo.tutorName === b.assignedTutor && b.demo.sentAt &&
   (b.demo.status === "sent" || b.demo.status === "picked"));
@@ -2496,7 +2518,7 @@ const STEP_HELP = {
   4: "Sends the parent up to 3 tutors who said yes, so they can pick one for the demo.",
   5: "Tells the tutor the parent picked them for the demo class.",
   6: "Sends tutors a login link to finish verification, and the agreement to sign.",
-  7: "Sends the parent a link to pick the demo day and time; the tutor then confirms it.",
+  7: "Sends the parent a WhatsApp message to pick the demo day and time; the tutor then confirms it.",
   8: "After the demo, sends the parent a short form about the tutor.",
 };
 const STEP_SHORT = { 1: "Re-confirm", 2: "Shortlist", 3: "Invite", 4: "Top 3", 5: "Confirm tutor", 6: "Verify", 7: "Demo time", 8: "Feedback" };
@@ -2572,7 +2594,7 @@ function nextTab(b) {
     const failed = steps.find((x) => x.state === "failed");
     const why = failed ? "<b>" + esc(failed.title) + "</b> did not go through: " + esc(plainText(failed.result)) + (failed.why ? " " + failed.why : "")
       : s && s.why ? s.why : allDone ? "The tutor is confirmed and the parent has answered the feedback form."
-      : demoPending(b) ? (b.demo.pick ? "Waiting for " + esc(b.demo.tutorName) + " to confirm the demo time the parent picked." : "Waiting for the parent to pick a demo time from the link.")
+      : demoPending(b) ? (b.demo.pick ? "Waiting for " + esc(b.demo.tutorName) + " to confirm the demo time the parent picked." : "Waiting for the parent to pick a demo time.")
       : b.assignedTutor ? "Waiting for the parent to answer the feedback form." : "Waiting for replies.";
     card = '<div class="next-card is-wait' + (failed ? " is-bad" : "") + '">' +
       '<div class="nc-top"><span class="nc-kick">' + (failed ? "Needs attention" : allDone ? "All done" : "Waiting") + "</span></div>" +
@@ -2656,18 +2678,61 @@ function detailsTab(b) {
     "</section>";
 }
 
+// Step 7 on its own: send the demo time to the parent, then follow what the
+// parent picked and what the tutor answered, with the parent's own WhatsApp
+// messages since the tutor was confirmed.
+function demoTab(b) {
+  const step = stepList(b).find((s) => s.n === 7);
+  const d = currentDemo(b);
+  const [label, tone] = demoState(b);
+  const since = (b.chosen && b.chosen.at) || (d && d.sentAt) || null;
+  const live = ensureChat(b);
+  // Our demo records for this tutor, and every real WhatsApp message to or from the parent since the tutor was confirmed
+  const events = mergedThread(b).filter((e) => e.demo ? !!d : !!(e.real && since && e.at && new Date(e.at) >= new Date(since)));
+  let day = "";
+  const talk = events.map((e) => {
+    let sep = "";
+    if (e.at && dayKey(e.at) !== day) { day = dayKey(e.at); sep = '<div class="day-sep">' + esc(dayLabel(e.at)) + "</div>"; }
+    return sep + bubble(e);
+  }).join("");
+  const loading = live && live.status === "loading" && !live.messages
+    ? '<div class="b-row note"><div class="pill">Loading the parent\'s WhatsApp messages from Odoo…</div></div>' : "";
+  return '<section class="sec">' +
+      '<div class="next-card' + (tone === "s-bad" ? " is-bad" : tone === "s-ok" || tone === "s-wait" ? " is-wait" : "") + '">' +
+        '<div class="nc-top"><span class="nc-kick">Demo time · ' + esc(b.assignedTutor) + "</span>" + sendsTo(step) + "</div>" +
+        '<h3><span class="status ' + tone + '">' + esc(label) + "</span></h3>" +
+        '<p class="nc-help">' + step.result + "</p>" +
+        (step.why ? '<p class="nc-why">' + step.why + "</p>" : "") +
+        // The big button only when sending is what's needed: not sent yet, or it went wrong
+        '<div class="nc-acts">' + stepButtons(b, step, !d || tone === "s-bad") +
+          (b.phone ? '<a class="btn" style="text-decoration:none" href="tel:' + esc(b.phone) + '">' + svg(ICON.phone, 15) + "Call parent</a>" : "") +
+          '<button class="btn" data-chat-open="' + esc(idOf(b)) + '">' + svg(ICON.chat, 15) + "Open full chat</button>" +
+        "</div>" +
+        '<div class="nc-foot">' + svg(ICON.lock, 14) + "Nothing is sent until you check the preview and press Send.</div>" +
+      "</div>" +
+      previewBlock(b) + resultBlock(b) +
+    "</section>" +
+    '<section class="sec"><h4 style="margin:0 0 8px">What the parent and tutor said</h4>' +
+      '<div class="demo-talk">' + (talk || loading || '<div class="b-row note"><div class="pill">Nothing yet. Send the demo time above; the parent\'s pick and the tutor\'s answer show here.</div></div>') +
+        (talk ? loading : "") + "</div>" +
+      '<p class="small mut" style="margin-top:8px">The parent\'s messages come from Odoo, from when ' + esc(b.assignedTutor) + " was confirmed. The tutor's answer is the button they tapped.</p>" +
+    "</section>";
+}
+
 function detail(b) {
   const id = idOf(b);
-  const tab = detailTab[id] || "next";
+  const tab = detailTab[id] || (queue === "demo" && b.assignedTutor ? "demo" : "next");
   const tabs = [
     ["next", "Next step"],
+    ...(b.assignedTutor ? [["demo", "Demo time"]] : []),
     ["send", "Send message"],
     ["history", "History"],
     ["tutors", "Tutors (" + (b.counts.invited || (b.shortlisted ? b.shortlisted.count : 0)) + ")"],
     ["details", "Details"],
   ];
   const summary = [b.requirementId || "No ID", b.grade, b.subjects, b.area].filter(Boolean).join(" · ");
-  const body = tab === "send" ? sendTab(b)
+  const body = tab === "demo" && b.assignedTutor ? demoTab(b)
+    : tab === "send" ? sendTab(b)
     : tab === "history" ? '<section class="sec"><p class="small mut" style="margin-bottom:12px">Everything that has happened, step by step. To send something, open <button class="link-btn" data-dtab="send">Send message</button>.</p>' +
         stepSection(b, { actions: false }) + "</section>"
     : tab === "tutors" ? tutorsTab(b)
@@ -2798,16 +2863,19 @@ function threadFor(b) {
   }
 
   if (b.demo) {
-    const d = b.demo;
-    if (d.sentAt || d.lastStatus === "Failed") add({ at: d.sentAt, side: "out", party: "parent", title: "Pick your demo time",
-      html: "Demo time link for <b>" + esc(d.tutorName) + "</b>", failed: d.lastStatus === "Failed" && !d.sentAt, why: d.lastFailure });
-    if (d.pick) add({ at: d.pick.at, side: "in", party: "parent", keep: true, who: "Demo time page", title: "Demo time picked",
-      html: "📅 " + esc(d.pick.dateLabel) + "<br>🕒 " + esc(d.pick.slotLabel) });
-    if (d.tutorAsk && d.tutorAsk.status !== "Not sent") add({ at: d.tutorAsk.at, side: "out", party: "tutor", who: "To " + d.tutorName, title: "Can you take the demo then?",
-      failed: d.tutorAsk.status === "Failed", why: d.tutorAsk.failureReason });
-    if (d.tutorRepliedAt) add({ at: d.tutorRepliedAt, side: "in", party: "tutor", who: d.tutorName, title: "Demo time",
+    // demo: true marks what the Demo time tab shows
+    const d = b.demo, flow = d.channel === "flow";
+    // The calendar goes out from Meta, so Odoo's copy of the chat never has it: keep ours
+    if (d.sentAt || d.lastStatus === "Failed") add({ at: d.sentAt, side: "out", party: "parent", demo: true, keep: flow, title: "Pick your demo time",
+      html: (flow ? "WhatsApp calendar" : "Demo time link") + " for <b>" + esc(d.tutorName) + "</b>", failed: d.lastStatus === "Failed" && !d.sentAt, why: d.lastFailure });
+    if (d.pick) add({ at: d.pick.at, side: "in", party: "parent", demo: true, keep: true, who: flow ? "WhatsApp calendar" : "Demo time page", title: "Demo time picked",
+      html: "📅 " + esc(d.pick.dateLabel) + "<br>🕒 " + esc(d.pick.slotLabel) + (d.picks > 1 ? '<div class="small mut">Picked ' + d.picks + " times; this is the latest.</div>" : "") });
+    if (d.tutorAsk && d.tutorAsk.status !== "Not sent") add({ at: d.tutorAsk.at, side: "out", party: "tutor", demo: true, who: "To " + d.tutorName, title: "Can you take the demo then?",
+      html: d.pick ? esc(d.pick.dateLabel + ", " + d.pick.slotLabel) : "", failed: d.tutorAsk.status === "Failed", why: d.tutorAsk.failureReason });
+    if (d.tutorRepliedAt) add({ at: d.tutorRepliedAt, side: "in", party: "tutor", demo: true, who: d.tutorName, title: "Demo time",
       html: d.tutorReply === "yes" ? "✅ Yes, I can" : "❌ Needs another time" });
-    if (d.parentNotice && d.parentNotice.status !== "Not sent") add({ at: d.parentNotice.at, side: "out", party: "parent", title: "Demo confirmed",
+    if (d.parentNotice && d.parentNotice.status !== "Not sent") add({ at: d.parentNotice.at, side: "out", party: "parent", demo: true, title: "Demo confirmed",
+      html: d.pick ? esc(d.pick.dateLabel + ", " + d.pick.slotLabel) + " with <b>" + esc(d.tutorName) + "</b>" : "",
       failed: d.parentNotice.status === "Failed", why: d.parentNotice.failureReason });
   }
 
@@ -2871,7 +2939,8 @@ function ensureChat(b) {
       Object.assign(entry, { status: "ok", messages: j.messages || [], at: Date.now(), error: "" });
     })
     .catch((e) => Object.assign(entry, { status: "error", error: e.message || "Could not load the WhatsApp messages.", at: Date.now() }))
-    .finally(() => { if (TOKEN && view === "chats") render(); });
+    // The Demo time tab shows the parent's messages too
+    .finally(() => { if (TOKEN && (view === "chats" || view === "pipeline")) render(); });
   return entry;
 }
 const realChat = (b) => { const c = chatMsgs.get(phoneKeyOf(b.phone)); return c && c.messages && c.messages.length ? c.messages : null; };
@@ -3160,7 +3229,7 @@ const TODO_HEAD = {
   invite: ["Invite tutors", "Send the requirement to the shortlisted tutors."],
   top3: ["Send top 3 to the parent", "Tutors said yes. Send the parent their options."],
   selected: ["Confirm to the tutor", "The parent picked a tutor. Tell the tutor."],
-  demo: ["Schedule the demo", "The tutor is confirmed. Send the parent the link to pick the demo day and time."],
+  demo: ["Schedule the demo", "The tutor is confirmed. Send the parent the demo day and time to pick on WhatsApp."],
   feedback: ["Ask the parent for feedback", "The tutor is confirmed. After the demo, ask how it went."],
 };
 

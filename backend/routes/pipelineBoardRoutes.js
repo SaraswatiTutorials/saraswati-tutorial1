@@ -498,6 +498,8 @@ router.get("/api/board", requireLogin, async (req, res) => {
       return {
         tutorName: d.tutorName || "", status: d.status || "", openedAt: d.openedAt || null,
         sentAt: d.lastSentAt || null, lastStatus: last?.status || "", lastFailure: last?.failureReason || "",
+        // "flow": the calendar inside WhatsApp, sent from Meta; "link": the web page, sent from Odoo
+        channel: last?.channel || "link",
         pick: d.pick ? { date: d.pick.date, dateLabel: d.pick.dateLabel, slotLabel: d.pick.slotLabel, at: d.pick.at || null } : null,
         picks: (d.picks || []).length,
         tutorAsk: d.tutorAsk ? { at: d.tutorAsk.at, status: d.tutorAsk.status, failureReason: d.tutorAsk.failureReason || "" } : null,
