@@ -474,6 +474,13 @@
   .meta-legend { margin: 6px 18px 14px; display: flex; align-items: center; gap: 6px; }
   .meta-legend i, .meta-legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--grey-soft); }
   .meta-legend b { background: var(--ok); opacity: .75; margin-left: 8px; }
+  .test-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .test-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .test-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .test-head .no { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 700; }
+  .test-title { flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 180px; }
+  .test-acts { display: flex; gap: 8px; }
+  .test-body { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
   .meta-setup ol { margin: 0; padding: 4px 18px 18px 38px; display: grid; gap: 12px; line-height: 1.55; color: var(--ink-2); }
   .meta-setup b { color: var(--ink); }
   .mod-card .src-head { padding-bottom: 6px; }
@@ -1198,7 +1205,7 @@ const SECTIONS = [
   { key: "health", label: "Health", icon: "pulse", sub: "Database, Odoo and WhatsApp" },
   { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
 ];
-const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "demo" ? "tools" : "health");
+const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "demo" || v === "testing" ? "tools" : "health");
 
 const PAGE_HEAD = {
   dashboard: ["Overview", "Enquiries, messages, feedback and system health for the period."],
@@ -1565,7 +1572,7 @@ function menuFor(section, rows) {
       '<div class="group">Form</div><a class="side-link" href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">' +
         svg(ICON.open) + "<span>See the form parents get</span></a>";
   }
-  const keys = section === "tools" ? ["demo"] : MODULE_ORDER;
+  const keys = section === "tools" ? TOOL_ORDER : MODULE_ORDER;
   return '<div class="group">' + (section === "tools" ? "Tools" : "Health checks") + "</div>" + keys.map((k) => {
     const n = moduleProblems(k);
     return menuButton({ go: k + "|", label: MODULES[k].label, icon: MODULES[k].icon, n: n || "", current: view === k, problem: true });
@@ -1580,7 +1587,7 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
     chats: lastData ? rows.filter((b) => chatState(b).replied).length : 0,
     feedback: lastData ? feedbackRows(rows).filter((x) => x.f.submittedAt && Date.now() - new Date(x.f.submittedAt) < 7 * 864e5).length : 0,
     health: healthProblems(),
-    tools: moduleProblems("demo"),
+    tools: TOOL_ORDER.reduce((n, k) => n + moduleProblems(k), 0),
   };
   el("rail").innerHTML = SECTIONS.map((s) => {
     const n = badge[s.key] || 0;
@@ -1657,7 +1664,7 @@ function go(target) {
   setView(page);
   window.scrollTo(0, 0);
 }
-const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "demo" };
+const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing" };
 function goSection(key) {
   if (key === "health") return go("health|");
   setView(SECTION_HOME[key]);
@@ -3360,9 +3367,17 @@ MODULES.demo = {
   render: (d) => renderDemo(d),
   problems: (d) => (d && d.templates && (!d.templates.profile.approved || !d.templates.agreement.approved) ? 1 : 0),
 };
-// The health checks refresh on a timer; the demo page only loads when opened.
+MODULES.testing = {
+  label: "Testing", icon: "check", url: "/panel2/api/testing", noPeriod: true,
+  title: "Testing: every message to test numbers",
+  lede: "Send each WhatsApp message of the pipeline to a test parent number and a test tutor number, with sample details, and see the replies come back. No real parent or tutor is messaged.",
+  render: (d) => renderTesting(d),
+  problems: () => 0,
+};
+// The health checks refresh on a timer; the tool pages only load when opened.
 const MODULE_ORDER = ["mongodb", "odoo", "meta", "data"];
-for (const key of [...MODULE_ORDER, "demo"]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
+const TOOL_ORDER = ["testing", "demo"];
+for (const key of [...MODULE_ORDER, ...TOOL_ORDER]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
 let shownHtml = "";
 
@@ -3379,7 +3394,7 @@ function setView(next) {
   view = isModule(next) || BOARD_VIEWS.includes(next) ? next : "dashboard";
   store.set("panel2-view", view);
   const onModule = isModule(view);
-  if (onModule && view !== "demo") store.set("panel2-health", view);
+  if (onModule && !TOOL_ORDER.includes(view)) store.set("panel2-health", view);
   el("pipelineView").hidden = onModule;
   el("healthView").hidden = !onModule;
   for (const [v, id] of [["dashboard", "dashPage"], ["send", "sendPage"], ["pipeline", "enqPage"], ["chats", "chatPage"], ["feedback", "fbPage"], ["reports", "reportsPage"]]) el(id).hidden = view !== v;
@@ -3473,6 +3488,133 @@ function renderHealth() {
 const demo = { name: "", phone: "", busy: false, preview: null, result: null, error: "" };
 const okMark = (yes, yesText, noText) => '<span class="status ' + (yes ? "s-ok" : "s-bad") + '">' + esc(yes ? yesText : noText) + "</span>";
 const demoDigits = (v) => { let x = String(v || "").replace(/\D/g, ""); if (x.length === 12 && x.startsWith("91")) x = x.slice(2); if (x.length === 11 && x.startsWith("0")) x = x.slice(1); return x; };
+
+/* ---- Testing page ---- */
+
+const TEST_FIELDS = ["parentName", "parentPhone", "tutorName", "tutorPhone"];
+const testing = (() => {
+  let saved = {};
+  try { saved = JSON.parse(store.get("panel2-testing") || "{}") || {}; } catch {}
+  const t = { busy: "", previews: {}, results: {}, error: "" };
+  for (const k of TEST_FIELDS) t[k] = String(saved[k] || "");
+  return t;
+})();
+const saveTesting = () => store.set("panel2-testing", JSON.stringify(Object.fromEntries(TEST_FIELDS.map((k) => [k, testing[k]]))));
+const statusTag = (s, okText = "Sent") => s === "Sent" ? '<span class="status s-ok">' + esc(okText) + "</span>"
+  : s === "Failed" ? '<span class="status s-bad">Failed</span>' : s ? '<span class="status s-wait">' + esc(s) + "</span>" : "";
+
+function testRepliesHtml(r) {
+  const rows = [];
+  if (r.reconfirm) rows.push(["Re-confirmation", (r.reconfirm.reply
+    ? "Parent tapped <b>" + esc(r.reconfirm.reply) + "</b> " + esc(when(r.reconfirm.repliedAt)) +
+      (r.reconfirm.autoReply ? ". Automatic reply: " + statusTag(r.reconfirm.autoReply.status === "sent" ? "Sent" : r.reconfirm.autoReply.status) +
+        (r.reconfirm.autoReply.reason ? ' <span class="mut small">' + esc(r.reconfirm.autoReply.reason) + "</span>" : "") : "")
+    : r.reconfirm.sent ? "Sent " + esc(when(r.reconfirm.sentAt)) + ". No reply yet." : "Last send failed.")]);
+  if (r.top3) rows.push(["Top 3 options", r.top3.choice
+    ? "Parent chose <b>option " + esc(r.top3.choice.choice) + "</b> (" + esc(r.top3.choice.tutorName) + ") " + esc(when(r.top3.choice.at))
+    : r.top3.sent ? "Sent " + esc(when(r.top3.sentAt)) + ". No choice yet." : "Last send failed."]);
+  if (r.demo) {
+    const d = r.demo;
+    rows.push(["Demo time", !d.sentAt ? "Last send failed."
+      : !d.pick ? "Link sent " + esc(when(d.sentAt)) + (d.openedAt ? ", opened" : ", not opened yet") + ". No time picked yet."
+      : "Parent picked <b>" + esc(d.pick.dateLabel + ", " + d.pick.slotLabel) + "</b>. " +
+        (d.status === "confirmed" ? "✅ Tutor said yes. Parent told: " + statusTag(d.parentNotice && d.parentNotice.status) +
+            (d.parentNotice && d.parentNotice.failureReason ? ' <span class="mut small">' + esc(d.parentNotice.failureReason) + "</span>" : "")
+          : d.status === "tutor_busy" ? "❌ Tutor needs another time."
+          : d.tutorAsk ? "Tutor asked: " + statusTag(d.tutorAsk.status) + (d.tutorAsk.failureReason ? ' <span class="mut small">' + esc(d.tutorAsk.failureReason) + "</span>" : "") + (d.tutorAsk.status === "Sent" ? " Waiting for the tutor to tap." : "")
+          : "")]);
+  }
+  if (r.feedback) {
+    const f = r.feedback;
+    rows.push(["Feedback form", f.submittedAt
+      ? "Answered " + esc(when(f.submittedAt)) + ": " + (f.demoHappened === "yes" ? esc(f.overall) + "/5, " + esc(FEEDBACK_DECISION[f.decision] || f.decision) : "demo not happened yet") +
+        (f.comment ? ' · "' + esc(f.comment) + '"' : "")
+      : f.sentAt ? "Link sent " + esc(when(f.sentAt)) + (f.openedAt ? ", opened, not answered yet." : ", not opened yet.") : "Last send failed."]);
+  }
+  return rows.length ? kv(rows) : '<div class="none">Nothing sent yet. Replies to the test messages show here.</div>';
+}
+
+function renderTesting(d) {
+  const t = testing;
+  const msgs = d.messages || [];
+  const field = (k, label, ph, tel) => '<label>' + label + '<input class="select" style="width:100%" data-test="' + k + '"' +
+    (tel ? ' inputmode="tel"' : "") + ' placeholder="' + esc(ph) + '" value="' + esc(t[k]) + '"></label>';
+  const row = (m) => {
+    const p = t.previews[m.key], r = t.results[m.key];
+    const busy = t.busy === m.key;
+    const canSend = d.sendingEnabled && p && p.ok !== false && !t.busy;
+    return '<li class="test-row"><div class="test-head">' +
+        '<span class="no">' + esc(m.step) + "</span>" +
+        '<div class="test-title"><b>' + esc(m.label) + '</b><span class="who-tag ' + (m.to === "parent" ? "parent" : "tutor") + '">' + svg(ICON.send, 13) + "To " + esc(m.to) + "</span></div>" +
+        '<div class="test-acts"><button class="btn" data-action="test-preview" data-key="' + m.key + '"' + (t.busy ? " disabled" : "") + ">" + (busy && !p ? "Working…" : "Preview") + "</button>" +
+        '<button class="btn btn-send" data-action="test-send" data-key="' + m.key + '"' + (canSend ? "" : " disabled") + ">" + (busy && p ? "Sending…" : "Send") + "</button></div>" +
+      "</div>" +
+      (p ? '<div class="test-body">' + (p.ok === false ? '<div class="alert">' + esc(p.reason || p.message || "Cannot send.") + "</div>"
+        : kv([
+            ["To", esc(p.phone)],
+            ["Template", esc(p.templateName) + " " + okMark(p.templateApproved, "Approved", "Not approved yet")],
+            ["Link", p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(p.link) + "</a>" : ""],
+          ]) +
+          (p.note ? '<div class="note">' + esc(p.note) + "</div>" : "") +
+          '<div class="msg">' + esc(p.messageBody) + "</div>" +
+          (p.replies ? '<div class="small mut" style="margin-top:6px">' + esc(p.replies) + "</div>" : "")) + "</div>" : "") +
+      (r ? '<div class="test-body">' + (r.sent ? '<span class="status s-ok">Sent</span> to ' + esc(r.phone) + (r.link ? ' · <a href="' + esc(r.link) + '" target="_blank" rel="noopener">open the link</a>' : "")
+        : '<span class="status s-bad">Not sent</span> ' + esc(r.failureReason || r.reason || r.message || "")) + "</div>" : "") +
+      "</li>";
+  };
+
+  return '<section class="card" style="padding:18px;margin-bottom:16px">' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">' +
+        field("parentName", "Test parent name", "Test Parent") + field("parentPhone", "Test parent WhatsApp number", "+91 98xxx xxxxx", true) +
+        field("tutorName", "Test tutor name", "Test Tutor") + field("tutorPhone", "Test tutor WhatsApp number", "+91 98xxx xxxxx", true) +
+      "</div>" +
+      '<div style="margin-top:12px">' + kv([
+        ["Sending on this server", okMark(d.sendingEnabled, "On", "Off: preview only")],
+        ["Test enquiry", d.testLead ? esc(d.testLead.requirementId) + (d.testLead.odooLeadId ? " · Odoo lead #" + esc(d.testLead.odooLeadId) : " · no Odoo lead") : "None found"],
+        ["Sample details", esc(d.sample ? d.sample.studentName + ", class " + d.sample.classGrade + " " + d.sample.curriculum + ", " + d.sample.subjects.join(", ") + ", " + d.sample.area : "")],
+      ]) + "</div>" +
+      '<div class="small mut">The numbers are kept on this computer only. Preview a message first; nothing is sent until you press Send.</div>' +
+      (t.error ? '<div class="alert" style="margin-top:12px">' + esc(t.error) + "</div>" : "") +
+    "</section>" +
+    '<section class="card" style="padding:18px;margin-bottom:16px"><h3 style="margin-top:0">Messages, in pipeline order</h3><ol class="test-list">' + msgs.map(row).join("") + "</ol></section>" +
+    '<section class="card" style="padding:18px;margin-bottom:16px"><h3 style="margin-top:0">Replies</h3>' + testRepliesHtml(d.replies || {}) +
+      '<div class="small mut" style="margin-top:8px">Updates when you refresh this page.</div></section>' +
+    '<section class="card" style="padding:18px"><h3 style="margin-top:0">Recent test sends</h3>' +
+      ((d.recent || []).length
+        ? table(["Message", "To", "Result", "When"], d.recent.map((x) => [
+            esc((msgs.find((m) => m.key === x.key) || {}).label || x.key) + '<div class="sub">' + esc(x.templateName || "") + "</div>",
+            esc(x.to) + '<div class="sub">' + esc(x.phone || "") + "</div>",
+            statusTag(x.status) + (x.failureReason ? '<div class="err">' + esc(x.failureReason) + "</div>" : ""),
+            esc(when(x.at)),
+          ]))
+        : '<div class="none">No test sent yet.</div>') +
+    "</section>";
+}
+
+async function runTest(key, send) {
+  const m = ((MODULES.testing.data || {}).messages || []).find((x) => x.key === key);
+  const phone = m && (m.to === "parent" ? testing.parentPhone : testing.tutorPhone);
+  if (send && !window.confirm("Send the test \"" + (m ? m.label : key) + "\" to " + phone + " on WhatsApp?")) return;
+  testing.busy = key; testing.error = "";
+  if (!send) delete testing.results[key];
+  shownHtml = ""; renderHealth();
+  try {
+    const r = await fetch("/panel2/api/testing/" + encodeURIComponent(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
+      body: JSON.stringify({ ...Object.fromEntries(TEST_FIELDS.map((k) => [k, testing[k]])), dryRun: !send }),
+    });
+    if (r.status === 401) { signOut(); return; }
+    const j = await r.json().catch(() => ({}));
+    if (send) { testing.results[key] = j; delete testing.previews[key]; }
+    else testing.previews[key] = j;
+  } catch (err) {
+    testing.error = "Could not reach the server: " + err.message;
+  }
+  testing.busy = "";
+  shownHtml = ""; renderHealth();
+  if (send) loadModule("testing", true);
+}
 
 function renderDemo(d) {
   const t = d.templates || {};
@@ -4256,6 +4398,15 @@ el("healthBody").addEventListener("toggle", (e) => {
 }, true);
 
 el("healthBody").addEventListener("input", (e) => {
+  const tf = e.target.closest("[data-test]");
+  if (tf) {
+    testing[tf.dataset.test] = tf.value;
+    saveTesting();
+    // Different numbers need a new preview; the page is redrawn when the field is left
+    if (/Phone$/.test(tf.dataset.test)) testing.stale = true;
+    if (MODULES.testing.data && !testing.stale) shownHtml = renderTesting(MODULES.testing.data);
+    return;
+  }
   const f = e.target.closest("[data-demo]");
   if (!f) return;
   demo[f.dataset.demo] = f.value;
@@ -4270,7 +4421,18 @@ el("healthBody").addEventListener("input", (e) => {
   }
 });
 
+el("healthBody").addEventListener("change", (e) => {
+  if (!e.target.closest("[data-test]") || !testing.stale) return;
+  testing.stale = false;
+  testing.previews = {};
+  shownHtml = ""; renderHealth();
+});
+
 el("healthBody").addEventListener("click", (e) => {
+  const tp = e.target.closest('[data-action="test-preview"]');
+  if (tp && !tp.disabled) { runTest(tp.dataset.key, false); return; }
+  const ts = e.target.closest('[data-action="test-send"]');
+  if (ts && !ts.disabled) { runTest(ts.dataset.key, true); return; }
   const dp = e.target.closest('[data-action="demo-preview"]');
   if (dp && !dp.disabled) { runDemo(false); return; }
   const ds = e.target.closest('[data-action="demo-send"]');

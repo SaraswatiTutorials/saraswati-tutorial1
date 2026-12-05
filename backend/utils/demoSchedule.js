@@ -296,7 +296,8 @@ export async function handleTutorReply(id, intent, text = "", deps) {
   if (intent !== "yes") return { outcome: "unclear" };
 
   await d.saveTutorReply(record, { reply: "yes", text, at, status: "confirmed" });
-  await d.setEnquiryDemo(record.leadId, record.pick).catch((err) => console.error("[DemoTime] Saving the demo time on the enquiry failed:", err.message));
+  // A test from Panel 2's Testing page has no enquiry to save it on
+  if (record.leadId) await d.setEnquiryDemo(record.leadId, record.pick).catch((err) => console.error("[DemoTime] Saving the demo time on the enquiry failed:", err.message));
   if (record.odooLeadId) {
     d.note(record.odooLeadId, `Demo confirmed: ${record.pick.dateLabel}, ${record.pick.slotLabel} with ${record.tutorName}.`).catch(() => {});
   }

@@ -40,6 +40,8 @@ export async function autoShortlistAndInvite(reconfirmId, deps) {
   const rc = await d.findReconfirmation(reconfirmId);
   if (!rc) return { ran: false, reason: "re-confirmation not found" };
   if (rc.reply !== "Yes,Correct") return { ran: false, reason: `parent replied "${rc.reply || "nothing"}"` };
+  // A test from Panel 2's Testing page: never shortlist or invite real tutors for it
+  if (rc.isTest) return { ran: false, reason: "test send" };
   if (rc.autoRun) return { ran: false, reason: "already ran for this re-confirmation" };
 
   // Claim it first, so two runs can never both go ahead.
