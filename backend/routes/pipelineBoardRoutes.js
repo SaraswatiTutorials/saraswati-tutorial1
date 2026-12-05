@@ -371,7 +371,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
 
     const ids = leads.map((l) => l.requirementId).filter(Boolean);
 
-    const [logs, shortlists, top3s, assignments, reconfirmations, verificationSends, feedbacks] = await Promise.all([
+    const [logs, shortlists, top3s, assignments, reconfirmations, verificationSends, feedbacks, demoSchedules] = await Promise.all([
       db.collection("broadcastlogs")
         .find({ requirementId: { $in: ids } }, { projection: BROADCAST_FIELDS }).toArray(),
 
@@ -395,9 +395,13 @@ router.get("/api/board", requireLogin, async (req, res) => {
       db.collection("parent_reconfirmations").find({ requirementId: { $in: ids } }).sort({ sentAt: 1 }).toArray(),
       // Login links and agreement links from the "Verification & agreement" step
       db.collection("tutor_verification_sends").find({ requirementId: { $in: ids } }).sort({ createdAt: 1 }).toArray(),
-      // Step 7: the parent's feedback on each tutor sent for a demo
+      // Step 8: the parent's feedback on each tutor sent for a demo
       db.collection("tutor_feedbacks").find({ requirementId: { $in: ids } }, {
         projection: { token: 0, ipAddress: 0, userAgent: 0, parentPhone: 0 },
+      }).sort({ createdAt: 1 }).toArray(),
+      // Step 7: the demo day and time the parent picked from the WhatsApp link
+      db.collection("demo_schedules").find({ requirementId: { $in: ids } }, {
+        projection: { token: 0, parentPhone: 0, tutorPhone: 0 },
       }).sort({ createdAt: 1 }).toArray(),
     ]);
 
@@ -485,6 +489,22 @@ router.get("/api/board", requireLogin, async (req, res) => {
     const reconfirmBy = byReq(reconfirmations);
     const verifyBy = byReq(verificationSends);
     const feedbackBy = byReq(feedbacks);
+    const demoBy = byReq(demoSchedules);
+    // The newest demo time link per enquiry (one per confirmed tutor; a new tutor gets a new one)
+    const demoFor = (requirementId) => {
+      const d = (demoBy.get(requirementId) || []).at(-1);
+      if (!d) return null;
+      const last = (d.sends || []).at(-1) || null;
+      return {
+        tutorName: d.tutorName || "", status: d.status || "", openedAt: d.openedAt || null,
+        sentAt: d.lastSentAt || null, lastStatus: last?.status || "", lastFailure: last?.failureReason || "",
+        pick: d.pick ? { date: d.pick.date, dateLabel: d.pick.dateLabel, slotLabel: d.pick.slotLabel, at: d.pick.at || null } : null,
+        picks: (d.picks || []).length,
+        tutorAsk: d.tutorAsk ? { at: d.tutorAsk.at, status: d.tutorAsk.status, failureReason: d.tutorAsk.failureReason || "" } : null,
+        tutorReply: d.tutorReply || "", tutorRepliedAt: d.tutorRepliedAt || null,
+        parentNotice: d.parentNotice ? { at: d.parentNotice.at, status: d.parentNotice.status, failureReason: d.parentNotice.failureReason || "" } : null,
+      };
+    };
     const feedbackFor = (requirementId) => (feedbackBy.get(requirementId) || []).map((f) => {
       const last = (f.sends || []).at(-1) || null;
       return {
@@ -736,6 +756,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
 
         verification: verificationFor(lead.requirementId),
         feedback: feedbackFor(lead.requirementId),
+        demo: demoFor(lead.requirementId),
 
         chosen: lead.assignedTutor
           ? { name: lead.assignedTutor, code: assignment?.tutorCode || "", at: assignment?.resolvedAt || null, choice: assignment?.choice ?? null }

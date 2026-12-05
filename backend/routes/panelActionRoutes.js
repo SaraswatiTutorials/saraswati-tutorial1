@@ -34,6 +34,7 @@ import {
 import { sendVerificationLinks } from "../utils/verificationLinks.js";
 import { demoVerification, demoOverview } from "../utils/demoVerification.js";
 import { sendFeedbackLink } from "../utils/tutorFeedback.js";
+import { sendDemoCalendar } from "../utils/demoSchedule.js";
 
 const router = express.Router();
 
@@ -45,11 +46,12 @@ export const STAGE_LIST = [
   { key: "top3", label: "Send top 3 to parent", hint: "Offer the best of whoever said yes" },
   { key: "selected", label: "Tell the chosen tutor", hint: "Confirm the parent's pick to that tutor" },
   { key: "verify", label: "Verification & agreement", hint: "Login link to partial tutors, agreement to anyone who has not signed" },
+  { key: "demo", label: "Send demo time link", hint: "Parent picks the demo day and time; the tutor confirms it" },
   { key: "feedback", label: "Send feedback link", hint: "After the demo, ask the parent about the confirmed tutor" },
 ];
 
 /** Shortlisting only saves a record. Every other stage messages someone. */
-const SENDS_A_MESSAGE = new Set(["reconfirm", "invite", "top3", "selected", "verify", "feedback"]);
+const SENDS_A_MESSAGE = new Set(["reconfirm", "invite", "top3", "selected", "verify", "demo", "feedback"]);
 
 const MAX_LIMIT = 50;
 
@@ -127,6 +129,9 @@ router.post("/api/stage/:stage", requireLogin, async (req, res) => {
           group: String(group), dryRun: options.dryRun, resend: options.resend,
           tutorId: tutorId ? String(tutorId) : "", kind: kind ? String(kind) : "",
         });
+        break;
+      case "demo":
+        result = await sendDemoCalendar(lead, { dryRun: options.dryRun, resend: options.resend });
         break;
       case "feedback":
         result = await sendFeedbackLink(lead, { dryRun: options.dryRun, resend: options.resend });
