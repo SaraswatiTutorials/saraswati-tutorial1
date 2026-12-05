@@ -34,6 +34,8 @@ import {
 import { sendVerificationLinks } from "../utils/verificationLinks.js";
 import { demoVerification, demoOverview } from "../utils/demoVerification.js";
 import { sendFeedbackLink } from "../utils/tutorFeedback.js";
+import { sendDemoCalendar } from "../utils/demoSchedule.js";
+import { testSend, testOverview } from "../utils/testSends.js";
 
 const router = express.Router();
 
@@ -45,11 +47,12 @@ export const STAGE_LIST = [
   { key: "top3", label: "Send top 3 to parent", hint: "Offer the best of whoever said yes" },
   { key: "selected", label: "Tell the chosen tutor", hint: "Confirm the parent's pick to that tutor" },
   { key: "verify", label: "Verification & agreement", hint: "Login link to partial tutors, agreement to anyone who has not signed" },
+  { key: "demo", label: "Send demo time link", hint: "Parent picks the demo day and time; the tutor confirms it" },
   { key: "feedback", label: "Send feedback link", hint: "After the demo, ask the parent about the confirmed tutor" },
 ];
 
 /** Shortlisting only saves a record. Every other stage messages someone. */
-const SENDS_A_MESSAGE = new Set(["reconfirm", "invite", "top3", "selected", "verify", "feedback"]);
+const SENDS_A_MESSAGE = new Set(["reconfirm", "invite", "top3", "selected", "verify", "demo", "feedback"]);
 
 const MAX_LIMIT = 50;
 
@@ -128,6 +131,9 @@ router.post("/api/stage/:stage", requireLogin, async (req, res) => {
           tutorId: tutorId ? String(tutorId) : "", kind: kind ? String(kind) : "",
         });
         break;
+      case "demo":
+        result = await sendDemoCalendar(lead, { dryRun: options.dryRun, resend: options.resend });
+        break;
       case "feedback":
         result = await sendFeedbackLink(lead, { dryRun: options.dryRun, resend: options.resend });
         break;
@@ -177,6 +183,40 @@ router.post("/api/demo/verification", requireLogin, async (req, res) => {
     res.status(500).json({ ok: false, message: error.message });
   } finally {
     if (!isDryRun) demoRunning = false;
+  }
+});
+
+// ── Testing: every pipeline message, to a test parent and a test tutor number ──
+// GET  /panel2/api/testing        templates, replies to the last test sends, recent sends
+// POST /panel2/api/testing/:key   body: { parentPhone, parentName, tutorPhone, tutorName, dryRun }
+// See utils/testSends.js. A real send obeys the same switches as every other send.
+router.get("/api/testing", requireLogin, async (req, res) => {
+  try {
+    res.json({ ...(await testOverview()), sendingEnabled: panelSendingEnabled() && !LOCAL_SAFE_MODE });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+let testRunning = false;
+router.post("/api/testing/:key", requireLogin, async (req, res) => {
+  const isDryRun = (req.body || {}).dryRun !== false;
+  if (!isDryRun) {
+    if (LOCAL_SAFE_MODE) return res.status(403).json({ ok: false, reason: "Local safe mode: this server cannot save or send anything." });
+    if (!panelSendingEnabled()) {
+      return res.status(403).json({ ok: false, reason: "Sending is switched off on this server, so nothing was sent. Set PANEL_SENDING_ENABLED=true to allow it." });
+    }
+    if (testRunning) return res.status(409).json({ ok: false, reason: "A test message is already being sent. Try again in a moment." });
+  }
+  if (!isDryRun) testRunning = true;
+  try {
+    const result = await testSend(String(req.params.key), { ...(req.body || {}), dryRun: isDryRun });
+    res.status(result.ok === false ? 400 : 200).json(result);
+  } catch (error) {
+    console.error("[Panel 2] Test send failed:", error);
+    res.status(500).json({ ok: false, message: error.message });
+  } finally {
+    if (!isDryRun) testRunning = false;
   }
 });
 

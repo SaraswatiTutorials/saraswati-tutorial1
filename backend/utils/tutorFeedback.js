@@ -1,7 +1,7 @@
 /**
  * Parent feedback about the tutor chosen for the demo.
  *
- * Panel 2's step 7, "Tutor feedback from the parent", sends the parent a
+ * Panel 2's step 8, "Tutor feedback from the parent", sends the parent a
  * WhatsApp link to a short form about whoever is assigned to the enquiry
  * (the tutor confirmed in step 5). It is pressed by hand, after the demo. If
  * the parent then moves to another tutor from the top 3, pressing it again
@@ -122,7 +122,7 @@ const when = (d) => new Date(d).toLocaleString("en-IN", {
 });
 
 /**
- * Panel 2 step 7, and the admin panel's "Send feedback form" button. Works out (and,
+ * Panel 2 step 8, and the admin panel's "Send feedback form" button. Works out (and,
  * unless dryRun, sends) the feedback link for a tutor: the one named by
  * `tutorId` / `tutorName` (the admin panel, where the admin writes the tutor's
  * name), else the tutor assigned to this enquiry. `resend` sends a link that
@@ -150,7 +150,7 @@ export async function sendFeedbackLink(lead, { dryRun = true, resend = false, tu
   let record = await d.findRecord(lead._id, tutor?.id || null, tutorName);
 
   if (record?.submittedAt) {
-    return blocked(`${parentName || "The parent"} already gave feedback on ${tutorName} (${when(record.submittedAt)}). It is shown under step 7.`);
+    return blocked(`${parentName || "The parent"} already gave feedback on ${tutorName} (${when(record.submittedAt)}). It is shown under step 8.`);
   }
   const lastSent = record?.sends?.filter((s) => s.status === "Sent").at(-1);
   const approved = await d.isApproved(FEEDBACK_TEMPLATE);

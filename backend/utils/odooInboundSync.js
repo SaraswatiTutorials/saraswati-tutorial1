@@ -27,6 +27,9 @@
  *     (autoPipeline.js). After "Change some details", what the parent writes
  *     next (within 14 days) is added to that row's `changeRequests`, so
  *     Panel 2 shows what they want changed.
+ *   • the tutor answering the demo time the parent picked in the WhatsApp
+ *     calendar ("Yes, I can" / "Need another time"): handed to
+ *     demoSchedule.js, which confirms the demo or shows the tutor is busy.
  *   • anything else: saved with route "tutor", "parent" or "human_support"
  *     depending on who the number belongs to, for a person to read.
  *
@@ -109,7 +112,7 @@ export async function planMessage(m, deps, now = new Date()) {
     tutorId: "",
     replyToOdooMessageId: replyTo || null,
   };
-  const plan = { row, choice: null, reconfirm: null, changeRequest: null, what: "" };
+  const plan = { row, choice: null, reconfirm: null, changeRequest: null, demoReply: null, what: "" };
   const asChangeRequest = (reconf) => {
     plan.changeRequest = { id: reconf._id, text, at: row.receivedAt, inboundOdooMessageId: m.id };
     Object.assign(row, { replyAppliedAt: now, replyIntent: "change_details_text", replyOutcome: "change_request_recorded" });
@@ -125,6 +128,23 @@ export async function planMessage(m, deps, now = new Date()) {
       tutorId: invite.tutorId ? String(invite.tutorId) : "",
     });
     plan.what = `invite reply for ${invite.requirementId} (${invite.tutorName || "tutor"})`;
+    return plan;
+  }
+
+  // 1b. A tutor answering the demo time the parent picked (demoSchedule.js).
+  const demo = replyTo && deps.findDemoAsk ? await deps.findDemoAsk(replyTo) : null;
+  if (demo) {
+    const { tutorReplyIntent } = await import("./demoSchedule.js");
+    const intent = tutorReplyIntent(text);
+    Object.assign(row, {
+      route: "tutor", senderType: "tutor",
+      requirementId: demo.requirementId || "", parentEnquiryId: demo.leadId ? String(demo.leadId) : "",
+      tutorId: demo.tutorId ? String(demo.tutorId) : "",
+      replyAppliedAt: now, replyIntent: intent ? `demo_time_${intent}` : "unclear",
+      replyOutcome: intent ? "demo_reply_recorded" : "left_for_a_person",
+    });
+    if (intent) plan.demoReply = { id: demo._id, intent, text };
+    plan.what = `tutor ${intent === "yes" ? "accepted" : intent === "no" ? "cannot do" : "answered"} the demo time for ${demo.requirementId}`;
     return plan;
   }
 
@@ -255,6 +275,14 @@ export async function syncInboundMessages(deps, { dryRun = false, limit = BATCH 
       if (plan.reconfirm) await d.saveReconfirmReply(plan.reconfirm);
       if (plan.changeRequest) await d.saveChangeRequest(plan.changeRequest);
       await d.setCursor(m.id);
+      // The tutor answered the demo time: confirm it, or show they are busy
+      if (plan.demoReply && d.onDemoReply) {
+        try {
+          await d.onDemoReply(plan.demoReply);
+        } catch (err) {
+          console.error(`[InboundSync] Demo time reply failed for ${plan.row.requirementId}:`, err.message);
+        }
+      }
       // The parent's automatic reply: "Auto_Demo Booked Confirmation" after
       // "Yes,Correct", "Auto_Change Requirement Details" after "Change some
       // details" (reconfirmReply.js; once per answer)
@@ -361,6 +389,15 @@ export async function defaultDeps() {
         .sort({ createdAt: -1 }).limit(1).next();
       if (p) return { senderType: "parent", parentEnquiryId: String(p._id), requirementId: p.requirementId || "" };
       return null;
+    },
+    // The demo time the tutor was asked to confirm (demoSchedule.js)
+    findDemoAsk: (replyTo) => coll("demo_schedules").findOne(
+      { "tutorAsk.messageId": { $in: idForms(replyTo) } },
+      { projection: { requirementId: 1, leadId: 1, tutorId: 1 } },
+    ),
+    async onDemoReply({ id, intent, text }) {
+      const { handleTutorReply } = await import("./demoSchedule.js");
+      return handleTutorReply(id, intent, text);
     },
     saveInbound: (row) => coll("inbound_messages").insertOne(row),
     saveChoice: (row) => coll("tutor_assignments").insertOne(row),

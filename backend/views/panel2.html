@@ -474,6 +474,13 @@
   .meta-legend { margin: 6px 18px 14px; display: flex; align-items: center; gap: 6px; }
   .meta-legend i, .meta-legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--grey-soft); }
   .meta-legend b { background: var(--ok); opacity: .75; margin-left: 8px; }
+  .test-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .test-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .test-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .test-head .no { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 700; }
+  .test-title { flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 180px; }
+  .test-acts { display: flex; gap: 8px; }
+  .test-body { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
   .meta-setup ol { margin: 0; padding: 4px 18px 18px 38px; display: grid; gap: 12px; line-height: 1.55; color: var(--ink-2); }
   .meta-setup b { color: var(--ink); }
   .mod-card .src-head { padding-bottom: 6px; }
@@ -781,7 +788,7 @@
 
   .prog-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 13.5px; }
   .prog-head span { color: var(--mut); }
-  .pstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
+  .pstrip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
   .pstrip li { position: relative; }
   .pstrip li:not(:last-child)::after { content: ""; position: absolute; top: 13px; left: calc(50% + 15px); right: calc(-50% + 15px); height: 2px; background: var(--line); }
   .pstrip li.is-done:not(:last-child)::after { background: #b9e2ca; }
@@ -1198,7 +1205,7 @@ const SECTIONS = [
   { key: "health", label: "Health", icon: "pulse", sub: "Database, Odoo and WhatsApp" },
   { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
 ];
-const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "demo" ? "tools" : "health");
+const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "demo" || v === "testing" ? "tools" : "health");
 
 const PAGE_HEAD = {
   dashboard: ["Overview", "Enquiries, messages, feedback and system health for the period."],
@@ -1225,6 +1232,7 @@ const SEND_FILTERS = [
   { key: "invite", label: "Invite tutors", icon: "users" },
   { key: "top3", label: "Send top 3 to parent", icon: "star" },
   { key: "selected", label: "Confirm to the tutor", icon: "thumb" },
+  { key: "demo", label: "Schedule the demo", icon: "clock" },
   { key: "feedback", label: "Ask parent for feedback", icon: "doc" },
   { key: "failed", label: "Not delivered", icon: "alert", problem: true },
 ];
@@ -1564,7 +1572,7 @@ function menuFor(section, rows) {
       '<div class="group">Form</div><a class="side-link" href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">' +
         svg(ICON.open) + "<span>See the form parents get</span></a>";
   }
-  const keys = section === "tools" ? ["demo"] : MODULE_ORDER;
+  const keys = section === "tools" ? TOOL_ORDER : MODULE_ORDER;
   return '<div class="group">' + (section === "tools" ? "Tools" : "Health checks") + "</div>" + keys.map((k) => {
     const n = moduleProblems(k);
     return menuButton({ go: k + "|", label: MODULES[k].label, icon: MODULES[k].icon, n: n || "", current: view === k, problem: true });
@@ -1579,7 +1587,7 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
     chats: lastData ? rows.filter((b) => chatState(b).replied).length : 0,
     feedback: lastData ? feedbackRows(rows).filter((x) => x.f.submittedAt && Date.now() - new Date(x.f.submittedAt) < 7 * 864e5).length : 0,
     health: healthProblems(),
-    tools: moduleProblems("demo"),
+    tools: TOOL_ORDER.reduce((n, k) => n + moduleProblems(k), 0),
   };
   el("rail").innerHTML = SECTIONS.map((s) => {
     const n = badge[s.key] || 0;
@@ -1656,7 +1664,7 @@ function go(target) {
   setView(page);
   window.scrollTo(0, 0);
 }
-const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "demo" };
+const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing" };
 function goSection(key) {
   if (key === "health") return go("health|");
   setView(SECTION_HOME[key]);
@@ -2116,6 +2124,35 @@ function stepList(b) {
       };
     })(),
     (() => {
+      // The demo day and time: the parent picks it from a WhatsApp link,
+      // the confirmed tutor then confirms it (or asks for another time).
+      const d = b.demo;
+      const current = d && b.assignedTutor && d.tutorName === b.assignedTutor ? d : null;
+      const pick = current && current.pick;
+      const ask = current && current.tutorAsk;
+      const result = !current
+        ? "Not sent. Sends the parent a link to pick the demo day and a one-hour time (7 AM – 9 PM); the tutor then confirms it."
+        : current.lastStatus === "Failed" && !current.sentAt ? "Last send failed: " + esc(current.lastFailure || "unknown reason") + "."
+        : !pick ? "Link sent " + esc(when(current.sentAt)) + (current.openedAt ? ", opened" : ", not opened yet") + ". The parent has not picked a time yet."
+        : "Parent picked <b>" + esc(pick.dateLabel) + ", " + esc(pick.slotLabel) + "</b>" + (pick.at ? " (" + esc(when(pick.at)) + ")" : "") + ".<br>" +
+          (current.status === "confirmed" ? "✅ " + esc(current.tutorName) + " confirmed this time" + (current.tutorRepliedAt ? " " + esc(when(current.tutorRepliedAt)) : "") + "." +
+              (current.parentNotice ? " Parent " + (current.parentNotice.status === "Sent" ? "told on WhatsApp." : "not told: " + esc(current.parentNotice.failureReason || current.parentNotice.status) + ".") : "")
+            : current.status === "tutor_busy" ? "❌ " + esc(current.tutorName) + " cannot take the demo then. Send the link again so the parent can pick another time."
+            : !ask ? "Tutor not asked yet."
+            : ask.status === "Sent" ? "Asked " + esc(current.tutorName) + " to confirm " + esc(when(ask.at)) + "; no answer yet."
+            : "Could not ask " + esc(current.tutorName) + ": " + esc(ask.failureReason || ask.status) + ". Call the tutor to confirm.");
+      const sent = !!(current && current.sentAt);
+      return {
+        n: 7, title: "Schedule the demo", sends: "Sends WhatsApp to the parent",
+        result,
+        state: current && current.status === "confirmed" ? "done"
+          : current && (current.status === "tutor_busy" || (current.lastStatus === "Failed" && !current.sentAt)) ? "failed" : "",
+        actions: [{ stage: "demo", label: sent ? "Send again" : "Preview", resend: sent, enabled: !!b.assignedTutor && !!b.phone }],
+        why: !b.assignedTutor ? "Confirm the tutor chosen for the demo first (step 5)."
+          : !b.phone ? "No phone number." : "",
+      };
+    })(),
+    (() => {
       // One line per tutor the parent was asked about: a new tutor after a
       // change gets their own link, so earlier tutors' answers stay listed.
       const fb = b.feedback || [];
@@ -2133,7 +2170,7 @@ function stepList(b) {
         : f.sentAt ? "link sent " + esc(when(f.sentAt)) + (f.openedAt ? ", opened, not answered yet" : ", not opened yet")
         : "not sent");
       return {
-        n: 7, title: "Tutor feedback from the parent", sends: "Sends WhatsApp to the parent",
+        n: 8, title: "Tutor feedback from the parent", sends: "Sends WhatsApp to the parent",
         result: (fb.length ? fb.map((f) => '<div class="fb-line">' + line(f) + "</div>").join("")
           : "Not sent. After the demo, send the parent a short form about the tutor confirmed in step 5.") +
           '<div class="small" style="margin-top:6px"><a href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">See the form parents get</a></div>',
@@ -2151,6 +2188,9 @@ function stepList(b) {
   ];
   return steps.map((s) => ({ ...s, state: s.n === nextStep && s.state !== "failed" ? "next" : s.state }));
 }
+// The demo time link went out for the confirmed tutor and is not settled yet
+const demoPending = (b) => !!(b.demo && b.assignedTutor && b.demo.tutorName === b.assignedTutor && b.demo.sentAt &&
+  (b.demo.status === "sent" || b.demo.status === "picked"));
 const isParentsPick = (b, t) => !!b.chosen && (b.chosen.code ? b.chosen.code === t.code : b.chosen.name === t.name);
 
 // The full step list. Without actions it is the History tab: what happened, no buttons.
@@ -2178,7 +2218,7 @@ function stepSection(b, { actions = true } = {}) {
 const STEP_NAMES = {
   reconfirm: "Re-confirm with the parent", shortlist: "Shortlist tutors", invite: "Invite tutors",
   top3: "Send top 3 to the parent", selected: "Confirm to the tutor",
-  verify: "Verification & agreement", feedback: "Tutor feedback from the parent",
+  verify: "Verification & agreement", demo: "Schedule the demo", feedback: "Tutor feedback from the parent",
 };
 const FEEDBACK_DECISION = { continue: "Wants to continue", another: "Wants a different tutor", unsure: "Not sure yet" };
 // The real form with sample details; nothing entered there is saved
@@ -2191,6 +2231,23 @@ function kv(pairs) {
 
 // Exactly what the server says would go out, for the person about to send it.
 function previewBody(stage, j) {
+  if (stage === "demo") {
+    return kv([
+      ["To", esc(j.to)], ["Parent", esc(j.parentName)], ["Student", esc(j.studentName)],
+      ["Tutor", esc(j.tutorName) + (j.tutorCode ? " (" + esc(j.tutorCode) + ")" : "")],
+      ["Times offered", esc(j.slots)],
+      ["Template", esc(j.templateName) + (j.templateApproved ? "" : ' <span class="status s-wait">Waiting for Meta approval</span>')],
+      ["Link", esc(j.link)],
+      ["Tutor asked with", esc(j.tutorTemplateName) + " (Yes, I can / Need another time)"],
+      ["Parent told with", esc(j.confirmedTemplateName)],
+      ["Already sent", j.alreadySentAt ? esc(when(j.alreadySentAt)) : ""],
+      ["Picked so far", j.pick ? esc(j.pick.dateLabel + ", " + j.pick.slotLabel) : ""],
+    ]) +
+      (j.reason ? '<div class="note">' + esc(j.reason) + "</div>" : "") +
+      (j.warning ? '<div class="note">' + esc(j.warning) + "</div>" : "") +
+      '<div class="msg">' + esc(j.messagePreview) + "</div>" +
+      '<div class="small mut" style="margin-top:6px">The Pick demo time button opens the days and times to choose from. When the parent picks, the tutor is asked to confirm, and the parent is told once they do.</div>';
+  }
   if (stage === "feedback") {
     return kv([
       ["To", esc(j.to)], ["Parent", esc(j.parentName)],
@@ -2280,7 +2337,8 @@ function sendLabel(stage, j) {
 }
 const canSend = (stage, j) => stage === "shortlist" ? (j.tutorCount || 0) > 0
   : stage === "invite" || stage === "verify" ? (j.willSend || 0) > 0
-  : stage === "feedback" ? j.willSend !== false : true;
+  : stage === "feedback" ? j.willSend !== false
+  : stage === "demo" ? j.willSend !== false : true;
 
 function previewBlock(b) {
   const p = previews[idOf(b)];
@@ -2434,10 +2492,11 @@ const STEP_HELP = {
   4: "Sends the parent up to 3 tutors who said yes, so they can pick one for the demo.",
   5: "Tells the tutor the parent picked them for the demo class.",
   6: "Sends tutors a login link to finish verification, and the agreement to sign.",
-  7: "After the demo, sends the parent a short form about the tutor.",
+  7: "Sends the parent a link to pick the demo day and time; the tutor then confirms it.",
+  8: "After the demo, sends the parent a short form about the tutor.",
 };
-const STEP_SHORT = { 1: "Re-confirm", 2: "Shortlist", 3: "Invite", 4: "Top 3", 5: "Confirm tutor", 6: "Verify", 7: "Feedback" };
-const STEP_ICON = { 1: "check", 2: "list", 3: "users", 4: "star", 5: "thumb", 6: "lock", 7: "doc" };
+const STEP_SHORT = { 1: "Re-confirm", 2: "Shortlist", 3: "Invite", 4: "Top 3", 5: "Confirm tutor", 6: "Verify", 7: "Demo time", 8: "Feedback" };
+const STEP_ICON = { 1: "check", 2: "list", 3: "users", 4: "star", 5: "thumb", 6: "lock", 7: "clock", 8: "doc" };
 const STATE_WORD = { done: ["Done", "s-ok"], next: ["Next", "s-act"], failed: ["Needs a retry", "s-bad"], "": ["Not yet", "s-none"] };
 
 // The step results hold a little HTML (bold names, stars); a tile only needs the words.
@@ -2455,10 +2514,15 @@ function nextOf(b, steps = stepList(b)) {
     // A step that went wrong but can be pressed again (Invite more after no yes, Try again).
     const retry = steps.find((x) => x.state === "failed" && x.actions.some((a) => a.enabled));
     if (retry) return { s: retry, ready: true };
-    // Once a tutor is confirmed, the feedback form is what is left (if not sent yet).
-    const fb = steps[6];
-    const sentAlready = fb.actions[0] && fb.actions[0].resend;
-    if (fb.actions[0] && fb.actions[0].enabled && !sentAlready) return { s: fb, ready: true };
+    // Once a tutor is confirmed, the demo time link and then the feedback form
+    // are what is left (each if not sent yet).
+    // While the parent or the tutor still has to answer the demo time, wait.
+    for (const n of [7, 8]) {
+      const st = steps.find((x) => x.n === n);
+      const a = st && st.actions[0];
+      if (a && a.enabled && !a.resend) return { s: st, ready: true };
+      if (n === 7 && demoPending(b)) return { s, ready: false };
+    }
     return { s, ready: false };
   }
   return { s, ready: true };
@@ -2492,7 +2556,7 @@ function nextTab(b) {
   let card;
   if (s && ready) {
     card = '<div class="next-card">' +
-      '<div class="nc-top"><span class="nc-kick">' + (s.state === "failed" ? "Try again · step " : "Next step · ") + s.n + " of 7</span>" + sendsTo(s) + "</div>" +
+      '<div class="nc-top"><span class="nc-kick">' + (s.state === "failed" ? "Try again · step " : "Next step · ") + s.n + " of " + steps.length + "</span>" + sendsTo(s) + "</div>" +
       "<h3>" + esc(s.title) + "</h3>" +
       '<p class="nc-help">' + esc(STEP_HELP[s.n]) + "</p>" +
       (s.why ? '<p class="nc-why">' + s.why + "</p>" : "") +
@@ -2500,10 +2564,11 @@ function nextTab(b) {
       '<div class="nc-foot">' + svg(ICON.lock, 14) + "Nothing is sent until you check the preview and press Send.</div>" +
     "</div>";
   } else {
-    const allDone = b.assignedTutor && steps[6].state === "done";
+    const allDone = b.assignedTutor && steps.find((x) => x.n === 8).state === "done";
     const failed = steps.find((x) => x.state === "failed");
     const why = failed ? "<b>" + esc(failed.title) + "</b> did not go through: " + esc(plainText(failed.result)) + (failed.why ? " " + failed.why : "")
       : s && s.why ? s.why : allDone ? "The tutor is confirmed and the parent has answered the feedback form."
+      : demoPending(b) ? (b.demo.pick ? "Waiting for " + esc(b.demo.tutorName) + " to confirm the demo time the parent picked." : "Waiting for the parent to pick a demo time from the link.")
       : b.assignedTutor ? "Waiting for the parent to answer the feedback form." : "Waiting for replies.";
     card = '<div class="next-card is-wait' + (failed ? " is-bad" : "") + '">' +
       '<div class="nc-top"><span class="nc-kick">' + (failed ? "Needs attention" : allDone ? "All done" : "Waiting") + "</span></div>" +
@@ -2514,7 +2579,7 @@ function nextTab(b) {
   }
   const lastIn = threadFor(b).filter((e) => e.side === "in" && e.at).at(-1);
   return '<section class="sec">' +
-      '<div class="prog-head"><b>Progress</b><span>' + done + " of 7 steps done</span></div>" + progressStrip(steps) +
+      '<div class="prog-head"><b>Progress</b><span>' + done + " of " + steps.length + " steps done</span></div>" + progressStrip(steps) +
       card + previewBlock(b) + resultBlock(b) +
     "</section>" +
     '<section class="sec quick">' +
@@ -2726,6 +2791,20 @@ function threadFor(b) {
       add({ at: x.at, side: "out", party: "tutor", who: "To " + (v.name || v.code || "tutor"), title,
         delivery: x.delivery, failed: x.status === "Failed", why: x.status === "Failed" ? x.failureReason : x.deliveryError });
     }
+  }
+
+  if (b.demo) {
+    const d = b.demo;
+    if (d.sentAt || d.lastStatus === "Failed") add({ at: d.sentAt, side: "out", party: "parent", title: "Pick your demo time",
+      html: "Demo time link for <b>" + esc(d.tutorName) + "</b>", failed: d.lastStatus === "Failed" && !d.sentAt, why: d.lastFailure });
+    if (d.pick) add({ at: d.pick.at, side: "in", party: "parent", keep: true, who: "Demo time page", title: "Demo time picked",
+      html: "📅 " + esc(d.pick.dateLabel) + "<br>🕒 " + esc(d.pick.slotLabel) });
+    if (d.tutorAsk && d.tutorAsk.status !== "Not sent") add({ at: d.tutorAsk.at, side: "out", party: "tutor", who: "To " + d.tutorName, title: "Can you take the demo then?",
+      failed: d.tutorAsk.status === "Failed", why: d.tutorAsk.failureReason });
+    if (d.tutorRepliedAt) add({ at: d.tutorRepliedAt, side: "in", party: "tutor", who: d.tutorName, title: "Demo time",
+      html: d.tutorReply === "yes" ? "✅ Yes, I can" : "❌ Needs another time" });
+    if (d.parentNotice && d.parentNotice.status !== "Not sent") add({ at: d.parentNotice.at, side: "out", party: "parent", title: "Demo confirmed",
+      failed: d.parentNotice.status === "Failed", why: d.parentNotice.failureReason });
   }
 
   for (const f of b.feedback || []) {
@@ -3040,7 +3119,7 @@ function renderFeedback(rows) {
     statTile("Want to continue", stay, "thumb", "st-green", change ? '<span class="bad">' + change + " want another tutor</span>" : "Nobody asked for another tutor");
   const body = list.length ? '<div class="fb-grid">' + list.map(fbCard).join("") + "</div>"
     : '<div class="card dash-empty">' + (all.length ? "No feedback under “" + esc(label) + "”."
-      : query ? "No feedback matches your search." : "No feedback forms in this period. They go out from step 7 of an enquiry, after the demo class.") + "</div>";
+      : query ? "No feedback matches your search." : "No feedback forms in this period. They go out from step 8 of an enquiry, after the demo class.") + "</div>";
   if (stats + body === lastFbHtml) return;
   el("fbStats").innerHTML = stats;
   el("fbBody").innerHTML = body;
@@ -3069,7 +3148,7 @@ function inSendFilter(b, key) {
   if (key === "all") return !!t || !!chatState(b).failed;
   return !!t && t.key === key;
 }
-const TODO_ORDER = ["failed", "top3", "selected", "reconfirm", "invite", "shortlist", "feedback"];
+const TODO_ORDER = ["failed", "top3", "selected", "reconfirm", "invite", "shortlist", "demo", "feedback"];
 const TODO_HEAD = {
   failed: ["Not delivered", "WhatsApp did not deliver a message. Open the chat to see why, then try again from the enquiry."],
   reconfirm: ["Re-confirm with the parent", "New enquiries: ask the parent to confirm their details."],
@@ -3077,6 +3156,7 @@ const TODO_HEAD = {
   invite: ["Invite tutors", "Send the requirement to the shortlisted tutors."],
   top3: ["Send top 3 to the parent", "Tutors said yes. Send the parent their options."],
   selected: ["Confirm to the tutor", "The parent picked a tutor. Tell the tutor."],
+  demo: ["Schedule the demo", "The tutor is confirmed. Send the parent the link to pick the demo day and time."],
   feedback: ["Ask the parent for feedback", "The tutor is confirmed. After the demo, ask how it went."],
 };
 
@@ -3181,6 +3261,7 @@ function renderDashboard(rows) {
     ["send|invite", "Invite tutors", "users", n("invite") + n("shortlist"), "Shortlist and invite tutors", ""],
     ["send|top3", "Send top 3 to parents", "star", n("top3"), "Tutors said yes, parents are waiting", "amber"],
     ["send|selected", "Confirm tutors", "thumb", n("selected"), "Parents picked a tutor", "green"],
+    ["send|demo", "Schedule demos", "clock", n("demo"), "Parent picks the demo day and time", ""],
     ["send|feedback", "Ask for demo feedback", "doc", n("feedback"), "After the demo class", "violet"],
     ["chats|replied", "Read parent replies", "chat", replied, "Parents who wrote back", "teal"],
     ["send|failed", "Fix not delivered", "alert", n("failed"), "WhatsApp could not deliver", "red"],
@@ -3286,9 +3367,17 @@ MODULES.demo = {
   render: (d) => renderDemo(d),
   problems: (d) => (d && d.templates && (!d.templates.profile.approved || !d.templates.agreement.approved) ? 1 : 0),
 };
-// The health checks refresh on a timer; the demo page only loads when opened.
+MODULES.testing = {
+  label: "Testing", icon: "check", url: "/panel2/api/testing", noPeriod: true,
+  title: "Testing: every message to test numbers",
+  lede: "Send each WhatsApp message of the pipeline to a test parent number and a test tutor number, with sample details, and see the replies come back. No real parent or tutor is messaged.",
+  render: (d) => renderTesting(d),
+  problems: () => 0,
+};
+// The health checks refresh on a timer; the tool pages only load when opened.
 const MODULE_ORDER = ["mongodb", "odoo", "meta", "data"];
-for (const key of [...MODULE_ORDER, "demo"]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
+const TOOL_ORDER = ["testing", "demo"];
+for (const key of [...MODULE_ORDER, ...TOOL_ORDER]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
 let shownHtml = "";
 
@@ -3305,7 +3394,7 @@ function setView(next) {
   view = isModule(next) || BOARD_VIEWS.includes(next) ? next : "dashboard";
   store.set("panel2-view", view);
   const onModule = isModule(view);
-  if (onModule && view !== "demo") store.set("panel2-health", view);
+  if (onModule && !TOOL_ORDER.includes(view)) store.set("panel2-health", view);
   el("pipelineView").hidden = onModule;
   el("healthView").hidden = !onModule;
   for (const [v, id] of [["dashboard", "dashPage"], ["send", "sendPage"], ["pipeline", "enqPage"], ["chats", "chatPage"], ["feedback", "fbPage"], ["reports", "reportsPage"]]) el(id).hidden = view !== v;
@@ -3399,6 +3488,133 @@ function renderHealth() {
 const demo = { name: "", phone: "", busy: false, preview: null, result: null, error: "" };
 const okMark = (yes, yesText, noText) => '<span class="status ' + (yes ? "s-ok" : "s-bad") + '">' + esc(yes ? yesText : noText) + "</span>";
 const demoDigits = (v) => { let x = String(v || "").replace(/\D/g, ""); if (x.length === 12 && x.startsWith("91")) x = x.slice(2); if (x.length === 11 && x.startsWith("0")) x = x.slice(1); return x; };
+
+/* ---- Testing page ---- */
+
+const TEST_FIELDS = ["parentName", "parentPhone", "tutorName", "tutorPhone"];
+const testing = (() => {
+  let saved = {};
+  try { saved = JSON.parse(store.get("panel2-testing") || "{}") || {}; } catch {}
+  const t = { busy: "", previews: {}, results: {}, error: "" };
+  for (const k of TEST_FIELDS) t[k] = String(saved[k] || "");
+  return t;
+})();
+const saveTesting = () => store.set("panel2-testing", JSON.stringify(Object.fromEntries(TEST_FIELDS.map((k) => [k, testing[k]]))));
+const statusTag = (s, okText = "Sent") => s === "Sent" ? '<span class="status s-ok">' + esc(okText) + "</span>"
+  : s === "Failed" ? '<span class="status s-bad">Failed</span>' : s ? '<span class="status s-wait">' + esc(s) + "</span>" : "";
+
+function testRepliesHtml(r) {
+  const rows = [];
+  if (r.reconfirm) rows.push(["Re-confirmation", (r.reconfirm.reply
+    ? "Parent tapped <b>" + esc(r.reconfirm.reply) + "</b> " + esc(when(r.reconfirm.repliedAt)) +
+      (r.reconfirm.autoReply ? ". Automatic reply: " + statusTag(r.reconfirm.autoReply.status === "sent" ? "Sent" : r.reconfirm.autoReply.status) +
+        (r.reconfirm.autoReply.reason ? ' <span class="mut small">' + esc(r.reconfirm.autoReply.reason) + "</span>" : "") : "")
+    : r.reconfirm.sent ? "Sent " + esc(when(r.reconfirm.sentAt)) + ". No reply yet." : "Last send failed.")]);
+  if (r.top3) rows.push(["Top 3 options", r.top3.choice
+    ? "Parent chose <b>option " + esc(r.top3.choice.choice) + "</b> (" + esc(r.top3.choice.tutorName) + ") " + esc(when(r.top3.choice.at))
+    : r.top3.sent ? "Sent " + esc(when(r.top3.sentAt)) + ". No choice yet." : "Last send failed."]);
+  if (r.demo) {
+    const d = r.demo;
+    rows.push(["Demo time", !d.sentAt ? "Last send failed."
+      : !d.pick ? "Link sent " + esc(when(d.sentAt)) + (d.openedAt ? ", opened" : ", not opened yet") + ". No time picked yet."
+      : "Parent picked <b>" + esc(d.pick.dateLabel + ", " + d.pick.slotLabel) + "</b>. " +
+        (d.status === "confirmed" ? "✅ Tutor said yes. Parent told: " + statusTag(d.parentNotice && d.parentNotice.status) +
+            (d.parentNotice && d.parentNotice.failureReason ? ' <span class="mut small">' + esc(d.parentNotice.failureReason) + "</span>" : "")
+          : d.status === "tutor_busy" ? "❌ Tutor needs another time."
+          : d.tutorAsk ? "Tutor asked: " + statusTag(d.tutorAsk.status) + (d.tutorAsk.failureReason ? ' <span class="mut small">' + esc(d.tutorAsk.failureReason) + "</span>" : "") + (d.tutorAsk.status === "Sent" ? " Waiting for the tutor to tap." : "")
+          : "")]);
+  }
+  if (r.feedback) {
+    const f = r.feedback;
+    rows.push(["Feedback form", f.submittedAt
+      ? "Answered " + esc(when(f.submittedAt)) + ": " + (f.demoHappened === "yes" ? esc(f.overall) + "/5, " + esc(FEEDBACK_DECISION[f.decision] || f.decision) : "demo not happened yet") +
+        (f.comment ? ' · "' + esc(f.comment) + '"' : "")
+      : f.sentAt ? "Link sent " + esc(when(f.sentAt)) + (f.openedAt ? ", opened, not answered yet." : ", not opened yet.") : "Last send failed."]);
+  }
+  return rows.length ? kv(rows) : '<div class="none">Nothing sent yet. Replies to the test messages show here.</div>';
+}
+
+function renderTesting(d) {
+  const t = testing;
+  const msgs = d.messages || [];
+  const field = (k, label, ph, tel) => '<label>' + label + '<input class="select" style="width:100%" data-test="' + k + '"' +
+    (tel ? ' inputmode="tel"' : "") + ' placeholder="' + esc(ph) + '" value="' + esc(t[k]) + '"></label>';
+  const row = (m) => {
+    const p = t.previews[m.key], r = t.results[m.key];
+    const busy = t.busy === m.key;
+    const canSend = d.sendingEnabled && p && p.ok !== false && !t.busy;
+    return '<li class="test-row"><div class="test-head">' +
+        '<span class="no">' + esc(m.step) + "</span>" +
+        '<div class="test-title"><b>' + esc(m.label) + '</b><span class="who-tag ' + (m.to === "parent" ? "parent" : "tutor") + '">' + svg(ICON.send, 13) + "To " + esc(m.to) + "</span></div>" +
+        '<div class="test-acts"><button class="btn" data-action="test-preview" data-key="' + m.key + '"' + (t.busy ? " disabled" : "") + ">" + (busy && !p ? "Working…" : "Preview") + "</button>" +
+        '<button class="btn btn-send" data-action="test-send" data-key="' + m.key + '"' + (canSend ? "" : " disabled") + ">" + (busy && p ? "Sending…" : "Send") + "</button></div>" +
+      "</div>" +
+      (p ? '<div class="test-body">' + (p.ok === false ? '<div class="alert">' + esc(p.reason || p.message || "Cannot send.") + "</div>"
+        : kv([
+            ["To", esc(p.phone)],
+            ["Template", esc(p.templateName) + " " + okMark(p.templateApproved, "Approved", "Not approved yet")],
+            ["Link", p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">' + esc(p.link) + "</a>" : ""],
+          ]) +
+          (p.note ? '<div class="note">' + esc(p.note) + "</div>" : "") +
+          '<div class="msg">' + esc(p.messageBody) + "</div>" +
+          (p.replies ? '<div class="small mut" style="margin-top:6px">' + esc(p.replies) + "</div>" : "")) + "</div>" : "") +
+      (r ? '<div class="test-body">' + (r.sent ? '<span class="status s-ok">Sent</span> to ' + esc(r.phone) + (r.link ? ' · <a href="' + esc(r.link) + '" target="_blank" rel="noopener">open the link</a>' : "")
+        : '<span class="status s-bad">Not sent</span> ' + esc(r.failureReason || r.reason || r.message || "")) + "</div>" : "") +
+      "</li>";
+  };
+
+  return '<section class="card" style="padding:18px;margin-bottom:16px">' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">' +
+        field("parentName", "Test parent name", "Test Parent") + field("parentPhone", "Test parent WhatsApp number", "+91 98xxx xxxxx", true) +
+        field("tutorName", "Test tutor name", "Test Tutor") + field("tutorPhone", "Test tutor WhatsApp number", "+91 98xxx xxxxx", true) +
+      "</div>" +
+      '<div style="margin-top:12px">' + kv([
+        ["Sending on this server", okMark(d.sendingEnabled, "On", "Off: preview only")],
+        ["Test enquiry", d.testLead ? esc(d.testLead.requirementId) + (d.testLead.odooLeadId ? " · Odoo lead #" + esc(d.testLead.odooLeadId) : " · no Odoo lead") : "None found"],
+        ["Sample details", esc(d.sample ? d.sample.studentName + ", class " + d.sample.classGrade + " " + d.sample.curriculum + ", " + d.sample.subjects.join(", ") + ", " + d.sample.area : "")],
+      ]) + "</div>" +
+      '<div class="small mut">The numbers are kept on this computer only. Preview a message first; nothing is sent until you press Send.</div>' +
+      (t.error ? '<div class="alert" style="margin-top:12px">' + esc(t.error) + "</div>" : "") +
+    "</section>" +
+    '<section class="card" style="padding:18px;margin-bottom:16px"><h3 style="margin-top:0">Messages, in pipeline order</h3><ol class="test-list">' + msgs.map(row).join("") + "</ol></section>" +
+    '<section class="card" style="padding:18px;margin-bottom:16px"><h3 style="margin-top:0">Replies</h3>' + testRepliesHtml(d.replies || {}) +
+      '<div class="small mut" style="margin-top:8px">Updates when you refresh this page.</div></section>' +
+    '<section class="card" style="padding:18px"><h3 style="margin-top:0">Recent test sends</h3>' +
+      ((d.recent || []).length
+        ? table(["Message", "To", "Result", "When"], d.recent.map((x) => [
+            esc((msgs.find((m) => m.key === x.key) || {}).label || x.key) + '<div class="sub">' + esc(x.templateName || "") + "</div>",
+            esc(x.to) + '<div class="sub">' + esc(x.phone || "") + "</div>",
+            statusTag(x.status) + (x.failureReason ? '<div class="err">' + esc(x.failureReason) + "</div>" : ""),
+            esc(when(x.at)),
+          ]))
+        : '<div class="none">No test sent yet.</div>') +
+    "</section>";
+}
+
+async function runTest(key, send) {
+  const m = ((MODULES.testing.data || {}).messages || []).find((x) => x.key === key);
+  const phone = m && (m.to === "parent" ? testing.parentPhone : testing.tutorPhone);
+  if (send && !window.confirm("Send the test \"" + (m ? m.label : key) + "\" to " + phone + " on WhatsApp?")) return;
+  testing.busy = key; testing.error = "";
+  if (!send) delete testing.results[key];
+  shownHtml = ""; renderHealth();
+  try {
+    const r = await fetch("/panel2/api/testing/" + encodeURIComponent(key), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
+      body: JSON.stringify({ ...Object.fromEntries(TEST_FIELDS.map((k) => [k, testing[k]])), dryRun: !send }),
+    });
+    if (r.status === 401) { signOut(); return; }
+    const j = await r.json().catch(() => ({}));
+    if (send) { testing.results[key] = j; delete testing.previews[key]; }
+    else testing.previews[key] = j;
+  } catch (err) {
+    testing.error = "Could not reach the server: " + err.message;
+  }
+  testing.busy = "";
+  shownHtml = ""; renderHealth();
+  if (send) loadModule("testing", true);
+}
 
 function renderDemo(d) {
   const t = d.templates || {};
@@ -4182,6 +4398,15 @@ el("healthBody").addEventListener("toggle", (e) => {
 }, true);
 
 el("healthBody").addEventListener("input", (e) => {
+  const tf = e.target.closest("[data-test]");
+  if (tf) {
+    testing[tf.dataset.test] = tf.value;
+    saveTesting();
+    // Different numbers need a new preview; the page is redrawn when the field is left
+    if (/Phone$/.test(tf.dataset.test)) testing.stale = true;
+    if (MODULES.testing.data && !testing.stale) shownHtml = renderTesting(MODULES.testing.data);
+    return;
+  }
   const f = e.target.closest("[data-demo]");
   if (!f) return;
   demo[f.dataset.demo] = f.value;
@@ -4196,7 +4421,18 @@ el("healthBody").addEventListener("input", (e) => {
   }
 });
 
+el("healthBody").addEventListener("change", (e) => {
+  if (!e.target.closest("[data-test]") || !testing.stale) return;
+  testing.stale = false;
+  testing.previews = {};
+  shownHtml = ""; renderHealth();
+});
+
 el("healthBody").addEventListener("click", (e) => {
+  const tp = e.target.closest('[data-action="test-preview"]');
+  if (tp && !tp.disabled) { runTest(tp.dataset.key, false); return; }
+  const ts = e.target.closest('[data-action="test-send"]');
+  if (ts && !ts.disabled) { runTest(ts.dataset.key, true); return; }
   const dp = e.target.closest('[data-action="demo-preview"]');
   if (dp && !dp.disabled) { runDemo(false); return; }
   const ds = e.target.closest('[data-action="demo-send"]');
