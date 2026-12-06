@@ -2141,7 +2141,12 @@ function stepList(b) {
         ? "Not sent. Sends the parent a WhatsApp message to pick the demo day and a one-hour time (7 AM – 9 PM); the tutor then confirms it."
         : current.lastStatus === "Failed" && !current.sentAt ? "Last send failed: " + esc(current.lastFailure || "unknown reason") + "."
         : !pick ? (current.channel === "flow" ? "WhatsApp calendar sent " + esc(when(current.sentAt))
-            : "Link sent " + esc(when(current.sentAt)) + (current.openedAt ? ", opened" : ", not opened yet")) + ". The parent has not picked a time yet."
+            : "Link sent " + esc(when(current.sentAt)) + (current.openedAt ? ", opened" : ", not opened yet")) + ". " +
+          (["error", "bounced", "cancel"].includes(current.delivery) ? "It did not reach the parent's phone" + (current.deliveryError ? ": " + esc(current.deliveryError) : "") + ". Call the parent, or send again."
+            : current.delivery === "read" ? "The parent has read it but not picked a time yet."
+            : current.delivery === "delivered" ? "It is on the parent's phone; no time picked yet."
+            : current.delivery === "sent" ? "Meta took it, but the parent's phone has not confirmed it yet."
+            : "The parent has not picked a time yet.")
         : "Parent picked <b>" + esc(pick.dateLabel) + ", " + esc(pick.slotLabel) + "</b>" + (pick.at ? " (" + esc(when(pick.at)) + ")" : "") + ".<br>" +
           (current.status === "confirmed" ? "✅ " + esc(current.tutorName) + " confirmed this time" + (current.tutorRepliedAt ? " " + esc(when(current.tutorRepliedAt)) : "") + "." +
               (current.parentNotice ? " Parent " + (current.parentNotice.status === "Sent" ? "told on WhatsApp." : "not told: " + esc(current.parentNotice.failureReason || current.parentNotice.status) + ".") : "")
@@ -2203,6 +2208,7 @@ function demoState(b) {
   const d = currentDemo(b);
   if (!d) return ["Not sent", "s-act"];
   if (d.lastStatus === "Failed" && !d.sentAt) return ["Send failed", "s-bad"];
+  if (!d.pick && ["error", "bounced", "cancel"].includes(d.delivery)) return ["Not delivered", "s-bad"];
   if (d.status === "confirmed" && d.pick) return ["Confirmed · " + d.pick.dateLabel + ", " + d.pick.slotLabel.split(" – ")[0], "s-ok"];
   if (d.status === "tutor_busy") return ["Tutor can't then", "s-bad"];
   if (d.pick) return d.tutorAsk && d.tutorAsk.status === "Failed" ? ["Tutor not asked", "s-bad"] : ["Waiting for tutor", "s-wait"];
@@ -2786,6 +2792,18 @@ const isRefused = (e) => e.side === "out" && (e.failed || e.delivery === "error"
 // Ticks like WhatsApp's: one for sent, two for delivered, blue for read.
 const TICK_ONE = '<path d="m5 12.5 4.5 4.5L19 7.5"/>';
 const TICK_TWO = '<path d="m2 12.5 4.5 4.5L16 7.5"/><path d="m9.5 16 1 1L20 7.5"/>';
+// Did a message reach the phone? From Odoo's state for it, which Meta's receipts keep up to date.
+// "sent" means Meta took it but the phone has not confirmed yet; "" means no record to tell from.
+function reachTag(state, reason) {
+  if (state === "read" || state === "replied") return '<span class="status s-ok">Read</span>';
+  if (state === "delivered") return '<span class="status s-ok">Delivered</span>';
+  if (state === "error" || state === "bounced" || state === "cancel")
+    return '<span class="status s-bad">Not delivered</span>' + (reason ? '<div class="err">' + esc(reason) + "</div>" : "");
+  if (state === "sent") return '<span class="status s-wait" title="Meta took it; the phone has not confirmed it yet">Not on the phone yet</span>';
+  if (state === "outgoing") return '<span class="status s-none">Sending</span>';
+  return '<span class="mut small" title="Sent before delivery was recorded, or Odoo could not be reached">Unknown</span>';
+}
+
 function tickFor(e) {
   if (e.side !== "out") return "";
   if (isRefused(e)) return '<span class="tick bad" title="Not delivered">' + svg(ICON.alert, 13) + "</span>";
@@ -2867,7 +2885,8 @@ function threadFor(b) {
     const d = b.demo, flow = d.channel === "flow";
     // The calendar goes out from Meta, so Odoo's copy of the chat never has it: keep ours
     if (d.sentAt || d.lastStatus === "Failed") add({ at: d.sentAt, side: "out", party: "parent", demo: true, keep: flow, title: "Pick your demo time",
-      html: (flow ? "WhatsApp calendar" : "Demo time link") + " for <b>" + esc(d.tutorName) + "</b>", failed: d.lastStatus === "Failed" && !d.sentAt, why: d.lastFailure });
+      html: (flow ? "WhatsApp calendar" : "Demo time link") + " for <b>" + esc(d.tutorName) + "</b>", failed: d.lastStatus === "Failed" && !d.sentAt,
+      delivery: d.delivery, why: d.deliveryError || d.lastFailure });
     if (d.pick) add({ at: d.pick.at, side: "in", party: "parent", demo: true, keep: true, who: flow ? "WhatsApp calendar" : "Demo time page", title: "Demo time picked",
       html: "📅 " + esc(d.pick.dateLabel) + "<br>🕒 " + esc(d.pick.slotLabel) + (d.picks > 1 ? '<div class="small mut">Picked ' + d.picks + " times; this is the latest.</div>" : "") });
     if (d.tutorAsk && d.tutorAsk.status !== "Not sent") add({ at: d.tutorAsk.at, side: "out", party: "tutor", demo: true, who: "To " + d.tutorName, title: "Can you take the demo then?",
@@ -3589,7 +3608,7 @@ function testRepliesHtml(r) {
   if (r.demo) {
     const d = r.demo;
     rows.push(["Demo time", !d.sentAt ? "Last send failed."
-      : !d.pick ? "Link sent " + esc(when(d.sentAt)) + (d.openedAt ? ", opened" : ", not opened yet") + ". No time picked yet."
+      : !d.pick ? "Sent " + esc(when(d.sentAt)) + " " + reachTag(d.delivery, d.deliveryError) + (d.openedAt ? " Link opened." : "") + " No time picked yet."
       : "Parent picked <b>" + esc(d.pick.dateLabel + ", " + d.pick.slotLabel) + "</b>. " +
         (d.status === "confirmed" ? "✅ Tutor said yes. Parent told: " + statusTag(d.parentNotice && d.parentNotice.status) +
             (d.parentNotice && d.parentNotice.failureReason ? ' <span class="mut small">' + esc(d.parentNotice.failureReason) + "</span>" : "")
@@ -3654,10 +3673,11 @@ function renderTesting(d) {
       '<div class="small mut" style="margin-top:8px">Updates when you refresh this page.</div></section>' +
     '<section class="card" style="padding:18px"><h3 style="margin-top:0">Recent test sends</h3>' +
       ((d.recent || []).length
-        ? table(["Message", "To", "Result", "When"], d.recent.map((x) => [
+        ? table(["Message", "To", "Result", "Reached the phone", "When"], d.recent.map((x) => [
             esc((msgs.find((m) => m.key === x.key) || {}).label || x.key) + '<div class="sub">' + esc(x.templateName || "") + "</div>",
             esc(x.to) + '<div class="sub">' + esc(x.phone || "") + "</div>",
             statusTag(x.status) + (x.failureReason ? '<div class="err">' + esc(x.failureReason) + "</div>" : ""),
+            x.status === "Sent" ? reachTag(x.delivery, x.deliveryError) : "",
             esc(when(x.at)),
           ]))
         : '<div class="none">No test sent yet.</div>') +

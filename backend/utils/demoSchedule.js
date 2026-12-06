@@ -237,7 +237,7 @@ export async function sendDemoCalendar(lead, { dryRun = true, resend = false } =
   }
 
   const result = channel === "flow"
-    ? await d.sendFlow({ phone, parentName: parentName || "Parent", tutorName, studentName: studentName || "your child", token })
+    ? await d.sendFlow({ phone, parentName: parentName || "Parent", tutorName, studentName: studentName || "your child", token, leadId: lead.odooLeadId || null })
     : await d.send({
       phoneNumber: phone,
       messageBody: linkMessage({ parentName, tutorName, studentName, link }),
@@ -253,7 +253,8 @@ export async function sendDemoCalendar(lead, { dryRun = true, resend = false } =
   await d.recordSend(record, send);
   if (!result.success) return { ...plan, sent: false, failureReason: notApprovedReason(templateName, result) };
 
-  if (lead.odooLeadId) {
+  // A calendar Odoo keeps a record of (demoFlow.recordInOdoo) is already in the lead's history
+  if (lead.odooLeadId && !(channel === "flow" && result.messageId)) {
     d.note(lead.odooLeadId, channel === "flow"
       ? `Demo time calendar sent to the parent on WhatsApp, for tutor ${tutorName}. It went from Meta directly, so it is not in Odoo's WhatsApp chat.`
       : `Demo time link sent to the parent on WhatsApp, for tutor ${tutorName}.`).catch(() => {});

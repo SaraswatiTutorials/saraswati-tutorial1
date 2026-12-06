@@ -170,3 +170,26 @@ test("a template Meta has not approved is explained", async () => {
   assert.match(r.failureReason, /isn't approved by Meta yet/);
   assert.equal(w.log.logs[0].status, "Failed");
 });
+
+test("recent sends say whether each one reached the phone, from Odoo's state", async () => {
+  const w = world();
+  w.deps.recentLog = async () => [
+    { key: "demo", status: "Sent", whatsappMessageId: "4801" },
+    { key: "demo", status: "Sent", whatsappMessageId: "wamid.OLD" }, // a calendar sent before Odoo kept a record of it
+    { key: "selected", status: "Sent", whatsappMessageId: "4802" },
+  ];
+  w.deps.latest = async (coll) => (coll === "demo_schedules" ? { status: "sent", lastSentAt: new Date(), sends: [{ status: "Sent", whatsappMessageId: "4801" }] } : null);
+  let asked;
+  w.deps.deliveryStates = async (ids) => { asked = ids; return new Map([[4801, { state: "read", reason: "" }], [4802, { state: "error", reason: "131026 : Message undeliverable" }]]); };
+  const o = await ts.testOverview(w.deps);
+  assert.deepEqual(asked.sort(), [4801, 4801, 4802].sort());
+  assert.deepEqual(o.recent.map((r) => r.delivery), ["read", "", "error"]);
+  assert.equal(o.recent[2].deliveryError, "131026 : Message undeliverable");
+  assert.equal(o.replies.demo.delivery, "read");
+
+  // Odoo down: the page still loads, delivery just unknown
+  w.deps.deliveryStates = async () => { throw new Error("Odoo down"); };
+  const down = await ts.testOverview(w.deps);
+  assert.equal(down.deliveryKnown, false);
+  assert.equal(down.recent[0].delivery, "");
+});

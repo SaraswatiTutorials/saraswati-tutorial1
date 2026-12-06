@@ -182,7 +182,9 @@ export async function testSend(key, input = {}, deps) {
         `The tutor is asked with ${ds.TUTOR_CONFIRM_TEMPLATE}; the parent is told with ${ds.PARENT_CONFIRMED_TEMPLATE}.`,
       ...(flow ? {
         approved: async () => (await flow.flowTemplateStatus().catch(() => "")) === "APPROVED",
-        sendWith: () => flow.sendFlowTemplate({ phone: parentPhone, parentName, tutorName, studentName: SAMPLE.studentName, token }),
+        // On the test enquiry's Odoo lead, so the calendar is in its history and its delivery can be read
+        sendWith: async () => flow.sendFlowTemplate({ phone: parentPhone, parentName, tutorName, studentName: SAMPLE.studentName, token,
+          leadId: (await d.testLead().catch(() => null))?.odooLeadId || null }),
       } : {}),
       before: () => d.insert("demo_schedules", {
         token, leadId: null, requirementId: TEST_REQUIREMENT, odooLeadId: null, isTest: true,
@@ -245,6 +247,12 @@ export async function testOverview(deps) {
     d.latest("tutor_feedbacks", { requirementId: TEST_REQUIREMENT }, "createdAt"),
     d.recentLog(15),
   ]);
+  // Did each send reach the phone? Odoo's state for each message (sent / delivered / read / error).
+  const lastDemoSend = demo ? (demo.sends || []).filter((s) => s.status === "Sent").at(-1) : null;
+  const ids = [...recent.map((r) => r.whatsappMessageId), lastDemoSend?.whatsappMessageId].map(Number).filter(Boolean);
+  const states = ids.length && d.deliveryStates ? await d.deliveryStates(ids).catch(() => null) : null;
+  const deliveryOf = (id) => (states && states.get(Number(id))) || null;
+  const withDelivery = (r) => ({ ...r, delivery: deliveryOf(r.whatsappMessageId)?.state || "", deliveryError: deliveryOf(r.whatsappMessageId)?.reason || "" });
   const choiceForTop3 = choice && top3 && choice.offerId && String(choice.offerId) === String(top3._id) ? choice : null;
   return {
     messages: TEST_MESSAGES,
@@ -254,12 +262,14 @@ export async function testOverview(deps) {
       reconfirm: reconfirm ? { sentAt: reconfirm.sentAt, sent: reconfirm.sent, reply: reconfirm.reply || "", repliedAt: reconfirm.repliedAt || null,
         autoReply: Object.values(reconfirm.autoReplies || {})[0] || null } : null,
       top3: top3 ? { sentAt: top3.preparedAt, sent: top3.sent, choice: choiceForTop3 ? { choice: choiceForTop3.choice, tutorName: choiceForTop3.tutorName, at: choiceForTop3.resolvedAt } : null } : null,
-      demo: demo ? { sentAt: demo.lastSentAt || null, status: demo.status || "", openedAt: demo.openedAt || null, pick: demo.pick || null,
+      demo: demo ? { sentAt: demo.lastSentAt || null, status: demo.status || "",
+        delivery: deliveryOf(lastDemoSend?.whatsappMessageId)?.state || "", deliveryError: deliveryOf(lastDemoSend?.whatsappMessageId)?.reason || "", openedAt: demo.openedAt || null, pick: demo.pick || null,
         tutorAsk: demo.tutorAsk || null, tutorReply: demo.tutorReply || "", tutorRepliedAt: demo.tutorRepliedAt || null, parentNotice: demo.parentNotice || null } : null,
       feedback: feedback ? { sentAt: feedback.lastSentAt || null, openedAt: feedback.openedAt || null, submittedAt: feedback.submittedAt || null,
         demoHappened: feedback.demoHappened || "", overall: feedback.overall ?? null, decision: feedback.decision || "", comment: feedback.comment || "" } : null,
     },
-    recent,
+    recent: recent.map(withDelivery),
+    deliveryKnown: !!states,
   };
 }
 
@@ -308,5 +318,11 @@ export async function defaultDeps() {
     latest: (coll, filter, field) => db().collection(coll).find(filter).sort({ [field]: -1 }).limit(1).next(),
     log: (row) => db().collection("test_sends").insertOne({ ...row, at: new Date() }),
     recentLog: (n) => db().collection("test_sends").find({}).sort({ at: -1 }).limit(n).toArray(),
+    // Odoo message id -> { state, reason }
+    async deliveryStates(ids) {
+      const rows = await wa.callOdooMethod(await wa.getOdooUid(), "whatsapp.message", "search_read",
+        [[["id", "in", ids]]], { fields: ["state", "failure_reason"] });
+      return new Map(rows.map((r) => [r.id, { state: r.state || "", reason: r.failure_reason || "" }]));
+    },
   };
 }
