@@ -302,8 +302,43 @@ export async function flowTemplateStatus(deps = {}) {
 export const flowTemplateBody = () => linkMessage({ parentName: "{{1}}", tutorName: "{{2}}", studentName: "{{3}}" });
 
 /** Sends the calendar. Returns { success, messageId, failureReason } like the Odoo sender. */
-export async function sendFlowTemplate({ phone, parentName, tutorName, studentName, token }, deps = {}) {
+// Odoo's WhatsApp account (the same one whatsappService.js sends from)
+const ODOO_WA_ACCOUNT_ID = Number(process.env.ODOO_WA_ACCOUNT_ID || 2);
+
+const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** WhatsApp text (*bold*, line breaks) as the HTML Odoo keeps message bodies in. */
+export const waHtml = (text) => "<p>" + escHtml(text).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/\n/g, "<br>") + "</p>";
+
+/**
+ * Meta sends the delivered / read / failed receipts for every message of this
+ * number to Odoo's webhook, and Odoo drops a receipt it has no message for. So
+ * a calendar sent from here gets an Odoo record with Meta's message id
+ * (msg_uid), state "sent": Odoo then keeps its receipts like any other
+ * message, and Panel 2 reads the state from there. "sent" is never sent again
+ * (Odoo's queue only sends "outgoing"). With `leadId` the text also shows in
+ * the lead's history. Returns the Odoo message id.
+ */
+export async function recordInOdoo({ wamid, phone, text, leadId }, deps = {}) {
+  const { getOdooUid, callOdooMethod } = deps.odoo || (await import("./whatsappService.js"));
+  const uid = await getOdooUid();
+  const mailId = await callOdooMethod(uid, "mail.message", "create", [{
+    body: waHtml(text), message_type: "whatsapp_message", ...(leadId ? { model: "crm.lead", res_id: Number(leadId) } : {}),
+  }]);
+  return callOdooMethod(uid, "whatsapp.message", "create", [{
+    mobile_number: "+" + metaNumber(phone), mail_message_id: mailId, message_type: "outbound",
+    state: "sent", msg_uid: wamid, wa_account_id: ODOO_WA_ACCOUNT_ID,
+  }]);
+}
+
+/**
+ * Sends the calendar template from Meta. messageId is the Odoo record made by
+ * recordInOdoo (so delivery can be read like every other send), wamid is
+ * Meta's own id. A failed Odoo record does not fail the send: the parent has
+ * the message, only its delivery state will be unknown.
+ */
+export async function sendFlowTemplate({ phone, parentName, tutorName, studentName, token, leadId }, deps = {}) {
   const e = flowEnv();
+  let wamid = "";
   try {
     const r = await graph("POST", `${e.phoneId}/messages`, {
       fetchImpl: deps.fetchImpl,
@@ -322,8 +357,19 @@ export async function sendFlowTemplate({ phone, parentName, tutorName, studentNa
         },
       },
     });
-    return { success: true, messageId: r.messages?.[0]?.id || "", via: "meta" };
+    wamid = r.messages?.[0]?.id || "";
   } catch (err) {
     return { success: false, messageId: "", via: "meta", failureReason: `Meta: ${err.message}` };
   }
+  let messageId = "";
+  if (wamid) {
+    try {
+      messageId = await (deps.record || recordInOdoo)({
+        wamid, phone, leadId, text: linkMessage({ parentName: parentName || "Parent", tutorName: tutorName || "your tutor", studentName: studentName || "your child" }),
+      });
+    } catch (err) {
+      console.warn(`[DemoFlow] Sent, but Odoo could not keep a record of it, so its delivery will not show: ${err.message}`);
+    }
+  }
+  return { success: true, messageId, wamid, via: "meta" };
 }

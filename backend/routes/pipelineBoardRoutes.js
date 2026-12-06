@@ -416,6 +416,8 @@ router.get("/api/board", requireLogin, async (req, res) => {
       ...reconfirmations.map((r) => Number(r.messageId)),
       ...verificationSends.map((v) => Number(v.whatsappMessageId)),
       ...[...top3Out.values()].map((t) => Number(t.messageId)),
+      // Step 7: the demo time message (a calendar sent from Meta has an Odoo record too, see demoFlow.recordInOdoo)
+      ...demoSchedules.flatMap((d) => (d.sends || []).map((x) => Number(x.whatsappMessageId))),
     ].filter(Boolean))];
     const optionKeys = [...new Set(leads.map((lead) => {
       const t3 = top3Out.get(lead.requirementId);
@@ -495,8 +497,11 @@ router.get("/api/board", requireLogin, async (req, res) => {
       const d = (demoBy.get(requirementId) || []).at(-1);
       if (!d) return null;
       const last = (d.sends || []).at(-1) || null;
+      const lastSent = (d.sends || []).filter((x) => x.status === "Sent").at(-1);
+      const reached = lastSent ? delivery.get(Number(lastSent.whatsappMessageId)) : null;
       return {
         tutorName: d.tutorName || "", status: d.status || "", openedAt: d.openedAt || null,
+        delivery: reached?.state || "", deliveryError: reached?.reason || "",
         sentAt: d.lastSentAt || null, lastStatus: last?.status || "", lastFailure: last?.failureReason || "",
         // "flow": the calendar inside WhatsApp, sent from Meta; "link": the web page, sent from Odoo
         channel: last?.channel || "link",

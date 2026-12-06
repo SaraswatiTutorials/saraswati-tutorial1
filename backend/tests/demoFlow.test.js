@@ -182,8 +182,14 @@ test("sending from Meta: the template, the names, and the token on the Flow butt
   try {
     let call;
     const fetchImpl = async (url, opts) => { call = { url: String(url), opts }; return { ok: true, status: 200, json: async () => ({ messages: [{ id: "wamid.1" }] }) }; };
-    const r = await flow.sendFlowTemplate({ phone: "98111 11111", parentName: "Priya", tutorName: "Ravi Kumar", studentName: "Aarav", token: "tok-abcdefgh" }, { fetchImpl });
-    assert.deepEqual(r, { success: true, messageId: "wamid.1", via: "meta" });
+    const recorded = [];
+    const record = async (o) => { recorded.push(o); return 4800; };
+    const r = await flow.sendFlowTemplate({ phone: "98111 11111", parentName: "Priya", tutorName: "Ravi Kumar", studentName: "Aarav", token: "tok-abcdefgh", leadId: 962 }, { fetchImpl, record });
+    // messageId is Odoo's record, so its delivery is read like every other send
+    assert.deepEqual(r, { success: true, messageId: 4800, wamid: "wamid.1", via: "meta" });
+    assert.equal(recorded[0].wamid, "wamid.1");
+    assert.equal(recorded[0].leadId, 962);
+    assert.match(recorded[0].text, /^Hello \*Priya\*,/);
     assert.equal(call.url, "https://graph.facebook.com/v23.0/555/messages");
     assert.equal(call.opts.headers.Authorization, "Bearer tkn");
     const body = JSON.parse(call.opts.body);
@@ -193,12 +199,33 @@ test("sending from Meta: the template, the names, and the token on the Flow butt
     assert.deepEqual(body.template.components[1], { type: "button", sub_type: "flow", index: "0", parameters: [{ type: "action", action: { flow_token: "tok-abcdefgh" } }] });
 
     const bad = async () => ({ ok: false, status: 400, json: async () => ({ error: { message: "Template name does not exist in the translation" } }) });
-    const f = await flow.sendFlowTemplate({ phone: "9811111111", token: "x" }, { fetchImpl: bad });
+    const f = await flow.sendFlowTemplate({ phone: "9811111111", token: "x" }, { fetchImpl: bad, record });
     assert.equal(f.success, false);
     assert.match(f.failureReason, /^Meta: Template name does not exist/);
+    assert.equal(recorded.length, 1, "nothing is recorded for a send Meta refused");
+
+    // Odoo down: the parent still has the message, so the send still counts
+    const down = await flow.sendFlowTemplate({ phone: "9811111111", token: "x" }, { fetchImpl, record: async () => { throw new Error("Odoo timeout"); } });
+    assert.deepEqual(down, { success: true, messageId: "", wamid: "wamid.1", via: "meta" });
   } finally {
     process.env = saved;
   }
+});
+
+test("the Odoo record: Meta's id, state sent (never queued), the text, on the lead", async () => {
+  const calls = [];
+  const odoo = {
+    getOdooUid: async () => 7,
+    callOdooMethod: async (uid, model, method, args) => { calls.push({ model, method, vals: args[0] }); return model === "mail.message" ? 17200 : 4801; },
+  };
+  const id = await flow.recordInOdoo({ wamid: "wamid.X", phone: "98111 11111", leadId: 962, text: "Hello *Priya* <3,\nline two" }, { odoo });
+  assert.equal(id, 4801);
+  assert.deepEqual(calls[0].vals, { body: "<p>Hello <b>Priya</b> &lt;3,<br>line two</p>", message_type: "whatsapp_message", model: "crm.lead", res_id: 962 });
+  assert.deepEqual(calls[1].vals, { mobile_number: "+919811111111", mail_message_id: 17200, message_type: "outbound", state: "sent", msg_uid: "wamid.X", wa_account_id: 2 });
+  // A test send without a lead: the text is kept, on no record
+  calls.length = 0;
+  await flow.recordInOdoo({ wamid: "wamid.Y", phone: "9811111111", text: "Hi" }, { odoo });
+  assert.equal("model" in calls[0].vals, false);
 });
 
 test("Panel 2 step 7 with the calendar switched on sends from Meta, not Odoo", async () => {
@@ -225,5 +252,6 @@ test("Panel 2 step 7 with the calendar switched on sends from Meta, not Odoo", a
   const r = await demoSchedule.sendDemoCalendar(lead, { dryRun: false }, deps);
   assert.equal(r.sent, true);
   assert.equal(sent.odoo.length, 0);
-  assert.deepEqual(sent.meta[0], { phone: "9811111111", parentName: "Priya Sharma", tutorName: "Ravi Kumar", studentName: "Aarav", token: created.token });
+  // leadId: the calendar shows in the Odoo lead's history, and its delivery in Panel 2
+  assert.deepEqual(sent.meta[0], { phone: "9811111111", parentName: "Priya Sharma", tutorName: "Ravi Kumar", studentName: "Aarav", token: created.token, leadId: 5 });
 });
