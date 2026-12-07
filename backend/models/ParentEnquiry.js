@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { CALL_STATUSES } from "../utils/callFollowUp.js";
+import { LEAD_STATUSES, normalizeLeadStatus } from "../utils/leadStatus.js";
 
 const wardSchema = new mongoose.Schema(
   {
@@ -285,18 +286,9 @@ const parentEnquirySchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: [
-        "New Lead",
-        "Fees Finalized",
-        "Demo Scheduled",
-        "Demo Cancelled",
-        "Feedback Pending",
-        "Enrolled",
-        "Won",
-        "Rejected",
-        "Lost",
-      ],
+      enum: LEAD_STATUSES,
       default: "New Lead",
+      set: normalizeLeadStatus, // Won -> Enrolled, Lost -> Rejected (utils/leadStatus.js)
     },
 
     // The "special note" on the admin dashboard (utils/callFollowUp.js).
@@ -531,6 +523,13 @@ parentEnquirySchema.pre(
   hideArchived
 );
 parentEnquirySchema.pre("aggregate", hideArchivedInAggregate);
+
+// A lead saved before Won/Lost were merged still loads with the old name;
+// rename it on its next save so it passes the status list.
+parentEnquirySchema.pre("validate", function () {
+  const merged = normalizeLeadStatus(this.status);
+  if (merged !== this.status) this.status = merged;
+});
 
 // Indexing for scalability and performance
 parentEnquirySchema.index({ assignedTutor: 1 });

@@ -107,14 +107,13 @@ const BROADCAST_LOG_PAGE_SIZE = CARD_BATCH_SIZE;
 
 const LEAD_STATUSES = [
   "New Lead",
+  "Lead Posted",
   "Fees Finalized",
   "Demo Scheduled",
   "Demo Cancelled",
   "Feedback Pending",
   "Enrolled",
-  "Won",
   "Rejected",
-  "Lost",
 ];
 
 // The admin's phone follow-up on a lead. Must match backend/utils/callFollowUp.js.
@@ -142,7 +141,7 @@ const NOTE_MAX_LENGTH = 2000;
 const LEAD_PHASES = [
   {
     key: "open", label: "New & in progress", short: "New & in progress", icon: Sparkles,
-    stages: ["New Lead", "Fees Finalized"],
+    stages: ["New Lead", "Lead Posted", "Fees Finalized"],
     dot: "bg-indigo-500", bar: "bg-indigo-500", soft: "bg-indigo-50 dark:bg-indigo-500/10", text: "text-indigo-700 dark:text-indigo-300",
     ring: "ring-indigo-500/30 border-indigo-400 dark:border-indigo-500",
   },
@@ -154,13 +153,13 @@ const LEAD_PHASES = [
   },
   {
     key: "converted", label: "Converted", short: "Converted", icon: Trophy,
-    stages: ["Enrolled", "Won"],
+    stages: ["Enrolled"],
     dot: "bg-emerald-500", bar: "bg-emerald-500", soft: "bg-emerald-50 dark:bg-emerald-500/10", text: "text-emerald-700 dark:text-emerald-300",
     ring: "ring-emerald-500/30 border-emerald-400 dark:border-emerald-500",
   },
   {
-    key: "lost", label: "Lost & rejected", short: "Lost", icon: XCircle,
-    stages: ["Rejected", "Lost"],
+    key: "lost", label: "Rejected", short: "Rejected", icon: XCircle,
+    stages: ["Rejected"],
     dot: "bg-rose-500", bar: "bg-rose-500", soft: "bg-rose-50 dark:bg-rose-500/10", text: "text-rose-700 dark:text-rose-300",
     ring: "ring-rose-500/30 border-rose-400 dark:border-rose-500",
   },
@@ -207,7 +206,8 @@ function normalizeLeadStatus(status) {
   if (!status || status === "New") return "New Lead";
   if (status === "Contacted") return "Fees Finalized";
   if (status === "Assigned") return "Demo Scheduled";
-  if (status === "Closed") return "Won";
+  if (status === "Closed" || status === "Won") return "Enrolled"; // Won and Lost were merged into Enrolled and Rejected
+  if (status === "Lost") return "Rejected";
   return status;
 }
 
@@ -2971,14 +2971,13 @@ export default function AdminDashboard() {
 
                     const borderColors = {
                       "New Lead": "border-l-4 border-l-indigo-500",
+                      "Lead Posted": "border-l-4 border-l-sky-500",
                       "Fees Finalized": "border-l-4 border-l-purple-500",
                       "Demo Scheduled": "border-l-4 border-l-amber-500",
                       "Demo Cancelled": "border-l-4 border-l-orange-400",
                       "Feedback Pending": "border-l-4 border-l-orange-500",
                       "Enrolled": "border-l-4 border-l-emerald-600",
-                      "Won": "border-l-4 border-l-emerald-500",
                       "Rejected": "border-l-4 border-l-red-500",
-                      "Lost": "border-l-4 border-l-rose-500",
                     };
                     const borderClass = borderColors[currentStatus] || "border-l-4 border-l-slate-400";
                     const isExpanded = expandedLeadIds.includes(p._id) || matchingLeadId === p._id;
@@ -4663,14 +4662,13 @@ export default function AdminDashboard() {
 
 function getStatusColor(status) {
   if (status === "New Lead") return "blue";
+  if (status === "Lead Posted") return "sky";
   if (status === "Fees Finalized") return "purple";
   if (status === "Demo Scheduled") return "yellow";
   if (status === "Demo Cancelled") return "orange";
   if (status === "Feedback Pending") return "orange";
   if (status === "Enrolled") return "emerald";
-  if (status === "Won") return "emerald";
   if (status === "Rejected") return "red";
-  if (status === "Lost") return "red";
   return "slate";
 }
 
@@ -4701,7 +4699,7 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount }) {
     { label: "Total leads", value: total, note: draftCount ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
     { label: "Still in progress", value: shown(open + demo), note: ready ? `${pct(open + demo)}% of leads` : "Counting…", icon: Clock, tone: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300" },
     { label: "Converted", value: shown(converted), note: ready ? `${pct(converted)}% conversion rate` : "Counting…", filter: "phase:converted", icon: Trophy, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
-    { label: "Lost & rejected", value: shown(lost), note: ready ? `${pct(lost)}% of leads` : "Counting…", filter: "phase:lost", icon: XCircle, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
+    { label: "Rejected", value: shown(lost), note: ready ? `${pct(lost)}% of leads` : "Counting…", filter: "phase:lost", icon: XCircle, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
   ];
 
   return (
@@ -6699,6 +6697,7 @@ function SendTermsButton({ lead, sending, onClick }) {
 
 const STATUS_SELECT_TONES = {
   blue: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300",
+  sky: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300",
   purple: "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-500/30 dark:bg-purple-500/15 dark:text-purple-300",
   yellow: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300",
   orange: "border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/15 dark:text-orange-300",
@@ -6825,6 +6824,7 @@ function CellLabel({ children }) {
 function Badge({ text, color = "slate" }) {
   const colors = {
     blue: "bg-indigo-50 text-indigo-700 border-indigo-200/50 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900/60",
+    sky: "bg-sky-50 text-sky-700 border-sky-200/50 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-900/60",
     purple: "bg-purple-50 text-purple-700 border-purple-200/50 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/60",
     orange: "bg-orange-50 text-orange-700 border-orange-200/50 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/60",
     emerald: "bg-emerald-50 text-emerald-700 border-emerald-200/50 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/60",

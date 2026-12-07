@@ -41,6 +41,7 @@ import { startTopThreeScheduler } from "./utils/topThreeScheduler.js";
 import { startTutorReplyScheduler } from "./utils/tutorReplyScheduler.js";
 import { startOdooInboundSync } from "./utils/odooInboundSync.js";
 import { startAutoReconfirmScheduler } from "./utils/autoReconfirm.js";
+import { startBounceResendScheduler } from "./utils/bounceResend.js";
 import { sendTutorOptions } from "./utils/tutorOptionsMessage.js";
 import { backfillPartialTutorCodes } from "./utils/tutorCodes.js";
 import { startTutorOdooRetryScheduler } from "./utils/tutorOdooRetry.js";
@@ -211,6 +212,8 @@ if (
         startOdooInboundSync();
         // New enquiries get the re-confirmation by themselves (once each).
         startAutoReconfirmScheduler();
+        // A template WhatsApp bounces is sent again, three sends at most.
+        startBounceResendScheduler();
         // Record what tutors answered, from those rows.
         startTutorReplyScheduler();
         // Every partial tutor without a tutor ID gets one, oldest first. New

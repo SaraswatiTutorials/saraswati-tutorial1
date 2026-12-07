@@ -603,6 +603,7 @@ export async function sendWhatsAppToTutor(options) {
     resId = null, // Optional: specific record ID for the template model (e.g. sign.request ID)
     templateId = null, // Optional: direct Odoo template ID override (admin picker)
     headerImageUrl = null, // Optional: picture for a template whose header is an image
+    watchBounce = true, // a sent template is resent if it bounces (utils/bounceResend.js)
   } = options;
 
   let lastError = null;
@@ -658,6 +659,16 @@ export async function sendWhatsAppToTutor(options) {
       
       // Trigger the queue processing immediately so it delivers to WhatsApp instantly!
       await triggerWhatsAppQueue();
+
+      // Watched, so that if WhatsApp bounces it, it is sent again (up to three sends).
+      if (usedTemplate && watchBounce) {
+        import("./bounceResend.js")
+          .then((m) => m.recordTemplateSend({
+            phoneNumber, messageBody, templateName, templateLang, templateVars,
+            resId, templateId, headerImageUrl, messageId,
+          }))
+          .catch((err) => console.warn("[WhatsApp] Bounce watch not recorded:", err.message));
+      }
 
       return {
         success: true,
