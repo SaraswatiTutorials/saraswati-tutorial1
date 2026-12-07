@@ -58,6 +58,8 @@ import {
   MessageSquare,
   UserPlus,
   UserMinus,
+  PhoneCall,
+  StickyNote,
 } from "lucide-react";
 import { API_BASE } from "../config";
 import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
@@ -114,6 +116,26 @@ const LEAD_STATUSES = [
   "Rejected",
   "Lost",
 ];
+
+// The admin's phone follow-up on a lead. Must match backend/utils/callFollowUp.js.
+const CALL_STATUSES = [
+  "Not Called",
+  "Call Done",
+  "Not Picked Up",
+  "Call Back Later",
+  "Switched Off",
+  "Wrong Number",
+];
+// Colour of each, as a key of STATUS_SELECT_TONES.
+const CALL_STATUS_TONES = {
+  "Not Called": "slate",
+  "Call Done": "emerald",
+  "Not Picked Up": "orange",
+  "Call Back Later": "yellow",
+  "Switched Off": "red",
+  "Wrong Number": "red",
+};
+const NOTE_MAX_LENGTH = 2000;
 
 // The lead stages, grouped into the four steps of the admission pipeline.
 // A lead filter is "All Leads", one stage name, or "phase:<key>" for a whole group.
@@ -223,10 +245,31 @@ function getClassDuration(parentEnquiry) {
   );
 }
 
+const WEEKDAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+// Days in week order (Monday first), whatever order they were ticked in.
 function getPreferredDays(days) {
-  if (Array.isArray(days) && days.length > 0) return days.join(", ");
+  if (Array.isArray(days) && days.length > 0) {
+    const rank = (d) => {
+      const i = WEEKDAY_ORDER.findIndex((w) => String(d).toLowerCase().startsWith(w.slice(0, 3)));
+      return i === -1 ? WEEKDAY_ORDER.length : i;
+    };
+    return [...days].sort((a, b) => rank(a) - rank(b)).join(", ");
+  }
   if (typeof days === "string" && days.trim()) return days;
   return "Not provided";
+}
+
+// "5:00 PM – 6:00 PM · Fixed Timing": the class time once, with the kind of timing.
+function getClassTime(p) {
+  const time =
+    p?.classTimingSlot ||
+    (p?.startTime && p?.endTime
+      ? formatClassTimeRange(p.startTime, p.endTime) || `${p.startTime} – ${p.endTime}`
+      : p?.preferredTime && !p.preferredTime.includes("Days")
+        ? p.preferredTime
+        : "Flexible / Any Slot");
+  return p?.classTimingType && !time.includes(p.classTimingType) ? `${time} · ${p.classTimingType}` : time;
 }
 
 function getSubjects(subjects) {
@@ -1489,6 +1532,34 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error(error);
       alert("Failed to update lead status");
+    }
+  };
+
+  // Call status and/or special note. Returns true when saved.
+  const updateLeadCall = async (id, changes) => {
+    const token = localStorage.getItem("adminToken");
+    try {
+      const res = await fetch(`${API_BASE}/parent-enquiries/${id}/call`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(changes),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || "Failed to save the call status or note");
+        return false;
+      }
+      setParentEnquiries((prev) =>
+        prev.map((item) => (item._id === id ? { ...item, ...data } : item))
+      );
+      return true;
+    } catch (error) {
+      console.error(error);
+      alert("Failed to save the call status or note");
+      return false;
     }
   };
 
@@ -2959,6 +3030,12 @@ export default function AdminDashboard() {
                                 {p.phone || "No phone"}
                                 {p.requirementId ? <span className="text-slate-400 dark:text-slate-500"> · {p.requirementId}</span> : null}
                               </p>
+                              {p.adminNotes ? (
+                                <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400" title={p.adminNotes}>
+                                  <StickyNote className="h-3 w-3 shrink-0" aria-label="Special note" />
+                                  <span className="truncate">{p.adminNotes}</span>
+                                </p>
+                              ) : null}
                             </div>
                           </div>
 
@@ -3042,7 +3119,7 @@ export default function AdminDashboard() {
                             </p>
                           </div>
 
-                          <div className="col-span-2 xl:col-span-1 xl:col-start-6 xl:row-start-1" onClick={(e) => e.stopPropagation()}>
+                          <div className="col-span-2 flex flex-wrap items-center gap-2 xl:col-span-1 xl:col-start-6 xl:row-start-1 xl:flex-col xl:items-start xl:gap-1.5" onClick={(e) => e.stopPropagation()}>
                             <label className="relative inline-flex">
                               <span className="sr-only">Lead status</span>
                               <select
@@ -3057,6 +3134,21 @@ export default function AdminDashboard() {
                                 ))}
                               </select>
                               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-70" />
+                            </label>
+                            <label className="relative inline-flex">
+                              <span className="sr-only">Call status</span>
+                              <PhoneCall className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 opacity-70" />
+                              <select
+                                value={p.callStatus || "Not Called"}
+                                onChange={(e) => updateLeadCall(p._id, { callStatus: e.target.value })}
+                                title={p.callStatusAt ? `Updated ${formatSubmittedDate(p.callStatusAt)}${p.callStatusBy ? ` by ${p.callStatusBy}` : ""}` : "Call status"}
+                                className={`h-7 appearance-none rounded-full border pl-7 pr-7 text-[11px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${STATUS_SELECT_TONES[CALL_STATUS_TONES[p.callStatus || "Not Called"]] || STATUS_SELECT_TONES.slate}`}
+                              >
+                                {CALL_STATUSES.map((s) => (
+                                  <option key={s} value={s}>{s}</option>
+                                ))}
+                              </select>
+                              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 opacity-70" />
                             </label>
                           </div>
                         </div>
@@ -3114,128 +3206,101 @@ export default function AdminDashboard() {
                           </div>
                         </div>
 
-                        <div className="columns-1 gap-4 px-4 pt-4 sm:px-5 md:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
-                          <div className="rounded-2xl bg-slate-50/60 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 p-4 transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                              <User className="h-4 w-4 text-indigo-500" />
-                              Parent Details
-                            </h4>
+                        <div className="px-4 pt-4 sm:px-5">
+                          <CallFollowUpCard lead={p} onSave={updateLeadCall} />
+                        </div>
 
-                            <div className="space-y-1">
-                              <InfoRow icon={Phone} label="Phone" value={p.phone} />
-                              <InfoRow icon={Mail} label="Email" value={p.email} />
-                              {p.occupation && (
-                                <InfoRow
-                                  icon={Briefcase}
-                                  label="Occupation"
-                                  value={`${p.occupation}${
-                                    p.occupationType ? ` (${p.occupationType})` : ""
-                                  }`}
-                                />
-                              )}
-                              {p.address ? (
-                                <InfoRow icon={MapPin} label="Address" value={p.address} />
-                              ) : (
-                                <>
-                                  <InfoRow icon={MapPin} label="Area" value={p.area} />
-                                  <InfoRow icon={MapPin} label="PIN Code" value={p.pincode} />
-                                </>
-                              )}
-                            </div>
-                          </div>
-
-                          {p.planType && (
-                            <div className="rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-4 transition hover:bg-indigo-50/60 dark:hover:bg-indigo-950/40">
-                              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-500 flex items-center gap-1.5">
-                                <Award className="h-4 w-4 text-indigo-500" />
-                                Selected Plan & Pricing
-                              </h4>
-                              <div className="space-y-1">
-                                <InfoRow icon={Award} label="Plan Type" value={p.planType.charAt(0).toUpperCase() + p.planType.slice(1)} />
-                                <InfoRow icon={Calendar} label="Days / Week" value={p.daysPerWeek ? `${p.daysPerWeek} Days` : "Not specified"} />
-                                <InfoRow icon={Clock} label="Hours / Day" value={p.hoursPerDay ? `${p.hoursPerDay} Hr` : "Not specified"} />
-                                <InfoRow icon={CreditCard} label="Monthly Fee" value={p.monthlyFees ? `₹${p.monthlyFees.toLocaleString('en-IN')}` : "Not specified"} />
-                                {p.totalBaseFee && p.totalBaseFee !== p.monthlyFees && (
-                                  <InfoRow icon={CreditCard} label="Total Base Fee" value={`₹${p.totalBaseFee.toLocaleString('en-IN')}`} />
-                                )}
-                                {p.siblingDiscount > 0 && (
-                                  <InfoRow icon={CreditCard} label="Sibling Concession" value={`-₹${p.siblingDiscount.toLocaleString('en-IN')} (${p.siblingConcessionPercent}%)`} />
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="rounded-2xl bg-slate-50/60 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 p-4 transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                              <Settings className="h-4 w-4 text-purple-500" />
-                              Tutor Preference
-                            </h4>
-
-                            <div className="space-y-1">
-                              <InfoRow icon={BookOpen} label="Preferred Mode" value={p.preferredMode} />
-                              <InfoRow icon={User} label="Preferred Gender" value={p.preferredGender} />
-                              <InfoRow icon={Clock} label="Preferred Time" value={p.classTimingSlot || (p.startTime && p.endTime ? (formatClassTimeRange(p.startTime, p.endTime) || `${p.startTime} – ${p.endTime}`) : (p.preferredTime && !p.preferredTime.includes("Days") ? p.preferredTime : "Flexible / Any Slot"))} />
-                              <InfoRow icon={Clock} label="Class Duration" value={getClassDuration(p)} />
-                              <InfoRow icon={Calendar} label="Preferred Days" value={getPreferredDays(p.preferredDays)} />
-                              {p.classTimingType && (
-                                <InfoRow icon={Clock} label="Timing Preference" value={p.classTimingType} />
-                              )}
-                              {p.classTimingSlot && (
-                                <InfoRow icon={Clock} label="Timing Slot" value={p.classTimingSlot} />
-                              )}
-                              {p.pricingConsent !== undefined && (
-                                <InfoRow icon={ShieldCheck} label="Pricing Consent" value={p.pricingConsent ? "Agreed" : "No"} />
-                              )}
-                            </div>
-                          </div>
-
-
-                          {(p.businessName || p.professionType || p.otherOccupation) && (
-                            <div className="rounded-2xl bg-slate-50/60 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700 p-4 transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                                <Briefcase className="h-4 w-4 text-indigo-500" />
-                                Dynamic Occupation Info
-                              </h4>
-
-                              <div className="space-y-1">
-                                <InfoRow icon={Building2} label="Business Name" value={p.businessName} />
-                                <InfoRow icon={Briefcase} label="Profession Type" value={p.professionType} />
-                                <InfoRow icon={Briefcase} label="Other Occupation" value={p.otherOccupation} />
-                              </div>
-                            </div>
-                          )}
-
-                            {p.wards?.length ? (
-                              p.wards.map((ward, index) => (
-                                <div
-                                  key={index}
-                                  className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/40 p-4"
-                                >
-                                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                                      <GraduationCap className="h-4 w-4 text-indigo-500" />
-                                      Student {index + 1}
-                                    </h4>
-                                    <span className="rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1 text-xs font-bold text-slate-600 dark:text-slate-300">
-                                      {ward.classGrade ? `Class ${ward.classGrade}` : "Class NA"}
-                                    </span>
-                                  </div>
-
-                                  <div className="space-y-0.5">
-                                    <InfoRow icon={User} label="Student Name" value={ward.studentName || ward.fullName} />
-                                    {ward.schoolName && <InfoRow icon={School} label="School" value={ward.schoolName} />}
-                                    <InfoRow icon={GraduationCap} label="Class" value={ward.classGrade} />
-                                    <InfoRow icon={BookOpen} label="Curriculum" value={ward.curriculum} />
-                                    <InfoRow icon={BookOpen} label="Subjects" value={getSubjects(ward.subjectsNeeded)} />
-                                    <InfoRow icon={AlertCircle} label="Special Notes" value={ward.specialNeeds} />
-                                  </div>
-                                </div>
-                              ))
-                            ) : (
-                              <p className="text-sm text-slate-500 dark:text-slate-400">
-                                No ward data available.
-                              </p>
+                        <div className="grid items-stretch gap-4 px-4 pt-4 sm:px-5 lg:grid-cols-3">
+                          <DetailSection icon={User} tone="text-indigo-500" title="Parent">
+                            <DetailItem label="Name" value={p.parentName || p.name} />
+                            <DetailItem label="Phone" value={p.phone} />
+                            <DetailItem label="Email" value={p.email} />
+                            {p.occupation && (
+                              <DetailItem
+                                label="Occupation"
+                                value={`${p.occupation}${p.occupationType ? ` (${p.occupationType})` : ""}`}
+                              />
                             )}
+                            {p.professionType && <DetailItem label="Profession" value={p.professionType} />}
+                            {p.businessName && <DetailItem label="Business" value={p.businessName} />}
+                            {p.otherOccupation && <DetailItem label="Other Occupation" value={p.otherOccupation} />}
+                            {p.address ? (
+                              <DetailItem label="Address" value={p.address} />
+                            ) : (
+                              <>
+                                <DetailItem label="Area" value={p.area} />
+                                <DetailItem label="PIN Code" value={p.pincode} />
+                              </>
+                            )}
+                          </DetailSection>
+
+                          <DetailSection icon={CreditCard} tone="text-emerald-500" title="Plan & Fee">
+                            <DetailItem label="Plan" value={p.planType ? p.planType.charAt(0).toUpperCase() + p.planType.slice(1) : ""} />
+                            <DetailItem
+                              label="Sessions"
+                              value={[
+                                p.daysPerWeek ? `${p.daysPerWeek} days / week` : "",
+                                p.hoursPerDay ? `${p.hoursPerDay} hr each` : "",
+                              ].filter(Boolean).join(" · ")}
+                            />
+                            <DetailItem
+                              label="Monthly Fee"
+                              value={p.monthlyFees ? (
+                                <span className="text-base font-bold text-slate-900 dark:text-white">
+                                  ₹{p.monthlyFees.toLocaleString("en-IN")}
+                                </span>
+                              ) : ""}
+                            />
+                            {p.totalBaseFee && p.totalBaseFee !== p.monthlyFees ? (
+                              <DetailItem label="Base Fee" value={`₹${p.totalBaseFee.toLocaleString("en-IN")}`} />
+                            ) : null}
+                            {p.siblingDiscount > 0 ? (
+                              <DetailItem
+                                label="Sibling Discount"
+                                value={`-₹${p.siblingDiscount.toLocaleString("en-IN")} (${p.siblingConcessionPercent}%)`}
+                              />
+                            ) : null}
+                            {p.pricingConsent !== undefined && (
+                              <DetailItem label="Pricing Consent" value={p.pricingConsent ? "Agreed" : "No"} />
+                            )}
+                          </DetailSection>
+
+                          <DetailSection icon={Clock} tone="text-purple-500" title="Class & Tutor Preference">
+                            <DetailItem label="Mode" value={p.preferredMode} />
+                            <DetailItem label="Class Time" value={getClassTime(p)} />
+                            <DetailItem label="Duration" value={getClassDuration(p)} />
+                            <DetailItem label="Days" value={getPreferredDays(p.preferredDays)} />
+                            <DetailItem label="Tutor Gender" value={p.preferredGender} />
+                          </DetailSection>
+                        </div>
+
+                        <div className="px-4 py-4 sm:px-5">
+                          <DetailSection
+                            icon={GraduationCap}
+                            tone="text-indigo-500"
+                            title={p.wards?.length > 1 ? `Students (${p.wards.length})` : "Student"}
+                          >
+                            {p.wards?.length ? (
+                              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                {p.wards.map((ward, index) => (
+                                  <div key={index} className="grid grid-cols-2 gap-x-6 gap-y-3 py-3 sm:grid-cols-3 lg:grid-cols-6">
+                                    <DetailField
+                                      label={p.wards.length > 1 ? `Student ${index + 1}` : "Name"}
+                                      value={ward.studentName || ward.fullName}
+                                      strong
+                                    />
+                                    <DetailField label="Class" value={ward.classGrade} />
+                                    <DetailField label="Board" value={ward.curriculum} />
+                                    <DetailField label="Subjects" value={getSubjects(ward.subjectsNeeded)} />
+                                    <DetailField label="School" value={ward.schoolName} />
+                                    <DetailField label="Special Notes" value={ward.specialNeeds} />
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="py-2 text-sm text-slate-500 dark:text-slate-400">No ward data available.</p>
+                            )}
+                          </DetailSection>
                         </div>
 
                         {/* Expandable Match Tutors Panel */}
@@ -6339,6 +6404,54 @@ function EmptyState({ text }) {
   );
 }
 
+const isBlank = (v) => v === undefined || v === null || v === "" || v === "Not provided";
+
+// A card of the lead details: icon + title, then its rows.
+function DetailSection({ icon: Icon, tone = "text-indigo-500", title, children }) {
+  return (
+    <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-700/80 dark:bg-slate-800/40">
+      <h4 className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        {Icon && <Icon className={`h-4 w-4 ${tone}`} />}
+        {title}
+      </h4>
+      <dl className="divide-y divide-slate-100 dark:divide-slate-800">{children}</dl>
+    </section>
+  );
+}
+
+// One row of a DetailSection: the label in a fixed column, the value beside it.
+function DetailItem({ label, value }) {
+  return (
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 py-2 text-sm">
+      <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
+      <dd className="min-w-0 break-words font-medium text-slate-800 dark:text-slate-100">
+        {isBlank(value) ? <span className="font-normal italic text-slate-400">Not provided</span> : value}
+      </dd>
+    </div>
+  );
+}
+
+// A label over its value, for the students' grid.
+function DetailField({ label, value, strong = false }) {
+  const blank = isBlank(value);
+  return (
+    <div className="min-w-0">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{label}</p>
+      <p
+        className={`mt-0.5 break-words text-sm ${
+          blank
+            ? "italic text-slate-400"
+            : strong
+              ? "font-semibold text-slate-900 dark:text-white"
+              : "font-medium text-slate-800 dark:text-slate-100"
+        }`}
+      >
+        {blank ? "—" : value}
+      </p>
+    </div>
+  );
+}
+
 function InfoRow({ label, value, icon: Icon }) {
   return (
     <div className="flex items-start gap-2 py-1 text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -6593,6 +6706,116 @@ const STATUS_SELECT_TONES = {
   red: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300",
   slate: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200",
 };
+
+// The admin's phone follow-up on a lead: call status (with the last few
+// updates) and a special note. Saved by PATCH /parent-enquiries/:id/call.
+function CallFollowUpCard({ lead, onSave }) {
+  const [note, setNote] = useState(lead.adminNotes || "");
+  const [saving, setSaving] = useState(""); // "status" | "note" | ""
+
+  useEffect(() => {
+    setNote(lead.adminNotes || "");
+  }, [lead._id, lead.adminNotes]);
+
+  const current = lead.callStatus || "Not Called";
+  const noteChanged = note.trim() !== (lead.adminNotes || "").trim();
+  const history = (lead.callHistory || []).slice(-5).reverse();
+
+  const chooseStatus = async (status) => {
+    if (status === current || saving) return;
+    setSaving("status");
+    await onSave(lead._id, { callStatus: status });
+    setSaving("");
+  };
+
+  const saveNote = async () => {
+    setSaving("note");
+    await onSave(lead._id, { adminNotes: note });
+    setSaving("");
+  };
+
+  return (
+    <div className="rounded-2xl border border-amber-100 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 p-4">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="min-w-0">
+          <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <PhoneCall className="h-4 w-4" />
+            Call Status
+          </h4>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Call status">
+            {CALL_STATUSES.map((s) => {
+              const active = s === current;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={!!saving}
+                  onClick={() => chooseStatus(s)}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-wait ${
+                    active
+                      ? `${STATUS_SELECT_TONES[CALL_STATUS_TONES[s]]} ring-1 ring-current`
+                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  {active && <Check className="mr-1 inline h-3 w-3" />}
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            {saving === "status"
+              ? "Saving…"
+              : lead.callStatusAt
+                ? `Last updated ${formatSubmittedDate(lead.callStatusAt)}${lead.callStatusBy ? ` by ${lead.callStatusBy}` : ""}`
+                : "Not called yet."}
+          </p>
+          {history.length > 1 && (
+            <ul className="mt-2 space-y-0.5 border-l-2 border-amber-200 dark:border-amber-900/60 pl-2.5 text-xs text-slate-500 dark:text-slate-400">
+              {history.map((h, i) => (
+                <li key={`${h.at}-${i}`}>
+                  <span className="font-medium text-slate-700 dark:text-slate-300">{h.status}</span>
+                  {" · "}{formatSubmittedDate(h.at)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="min-w-0">
+          <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <StickyNote className="h-4 w-4" />
+            Special Note
+          </h4>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={NOTE_MAX_LENGTH}
+            rows={3}
+            placeholder="e.g. Call after 6 pm — father takes the decision. Wants a female tutor."
+            className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:ring-indigo-500/20"
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {lead.adminNotesAt
+                ? `Saved ${formatSubmittedDate(lead.adminNotesAt)}${lead.adminNotesBy ? ` by ${lead.adminNotesBy}` : ""}`
+                : "Only the admin team sees this."}
+            </span>
+            <button
+              type="button"
+              onClick={saveNote}
+              disabled={!noteChanged || !!saving}
+              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving === "note" ? "Saving…" : "Save note"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Label shown above a table cell's value when the table collapses into cards (below xl)
 function CellLabel({ children }) {

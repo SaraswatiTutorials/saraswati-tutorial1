@@ -8,8 +8,10 @@
  *      (autoPipeline.js).
  * Everything else is sent from Panel 2 by a person.
  *
- * Every few minutes this looks for enquiries that are new and ready, and
- * sends each one the Re-Confirmation template (re_confirmation_v2) through
+ * As soon as a new enquiry has synced to Odoo, sendNowForNewEnquiry sends it
+ * (parentEnquiryRoutes.js calls it), so the parent has it within seconds of
+ * the form. Every few minutes a sweep also looks for enquiries that are new
+ * and ready — the safety net for any the instant send missed — and sends each one the Re-Confirmation template (re_confirmation_v2) through
  * the same function as Panel 2's step 1 button (reconfirmRequirement), so the
  * message, the record and the once-per-enquiry rule are identical.
  *
@@ -64,6 +66,36 @@ export function skipReason(lead, attempts = [], invited = false, now = new Date(
   return "";
 }
 
+/**
+ * Enquiries being sent to right now. reconfirmRequirement checks for an
+ * earlier send and records its own only after WhatsApp answers, so the
+ * instant send (sendNowForNewEnquiry) and a sweep reaching the same enquiry
+ * at the same moment could both pass that check. Both go through sendOne,
+ * which lets only one of them in.
+ */
+const inFlight = new Set();
+
+/** Checks one enquiry and sends if it is due: "sent", "failed" or the skip reason. */
+async function sendOne(lead, d, now) {
+  const id = lead.requirementId;
+  if (id && inFlight.has(id)) return "already being sent";
+  if (id) inFlight.add(id);
+  try {
+    const [attempts, invited] = await Promise.all([d.attempts(id), d.invited(id)]);
+    const why = skipReason(lead, attempts, invited, now);
+    if (why) return why;
+    const r = await d.reconfirm(lead);
+    if (r.sent) {
+      console.log(`[AutoReconfirm] ${id}: re-confirmation sent to the parent.`);
+      return "sent";
+    }
+    console.warn(`[AutoReconfirm] ${id}: not sent — ${r.reason || r.failureReason || "unknown reason"}`);
+    return "failed";
+  } finally {
+    if (id) inFlight.delete(id);
+  }
+}
+
 /** One sweep. `deps` is injectable for tests. */
 export async function sweepNewEnquiries(deps, now = new Date()) {
   const d = deps || (await defaultDeps());
@@ -73,31 +105,41 @@ export async function sweepNewEnquiries(deps, now = new Date()) {
   const leads = await d.newEnquiries(earliestCreated(now, d.env));
   const out = { checked: leads.length, sent: 0, failed: 0, skipped: [] };
   for (const lead of leads) {
-    const [attempts, invited] = await Promise.all([d.attempts(lead.requirementId), d.invited(lead.requirementId)]);
-    const why = skipReason(lead, attempts, invited, now);
-    if (why) { out.skipped.push({ requirementId: lead.requirementId, why }); continue; }
-    const r = await d.reconfirm(lead);
-    if (r.sent) {
-      out.sent += 1;
-      console.log(`[AutoReconfirm] ${lead.requirementId}: re-confirmation sent to the parent.`);
-    } else {
-      out.failed += 1;
-      console.warn(`[AutoReconfirm] ${lead.requirementId}: not sent — ${r.reason || r.failureReason || "unknown reason"}`);
-    }
+    const r = await sendOne(lead, d, now);
+    if (r === "sent") out.sent += 1;
+    else if (r === "failed") out.failed += 1;
+    else out.skipped.push({ requirementId: lead.requirementId, why: r });
   }
   return out;
 }
 
+/**
+ * Sends the re-confirmation to one enquiry straight away — called the moment
+ * it has synced to Odoo, so the parent gets it seconds after the form instead
+ * of waiting up to SWEEP_MINUTES for the next sweep. Same rules as the sweep;
+ * the sweep stays as the safety net for anything this misses.
+ */
+export async function sendNowForNewEnquiry(leadId, deps, now = new Date()) {
+  const d = deps || (await defaultDeps());
+  if (!autoReconfirmEnabled(d.env)) return "AUTO_RECONFIRM is off";
+  if (!d.sendingEnabled()) return "Panel 2 sending is off (PANEL_SENDING_ENABLED)";
+  const lead = await d.findLead(leadId);
+  if (!lead) return "enquiry not found";
+  if (new Date(lead.createdAt) < earliestCreated(now, d.env)) return "too old to send automatically";
+  return sendOne(lead, d, now);
+}
+
 async function defaultDeps() {
-  const [{ default: mongoose }, { default: ParentEnquiry }, stages] = await Promise.all([
-    import("mongoose"), import("../models/ParentEnquiry.js"), import("./pipelineStages.js"),
+  const [{ default: mongoose }, { default: ParentEnquiry }, stages, { LOCAL_SAFE_MODE }] = await Promise.all([
+    import("mongoose"), import("../models/ParentEnquiry.js"), import("./pipelineStages.js"), import("./localSafeMode.js"),
   ]);
   const db = mongoose.connection.db;
   if (!db) throw new Error("database not connected");
   return {
     env: process.env,
-    sendingEnabled: () => stages.panelSendingEnabled(),
+    sendingEnabled: () => stages.panelSendingEnabled() && !LOCAL_SAFE_MODE,
     newEnquiries: (since) => ParentEnquiry.find({ createdAt: { $gte: since } }).sort({ createdAt: 1 }).limit(50),
+    findLead: (id) => ParentEnquiry.findById(id),
     attempts: (requirementId) => db.collection("parent_reconfirmations")
       .find({ requirementId }, { projection: { sent: 1, sentAt: 1 } }).toArray(),
     invited: async (requirementId) => !!(await db.collection("broadcastlogs").findOne(

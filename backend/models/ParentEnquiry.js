@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CALL_STATUSES } from "../utils/callFollowUp.js";
 
 const wardSchema = new mongoose.Schema(
   {
@@ -298,9 +299,32 @@ const parentEnquirySchema = new mongoose.Schema(
       default: "New Lead",
     },
 
+    // The "special note" on the admin dashboard (utils/callFollowUp.js).
     adminNotes: {
       type: String,
       default: "",
+    },
+    adminNotesAt: { type: Date, default: null },
+    adminNotesBy: { type: String, default: "" },
+
+    // Phone follow-up, set by the admin from the dashboard (utils/callFollowUp.js).
+    callStatus: {
+      type: String,
+      enum: CALL_STATUSES,
+      default: "Not Called",
+    },
+    callStatusAt: { type: Date, default: null },
+    callStatusBy: { type: String, default: "" },
+    callHistory: {
+      type: [
+        {
+          _id: false,
+          status: { type: String, enum: CALL_STATUSES },
+          at: Date,
+          by: String,
+        },
+      ],
+      default: [],
     },
 
     nextFollowUpDate: {

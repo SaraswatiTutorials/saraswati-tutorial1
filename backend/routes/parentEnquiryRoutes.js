@@ -34,6 +34,8 @@ import {
 } from "../utils/matchingEngine.js";
 import { getRecommendations, buildParamsFromLead } from "../utils/recommendationEngine.js";
 import { notifyAdminOfNewEnquiry } from "../utils/adminAlerts.js";
+import { sendNowForNewEnquiry } from "../utils/autoReconfirm.js";
+import { parseCallUpdate } from "../utils/callFollowUp.js";
 import { parseEnquiryDetails, deriveEnquiryFields, joinStudentNames } from "../utils/enquiryDetails.js";
 import Assignment from "../models/Assignment.js";
 import { termsTemplateName } from "../utils/termsTemplate.js";
@@ -635,6 +637,13 @@ router.post("/", async (req, res) => {
         });
 
         console.log(`[Odoo Sync] âœ… Parent enquiry ${requirementId} synced to Odoo Community â†’ Lead #${odooLeadId}`);
+
+        // Re-confirmation to the parent now, not at the next 5-minute sweep.
+        if (odooLeadId) {
+          sendNowForNewEnquiry(saved._id).then((r) => {
+            if (r !== "sent") console.log(`[AutoReconfirm] ${odooReqId}: not sent instantly (${r}).`);
+          }).catch((err) => console.error(`[AutoReconfirm] ${odooReqId}: instant send failed:`, err.message));
+        }
       } catch (odooErr) {
         console.error(`[Odoo Sync] âŒ Parent enquiry ${requirementId} failed:`, odooErr.message);
         await ParentEnquiry.findByIdAndUpdate(saved._id, {
@@ -750,6 +759,26 @@ router.patch("/:id/details", verifyToken(["admin"]), async (req, res) => {
   } catch (error) {
     console.error("Parent enquiry edit error:", error);
     res.status(500).json({ message: "Failed to save the changes", error: error.message });
+  }
+});
+
+// =============================================================
+// CALL STATUS and SPECIAL NOTE from the admin dashboard
+// PATCH /api/parent-enquiries/:id/call   { callStatus?, adminNotes? }
+// The team's own record: nothing is sent to the parent or to Odoo.
+// =============================================================
+router.patch("/:id/call", verifyToken(["admin"]), async (req, res) => {
+  try {
+    const { update, error } = parseCallUpdate(req.body, req.user?.email || "admin");
+    if (error) return res.status(400).json({ message: error });
+
+    const enquiry = await ParentEnquiry.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    if (!enquiry) return res.status(404).json({ message: "Parent enquiry not found" });
+
+    res.json(enquiry);
+  } catch (error) {
+    console.error("Parent enquiry call update error:", error);
+    res.status(500).json({ message: "Failed to save the call status or note", error: error.message });
   }
 });
 
