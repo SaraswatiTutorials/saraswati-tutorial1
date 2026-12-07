@@ -920,6 +920,7 @@ export async function updateLead(leadId, values) {
     const stageMap = {
       "New Lead": 1,
       "Lead posted": 1,
+      "Lead Posted": 1,
       "Demo Scheduled": 3,
       "Feedback Pending": 8,
       "Feedback": 8,
