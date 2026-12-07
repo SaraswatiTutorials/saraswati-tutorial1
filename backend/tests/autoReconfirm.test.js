@@ -2,7 +2,7 @@
 // MongoDB and WhatsApp are stand-ins in memory.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sweepNewEnquiries, skipReason, earliestCreated, AUTO_RECONFIRM_SOURCE } from "../utils/autoReconfirm.js";
+import { sweepNewEnquiries, sendNowForNewEnquiry, skipReason, earliestCreated, AUTO_RECONFIRM_SOURCE } from "../utils/autoReconfirm.js";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const ready = (id, extra = {}) => ({ requirementId: id, phone: "9876543210", odooLeadId: 501, createdAt: new Date("2026-11-30T10:00:00Z"), ...extra });
@@ -15,6 +15,7 @@ function world({ leads = [], attempts = {}, invited = [], sending = true, env = 
       env,
       sendingEnabled: () => sending,
       newEnquiries: async (since) => leads.filter((l) => l.createdAt >= since),
+      findLead: async (id) => leads.find((l) => l.requirementId === id) || null,
       attempts: async (id) => attempts[id] || [],
       invited: async (id) => invited.includes(id),
       reconfirm: async (lead) => { sent.push(lead.requirementId); return result; },
@@ -66,6 +67,43 @@ test("nothing goes when Panel 2 sending is off or AUTO_RECONFIRM=off", async () 
   const disabled = world({ leads: [ready("REQ-1")], env: { AUTO_RECONFIRM: "off" } });
   assert.match((await sweepNewEnquiries(disabled.deps, NOW)).skipped, /off/);
   assert.deepEqual([...off.sent, ...disabled.sent], []);
+});
+
+test("sent the moment the enquiry syncs, not at the next sweep", async () => {
+  const w = world({ leads: [ready("REQ-1")] });
+  assert.equal(await sendNowForNewEnquiry("REQ-1", w.deps, NOW), "sent");
+  assert.deepEqual(w.sent, ["REQ-1"]);
+});
+
+test("the instant send keeps the sweep's rules", async () => {
+  const w = world({
+    leads: [ready("A", { odooLeadId: null }), ready("B"), ready("OLD", { createdAt: new Date("2026-11-29T23:00:00Z") })],
+    attempts: { B: [{ sent: true, sentAt: NOW }] },
+  });
+  assert.match(await sendNowForNewEnquiry("A", w.deps, NOW), /Odoo/);
+  assert.match(await sendNowForNewEnquiry("B", w.deps, NOW), /already/);
+  assert.match(await sendNowForNewEnquiry("OLD", w.deps, NOW), /too old/);
+  assert.match(await sendNowForNewEnquiry("NOPE", w.deps, NOW), /not found/);
+  const off = world({ leads: [ready("REQ-1")], sending: false });
+  assert.match(await sendNowForNewEnquiry("REQ-1", off.deps, NOW), /sending is off/);
+  assert.deepEqual([...w.sent, ...off.sent], []);
+});
+
+test("the instant send and a sweep at the same moment send once, not twice", async () => {
+  const w = world({ leads: [ready("REQ-1")] });
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const slowReconfirm = w.deps.reconfirm;
+  w.deps.reconfirm = async (lead) => { await gate; return slowReconfirm(lead); };
+  const instant = sendNowForNewEnquiry("REQ-1", w.deps, NOW);
+  await new Promise((r) => setImmediate(r));
+  const sweep = sweepNewEnquiries(w.deps, NOW);
+  await new Promise((r) => setImmediate(r));
+  release();
+  const [a, s] = await Promise.all([instant, sweep]);
+  assert.equal(a, "sent");
+  assert.equal(s.sent, 0);
+  assert.deepEqual(w.sent, ["REQ-1"]);
 });
 
 test("the automatic send is marked as automatic", () => {

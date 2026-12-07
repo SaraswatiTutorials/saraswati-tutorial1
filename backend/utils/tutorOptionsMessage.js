@@ -127,18 +127,41 @@ export function cardPhotoUrl(photo) {
   return url;
 }
 
-/**
- * The occupation a parent sees. A tutor who is a student is shown as "Tutor".
- */
-export function displayOccupation(occupation) {
-  const s = String(occupation || "").trim();
-  if (!s) return "";
-  return /\bstudent\b/i.test(s) ? "Tutor" : s;
-}
-
 // WhatsApp caps a whole message body at 1024 characters.
 const MAX_VALUE = 200;
 const clip = (s) => (s.length > MAX_VALUE ? `${s.slice(0, MAX_VALUE - 1).trimEnd()}…` : s);
+
+/**
+ * What the card says when the tutor's record has nothing for a detail —
+ * typically a short sign-up form tutor, who gave only name, experience,
+ * occupation and location. These are the defaults the office set as the
+ * template's values in Odoo (7 Dec 2026); Odoo itself does not fill them in,
+ * so without these the parent saw "—".
+ */
+export const CARD_DEFAULTS = {
+  Qualification: "Graduated",
+  "Teaching Experience": "5+yrs",
+  "Subjects Expertise": "Maths, English, Science, Hindi, Computer",
+  Location: "Bangalore",
+  "Language of instruction": "English",
+};
+
+/** Shown as the occupation of every tutor who is not a teacher by profession. */
+export const DEFAULT_OCCUPATION = "Tutor/Teacher";
+
+const TEACHING_OCCUPATION = /\b(teacher|professor|lecturer|faculty|principal)\b/i;
+
+/**
+ * The occupation a parent sees. A school teacher, college lecturer or
+ * professor is shown as such; everyone else (student, freelancer, working
+ * professional, other, or nothing filled in) as "Tutor/Teacher" — the owner's
+ * rule, 7 Dec 2026.
+ */
+export function displayOccupation(occupation) {
+  const s = String(occupation || "").trim();
+  if (!s || /\bstudent\b/i.test(s) || !TEACHING_OCCUPATION.test(s)) return DEFAULT_OCCUPATION;
+  return clip(s);
+}
 const listOf = (v) => (Array.isArray(v) ? v.filter(Boolean).join(", ") : String(v || "").trim());
 
 /**
@@ -171,17 +194,19 @@ export function vehicleOf(t) {
 
 /**
  * The tutor details, label → value, in the order of the office's card.
+ * A detail the record does not have is filled from CARD_DEFAULTS.
  */
 export function tutorDetails(t) {
+  const or = (label, value) => value || CARD_DEFAULTS[label];
   return {
     "Full Name": String(t?.name || "").trim(),
-    Qualification: String(t?.qualification || "").trim(),
-    "Teaching Experience": String(t?.experience || "").trim(),
-    "Subjects Expertise": clip(listOf(t?.subjects) || listOf(t?.expertise) || String(t?.subject || "").trim()),
-    Location: locationOf(t),
+    Qualification: or("Qualification", String(t?.qualification || "").trim()),
+    "Teaching Experience": or("Teaching Experience", String(t?.experience || "").trim()),
+    "Subjects Expertise": or("Subjects Expertise", clip(listOf(t?.subjects) || listOf(t?.expertise) || String(t?.subject || "").trim())),
+    Location: or("Location", locationOf(t)),
     Vehicle: vehicleOf(t),
     Occupation: displayOccupation(t?.occupation),
-    "Language of instruction": listOf(t?.languages),
+    "Language of instruction": or("Language of instruction", clip(listOf(t?.languages))),
   };
 }
 

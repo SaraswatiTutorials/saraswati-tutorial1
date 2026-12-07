@@ -1,7 +1,8 @@
 // Tutor cards to the parent: the "Tutor Profile Card v2" template with the
 // tutor's profile photo as the header (sent by the code), "Tutor Option n of
 // total" at the top, the details laid out like the office's card with a blank
-// line between them, and every tutor gets one. A student is shown as "Tutor".
+// line between them, and every tutor gets one. Only teachers by profession keep
+// their occupation; everyone else is "Tutor/Teacher". Gaps get the defaults.
 // WhatsApp is mocked: nothing is sent.
 import { test, mock, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -64,7 +65,7 @@ test("v2 card: {{1}}/{{2}} option number, {{3}}–{{10}} the details, spaced out
     "{{6}}": "Maths, English, Science, Hindi, Computer",
     "{{7}}": "Marathahalli",
     "{{8}}": "Yes (KA50EB8431)",
-    "{{9}}": "Lead Engineer in MNC",
+    "{{9}}": "Tutor/Teacher", // "Lead Engineer in MNC" is not a teaching job
     "{{10}}": "English",
   });
   assert.equal(headerImageUrl, "https://example.test/niraj.jpg");
@@ -85,14 +86,42 @@ test("while v2 awaits Meta, the approved v1 card fills its eight {{1}}–{{8}}",
   assert.equal(sent[0].templateVars["{{8}}"], "English");
 });
 
-test("a student is shown as Tutor", async () => {
+test("occupation: teachers, lecturers and professors as they are; everyone else Tutor/Teacher", async () => {
   const { buildTutorCard, displayOccupation } = await import("../utils/tutorOptionsMessage.js");
-  assert.equal(displayOccupation("Student"), "Tutor");
-  assert.equal(displayOccupation("college student"), "Tutor");
-  assert.equal(displayOccupation("School Teacher"), "School Teacher");
+  for (const kept of ["School Teacher", "College Lecturer", "Assistant Professor", "Maths teacher at DPS", "Faculty, IIT", "Principal"]) {
+    assert.equal(displayOccupation(kept), kept);
+  }
+  for (const other of ["Student", "college student", "Student teacher", "Freelancer", "Working Professional", "Other", "Lead Engineer in MNC", "", undefined]) {
+    assert.equal(displayOccupation(other), "Tutor/Teacher", String(other));
+  }
   const { templateVars, messageBody } = buildTutorCard({ name: "Asha", occupation: "Student" }, 1, 1);
-  assert.equal(templateVars["{{9}}"], "Tutor");
+  assert.equal(templateVars["{{9}}"], "Tutor/Teacher");
   assert.doesNotMatch(messageBody, /Student/);
+});
+
+test("a detail the tutor never filled in gets the office's default, not a dash", async () => {
+  const { buildTutorCard } = await import("../utils/tutorOptionsMessage.js");
+  // A short sign-up form tutor, like Diposikha's card (7 Dec 2026).
+  const { templateVars, messageBody } = buildTutorCard(
+    { name: "Diposikha Banerjee", experience: "3 year", area: "Gowdanapalya", occupation: "Freelancer" }, 2, 2);
+  assert.deepEqual(templateVars, {
+    "{{1}}": "2",
+    "{{2}}": "2",
+    "{{3}}": "Diposikha Banerjee",
+    "{{4}}": "Graduated",
+    "{{5}}": "3 year",
+    "{{6}}": "Maths, English, Science, Hindi, Computer",
+    "{{7}}": "Gowdanapalya",
+    "{{8}}": "Paid",
+    "{{9}}": "Tutor/Teacher",
+    "{{10}}": "English",
+  });
+  assert.doesNotMatch(messageBody, /—/);
+  // Nothing at all on file: still no dash anywhere but the name.
+  const bare = buildTutorCard({ name: "X" }, 1, 1).templateVars;
+  assert.equal(bare["{{5}}"], "5+yrs");
+  assert.equal(bare["{{7}}"], "Bangalore");
+  for (const v of Object.values(bare)) assert.ok(v, "no empty value");
 });
 
 test("if neither profile card were approved, Tutor Option Card2 (if restored) goes instead", async () => {
@@ -114,7 +143,7 @@ test("stored profile fills what the caller left out", async () => {
   assert.equal(sent[0].headerImageUrl, "https://example.test/p.jpg");
   assert.equal(sent[0].templateVars["{{3}}"], "Tutor A");
   assert.equal(sent[0].templateVars["{{4}}"], "M.Sc");
-  assert.equal(sent[0].templateVars["{{9}}"], "Tutor");
+  assert.equal(sent[0].templateVars["{{9}}"], "Tutor/Teacher");
 });
 
 test("header photo: JPG/PNG as is, WEBP asked for as JPG, a PDF or nothing gets the logo", async () => {
