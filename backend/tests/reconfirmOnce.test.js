@@ -66,14 +66,24 @@ test("re_confirmation_v2: the parent's name, the sessions line, and nine variabl
       planType: "x-plan", monthlyFees: 4500, wards: [{ classGrade: "8", curriculum: "CBSE" }] }, { dryRun: true });
     assert.deepEqual(r.templateVars, {
       "{{1}}": "Priya Sharma", "{{2}}": "8th CBSE", "{{6}}": "Evening (5-7 PM)",
-      "{{7}}": "5 Days a week, 1.5 Hr each", "{{8}}": "x-plan", "{{9}}": "4500",
+      "{{7}}": "Five Days a week, 1.5 Hr each", "{{8}}": "x-plan", "{{9}}": "4500",
     });
     assert.match(r.messageBody, /^Hello \*Priya Sharma,\*/);
-    assert.match(r.messageBody, /Sessions: \*5 Days a week, 1\.5 Hr each\*/);
+    assert.match(r.messageBody, /Sessions: \*Five Days a week, 1\.5 Hr each\*/);
     // {{3}}–{{5}} come from the Odoo lead; nothing at {{10}} or above
     assert.ok(Object.keys(r.templateVars).every((k) => Number(k.replace(/\D/g, "")) <= 9));
     const noName = await reconfirmRequirement({ ...lead, parentName: "" }, { dryRun: true });
     assert.equal(noName.templateVars["{{1}}"], "Parent");
     assert.equal(noName.templateVars["{{7}}"], "—");
   } finally { restore(); }
+});
+
+import { sessionsLine } from "../utils/pipelineStages.js";
+
+test("the Sessions line writes the days in words", () => {
+  assert.equal(sessionsLine(5, 1.5), "Five Days a week, 1.5 Hr each");
+  assert.equal(sessionsLine("3", 1), "Three Days a week, 1 Hr each");
+  assert.equal(sessionsLine(1, 2), "One Day a week, 2 Hr each");
+  assert.equal(sessionsLine(7, 0), "Seven Days a week");
+  assert.equal(sessionsLine(0, 0), "—");
 });

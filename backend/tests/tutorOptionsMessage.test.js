@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTutorOptions } from "../utils/tutorOptionsMessage.js";
+import { buildTutorOptions, tutorOptionsTemplatesFor, optionSlots, tutorOptionsText } from "../utils/tutorOptionsMessage.js";
 
 const lead = {
   parentName: "Test Parent",
@@ -26,18 +26,51 @@ test("parent options fill tutor_options_for_parent's seven slots in order", () =
   ]);
 });
 
-test("fewer than three tutors, or no student name: a dash, never empty", () => {
-  const { templateVars } = buildTutorOptions({ ...lead, wards: [{ classGrade: "8" }] }, tutors.slice(0, 1));
+test("two tutors: the 2-tutor template, six values, no third line and '2 tutors'", () => {
+  const { templateName, templateVars, messageBody } = buildTutorOptions(lead, tutors.slice(0, 2));
+  assert.equal(templateName, "tutor_options_for_parent_2");
+  assert.equal(Object.keys(templateVars).length, 6);
+  assert.equal(templateVars.option_3, undefined);
+  assert.match(messageBody, /reviewed out of 10, and 2 tutors have been shortlisted/);
+  assert.match(messageBody, /\*1\. Tutor A.*\*\n\*2\. Tutor B.*\*\n\n_Once/);
+  assert.doesNotMatch(messageBody, /3\.|—/);
+});
+
+test("one tutor: the 1-tutor template, five values, '1 tutor has been shortlisted'", () => {
+  const { templateName, templateVars, messageBody } = buildTutorOptions(lead, tutors.slice(0, 1));
+  assert.equal(templateName, "tutor_options_for_parent_1");
+  assert.deepEqual(Object.keys(templateVars), ["parent_name", "student_name", "grade", "subjects", "option_1"]);
+  assert.match(messageBody, /and 1 tutor has been shortlisted/);
+  assert.match(messageBody, /\*Shortlisted Tutor\*\n/);
+  assert.doesNotMatch(messageBody, /2\.|—/);
+});
+
+test("until Meta approves the smaller ones, the three-tutor template goes with a dash, never empty", () => {
+  const { templateVars } = buildTutorOptions({ ...lead, wards: [{ classGrade: "8" }] }, tutors.slice(0, 1), "tutor_options_for_parent_working");
   assert.equal(templateVars.student_name, "—");
   assert.equal(templateVars.option_2, "—");
   assert.equal(templateVars.option_3, "—");
 });
 
+test("which templates are tried for how many tutors", () => {
+  assert.deepEqual(tutorOptionsTemplatesFor(3), ["tutor_options_for_parent_working", "tutor_options_for_parent"]);
+  assert.deepEqual(tutorOptionsTemplatesFor(2), ["tutor_options_for_parent_2", "tutor_options_for_parent_working", "tutor_options_for_parent"]);
+  assert.deepEqual(tutorOptionsTemplatesFor(1), ["tutor_options_for_parent_1", "tutor_options_for_parent_working", "tutor_options_for_parent"]);
+  assert.equal(optionSlots("tutor_options_for_parent_2"), 2);
+  assert.equal(optionSlots("tutor_options_for_parent_working"), 3);
+});
+
 test("dry-run text is worded like the template", () => {
   const { messageBody } = buildTutorOptions(lead, tutors);
-  assert.match(messageBody, /^Dear Mr\.\/Ms\. Test Parent,/);
-  assert.match(messageBody, /Student's name: Aarav\nGrade: Grade 8\nSubject\(s\): Maths, Science/);
-  assert.match(messageBody, /1\. Tutor A.*\n2\. Tutor B.*\n3\. Tutor C/);
+  assert.match(messageBody, /^\*Dear Mr\.\/Ms\. Test Parent,\*/);
+  assert.match(messageBody, /reviewed out of 10, and 3 tutors have been shortlisted/);
+  assert.match(messageBody, /\*Student's name: Aarav\*\n\*Grade: Grade 8\*\nSubject\(s\): Maths, Science/);
+  assert.match(messageBody, /\*1\. Tutor A.*\n\*2\. Tutor B.*\n\*3\. Tutor C/);
+});
+
+test("the script's template text has the placeholders in order, one per line", () => {
+  const two = tutorOptionsText(2, { parent: "{{1}}", student: "{{2}}", grade: "{{3}}", subjects: "{{4}}", options: ["{{5}}", "{{6}}"] });
+  assert.deepEqual(two.match(/\{\{\d+\}\}/g), ["{{1}}", "{{2}}", "{{3}}", "{{4}}", "{{5}}", "{{6}}"]);
 });
 
 import { firstApprovedTemplate } from "../utils/whatsappService.js";
