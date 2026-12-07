@@ -137,9 +137,13 @@ const SEND_PHOTO_CARDS = String(process.env.TOP3_PHOTO_CARDS || "true").toLowerC
 export const RECONFIRM_TEMPLATE =
   process.env.WHATSAPP_RECONFIRM_TEMPLATE_NAME || "re_confirmation_v2";
 
-/** "5 Days a week, 1.5 Hr each" from the enquiry's numbers. */
+const DAY_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+
+/** "Five Days a week, 1.5 Hr each" from the enquiry's numbers: days in words. */
 export function sessionsLine(daysPerWeek, hoursPerDay) {
-  const days = Number(daysPerWeek) > 0 ? `${Number(daysPerWeek)} Days a week` : "";
+  const n = Number(daysPerWeek);
+  const word = Number.isInteger(n) ? DAY_WORDS[n] : "";
+  const days = n > 0 ? `${word || n} ${n === 1 ? "Day" : "Days"} a week` : "";
   const hours = Number(hoursPerDay) > 0 ? `${Number(hoursPerDay)} Hr each` : "";
   return [days, hours].filter(Boolean).join(", ") || "—";
 }
@@ -238,7 +242,7 @@ export async function reconfirmRequirement(lead, { dryRun = false, resend = fals
     "{{1}}": parentName,                                                  // Hello *Priya Sharma,*
     "{{2}}": [studentClass, ward.curriculum].filter(Boolean).join(" ") || "—", // Grade(s): *8th CBSE*
     "{{6}}": lead.preferredTime || lead.classTimingSlot || "—",          // Class Timing
-    "{{7}}": sessionsLine(lead.daysPerWeek, lead.hoursPerDay),           // Sessions: *5 Days a week, 1.5 Hr each*
+    "{{7}}": sessionsLine(lead.daysPerWeek, lead.hoursPerDay),           // Sessions: *Five Days a week, 1.5 Hr each*
     "{{8}}": PLAN_NAMES[lead.planType] || lead.planType || "—",          // Plan
     "{{9}}": lead.monthlyFees != null && lead.monthlyFees !== "" ? String(lead.monthlyFees) : "—", // Monthly Fees: ₹
   };

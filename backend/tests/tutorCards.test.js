@@ -166,6 +166,24 @@ test("if the tutor's photo is refused, the card still goes with the logo", async
   assert.equal(r.results[0].photo, false);
 });
 
+test("options list with two tutors: the 2-tutor template once approved, the 3-tutor one (with a dash) until then", async () => {
+  const { sendTutorOptions } = await import("../utils/tutorOptionsMessage.js");
+  const two = [{ name: "Kavana" }, { name: "Diposikha" }];
+
+  approved = (names) => names[0]; // tutor_options_for_parent_2 approved
+  let r = await sendTutorOptions(lead, two);
+  assert.equal(r.templateName, "tutor_options_for_parent_2");
+  assert.equal(Object.keys(sent[0].templateVars).length, 6);
+  assert.deepEqual([sent[0].templateVars.option_1, sent[0].templateVars.option_2], ["Kavana", "Diposikha"]);
+  assert.equal(sent[0].templateVars.option_3, undefined);
+
+  sent.length = 0;
+  approved = (names) => names.find((n) => n === "tutor_options_for_parent_working"); // still pending at Meta
+  r = await sendTutorOptions(lead, two);
+  assert.equal(r.templateName, "tutor_options_for_parent_working");
+  assert.equal(sent[0].templateVars.option_3, "—");
+});
+
 test("location: area, else the first three places without the city repeated", async () => {
   const { tutorDetails } = await import("../utils/tutorOptionsMessage.js");
   assert.equal(tutorDetails({ area: "Marathahalli", locations: ["X, Bangalore"] }).Location, "Marathahalli");

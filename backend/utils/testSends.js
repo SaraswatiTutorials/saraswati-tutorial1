@@ -29,7 +29,7 @@ export const SAMPLE = {
   area: "Koramangala", city: "Bangalore", pincode: "560034",
   timing: "5 PM – 7 PM", daysPerWeek: "5 days", hoursPerDay: "1 hour", fees: 6500, plan: "Elite Mentor Plan",
 };
-const SAMPLE_SESSIONS = "5 Days a week, 1 Hr each"; // the Sessions line of the re-confirmation
+const SAMPLE_SESSIONS = "Five Days a week, 1 Hr each"; // the Sessions line of the re-confirmation
 
 /** In the order the pipeline sends them; `step` is the Panel 2 step. */
 export const TEST_MESSAGES = [
@@ -300,11 +300,13 @@ export async function defaultDeps() {
     chooseInvite: () => wa.chooseRequirementTemplate(),
     broadcastMessage: (name, lead, ward) => wa.buildBroadcastMessage(name, lead, ward, null),
     async buildOptions(lead, tutors) {
-      const built = options.buildTutorOptions(lead, tutors);
-      const templateName = process.env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME
-        ? built.templateName
-        : (await wa.firstApprovedTemplate(options.TUTOR_OPTIONS_TEMPLATES)) || built.templateName;
-      return { ...built, templateName };
+      // Same choice as the real send: the template for this many tutors if
+      // approved, else the three-tutor one; the values are built for it.
+      const candidates = options.tutorOptionsTemplatesFor(Math.min((tutors || []).length, 3));
+      const templateName = candidates.length === 1
+        ? candidates[0]
+        : (await wa.firstApprovedTemplate(candidates)) || candidates[0];
+      return options.buildTutorOptions(lead, tutors, templateName);
     },
     verification: (opts) => demoVerification(opts),
     async isApproved(name) {

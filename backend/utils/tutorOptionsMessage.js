@@ -18,6 +18,56 @@ import { sendWhatsAppToTutor, firstApprovedTemplate } from "./whatsappService.js
  */
 export const TUTOR_OPTIONS_TEMPLATES = ["tutor_options_for_parent_working", "tutor_options_for_parent"];
 
+/**
+ * When fewer than three tutors said yes. A template's lines are fixed by Meta,
+ * so the three-tutor one can only show an unused third line as "3. —" and
+ * still says "3 tutors" and has a Tutor 3 button. These say the right number
+ * and have only the lines and buttons needed (7 Dec 2026; created by
+ * scripts/createTutorOptionsTemplates.js). Until Meta approves them the
+ * three-tutor template still goes, as before.
+ */
+export const TUTOR_OPTIONS_TEMPLATES_FEWER = {
+  1: "tutor_options_for_parent_1",
+  2: "tutor_options_for_parent_2",
+};
+
+/** Templates to try for this many tutors, preferred first. */
+export function tutorOptionsTemplatesFor(count) {
+  const override = process.env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME;
+  const three = override ? [override] : TUTOR_OPTIONS_TEMPLATES;
+  const exact = TUTOR_OPTIONS_TEMPLATES_FEWER[count];
+  return exact ? [exact, ...three] : three;
+}
+
+/** How many tutor lines a template has: 1 or 2 for the smaller ones, else 3. */
+export function optionSlots(templateName) {
+  const hit = Object.entries(TUTOR_OPTIONS_TEMPLATES_FEWER).find(([, name]) => name === templateName);
+  return hit ? Number(hit[0]) : 3;
+}
+
+/**
+ * The template's wording for `count` tutor lines, with the values put in.
+ * The same text, with "{{1}}"… as the values, is what the script submits to
+ * Meta, so a dry run reads exactly like the message.
+ */
+export function tutorOptionsText(count, v) {
+  const lines = (v.options || []).slice(0, count).map((o, i) => `*${i + 1}. ${o}*`);
+  const one = count === 1;
+  return (
+    `*Dear Mr./Ms. ${v.parent},*\n\n` +
+    `Your tuition requirement has been *reviewed out of 10, and ${count} ${one ? "tutor has" : "tutors have"} been shortlisted* ` +
+    `based on the submitted requirements.\n\n` +
+    `*Student's name: ${v.student}*\n` +
+    `*Grade: ${v.grade}*\n` +
+    `Subject(s): ${v.subjects}\n\n` +
+    `*Shortlisted ${one ? "Tutor" : "Tutors"}*\n\n` +
+    `${lines.join("\n")}\n\n` +
+    (one
+      ? "_Once we receive your confirmation, our team will coordinate the demo schedule with the tutor._"
+      : "_Once we receive your selection, our team will coordinate the demo schedule with the chosen tutor._")
+  );
+}
+
 /** Meta rejects a template whose parameter is empty, so unused slots say this. */
 const UNUSED_SLOT = "—";
 
@@ -31,11 +81,13 @@ export function describeTutor(t) {
 }
 
 /**
- * Builds the template variables and the free-text fallback.
- * Up to three tutors are offered; fewer is fine, and the unused option slots
- * are filled with a dash rather than left empty.
+ * Builds the template variables and the free-text version.
+ * Up to three tutors are offered. `templateName` defaults to the preferred
+ * template for that many (tutorOptionsTemplatesFor); sendTutorOptions passes
+ * the one actually approved. Only the three-tutor template can have more
+ * lines than tutors, and those lines get a dash, never an empty value.
  */
-export function buildTutorOptions(lead, tutors) {
+export function buildTutorOptions(lead, tutors, templateName) {
   const ward = lead?.wards?.[0] || {};
   const grade = ward.classGrade ? `Grade ${ward.classGrade}` : "";
   const subjects = Array.isArray(ward.subjectsNeeded)
@@ -43,35 +95,30 @@ export function buildTutorOptions(lead, tutors) {
     : (ward.subjectsNeeded || "");
 
   const offered = (tutors || []).slice(0, 3);
-  // The preferred template; sendTutorOptions falls back to the older one
-  // while this one awaits approval (see TUTOR_OPTIONS_TEMPLATES).
-  const templateName =
-    process.env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME || TUTOR_OPTIONS_TEMPLATES[0];
+  const name = templateName || tutorOptionsTemplatesFor(offered.length)[0];
+  const slots = optionSlots(name);
+  const options = Array.from({ length: slots }, (_, i) => (offered[i] ? describeTutor(offered[i]) : UNUSED_SLOT));
 
-  // Values map to free_text_1..7, i.e. {{1}}..{{7}}, in this order.
+  // Values map to free_text_1..n, i.e. {{1}}..{{n}}, in this order.
   const templateVars = {
     parent_name: lead?.parentName || "",
     student_name: ward.studentName || UNUSED_SLOT,
     grade,
     subjects,
-    option_1: offered[0] ? describeTutor(offered[0]) : UNUSED_SLOT,
-    option_2: offered[1] ? describeTutor(offered[1]) : UNUSED_SLOT,
-    option_3: offered[2] ? describeTutor(offered[2]) : UNUSED_SLOT,
   };
+  options.forEach((o, i) => { templateVars[`option_${i + 1}`] = o; });
 
-  // Free-text version, worded like the template. The scheduler always sends
-  // the template (the buttons live there); this is what a dry run shows.
-  const messageBody =
-    `Dear Mr./Ms. ${templateVars.parent_name},\n\n` +
-    `Your tuition requirement has been reviewed, and the following tutors have been ` +
-    `shortlisted based on the submitted requirements.\n\n` +
-    `Student's name: ${templateVars.student_name}\n` +
-    `Grade: ${grade}\nSubject(s): ${subjects}\n\n` +
-    `Shortlisted Tutors\n\n` +
-    offered.map((t, i) => `${i + 1}. ${describeTutor(t)}`).join("\n") +
-    `\n\nOnce we receive your selection, our team will coordinate the demo schedule with the chosen tutor.`;
+  // Worded like the template. The template is always sent (the buttons live
+  // there); this is what a dry run shows.
+  const messageBody = tutorOptionsText(slots, {
+    parent: templateVars.parent_name,
+    student: templateVars.student_name,
+    grade,
+    subjects,
+    options,
+  });
 
-  return { offered, templateName, templateVars, messageBody };
+  return { offered, templateName: name, templateVars, messageBody };
 }
 
 /**
@@ -397,12 +444,13 @@ export async function sendTutorCards(lead, tutors, options = {}) {
  * window — without this the parent would get a list with nothing to tap.
  */
 export async function sendTutorOptions(lead, tutors) {
-  const built = buildTutorOptions(lead, tutors);
-  const { offered, templateVars, messageBody } = built;
-  // An env override is used as given; otherwise the newest approved template.
-  const templateName = process.env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME
-    ? built.templateName
-    : await firstApprovedTemplate(TUTOR_OPTIONS_TEMPLATES);
+  const count = Math.min((tutors || []).length, 3);
+  const candidates = tutorOptionsTemplatesFor(count);
+  // Three tutors with an env override: used as given, as before. Otherwise
+  // the template for this many tutors if Meta has approved it, else the
+  // three-tutor one.
+  const chosen = candidates.length === 1 ? candidates[0] : await firstApprovedTemplate(candidates);
+  const { offered, templateName, templateVars, messageBody } = buildTutorOptions(lead, tutors, chosen);
   const phoneNumber = lead?.phone || "";
   if (!phoneNumber) {
     return { sent: false, failureReason: "No phone number on this lead.", offered, templateName };
