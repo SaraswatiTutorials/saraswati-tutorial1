@@ -38,6 +38,7 @@ import {
   chooseRequirementTemplate,
 } from "./whatsappService.js";
 import { sendTutorCards, sendTutorOptions } from "./tutorOptionsMessage.js";
+import { whatsappNumberForPartial, whatsappNumberOf } from "./tutorNumbers.js";
 import { rankInterested } from "./topThreeScheduler.js";
 import { updateLeadAssignment } from "./odooService.js";
 import { classOrdinal } from "./classOrdinal.js";
@@ -794,7 +795,9 @@ async function findCandidate(row) {
     return {
       _id: p._id,
       name: p.name || "",
-      phone: p.whatsapp || "",
+      // The short form holds one number. If this person also registered in
+      // full with a separate WhatsApp number, that is the one to message.
+      phone: await whatsappNumberForPartial(p),
       tutorCode: p.tutorCode || "",
       isPartial: true,
       blocked: false,
@@ -1113,10 +1116,10 @@ export async function notifySelectedTutor(lead, tutorId, { dryRun = false, force
   // partial tutor has no code, so they are looked for in their own list by
   // id: the parent picked them, so they are told like anyone else.
   const byId = mongoose.isValidObjectId(tutorId);
-  const tutor = (byId
+  const registered = byId
     ? await Tutor.findById(tutorId).catch(() => null)
-    : await Tutor.findOne({ tutorCode: String(tutorId) }))
-    || (byId ? await PartialTutor.findById(tutorId).catch(() => null) : null);
+    : await Tutor.findOne({ tutorCode: String(tutorId) });
+  const tutor = registered || (byId ? await PartialTutor.findById(tutorId).catch(() => null) : null);
   if (!tutor) return blocked(stage, "That tutor was not found.");
 
   const already = lead.assignedTutorId ? String(lead.assignedTutorId) : "";
@@ -1128,7 +1131,8 @@ export async function notifySelectedTutor(lead, tutorId, { dryRun = false, force
   }
 
   const ward = firstWardOf(lead);
-  const phoneNumber = tutor.whatsapp || tutor.phone || "";
+  // WhatsApp number first, the phone number only when there is none (utils/tutorNumbers.js).
+  const phoneNumber = registered ? whatsappNumberOf(tutor) : await whatsappNumberForPartial(tutor);
   if (!phoneNumber) return blocked(stage, `${tutor.name} has no WhatsApp number.`);
 
   const templateVars = {

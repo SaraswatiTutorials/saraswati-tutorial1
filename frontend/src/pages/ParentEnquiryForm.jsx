@@ -691,7 +691,7 @@ export default function ParentEnquiryForm() {
           ? { classTimingType: "Fixed Timing", classTimingSlot: "", startTime: "", endTime: "", classDuration: "" }
           : {};
         const wards = Array.isArray(savedForm.wards)
-          ? savedForm.wards.map((w) => ({ ...w, classGrade: normalizeClassGrade(w?.classGrade) }))
+          ? savedForm.wards.map((w) => withTutorTraitLimits({ ...w, classGrade: normalizeClassGrade(w?.classGrade) }))
           : savedForm.wards;
         return {
           ...initialForm,
@@ -2881,20 +2881,51 @@ function SectionTitle({ eyebrow, title, description }) {
   );
 }
 
+// max = how many chips of the group can be chosen at once
 const TUTOR_TRAIT_GROUPS = [
   {
-    label: "Speaks",
+    label: "Secondary language tutor speaks in",
+    hint: "Choose one",
     icon: "🗣️",
     options: ["Tamil", "Malayalam", "Telugu", "Kannada", "Hindi", "Marathi"],
     suffix: " speaking",
+    max: 1,
   },
   {
     label: "Teaching style",
+    hint: "Choose up to two",
     icon: "✨",
     options: ["Patient", "Strict", "Friendly", "Experienced", "Exam focused", "Good with young kids"],
     suffix: "",
+    max: 2,
   },
 ];
+
+// A group's chips as they are saved ("Tamil speaking", "Patient")
+const traitsOfGroup = (group) => group.options.map((option) => `${option}${group.suffix}`);
+
+// The picks and the note as one line, the text the backend stores
+const tutorWantedText = (traits, note) =>
+  [...traits, String(note || "").trim()].filter(Boolean).join(", ");
+
+// Keeps each group within its limit, earliest picks first
+function limitTutorTraits(traits) {
+  const counts = new Map();
+  return traits.filter((trait) => {
+    const group = TUTOR_TRAIT_GROUPS.find((g) => traitsOfGroup(g).includes(trait));
+    if (!group) return true;
+    counts.set(group, (counts.get(group) || 0) + 1);
+    return counts.get(group) <= group.max;
+  });
+}
+
+// A draft saved before the limits can hold more picks than are allowed now
+function withTutorTraitLimits(ward) {
+  if (!Array.isArray(ward?.tutorTraits)) return ward;
+  const tutorTraits = limitTutorTraits(ward.tutorTraits);
+  if (tutorTraits.length === ward.tutorTraits.length) return ward;
+  return { ...ward, tutorTraits, specialNeeds: tutorWantedText(tutorTraits, ward.tutorNote) };
+}
 
 // "What type of tutor do you want?" as quick-pick chips plus a short note.
 // The picks and the note are joined into ward.specialNeeds ("Tamil speaking, Patient, ..."),
@@ -2908,11 +2939,19 @@ function TutorTypePicker({ ward, onChange }) {
     onChange({
       tutorTraits: nextTraits,
       tutorNote: nextNote,
-      specialNeeds: [...nextTraits, nextNote.trim()].filter(Boolean).join(", "),
+      specialNeeds: tutorWantedText(nextTraits, nextNote),
     });
 
-  const toggle = (trait) =>
-    save(traits.includes(trait) ? traits.filter((t) => t !== trait) : [...traits, trait], note);
+  const pickedIn = (group) => traits.filter((t) => traitsOfGroup(group).includes(t));
+
+  const toggle = (group, trait) => {
+    if (traits.includes(trait)) return save(traits.filter((t) => t !== trait), note);
+    const picked = pickedIn(group);
+    if (picked.length < group.max) return save([...traits, trait], note);
+    // One choice only: the new pick takes the place of the old one.
+    // More than one: the group is full until a pick is removed (those chips are disabled).
+    if (group.max === 1) save(traits.map((t) => (t === picked[0] ? trait : t)), note);
+  };
 
   return (
     <div className="md:col-span-2 rounded-[1.8rem] border border-slate-200 bg-slate-50/60 p-5 md:p-6 dark:border-slate-700 dark:bg-slate-800/40">
@@ -2923,40 +2962,53 @@ function TutorTypePicker({ ward, onChange }) {
         </span>
       </div>
       <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-        Tap anything that matters to you. We use it to shortlist the right tutor.
+        Tap what matters most to you. We use it to shortlist the right tutor.
       </p>
 
       <div className="mt-4 space-y-4">
-        {TUTOR_TRAIT_GROUPS.map((group) => (
-          <div key={group.label}>
-            <p className="mb-2 text-[11px] font-black uppercase tracking-wider text-slate-400">
-              <span aria-hidden="true" className="mr-1">{group.icon}</span>
-              {group.label}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {group.options.map((option) => {
-                const trait = `${option}${group.suffix}`;
-                const on = traits.includes(trait);
-                return (
-                  <button
-                    type="button"
-                    key={trait}
-                    aria-pressed={on}
-                    onClick={() => toggle(trait)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                      on
-                        ? "border-blue-700 bg-blue-700 text-white shadow-sm dark:border-blue-500 dark:bg-blue-600"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-700 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-white"
-                    }`}
-                  >
-                    {on && <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />}
-                    {option}
-                  </button>
-                );
-              })}
+        {TUTOR_TRAIT_GROUPS.map((group) => {
+          // Full = no more picks until one is removed (a one-choice group swaps instead)
+          const full = group.max > 1 && pickedIn(group).length >= group.max;
+          return (
+            <div key={group.label} role="group" aria-label={`${group.label}. ${group.hint}.`}>
+              <p className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[11px] font-black uppercase tracking-wider text-slate-400">
+                <span>
+                  <span aria-hidden="true" className="mr-1">{group.icon}</span>
+                  {group.label}
+                </span>
+                <span className="font-bold normal-case tracking-normal text-slate-500 dark:text-slate-400">
+                  {full ? `${group.max} chosen. Tap one to remove it.` : group.hint}
+                </span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {group.options.map((option) => {
+                  const trait = `${option}${group.suffix}`;
+                  const on = traits.includes(trait);
+                  const blocked = full && !on;
+                  return (
+                    <button
+                      type="button"
+                      key={trait}
+                      aria-pressed={on}
+                      disabled={blocked}
+                      onClick={() => toggle(group, trait)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                        on
+                          ? "cursor-pointer border-blue-700 bg-blue-700 text-white shadow-sm dark:border-blue-500 dark:bg-blue-600"
+                          : blocked
+                            ? "cursor-not-allowed border-slate-200 bg-white text-slate-600 opacity-45 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200"
+                            : "cursor-pointer border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-700 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-blue-400 dark:hover:text-white"
+                      }`}
+                    >
+                      {on && <Check className="h-3 w-3" strokeWidth={3.5} aria-hidden="true" />}
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         <div>
           <label className="mb-2 block text-[11px] font-black uppercase tracking-wider text-slate-400">

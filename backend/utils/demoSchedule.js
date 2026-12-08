@@ -352,8 +352,13 @@ export async function defaultDeps() {
     async findTutor(id) {
       if (!id || !mongoose.isValidObjectId(id)) return null;
       const fields = { name: 1, tutorCode: 1, phone: 1, whatsapp: 1 };
-      const t = await Tutor.findById(id, fields).lean() || await PartialTutor.findById(id, fields).lean();
-      return t ? { id: t._id, name: t.name, tutorCode: t.tutorCode || "", phone: t.whatsapp || t.phone || "" } : null;
+      const registered = await Tutor.findById(id, fields).lean();
+      const t = registered || await PartialTutor.findById(id, fields).lean();
+      if (!t) return null;
+      // WhatsApp number first, the phone number only when there is none (utils/tutorNumbers.js).
+      const { whatsappNumberOf, whatsappNumberForPartial } = await import("./tutorNumbers.js");
+      const phone = registered ? whatsappNumberOf(t) : await whatsappNumberForPartial(t);
+      return { id: t._id, name: t.name, tutorCode: t.tutorCode || "", phone };
     },
     findRecord: (leadId, tutorId, tutorName) =>
       coll().find(tutorId ? { leadId, tutorId } : { leadId, tutorName }).sort({ createdAt: -1 }).limit(1).next(),

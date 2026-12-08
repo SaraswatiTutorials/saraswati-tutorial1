@@ -1,5 +1,5 @@
-// Automatic package cycles (1 cycle = 1 month): POST /api/attendance/mark and the
-// daily rollover, with every model and external service mocked. No MongoDB
+// Automatic package cycles (a cycle ends only when all its classes are marked):
+// POST /api/attendance/mark and the daily rollover, with every model and external service mocked. No MongoDB
 // connection, Odoo call or real WhatsApp message can happen.
 import { test, describe, mock, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -219,33 +219,36 @@ describe("Cycle ends when all classes are done", () => {
   });
 });
 
-describe("Cycle ends when its month is over", () => {
-  test("a class after the month ends starts Cycle 2, even with classes missed", async () => {
+describe("A cycle stays open until all its classes are marked", () => {
+  test("a class more than a month after the first one still counts in Cycle 1", async () => {
     const lead = makeLead();
-    addLogs("2026-01-05", 8); // month is 5 Jan – 4 Feb
+    addLogs("2026-01-05", 8);
 
     const res = await mark("2026-02-10");
     await runRenewalReminderCheck();
 
-    assert.equal(lead.currentPackageCycle, 2);
-    assert.equal(lead.packageHistory[0].completedClasses, 8);
-    assert.equal(logs.at(-1).packageCycle, 2);
-    assert.equal(res.payload.session.sessionNumber, 1);
-    assert.equal(res.payload.message, "Attendance recorded successfully.");
-    assert.equal(whatsappSent.length, 0, "only a 12/12 cycle gets the renewal reminder, as before");
-  });
-
-  test("a class inside the month stays in Cycle 1", async () => {
-    const lead = makeLead();
-    addLogs("2026-01-05", 8);
-
-    await mark("2026-02-04");
-
     assert.equal(lead.currentPackageCycle, 1);
+    assert.equal(lead.packageHistory.length, 0, "nothing was closed");
     assert.equal(logs.at(-1).packageCycle, 1);
+    assert.equal(res.payload.session.sessionNumber, 9);
+    assert.equal(res.payload.package.completedClasses, 9);
+    assert.equal(res.payload.message, "Attendance recorded successfully.");
+    assert.equal(whatsappSent.length, 0, "no renewal reminder before the cycle is full");
   });
 
-  test("editing an existing class after the month doesn't change the cycle", async () => {
+  test("the last class starts Cycle 2, however late it is marked", async () => {
+    const lead = makeLead();
+    addLogs("2026-01-05", 11);
+
+    const res = await mark("2026-03-20");
+
+    assert.equal(lead.currentPackageCycle, 2);
+    assert.equal(lead.packageHistory[0].completedClasses, 12);
+    assert.equal(logs.at(-1).packageCycle, 1);
+    assert.equal(res.payload.message, "Attendance recorded successfully. Month 1 is now completed (12/12 classes)!");
+  });
+
+  test("editing an existing class doesn't change the cycle", async () => {
     const lead = makeLead();
     addLogs("2026-01-05", 8);
 
@@ -256,11 +259,23 @@ describe("Cycle ends when its month is over", () => {
   });
 });
 
-describe("Classes marked late for a month that already ended", () => {
-  test("a class dated inside the ended month counts toward that month", async () => {
-    const lead = makeLead();
-    addLogs("2026-01-05", 8); // month is 5 Jan – 4 Feb
-    await mark("2026-02-10"); // Cycle 2 starts
+// Until 8 Dec 2026 a cycle also ended one month after its first class, so older
+// students have earlier cycles that were closed with classes left
+describe("Classes marked late for a month that was closed with classes left", () => {
+  // Month 1 (5 Jan – 4 Feb) closed at `done`/12; Cycle 2 began on 10 Feb
+  function closedShort(done) {
+    const lead = makeLead({
+      currentPackageCycle: 2,
+      completedClasses: 1,
+      packageHistory: [{ cycle: 1, totalClasses: 12, completedClasses: done }],
+    });
+    addLogs("2026-01-05", done, { cycle: 1 });
+    addLogs("2026-02-10", 1, { cycle: 2 });
+    return lead;
+  }
+
+  test("a class dated inside that month counts toward it", async () => {
+    const lead = closedShort(8);
 
     const res = await mark("2026-01-20");
 
@@ -273,21 +288,19 @@ describe("Classes marked late for a month that already ended", () => {
     assert.equal(res.payload.message, "Attendance recorded successfully. Counted in Month 1 (9/12 classes).");
   });
 
-  test("the current cycle's month doesn't move earlier", async () => {
-    const { currentCycleEndDate } = await import(modulePath("utils/packageCycle.js"));
-    const lead = makeLead();
-    addLogs("2026-01-05", 8);
-    await mark("2026-02-10");
+  test("a class dated after that month goes into the current cycle", async () => {
+    const lead = closedShort(8);
 
-    await mark("2026-01-20");
+    const res = await mark("2026-02-06");
 
-    assert.equal(await currentCycleEndDate(lead), "2026-03-09");
+    assert.equal(logs.at(-1).packageCycle, 2);
+    assert.equal(res.payload.session.sessionNumber, 2);
+    assert.equal(lead.completedClasses, 2);
+    assert.equal(lead.packageHistory[0].completedClasses, 8, "Month 1's count is unchanged");
   });
 
   test("filling an earlier month to 12/12 doesn't start another cycle", async () => {
-    const lead = makeLead();
-    addLogs("2026-01-05", 11);
-    await mark("2026-02-10");
+    const lead = closedShort(11);
 
     await mark("2026-01-20");
 
@@ -386,25 +399,58 @@ describe("Class date checks", () => {
 });
 
 describe("Daily rollover", () => {
-  test("starts Cycle 2 for a student whose month has ended", async () => {
+  // The check runs once a day, so both students are checked in the same run
+  test("moves on only a student whose classes are all marked, never one whose month has passed", async () => {
     const { checkMonthlyCycleRollover } = await import(modulePath("utils/reminderScheduler.js"));
-    const lead = makeLead();
-    addLogs("2026-01-05", 6);
+    const waiting = makeLead();
+    addLogs("2026-01-05", 6); // 6/12, first class long ago
+    const full = makeLead({ _id: "lead-2" });
+    for (let day = 1; day <= 12; day++) {
+      logs.push(new FakeAttendance({
+        parentEnquiryId: "lead-2", date: `2026-01-${String(day).padStart(2, "0")}`, status: "Done", packageCycle: 1,
+      }));
+    }
 
     await checkMonthlyCycleRollover();
 
-    assert.equal(lead.currentPackageCycle, 2);
-    assert.equal(lead.packageHistory[0].completedClasses, 6);
+    assert.equal(waiting.currentPackageCycle, 1);
+    assert.equal(waiting.packageHistory.length, 0);
+    assert.equal(full.currentPackageCycle, 2);
+    assert.equal(full.packageHistory[0].completedClasses, 12);
     assert.equal(whatsappSent.length, 0);
   });
 });
 
-describe("Cycles without classes", () => {
-  test("an empty Cycle 2 never runs out on its own", async () => {
-    const { currentCycleEndDate } = await import(modulePath("utils/packageCycle.js"));
-    const lead = makeLead({ currentPackageCycle: 2 });
+describe("Cycle dates shown to tutors, parents and admins", () => {
+  test("a finished cycle shows its first and last class, an open one has no end date", async () => {
+    const { computeCycleBreakdown } = await import(modulePath("routes/attendanceRoutes.js"));
+    const lead = makeLead({
+      currentPackageCycle: 2,
+      packageHistory: [{ cycle: 1, totalClasses: 12, completedClasses: 12 }],
+    });
+    addLogs("2026-01-05", 12, { cycle: 1 });
+    addLogs("2026-03-01", 3, { cycle: 2 });
+
+    const [first, second] = computeCycleBreakdown(lead, logs);
+
+    assert.equal(first.dateRangeDisplay, "Jan 5 – Jan 16");
+    assert.equal(second.startDate, "2026-03-01");
+    assert.equal(second.endDate, "");
+    assert.equal(second.dateRangeDisplay, "From Mar 1");
+    assert.equal(second.status, "Active");
+  });
+
+  test("a cycle with no class yet has no dates", async () => {
+    const { computeCycleBreakdown } = await import(modulePath("routes/attendanceRoutes.js"));
+    const lead = makeLead({
+      currentPackageCycle: 2,
+      packageHistory: [{ cycle: 1, totalClasses: 12, completedClasses: 12 }],
+    });
     addLogs("2026-01-05", 12, { cycle: 1 });
 
-    assert.equal(await currentCycleEndDate(lead), "");
+    const [, second] = computeCycleBreakdown(lead, logs);
+
+    assert.equal(second.startDate, "");
+    assert.equal(second.dateRangeDisplay, "");
   });
 });
