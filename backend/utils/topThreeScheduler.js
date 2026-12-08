@@ -17,6 +17,7 @@
 
 import mongoose from "mongoose";
 import { sendTutorCards } from "./tutorOptionsMessage.js";
+import { whatsappNumberOf } from "./tutorNumbers.js";
 
 export const WAIT_HOURS = Number(process.env.TOP3_WAIT_HOURS || 7);
 const SWEEP_MINUTES = Number(process.env.TOP3_SWEEP_MINUTES || 15);
@@ -79,7 +80,7 @@ export async function findDue(db, now = new Date()) {
     if (failedAttempts >= MAX_ATTEMPTS) continue;
 
     const lead = await db.collection("parentenquiries").findOne({ requirementId });
-    if (!lead || !lead.phone) continue;
+    if (!lead || !whatsappNumberOf(lead)) continue;
     if (lead.assignedTutorId) continue; // a tutor is already chosen
     if (lead.tutorUnassignedAt) continue; // an admin removed the tutor and is handling this one
 
@@ -156,7 +157,7 @@ export async function sweepTopThree({ send } = {}) {
       requirementId: item.requirementId,
       leadId: String(item.lead._id),
       parentName: item.lead.parentName || "",
-      parentPhone: item.lead.phone || "",
+      parentPhone: whatsappNumberOf(item.lead),
       interestedCount: item.ranked.length,
       offeredCount: offered.length,
       tutors: offered.map((t, i) => ({ choice: i + 1, ...t })),

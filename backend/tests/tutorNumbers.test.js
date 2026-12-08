@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { whatsappNumberOf, whatsappNumberForPartial } from "../utils/tutorNumbers.js";
+import { whatsappNumberOf, whatsappNumberForPartial, separateWhatsappNumber } from "../utils/tutorNumbers.js";
 
 // What a lookup by number finds: every tutor whose phone or WhatsApp number matches a pattern in the query.
 const finder = (tutors) => async (query) => tutors.filter((t) =>
@@ -53,4 +53,19 @@ test("a number too short to match, or a failed lookup, falls back to the entry's
 
   const failed = await whatsappNumberForPartial({ whatsapp: "9811111111" }, { findTutors: async () => { throw new Error("database down"); } });
   assert.equal(failed, "9811111111");
+});
+
+// ── Parents ───────────────────────────────────────────────────────
+test("a parent is messaged on their WhatsApp number when they gave a different one", () => {
+  assert.equal(whatsappNumberOf({ phone: "9811111111", whatsapp: "9822222222" }), "9822222222");
+  assert.equal(whatsappNumberOf({ phone: "9811111111", whatsapp: "" }), "9811111111");
+  assert.equal(whatsappNumberOf({ phone: "9811111111" }), "9811111111");
+});
+
+test("a parent's WhatsApp number is saved only when it is a different number", () => {
+  assert.equal(separateWhatsappNumber("98222 22222", "9811111111"), "98222 22222");
+  assert.equal(separateWhatsappNumber("+91 98111 11111", "9811111111"), "", "the same number written another way");
+  assert.equal(separateWhatsappNumber("", "9811111111"), "");
+  assert.equal(separateWhatsappNumber(undefined, "9811111111"), "");
+  assert.equal(separateWhatsappNumber("12345", "9811111111"), "", "too short to be a number");
 });

@@ -35,8 +35,9 @@ import {
 import { getRecommendations, buildParamsFromLead } from "../utils/recommendationEngine.js";
 import { notifyAdminOfNewEnquiry } from "../utils/adminAlerts.js";
 import { sendNowForNewEnquiry } from "../utils/autoReconfirm.js";
-import { parseCallUpdate } from "../utils/callFollowUp.js";
+import { parseCallUpdate, parseDraftFollowUp } from "../utils/callFollowUp.js";
 import { parseEnquiryDetails, deriveEnquiryFields, joinStudentNames } from "../utils/enquiryDetails.js";
+import { whatsappNumberOf, separateWhatsappNumber } from "../utils/tutorNumbers.js";
 import Assignment from "../models/Assignment.js";
 import { termsTemplateName } from "../utils/termsTemplate.js";
 import { buildDemoNotices } from "../utils/demoNotice.js";
@@ -266,7 +267,7 @@ router.get("/dashboard-counts", verifyToken(["admin"]), async (req, res) => {
     ] = await Promise.all([
       Tutor.find().select("phone name status createdAt").lean(),
       ParentEnquiry.find().select("phone wards.studentName assignedTutorId createdAt").lean(),
-      ParentEnquiryDraft.countDocuments({}),
+      ParentEnquiryDraft.countDocuments({ resolvedAt: null }),
       TutorRegistrationDraft.countDocuments({}),
       Enquiry.countDocuments({}),
       Booking.countDocuments({}),
@@ -446,7 +447,11 @@ router.post("/draft", async (req, res) => {
     const draft = await ParentEnquiryDraft.findOneAndUpdate(
       { emailOrPhone: emailOrPhone.trim() },
       {
-        $set: { formData, geoInfo: finalGeo, ipAddress: finalIp, visitor_id, session_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term },
+        $set: {
+          formData, geoInfo: finalGeo, ipAddress: finalIp, visitor_id, session_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+          // The parent is back on the form, so a draft the team had marked resolved is open again
+          resolvedAt: null, resolvedBy: "",
+        },
         // The form auto-saves from whatever step is open; keep the furthest step reached
         $max: { stepReached: Number(stepReached) || 1 },
       },
@@ -472,6 +477,29 @@ router.delete("/drafts/:id", verifyToken(["admin"]), async (req, res) => {
   } catch (error) {
     console.error("Draft enquiry delete error:", error);
     res.status(500).json({ message: error.message });
+  }
+});
+
+// =============================================================
+// FOLLOW-UP on an incomplete draft, from the admin dashboard
+// PATCH /api/parent-enquiries/drafts/:id/follow-up   { callStatus?, adminNotes?, resolved? }
+// The team's own record: nothing is sent to the parent or to Odoo.
+// =============================================================
+router.patch("/drafts/:id/follow-up", verifyToken(["admin"]), async (req, res) => {
+  try {
+    const { update, error } = parseDraftFollowUp(req.body, req.user?.email || "admin");
+    if (error) return res.status(400).json({ message: error });
+
+    // timestamps: false keeps updatedAt as the parent's last activity on the form
+    const draft = await ParentEnquiryDraft.findByIdAndUpdate(req.params.id, update, {
+      new: true, runValidators: true, timestamps: false,
+    });
+    if (!draft) return res.status(404).json({ message: "Draft not found" });
+
+    res.json(draft);
+  } catch (error) {
+    console.error("Draft follow-up error:", error);
+    res.status(500).json({ message: "Failed to save the call status or note", error: error.message });
   }
 });
 
@@ -556,6 +584,8 @@ router.post("/", async (req, res) => {
     // â”€â”€ Step 2: Save to MongoDB FIRST (parent is never blocked by Odoo) â”€â”€â”€â”€â”€â”€â”€
     const enquiry = new ParentEnquiry({
       ...req.body,
+      // Saved only when it is a different number from the phone
+      whatsapp: separateWhatsappNumber(req.body.whatsapp, req.body.phone),
       area: req.body.area || "",
       pincode: req.body.pincode || "",
       city: req.body.city || "",
@@ -747,6 +777,10 @@ router.patch("/:id/details", verifyToken(["admin"]), async (req, res) => {
     if (!previous) return res.status(404).json({ message: "Parent enquiry not found" });
 
     const updates = { ...details, ...deriveEnquiryFields(details, previous) };
+    // The WhatsApp number is kept only while it differs from the phone number
+    if (details.whatsapp !== undefined || details.phone !== undefined) {
+      updates.whatsapp = separateWhatsappNumber(details.whatsapp ?? previous.whatsapp, details.phone ?? previous.phone);
+    }
     if (previous.odooLeadId) updates.odooSyncStatus = "pending";
 
     const enquiry = await ParentEnquiry.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
@@ -1354,7 +1388,7 @@ router.post("/:id/send-demo-assigned", verifyToken(["admin"]), async (req, res) 
 
     const notices = buildDemoNotices(lead, tutor, demoDate, demoTime);
     const tutorPhone = tutor.whatsapp || tutor.phone || "";
-    const parentPhone = String(lead.phone || "").trim();
+    const parentPhone = whatsappNumberOf(lead);
 
     const plan = [];
     if (toTutor) plan.push({ who: "tutor", phoneNumber: tutorPhone, ...notices.tutor });
@@ -1595,7 +1629,7 @@ router.post("/:id/send-terms", verifyToken(["admin"]), async (req, res) => {
     const lead = await ParentEnquiry.findById(req.params.id);
     if (!lead) return res.status(404).json({ message: "Lead not found." });
 
-    const phoneNumber = String(lead.phone || "").trim();
+    const phoneNumber = whatsappNumberOf(lead);
     if (!phoneNumber) {
       return res.status(400).json({ message: "This parent has no phone number." });
     }
@@ -1666,7 +1700,7 @@ router.post("/:id/send-tutor-options", verifyToken(["admin"]), async (req, res) 
       return res.status(400).json({ message: "tutors is required (one to three options)." });
     }
 
-    const phoneNumber = lead.phone || "";
+    const phoneNumber = whatsappNumberOf(lead);
     if (!phoneNumber) {
       return res.status(400).json({ message: "No phone number on this lead." });
     }
@@ -1746,7 +1780,7 @@ router.post("/:id/send-tutor-cards", verifyToken(["admin"]), async (req, res) =>
       return res.status(400).json({ message: "tutors is required (one to three options)." });
     }
 
-    const phoneNumber = lead.phone || "";
+    const phoneNumber = whatsappNumberOf(lead);
     if (!phoneNumber) {
       return res.status(400).json({ message: "No phone number on this lead." });
     }

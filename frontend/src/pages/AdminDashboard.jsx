@@ -30,8 +30,6 @@ import {
   MapPin,
   Briefcase,
   GraduationCap,
-  School,
-  BookOpen,
   Lock,
   Unlock,
   Building2,
@@ -390,6 +388,7 @@ function buildSearchText(parentEnquiry) {
     parentEnquiry.parentName,
     parentEnquiry.name,
     parentEnquiry.phone,
+    parentEnquiry.whatsapp,
     parentEnquiry.email,
     parentEnquiry.area,
     parentEnquiry.pincode,
@@ -1234,7 +1233,7 @@ export default function AdminDashboard() {
       ? `\n\nAlready sent on ${new Date(lead.termsSentAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. This sends it again.`
       : "";
     const confirmed = window.confirm(
-      `Send the Terms & Conditions PDF to ${lead.parentName || "the parent"} on WhatsApp (${lead.phone || "no phone"})?${sentBefore}`
+      `Send the Terms & Conditions PDF to ${lead.parentName || "the parent"} on WhatsApp (${lead.whatsapp || lead.phone || "no phone"})?${sentBefore}`
     );
     if (!confirmed) return;
 
@@ -1410,6 +1409,16 @@ export default function AdminDashboard() {
     });
   }, [drafts, deferredSearch]);
 
+  // Drafts still to follow up, and the ones the team has marked resolved (latest first)
+  const openDrafts = useMemo(() => filteredDrafts.filter((d) => !d.resolvedAt), [filteredDrafts]);
+  const resolvedDrafts = useMemo(
+    () =>
+      filteredDrafts
+        .filter((d) => d.resolvedAt)
+        .sort((a, b) => new Date(b.resolvedAt) - new Date(a.resolvedAt)),
+    [filteredDrafts]
+  );
+
   const filteredTutors = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
     // Typed a tutor ID: only tutors with exactly that ID
@@ -1494,14 +1503,17 @@ export default function AdminDashboard() {
     : uniqueTutors.filter((t) => t.status === "rejected").length;
 
   const totalLeadCount = serverTotals ? serverTotals.leads : uniqueParentEnquiries.length;
-  const totalDraftCount = serverTotals ? serverTotals.drafts : drafts.length;
+  // Incomplete drafts still to follow up (resolved ones are not counted)
+  const totalDraftCount = serverTotals
+    ? serverTotals.drafts
+    : drafts.filter((d) => !d.resolvedAt).length;
   const totalTutorDraftCount = serverTotals ? serverTotals.tutorDrafts : tutorDrafts.length;
   const visibleLeadTotal =
     serverTotals && noSearch && leadFilter === "All Leads"
       ? serverTotals.leads
       : filteredParentEnquiries.length;
   const filteredDraftTotal =
-    serverTotals && noSearch ? serverTotals.drafts : filteredDrafts.length;
+    serverTotals && noSearch ? serverTotals.drafts : openDrafts.length;
 
   const updateLeadStatus = async (id, status) => {
     const token = localStorage.getItem("adminToken");
@@ -1558,6 +1570,36 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error(error);
       alert("Failed to save the call status or note");
+      return false;
+    }
+  };
+
+  // Incomplete draft: call status, special note, or resolved / not resolved. Returns true when saved.
+  const updateDraftFollowUp = async (id, changes) => {
+    const token = localStorage.getItem("adminToken");
+    try {
+      const res = await fetch(`${API_BASE}/parent-enquiries/drafts/${id}/follow-up`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify(changes),
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return false;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || "Failed to save the draft follow-up");
+        return false;
+      }
+      setDrafts((prev) => prev.map((item) => (item._id === id ? { ...item, ...data } : item)));
+      return true;
+    } catch (error) {
+      console.error(error);
+      alert("Failed to save the draft follow-up");
       return false;
     }
   };
@@ -2895,7 +2937,7 @@ export default function AdminDashboard() {
             />
 
             {/* Sub-tabs for Parent Leads */}
-            <div className="mb-6 flex border-b border-slate-200/80 gap-6">
+            <div className="mb-6 flex gap-6 overflow-x-auto whitespace-nowrap border-b border-slate-200/80 dark:border-slate-800">
               <button
                 onClick={() => setLeadTab("active")}
                 className={`pb-4 text-sm font-semibold transition-all relative cursor-pointer ${
@@ -2910,7 +2952,10 @@ export default function AdminDashboard() {
                 )}
               </button>
               <button
-                onClick={() => setLeadTab("drafts")}
+                onClick={() => {
+                  setLeadTab("drafts");
+                  setVisibleDraftCount(CARD_BATCH_SIZE);
+                }}
                 className={`pb-4 text-sm font-semibold transition-all relative cursor-pointer ${
                   leadTab === "drafts"
                     ? "text-indigo-600 dark:text-indigo-400"
@@ -2919,6 +2964,22 @@ export default function AdminDashboard() {
               >
                 Incomplete Drafts ({filteredDraftTotal})
                 {leadTab === "drafts" && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  setLeadTab("resolved");
+                  setVisibleDraftCount(CARD_BATCH_SIZE);
+                }}
+                className={`pb-4 text-sm font-semibold transition-all relative cursor-pointer ${
+                  leadTab === "resolved"
+                    ? "text-indigo-600 dark:text-indigo-400"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                }`}
+              >
+                Resolved ({resolvedDrafts.length})
+                {leadTab === "resolved" && (
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
                 )}
               </button>
@@ -3028,6 +3089,14 @@ export default function AdminDashboard() {
                                 {p.phone || "No phone"}
                                 {p.requirementId ? <span className="text-slate-400 dark:text-slate-500"> · {p.requirementId}</span> : null}
                               </p>
+                              {p.whatsapp && !sameNumber(p.whatsapp, p.phone) ? (
+                                <p
+                                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-400"
+                                  title="This parent's WhatsApp number is different from their phone number. WhatsApp messages go here."
+                                >
+                                  WhatsApp: {p.whatsapp}
+                                </p>
+                              ) : null}
                               {p.adminNotes ? (
                                 <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400" title={p.adminNotes}>
                                   <StickyNote className="h-3 w-3 shrink-0" aria-label="Special note" />
@@ -3117,7 +3186,7 @@ export default function AdminDashboard() {
                             </p>
                           </div>
 
-                          <div className="col-span-2 flex flex-wrap items-center gap-2 xl:col-span-1 xl:col-start-6 xl:row-start-1 xl:flex-col xl:items-start xl:gap-1.5" onClick={(e) => e.stopPropagation()}>
+                          <div className="col-span-2 flex flex-wrap items-center gap-2 xl:col-span-1 xl:col-start-6 xl:row-start-1" onClick={(e) => e.stopPropagation()}>
                             <label className="relative inline-flex">
                               <span className="sr-only">Lead status</span>
                               <select
@@ -3132,21 +3201,6 @@ export default function AdminDashboard() {
                                 ))}
                               </select>
                               <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-70" />
-                            </label>
-                            <label className="relative inline-flex">
-                              <span className="sr-only">Call status</span>
-                              <PhoneCall className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 opacity-70" />
-                              <select
-                                value={p.callStatus || "Not Called"}
-                                onChange={(e) => updateLeadCall(p._id, { callStatus: e.target.value })}
-                                title={p.callStatusAt ? `Updated ${formatSubmittedDate(p.callStatusAt)}${p.callStatusBy ? ` by ${p.callStatusBy}` : ""}` : "Call status"}
-                                className={`h-7 appearance-none rounded-full border pl-7 pr-7 text-[11px] font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${STATUS_SELECT_TONES[CALL_STATUS_TONES[p.callStatus || "Not Called"]] || STATUS_SELECT_TONES.slate}`}
-                              >
-                                {CALL_STATUSES.map((s) => (
-                                  <option key={s} value={s}>{s}</option>
-                                ))}
-                              </select>
-                              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 opacity-70" />
                             </label>
                           </div>
                         </div>
@@ -3205,13 +3259,21 @@ export default function AdminDashboard() {
                         </div>
 
                         <div className="px-4 pt-4 sm:px-5">
-                          <CallFollowUpCard lead={p} onSave={updateLeadCall} />
+                          <CallFollowUpCard lead={p} onSave={updateLeadCall} showCall={false} />
                         </div>
 
                         <div className="grid items-stretch gap-4 px-4 pt-4 sm:px-5 lg:grid-cols-3">
                           <DetailSection icon={User} tone="text-indigo-500" title="Parent">
                             <DetailItem label="Name" value={p.parentName || p.name} />
                             <DetailItem label="Phone" value={p.phone} />
+                            <DetailItem
+                              label="WhatsApp"
+                              value={
+                                p.whatsapp && !sameNumber(p.whatsapp, p.phone)
+                                  ? `${p.whatsapp} (different from phone; WhatsApp messages go here)`
+                                  : p.phone ? "Same as phone" : ""
+                              }
+                            />
                             <DetailItem label="Email" value={p.email} />
                             {p.occupation && (
                               <DetailItem
@@ -3722,179 +3784,44 @@ export default function AdminDashboard() {
                   )}
                 </div>
               )
-            ) : (
-              filteredDrafts.length === 0 ? (
-                <EmptyState text="No incomplete draft leads found for this search." />
+            ) : leadTab === "resolved" ? (
+              resolvedDrafts.length === 0 ? (
+                <EmptyState
+                  text={
+                    noSearch
+                      ? "No resolved drafts yet. Mark an incomplete draft as resolved and it moves here."
+                      : "No resolved drafts found for this search."
+                  }
+                />
               ) : (
-                <div className="grid gap-5">
-                  {filteredDrafts.slice(0, visibleDraftCount).map((p) => (
-                    <div
-                      key={p._id}
-                      className="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none border-l-4 border-l-amber-500 transition duration-300 hover:shadow-md animate-slideFade"
-                    >
-                      <div className="border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-amber-50/20 to-white dark:from-amber-900/10 dark:to-slate-900 p-5">
-                        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                                {p.formData?.parentName || p.formData?.name || "Anonymous Parent"}
-                              </h3>
-
-                              <Badge
-                                text={`Dropped at Step ${p.stepReached}`}
-                                color="yellow"
-                              />
-
-                              {p.geoInfo?.city && (
-                                <Badge
-                                  text={`Filled from: ${p.geoInfo.city}, ${p.geoInfo.region || ""}`}
-                                  color="emerald"
-                                />
-                              )}
-
-                              {p.ipAddress && (
-                                <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold">
-                                  IP: {p.ipAddress}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="mt-2 text-xs font-bold text-slate-400 dark:text-slate-500">
-                              Last Updated: {formatSubmittedDate(p.updatedAt)}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <button
-                              onClick={() => handleDeleteDraft(p._id)}
-                              className="h-11 flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-4 text-xs font-semibold text-rose-700 dark:text-rose-300 transition hover:bg-rose-100 dark:hover:bg-rose-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Delete Draft
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="grid gap-5 p-5 lg:grid-cols-3">
-                        <div className="rounded-2xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 p-4 transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                          <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                            <User className="h-4 w-4 text-indigo-500" />
-                            Contact Details
-                          </h4>
-
-                          <div className="space-y-1">
-                            <InfoRow icon={Phone} label="Phone" value={p.formData?.phone || p.emailOrPhone} />
-                            <InfoRow icon={Mail} label="Email" value={p.formData?.email || p.emailOrPhone} />
-                            <InfoRow icon={MapPin} label="Address" value={p.formData?.address} />
-                          </div>
-                        </div>
-
-                        {p.stepReached >= 3 && p.formData?.preferredMode ? (
-                          <div className="rounded-2xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 p-4 transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                              <Settings className="h-4 w-4 text-purple-500" />
-                              Tutor Preference
-                            </h4>
-                            <div className="space-y-1">
-                              <InfoRow icon={BookOpen} label="Preferred Mode" value={p.formData.preferredMode} />
-                              <InfoRow icon={User} label="Preferred Gender" value={p.formData.preferredGender} />
-                              <InfoRow icon={Clock} label="Preferred Time" value={p.formData.preferredTime || (p.formData.startTime && (formatClassTimeRange(p.formData.startTime, p.formData.endTime) || `${p.formData.startTime} - ${p.formData.endTime}`))} />
-                              <InfoRow icon={Clock} label="Class Duration" value={p.formData.classDuration} />
-                              <InfoRow icon={Calendar} label="Preferred Days" value={getPreferredDays(p.formData.preferredDays)} />
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="rounded-2xl bg-slate-50/40 dark:bg-slate-800/20 border border-dashed border-slate-200 dark:border-slate-700 p-5 flex flex-col justify-center items-center text-center">
-                            <AlertCircle className="h-5 w-5 text-slate-400 mb-2" />
-                            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">Tutor Preferences</p>
-                            <p className="text-xs text-slate-400 dark:text-slate-600 mt-1">Not reached/filled yet</p>
-                          </div>
-                        )}
-
-                        {p.formData?.planType ? (
-                          <div className="rounded-2xl bg-amber-50/20 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 p-5 transition hover:bg-amber-50/30 dark:hover:bg-amber-900/20">
-                            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-500 flex items-center gap-1.5">
-                              <Award className="h-4 w-4 text-amber-700 dark:text-amber-400" />
-                              Selected Plan & Pricing
-                            </h4>
-                            <div className="space-y-1">
-                              <InfoRow icon={Award} label="Plan Type" value={p.formData.planType.charAt(0).toUpperCase() + p.formData.planType.slice(1)} />
-                              <InfoRow icon={Calendar} label="Days / Week" value={p.formData.daysPerWeek ? `${p.formData.daysPerWeek} Days` : "Not specified"} />
-                              <InfoRow icon={Clock} label="Hours / Day" value={p.formData.hoursPerDay ? `${p.formData.hoursPerDay} Hr` : "Not specified"} />
-                              <InfoRow icon={CreditCard} label="Monthly Fee" value={p.formData.monthlyFees ? `₹${p.formData.monthlyFees.toLocaleString('en-IN')}` : "Not specified"} />
-                              {p.formData.totalBaseFee && p.formData.totalBaseFee !== p.formData.monthlyFees && (
-                                <InfoRow icon={CreditCard} label="Total Base Fee" value={`₹${p.formData.totalBaseFee.toLocaleString('en-IN')}`} />
-                              )}
-                              {p.formData.siblingDiscount > 0 && (
-                                <InfoRow icon={CreditCard} label="Sibling Concession" value={`-₹${p.formData.siblingDiscount.toLocaleString('en-IN')} (${p.formData.siblingConcessionPercent}%)`} />
-                              )}
-                            </div>
-                          </div>
-                        ) : null}
-
-                        {p.geoInfo && Object.keys(p.geoInfo).length > 0 && (
-                          <div className="rounded-2xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 p-4 transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                              <MapPin className="h-4 w-4 text-emerald-500" />
-                              Geolocation Meta
-                            </h4>
-                            <div className="space-y-1">
-                              <InfoRow icon={MapPin} label="IP Address" value={p.ipAddress} />
-                              <InfoRow icon={MapPin} label="City" value={p.geoInfo.city} />
-                              <InfoRow icon={MapPin} label="Region" value={p.geoInfo.region} />
-                              <InfoRow icon={MapPin} label="Postal PIN" value={p.geoInfo.postal} />
-                              <InfoRow icon={MapPin} label="Country" value={p.geoInfo.country} />
-                              <InfoRow icon={Building2} label="Provider (Org)" value={p.geoInfo.org} />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {p.stepReached >= 2 && p.formData?.wards?.length > 0 ? (
-                        <div className="px-5 pb-5">
-                          <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                            <GraduationCap className="h-4.5 w-4.5 text-indigo-500" />
-                            Wards/Students Details (Incomplete)
-                          </h4>
-
-                          <div className="grid gap-4 md:grid-cols-2">
-                            {p.formData.wards.map((ward, index) => (
-                              <div
-                                key={index}
-                                className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-5 shadow-sm"
-                              >
-                                <div className="mb-3.5 flex items-center justify-between">
-                                  <h5 className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                    <User className="h-4 w-4 text-slate-400" />
-                                    Student {index + 1}
-                                  </h5>
-                                  <span className="rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1 text-xs font-bold text-slate-600 dark:text-slate-300">
-                                    {ward.classGrade ? `Class ${ward.classGrade}` : "Class NA"}
-                                  </span>
-                                </div>
-
-                                <div className="space-y-0.5">
-                                  <InfoRow icon={User} label="Student Name" value={ward.studentName || ward.fullName} />
-                                  {ward.schoolName && <InfoRow icon={School} label="School" value={ward.schoolName} />}
-                                  <InfoRow icon={GraduationCap} label="Class" value={ward.classGrade} />
-                                  <InfoRow icon={BookOpen} label="Curriculum" value={ward.curriculum} />
-                                  <InfoRow icon={BookOpen} label="Subjects" value={getSubjects(ward.subjectsNeeded)} />
-                                  <InfoRow icon={AlertCircle} label="Special Notes" value={ward.specialNeeds} />
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  ))}
-                  {filteredDrafts.length > visibleDraftCount && (
-                    <ShowMoreButton onShowMore={() => setVisibleDraftCount((count) => count + CARD_BATCH_SIZE)}>
-                      Show 10 more draft leads ({filteredDrafts.length - visibleDraftCount} remaining)
-                    </ShowMoreButton>
-                  )}
-                </div>
+                <DraftLeadsTable
+                  key="resolved"
+                  resolved
+                  drafts={resolvedDrafts}
+                  visibleCount={visibleDraftCount}
+                  onShowMore={() => setVisibleDraftCount((count) => count + CARD_BATCH_SIZE)}
+                  onFollowUp={updateDraftFollowUp}
+                  onDelete={handleDeleteDraft}
+                />
+              )
+            ) : (
+              openDrafts.length === 0 ? (
+                <EmptyState
+                  text={
+                    noSearch
+                      ? "No incomplete drafts to follow up."
+                      : "No incomplete draft leads found for this search."
+                  }
+                />
+              ) : (
+                <DraftLeadsTable
+                  key="open"
+                  drafts={openDrafts}
+                  visibleCount={visibleDraftCount}
+                  onShowMore={() => setVisibleDraftCount((count) => count + CARD_BATCH_SIZE)}
+                  onFollowUp={updateDraftFollowUp}
+                  onDelete={handleDeleteDraft}
+                />
               )
             )}
           </section>
@@ -4887,6 +4814,13 @@ const DEFAULT_ATTENDANCE_COLUMNS = [
   { key: "remainingClasses", label: "Left", enabled: true },
 ];
 
+// Sections of the attendance table, by whether the student has a tutor
+const ATTENDANCE_TUTOR_FILTERS = [
+  { key: "assigned", label: "Assigned" },
+  { key: "unassigned", label: "Not assigned" },
+  { key: "all", label: "All" },
+];
+
 function AdminAttendanceConsole({
   parentEnquiries,
   onUnassignTutor,
@@ -4899,6 +4833,8 @@ function AdminAttendanceConsole({
   fetchData,
 }) {
   const [searchTerm, setSearchTerm] = useState("");
+  // Which students the table lists: "assigned" (have a tutor), "unassigned" or "all"
+  const [tutorFilter, setTutorFilter] = useState("assigned");
 
   // Width of the scrollable table area. The expanded row panel is sized to it and
   // pinned left, so on narrow screens it stays fully visible while the table scrolls.
@@ -4916,7 +4852,7 @@ function AdminAttendanceConsole({
   const [visibleRowCount, setVisibleRowCount] = useState(CARD_BATCH_SIZE);
   useEffect(() => {
     setVisibleRowCount(CARD_BATCH_SIZE);
-  }, [searchTerm]);
+  }, [searchTerm, tutorFilter]);
   const [expandedId, setExpandedId] = useState(null);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [showTutorHours, setShowTutorHours] = useState(false);
@@ -4982,7 +4918,7 @@ function AdminAttendanceConsole({
     "Other"
   ];
 
-  const filtered = parentEnquiries.filter((p) => {
+  const matchingSearch = parentEnquiries.filter((p) => {
     const studentName = p.wards?.map((w) => w.studentName).join(", ") || "";
     const teacherName = p.assignedTutor || "";
     const parentName = p.parentName || "";
@@ -4996,6 +4932,18 @@ function AdminAttendanceConsole({
       reqId.toLowerCase().includes(query)
     );
   });
+
+  // Students with a tutor and students still waiting for one are listed separately
+  const hasTutor = (p) => Boolean(p.assignedTutorId || p.assignedTutor);
+  const tutorFilterCounts = {
+    assigned: matchingSearch.filter(hasTutor).length,
+    unassigned: matchingSearch.filter((p) => !hasTutor(p)).length,
+    all: matchingSearch.length,
+  };
+  const filtered =
+    tutorFilter === "all"
+      ? matchingSearch
+      : matchingSearch.filter((p) => hasTutor(p) === (tutorFilter === "assigned"));
 
   const handleToggleExpand = (p) => {
     if (expandedId === p._id) {
@@ -5300,6 +5248,43 @@ function AdminAttendanceConsole({
         </div>
       </div>
 
+      <div
+        role="group"
+        aria-label="Show students by tutor assignment"
+        className="mb-4 inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-1"
+      >
+        {ATTENDANCE_TUTOR_FILTERS.map((f) => {
+          const active = tutorFilter === f.key;
+          return (
+            <button
+              key={f.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setTutorFilter(f.key);
+                setExpandedId(null);
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 h-9 text-xs font-bold transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                active
+                  ? "bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-700"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {f.label}
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  active
+                    ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
+                    : "bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                {tutorFilterCounts[f.key]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div ref={tableWrapRef} className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-x-auto xl:overflow-x-hidden">
         <table className="w-full text-left border-collapse table-auto text-xs">
           <thead>
@@ -5323,7 +5308,13 @@ function AdminAttendanceConsole({
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={attendanceColumns.filter(c => c.enabled).length + 1} className="py-12 text-center text-slate-400 font-bold">
-                  No tracking records found matching search query.
+                  {searchTerm.trim()
+                    ? "No students match this search here."
+                    : tutorFilter === "assigned"
+                      ? "No student has a tutor assigned yet."
+                      : tutorFilter === "unassigned"
+                        ? "Every student has a tutor assigned."
+                        : "No students yet."}
                 </td>
               </tr>
             ) : (
@@ -6560,7 +6551,7 @@ function DemoAssignModal({ lead, tutors, onClose, onSent }) {
         setError(`The "${check.data.templateName}" template is not approved in Odoo, so it cannot be sent.`);
         return;
       }
-      if (!window.confirm(`Send the Tutor Feedback template to ${lead.parentName || "the parent"} (${lead.phone || "no phone"}) about ${check.data.tutorName}?`)) return;
+      if (!window.confirm(`Send the Tutor Feedback template to ${lead.parentName || "the parent"} (${lead.whatsapp || lead.phone || "no phone"}) about ${check.data.tutorName}?`)) return;
 
       // 2) Send it
       const sent = await call({ dryRun: false, resend });
@@ -6714,9 +6705,351 @@ const STATUS_SELECT_TONES = {
   slate: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200",
 };
 
-// The admin's phone follow-up on a lead: call status (with the last few
-// updates) and a special note. Saved by PATCH /parent-enquiries/:id/call.
-function CallFollowUpCard({ lead, onSave }) {
+// Steps of the parent enquiry form, by number
+const DRAFT_STEP_NAMES = { 1: "Parent details", 2: "Student details", 3: "Tutor preferences & plan" };
+const DRAFT_ROW_GRID =
+  "xl:grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,0.95fr)_10rem_8rem]";
+
+// Incomplete drafts (parents who left the enquiry form half-filled), listed the way
+// active leads are: one closed row each, which opens to the details and the call
+// follow-up. With `resolved` it lists the drafts the team has marked resolved.
+function DraftLeadsTable({ drafts, visibleCount, onShowMore, resolved = false, onFollowUp, onDelete }) {
+  const [expandedIds, setExpandedIds] = useState([]);
+  const [busyId, setBusyId] = useState(null);
+  const toggle = (id) =>
+    setExpandedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const setResolved = async (draft, value) => {
+    if (busyId) return;
+    setBusyId(draft._id);
+    await onFollowUp(draft._id, { resolved: value });
+    setBusyId(null);
+  };
+
+  return (
+    <div className="xl:overflow-hidden xl:rounded-2xl xl:bg-white xl:dark:bg-slate-900 xl:shadow-[0_1px_3px_rgba(15,23,42,0.05)] xl:dark:shadow-none">
+      <div className={`hidden gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 xl:grid ${DRAFT_ROW_GRID}`}>
+        <span>#</span>
+        <span>Parent</span>
+        <span>Students</span>
+        <span>Left at</span>
+        <span>{resolved ? "Resolved" : "Last active"}</span>
+        <span>Call status</span>
+        <span className="text-right">Action</span>
+      </div>
+
+      <div className="space-y-3 xl:space-y-0 xl:divide-y xl:divide-slate-100 xl:dark:divide-slate-800">
+        {drafts.slice(0, visibleCount).map((d, index) => {
+          const f = d.formData || {};
+          const contact = String(d.emailOrPhone || "");
+          const name = f.parentName || f.name || "Anonymous Parent";
+          const phone = f.phone || (contact.includes("@") ? "" : contact);
+          const email = f.email || (contact.includes("@") ? contact : "");
+          const whatsapp = f.whatsappSameAsPhone === false && f.whatsapp && !sameNumber(f.whatsapp, phone) ? f.whatsapp : "";
+          const wards = (Array.isArray(f.wards) ? f.wards : []).filter(
+            (w) => w && (w.studentName || w.fullName || w.classGrade || w.curriculum || w.subjectsNeeded?.length)
+          );
+          const step = Math.min(3, Math.max(1, Number(d.stepReached) || 1));
+          const reachedTutorStep = step >= 3;
+          const callStatus = d.callStatus || "Not Called";
+          const isExpanded = expandedIds.includes(d._id);
+          const classTime =
+            f.preferredTime ||
+            (f.startTime ? formatClassTimeRange(f.startTime, f.endTime) || `${f.startTime} - ${f.endTime || ""}` : "");
+          const geo = d.geoInfo || {};
+          const filledFrom = [geo.city, geo.region].filter(Boolean).join(", ");
+
+          return (
+            <div
+              key={d._id}
+              className={`overflow-hidden rounded-2xl border-l-4 bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none xl:rounded-none xl:shadow-none ${
+                resolved ? "border-l-emerald-500" : "border-l-amber-500"
+              } ${isExpanded ? "xl:bg-slate-50/70 xl:dark:bg-slate-800/25" : "xl:bg-transparent xl:dark:bg-transparent"}`}
+            >
+              <div
+                role="button"
+                tabIndex={0}
+                aria-expanded={isExpanded}
+                onClick={() => toggle(d._id)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggle(d._id);
+                  }
+                }}
+                className={`grid cursor-pointer grid-cols-2 gap-x-4 gap-y-3 px-4 py-3.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:px-5 xl:items-center xl:gap-4 ${DRAFT_ROW_GRID}`}
+              >
+                <span className="hidden text-sm font-medium tabular-nums text-slate-400 xl:block">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+
+                <div className="col-span-2 flex min-w-0 items-center gap-3 xl:col-span-1">
+                  <span className="shrink-0"><Avatar name={name} /></span>
+                  <div className="min-w-0">
+                    <p className="break-words text-[15px] font-semibold text-slate-900 dark:text-white">{name}</p>
+                    <p className="break-words text-sm text-slate-500 dark:text-slate-400">{phone || email || "No phone"}</p>
+                    {whatsapp ? (
+                      <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">WhatsApp: {whatsapp}</p>
+                    ) : null}
+                    {d.adminNotes ? (
+                      <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400" title={d.adminNotes}>
+                        <StickyNote className="h-3 w-3 shrink-0" aria-label="Special note" />
+                        <span className="truncate">{d.adminNotes}</span>
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="order-last col-span-2 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 xl:order-none xl:col-span-1 xl:col-start-7 xl:row-start-1 xl:justify-end xl:gap-1.5 xl:border-0 xl:pt-0">
+                  <IconAction
+                    label={isExpanded ? "Hide details" : "View details"}
+                    icon={isExpanded ? ChevronUp : Eye}
+                    tone="indigo"
+                    onClick={() => toggle(d._id)}
+                  />
+                  {resolved ? (
+                    <IconAction label="Move back to Incomplete Drafts" icon={RotateCcw} tone="amber" onClick={() => setResolved(d, false)} />
+                  ) : (
+                    <IconAction label="Mark resolved" icon={CheckCircle2} tone="emerald" onClick={() => setResolved(d, true)} />
+                  )}
+                  <IconAction label="Delete draft" icon={Trash2} tone="rose" onClick={() => onDelete(d._id)} />
+                </div>
+
+                <div className="col-span-2 min-w-0 text-sm text-slate-700 dark:text-slate-200 xl:col-span-1 xl:col-start-3 xl:row-start-1">
+                  <CellLabel>Students</CellLabel>
+                  {wards.length ? (
+                    <>
+                      <p className="break-words font-medium">
+                        {wards.map((w) => `${w.studentName || w.fullName || "Student"}${w.classGrade ? ` (${w.classGrade})` : ""}`).join(", ")}
+                      </p>
+                      <p className="break-words text-xs text-slate-500 dark:text-slate-400">
+                        {getSubjects(wards[0]?.subjectsNeeded)}
+                        {wards.length > 1 ? ` · ${wards.length} students` : ""}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-slate-400">Not filled yet</p>
+                  )}
+                </div>
+
+                <div className="min-w-0 text-sm xl:col-start-4 xl:row-start-1">
+                  <CellLabel>Left at</CellLabel>
+                  <p className="font-semibold text-slate-900 dark:text-white">Step {step} of 3</p>
+                  <p className="break-words text-xs text-slate-500 dark:text-slate-400">
+                    {DRAFT_STEP_NAMES[step]}
+                    {f.planType && f.monthlyFees ? ` · ₹${Number(f.monthlyFees).toLocaleString("en-IN")}/mo` : ""}
+                  </p>
+                </div>
+
+                <div className="min-w-0 text-sm xl:col-start-5 xl:row-start-1">
+                  <CellLabel>{resolved ? "Resolved" : "Last active"}</CellLabel>
+                  <p className="text-slate-700 dark:text-slate-200">
+                    {formatSubmittedDate(resolved ? d.resolvedAt : d.updatedAt)}
+                  </p>
+                  <p className="break-words text-xs text-slate-500 dark:text-slate-400">
+                    {resolved ? `Last active ${formatSubmittedDate(d.updatedAt)}` : filledFrom || "—"}
+                  </p>
+                </div>
+
+                <div
+                  className="col-span-2 flex flex-wrap items-center gap-2 xl:col-span-1 xl:col-start-6 xl:row-start-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <label className="relative inline-flex">
+                    <span className="sr-only">Call status</span>
+                    <PhoneCall className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 opacity-70" />
+                    <select
+                      value={callStatus}
+                      onChange={(e) => onFollowUp(d._id, { callStatus: e.target.value })}
+                      title={d.callStatusAt ? `Updated ${formatSubmittedDate(d.callStatusAt)}${d.callStatusBy ? ` by ${d.callStatusBy}` : ""}` : "Call status"}
+                      className={`h-8 appearance-none rounded-full border pl-7 pr-7 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${STATUS_SELECT_TONES[CALL_STATUS_TONES[callStatus]] || STATUS_SELECT_TONES.slate}`}
+                    >
+                      {CALL_STATUSES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 opacity-70" />
+                  </label>
+                </div>
+              </div>
+
+              {isExpanded && (
+                <div className="px-3 pb-4 sm:px-5 animate-slideFade">
+                  <div className="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none ring-1 ring-slate-200/70 dark:ring-slate-800">
+                    <div className="border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-slate-50 to-white dark:from-slate-800/80 dark:to-slate-900 px-4 py-4 sm:px-5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Draft details</h3>
+                        <Badge text={`Left at step ${step} of 3`} color="yellow" />
+                        {d.resolvedAt && <Badge text="Resolved" color="emerald" />}
+                      </div>
+                      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                        <span>Last active: {formatSubmittedDate(d.updatedAt)}</span>
+                        {filledFrom && <span className="text-emerald-700 dark:text-emerald-400">Filled from: {filledFrom}</span>}
+                        {d.resolvedAt && (
+                          <span>
+                            Resolved: {formatSubmittedDate(d.resolvedAt)}{d.resolvedBy ? ` by ${d.resolvedBy}` : ""}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="px-4 pt-4 sm:px-5">
+                      <CallFollowUpCard lead={d} onSave={onFollowUp} />
+                    </div>
+
+                    <div className="grid items-stretch gap-4 px-4 pt-4 sm:px-5 lg:grid-cols-3">
+                      <DetailSection icon={User} tone="text-indigo-500" title="Parent">
+                        <DetailItem label="Name" value={f.parentName || f.name} />
+                        <DetailItem label="Phone" value={phone} />
+                        {whatsapp ? <DetailItem label="WhatsApp" value={`${whatsapp} (different from phone)`} /> : null}
+                        <DetailItem label="Email" value={email} />
+                        <DetailItem label="Address" value={f.address} />
+                      </DetailSection>
+
+                      <DetailSection icon={CreditCard} tone="text-emerald-500" title="Plan & Fee">
+                        {f.planType ? (
+                          <>
+                            <DetailItem label="Plan" value={String(f.planType).charAt(0).toUpperCase() + String(f.planType).slice(1)} />
+                            <DetailItem
+                              label="Sessions"
+                              value={[
+                                f.daysPerWeek ? `${f.daysPerWeek} days / week` : "",
+                                f.hoursPerDay ? `${f.hoursPerDay} hr each` : "",
+                              ].filter(Boolean).join(" · ")}
+                            />
+                            <DetailItem
+                              label="Monthly Fee"
+                              value={f.monthlyFees ? (
+                                <span className="text-base font-bold text-slate-900 dark:text-white">
+                                  ₹{Number(f.monthlyFees).toLocaleString("en-IN")}
+                                </span>
+                              ) : ""}
+                            />
+                            {f.totalBaseFee && f.totalBaseFee !== f.monthlyFees ? (
+                              <DetailItem label="Base Fee" value={`₹${Number(f.totalBaseFee).toLocaleString("en-IN")}`} />
+                            ) : null}
+                            {f.siblingDiscount > 0 ? (
+                              <DetailItem
+                                label="Sibling Discount"
+                                value={`-₹${Number(f.siblingDiscount).toLocaleString("en-IN")} (${f.siblingConcessionPercent}%)`}
+                              />
+                            ) : null}
+                          </>
+                        ) : (
+                          <p className="py-2 text-sm text-slate-500 dark:text-slate-400">
+                            {reachedTutorStep ? "No plan chosen yet." : "Not reached yet."}
+                          </p>
+                        )}
+                      </DetailSection>
+
+                      <DetailSection icon={Clock} tone="text-purple-500" title="Class & Tutor Preference">
+                        {reachedTutorStep && (f.preferredMode || classTime || f.preferredDays?.length) ? (
+                          <>
+                            <DetailItem label="Mode" value={f.preferredMode} />
+                            <DetailItem label="Class Time" value={classTime} />
+                            <DetailItem label="Duration" value={f.classDuration} />
+                            <DetailItem label="Days" value={getPreferredDays(f.preferredDays)} />
+                            <DetailItem label="Tutor Gender" value={f.preferredGender} />
+                          </>
+                        ) : (
+                          <p className="py-2 text-sm text-slate-500 dark:text-slate-400">
+                            {reachedTutorStep ? "Nothing filled in yet." : "Not reached yet."}
+                          </p>
+                        )}
+                      </DetailSection>
+                    </div>
+
+                    <div className="px-4 pt-4 sm:px-5">
+                      <DetailSection
+                        icon={GraduationCap}
+                        tone="text-indigo-500"
+                        title={wards.length > 1 ? `Students (${wards.length})` : "Student"}
+                      >
+                        {wards.length ? (
+                          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {wards.map((ward, i) => (
+                              <div key={i} className="grid grid-cols-2 gap-x-6 gap-y-3 py-3 sm:grid-cols-3 lg:grid-cols-6">
+                                <DetailField
+                                  label={wards.length > 1 ? `Student ${i + 1}` : "Name"}
+                                  value={ward.studentName || ward.fullName}
+                                  strong
+                                />
+                                <DetailField label="Class" value={ward.classGrade} />
+                                <DetailField label="Board" value={ward.curriculum} />
+                                <DetailField label="Subjects" value={getSubjects(ward.subjectsNeeded)} />
+                                <DetailField label="School" value={ward.schoolName} />
+                                <DetailField label="Special Notes" value={ward.specialNeeds} />
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="py-2 text-sm text-slate-500 dark:text-slate-400">
+                            {step >= 2 ? "No student details filled in yet." : "Not reached yet."}
+                          </p>
+                        )}
+                      </DetailSection>
+                    </div>
+
+                    <div className="px-4 pt-4 sm:px-5">
+                      <DetailSection icon={MapPin} tone="text-emerald-500" title="Where the form was filled">
+                        <div className="grid grid-cols-2 gap-x-6 gap-y-3 py-3 sm:grid-cols-3 lg:grid-cols-6">
+                          <DetailField label="City" value={geo.city} />
+                          <DetailField label="Region" value={geo.region} />
+                          <DetailField label="PIN" value={geo.postal} />
+                          <DetailField label="Country" value={geo.country} />
+                          <DetailField label="IP Address" value={d.ipAddress} />
+                          <DetailField label="Provider" value={geo.org} />
+                        </div>
+                      </DetailSection>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 px-4 py-4 sm:px-5">
+                      <button
+                        type="button"
+                        onClick={() => onDelete(d._id)}
+                        className="flex h-10 items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-4 text-xs font-semibold text-rose-700 dark:text-rose-300 transition hover:bg-rose-100 dark:hover:bg-rose-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete draft
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === d._id}
+                        onClick={() => setResolved(d, !resolved)}
+                        className={`flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 cursor-pointer ${
+                          resolved
+                            ? "bg-amber-600 hover:bg-amber-700 focus-visible:ring-amber-500"
+                            : "bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500"
+                        }`}
+                      >
+                        {resolved ? <RotateCcw className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                        {busyId === d._id ? "Saving…" : resolved ? "Move back to Incomplete Drafts" : "Mark resolved"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {drafts.length > visibleCount && (
+        <div className="border-t border-slate-100 dark:border-slate-800 p-4 text-center">
+          <ShowMoreButton onShowMore={onShowMore}>
+            Show 10 more ({drafts.length - visibleCount} remaining)
+          </ShowMoreButton>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The team's follow-up: call status (with the last few updates) and a special note.
+// Incomplete drafts get both (PATCH /parent-enquiries/drafts/:id/follow-up). Active
+// leads keep only the note, with showCall={false} (PATCH /parent-enquiries/:id/call).
+function CallFollowUpCard({ lead, onSave, showCall = true }) {
   const [note, setNote] = useState(lead.adminNotes || "");
   const [saving, setSaving] = useState(""); // "status" | "note" | ""
 
@@ -6743,7 +7076,8 @@ function CallFollowUpCard({ lead, onSave }) {
 
   return (
     <div className="rounded-2xl border border-amber-100 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 p-4">
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className={`grid gap-5 ${showCall ? "lg:grid-cols-2" : ""}`}>
+        {showCall && (
         <div className="min-w-0">
           <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
             <PhoneCall className="h-4 w-4" />
@@ -6789,6 +7123,7 @@ function CallFollowUpCard({ lead, onSave }) {
             </ul>
           )}
         </div>
+        )}
 
         <div className="min-w-0">
           <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
@@ -6824,10 +7159,9 @@ function CallFollowUpCard({ lead, onSave }) {
   );
 }
 
-// Label shown above a table cell's value when the table collapses into cards (below xl)
 // Two numbers are the same when their last ten digits match, however they are written.
 function sameNumber(a, b) {
-  const digits = (v) => String(v || "").replace(/D/g, "").slice(-10);
+  const digits = (v) => String(v || "").replace(/\D/g, "").slice(-10);
   return digits(a) !== "" && digits(a) === digits(b);
 }
 
@@ -6852,6 +7186,7 @@ function TutorNumbers({ tutor }) {
   );
 }
 
+// Label shown above a table cell's value when the table collapses into cards (below xl)
 function CellLabel({ children }) {
   return <span className="mb-0.5 block text-xs font-medium text-slate-400 dark:text-slate-500 xl:hidden">{children}</span>;
 }

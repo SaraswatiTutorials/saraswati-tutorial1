@@ -105,6 +105,10 @@ const initialWard = {
 const initialForm = {
   parentName: "",
   phone: "",
+  // Ticked by default: WhatsApp messages go to the phone number. Unticked, the parent
+  // types the WhatsApp number, which is sent as `whatsapp`.
+  whatsappSameAsPhone: true,
+  whatsapp: "",
   email: "",
   address: "",
   area: "",
@@ -1061,6 +1065,14 @@ export default function ParentEnquiryForm() {
         newErrors.phone = "Please enter a valid phone number";
       }
 
+      if (!form.whatsappSameAsPhone) {
+        if (!String(form.whatsapp || "").trim()) {
+          newErrors.whatsapp = "Enter your WhatsApp number, or tick the box if it is the same as your phone number";
+        } else if (!isValidPhone(form.whatsapp) || form.whatsapp.replace(/\D/g, "").length < 10) {
+          newErrors.whatsapp = "Please enter a valid WhatsApp number";
+        }
+      }
+
       if (form.email.trim() && !isValidEmail(form.email)) {
         newErrors.email = "Please enter a valid email address";
       }
@@ -1225,6 +1237,8 @@ export default function ParentEnquiryForm() {
 
     return {
       ...form,
+      // Empty when it is the same as the phone number
+      whatsapp: form.whatsappSameAsPhone ? "" : String(form.whatsapp || "").trim(),
       startTime: isFixedTiming ? form.startTime : "",
       endTime: isFixedTiming ? form.endTime : "",
       classTimingSlot: isFixedTiming ? form.classTimingSlot : "Flexible",
@@ -1498,15 +1512,48 @@ export default function ParentEnquiryForm() {
                     icon={User}
                   />
 
-                  <Input
-                    label={requiredLabel("Phone Number")}
-                    name="phone"
-                    value={form.phone}
-                    onChange={handleChange}
-                    error={errors.phone}
-                    placeholder="Enter phone number"
-                    icon={Phone}
-                  />
+                  <div>
+                    <Input
+                      label={requiredLabel("Phone Number")}
+                      name="phone"
+                      value={form.phone}
+                      onChange={handleChange}
+                      error={errors.phone}
+                      placeholder="Enter phone number"
+                      icon={Phone}
+                    />
+                    <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={form.whatsappSameAsPhone !== false}
+                        onChange={(e) => {
+                          const same = e.target.checked;
+                          setForm((prev) => ({ ...prev, whatsappSameAsPhone: same }));
+                          setErrors((prev) => ({ ...prev, whatsapp: "" }));
+                        }}
+                        className="h-4 w-4 rounded border-slate-300 accent-blue-600"
+                      />
+                      My WhatsApp number is the same
+                    </label>
+                  </div>
+
+                  {form.whatsappSameAsPhone === false && (
+                    <div>
+                      <Input
+                        label={requiredLabel("WhatsApp Number")}
+                        type="tel"
+                        name="whatsapp"
+                        value={form.whatsapp || ""}
+                        onChange={handleChange}
+                        error={errors.whatsapp}
+                        placeholder="Enter WhatsApp number"
+                        icon={MessageSquare}
+                      />
+                      <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                        We send tutor details and updates to this number on WhatsApp.
+                      </p>
+                    </div>
+                  )}
 
                   <Input
                     label="Parent Email Address (Optional)"
@@ -2597,6 +2644,7 @@ export default function ParentEnquiryForm() {
                           <div className="space-y-1.5">
                             {row("Name", form.parentName || "—")}
                             {row("Phone", form.phone || "—")}
+                            {form.whatsappSameAsPhone === false && form.whatsapp && row("WhatsApp", form.whatsapp)}
                             {form.email && row("Email", form.email)}
                             {row("Address", address || "—")}
                           </div>

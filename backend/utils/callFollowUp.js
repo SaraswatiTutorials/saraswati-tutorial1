@@ -56,3 +56,29 @@ export function parseCallUpdate(body = {}, by = "", now = new Date()) {
   if (Object.keys(set).length === 0) return { error: "There are no changes to save." };
   return { update: push ? { $set: set, $push: push } : { $set: set } };
 }
+
+/**
+ * The follow-up on an incomplete draft: a parent who left the enquiry form
+ * half-filled and is phoned by the team (PATCH /parent-enquiries/drafts/:id/follow-up).
+ * The call status and special note work as above. `resolved: true` moves the
+ * draft to the Resolved list and `resolved: false` brings it back.
+ * Returns { update } or { error }.
+ */
+export function parseDraftFollowUp(body = {}, by = "", now = new Date()) {
+  const hasCall = body.callStatus !== undefined || body.adminNotes !== undefined;
+  const hasResolved = body.resolved !== undefined;
+  if (hasResolved && typeof body.resolved !== "boolean") return { error: "resolved must be true or false." };
+  if (!hasCall && !hasResolved) return { error: "There are no changes to save." };
+
+  let update = { $set: {} };
+  if (hasCall) {
+    const parsed = parseCallUpdate(body, by, now);
+    if (parsed.error) return parsed;
+    update = parsed.update;
+  }
+  if (hasResolved) {
+    update.$set.resolvedAt = body.resolved ? now : null;
+    update.$set.resolvedBy = body.resolved ? by : "";
+  }
+  return { update };
+}

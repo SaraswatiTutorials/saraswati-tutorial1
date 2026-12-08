@@ -764,7 +764,8 @@ export async function createLead(data) {
         student_class: classOrdinal(studentClass),
         ward_name: studentName,
         phone: data.phone || "",
-        tuition_parent_whatsapp: data.phone || "",
+        // The parent's WhatsApp number when they gave a different one from their phone
+        tuition_parent_whatsapp: data.whatsapp || data.phone || "",
         email_from: data.email || false,
         locality: data.address || data.area || "",
         subjects_intrested: subjects,

@@ -310,7 +310,8 @@ export async function checkParentRenewalReminders() {
           const totalClasses = archivedPending ? archived.totalClasses : lead.totalClasses;
           const studentName = lead.wards?.map(w => w.studentName).join(", ") || "Unknown Student";
           const parentName = lead.parentName || "Parent";
-          const phoneNumber = lead.phone;
+          // The parent's WhatsApp number, or their phone number when they gave no other (utils/tutorNumbers.js)
+          const phoneNumber = lead.whatsapp || lead.phone;
 
           const messageBody = `Dear ${parentName},\n\nThis is a friendly reminder that the current tutoring package for ${studentName} has been completed (${completedClasses}/${totalClasses} classes completed).\n\nTo ensure uninterrupted sessions, please process the package renewal payment. Let us know if you need any assistance.\n\nThank you,\nSaraswati Tutorials`;
 

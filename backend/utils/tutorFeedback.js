@@ -12,6 +12,7 @@
  * the parent wrote to us in the last 24 hours (WhatsApp's rule).
  */
 import crypto from "node:crypto";
+import { whatsappNumberOf } from "./tutorNumbers.js";
 
 export const FEEDBACK_TEMPLATE = process.env.WHATSAPP_FEEDBACK_TEMPLATE || "tutor_feedback_request";
 export const FEEDBACK_URL = process.env.TUTOR_FEEDBACK_URL || "https://saraswatitutorial.com/tutor-feedback/";
@@ -137,7 +138,8 @@ export async function sendFeedbackLink(lead, { dryRun = true, resend = false, tu
   if (!named && !lead.assignedTutorId && !lead.assignedTutor) {
     return blocked("No tutor is confirmed on this enquiry yet. Confirm the tutor chosen for the demo first (step 5).");
   }
-  const phone = String(lead.phone || "").trim();
+  // The parent's WhatsApp number, or their phone number when they gave no other (utils/tutorNumbers.js)
+  const phone = whatsappNumberOf(lead);
   if (!phone) return blocked("This parent has no phone number.");
 
   const d = deps || (await defaultDeps());

@@ -1,7 +1,7 @@
 // The call status and special note an admin sets on a parent lead.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCallUpdate, CALL_STATUSES, CALL_HISTORY_LIMIT, NOTE_MAX_LENGTH } from "../utils/callFollowUp.js";
+import { parseCallUpdate, parseDraftFollowUp, CALL_STATUSES, CALL_HISTORY_LIMIT, NOTE_MAX_LENGTH } from "../utils/callFollowUp.js";
 
 const NOW = new Date("2026-12-07T10:00:00Z");
 
@@ -43,4 +43,34 @@ test("nothing to save, or only other fields, is refused — other fields never g
   assert.match(parseCallUpdate({ status: "Won", assignedTutor: "X" }).error, /no changes/);
   const { update } = parseCallUpdate({ callStatus: "Call Done", status: "Won", phone: "1" }, "a", NOW);
   assert.deepEqual(Object.keys(update.$set).sort(), ["callStatus", "callStatusAt", "callStatusBy"]);
+});
+
+// ── Incomplete drafts ─────────────────────────────────────────────
+test("a draft takes the same call status and note", () => {
+  const { update } = parseDraftFollowUp({ callStatus: "Call Back Later", adminNotes: " after 6 pm " }, "a@b.c", NOW);
+  assert.equal(update.$set.callStatus, "Call Back Later");
+  assert.equal(update.$set.adminNotes, "after 6 pm");
+  assert.deepEqual(update.$push.callHistory.$each, [{ status: "Call Back Later", at: NOW, by: "a@b.c" }]);
+  assert.equal("resolvedAt" in update.$set, false, "resolved is left alone when not sent");
+});
+
+test("a draft can be marked resolved and brought back", () => {
+  assert.deepEqual(parseDraftFollowUp({ resolved: true }, "a@b.c", NOW).update, { $set: { resolvedAt: NOW, resolvedBy: "a@b.c" } });
+  assert.deepEqual(parseDraftFollowUp({ resolved: false }, "a@b.c", NOW).update, { $set: { resolvedAt: null, resolvedBy: "" } });
+});
+
+test("a draft's call status and resolved can be saved together", () => {
+  const { update } = parseDraftFollowUp({ callStatus: "Call Done", resolved: true }, "a", NOW);
+  assert.equal(update.$set.callStatus, "Call Done");
+  assert.equal(update.$set.resolvedAt, NOW);
+  assert.ok(update.$push);
+});
+
+test("a draft follow-up with nothing to save, a wrong status or a wrong resolved value is refused", () => {
+  assert.match(parseDraftFollowUp({}).error, /no changes/);
+  assert.match(parseDraftFollowUp({ formData: { phone: "1" }, stepReached: 3 }).error, /no changes/);
+  assert.match(parseDraftFollowUp({ callStatus: "Maybe" }).error, /Call status must be one of/);
+  assert.match(parseDraftFollowUp({ resolved: "yes" }).error, /true or false/);
+  const { update } = parseDraftFollowUp({ resolved: true, formData: {}, emailOrPhone: "x" }, "a", NOW);
+  assert.deepEqual(Object.keys(update.$set).sort(), ["resolvedAt", "resolvedBy"], "other fields never get through");
 });

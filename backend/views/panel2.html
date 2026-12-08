@@ -1642,7 +1642,7 @@ function tickUpdated() {
 
 function matchesQuery(b) {
   if (!query) return true;
-  const hay = [b.parentName, b.phone, String(b.phone || "").replace(/\D/g, ""), b.requirementId, b.area, b.subjects, b.grade, b.assignedTutor,
+  const hay = [b.parentName, b.phone, String(b.phone || "").replace(/\D/g, ""), b.whatsapp, String(b.whatsapp || "").replace(/\D/g, ""), b.requirementId, b.area, b.subjects, b.grade, b.assignedTutor,
     ...(b.feedback || []).map((f) => f.tutorName)].join(" ").toLowerCase();
   return query.split(/\s+/).every((word) => hay.includes(word));
 }
@@ -2858,6 +2858,7 @@ function detailsTab(b) {
   const facts = [
     ["Parent", esc(b.parentName || "—")],
     ["Phone", b.phone ? '<a href="tel:' + esc(b.phone) + '">' + esc(fmtPhone(b.phone)) + "</a>" : "—"],
+    ...(b.whatsapp ? [["WhatsApp", esc(fmtPhone(b.whatsapp)) + ' <span class="sub">(different from phone; messages go here)</span>']] : []),
     ["Requirement", esc(b.requirementId || "—")],
     ["Class", esc(b.grade || "—")],
     ["Subjects", esc(b.subjects || "—")],
@@ -3130,10 +3131,12 @@ const inChatFilter = (s, key) => key === "all" || !!s[key];
 // Loaded when a chat is opened (one Odoo call per parent), then every 30 seconds while it stays open.
 const chatMsgs = new Map(); // last 10 digits -> { status: "loading" | "ok" | "error", messages, at, error }
 const phoneKeyOf = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
+// The number a parent is messaged on: their WhatsApp number when they gave a different one, else their phone
+const waNumberOf = (b) => b.whatsapp || b.phone;
 const CHAT_REFRESH_MS = 30000;
 
 function ensureChat(b) {
-  const key = phoneKeyOf(b.phone);
+  const key = phoneKeyOf(waNumberOf(b));
   if (!key) return null;
   const held = chatMsgs.get(key);
   if (held && (held.status === "loading" || Date.now() - held.at < CHAT_REFRESH_MS)) return held;
@@ -3151,7 +3154,7 @@ function ensureChat(b) {
     .finally(() => { if (TOKEN && (view === "chats" || view === "pipeline")) render(); });
   return entry;
 }
-const realChat = (b) => { const c = chatMsgs.get(phoneKeyOf(b.phone)); return c && c.messages && c.messages.length ? c.messages : null; };
+const realChat = (b) => { const c = chatMsgs.get(phoneKeyOf(waNumberOf(b))); return c && c.messages && c.messages.length ? c.messages : null; };
 
 const tmplName = (t) => String(t || "").replace(/\s*\[[^\]]*\]\s*$/, "");
 // The parent's real conversation, with what only our records know (tutors, shortlist,
@@ -3273,7 +3276,7 @@ function renderThread(b) {
       '<div class="th-title"><b>' + esc(b.parentName || "(no name)") + "</b><span>" + esc([fmtPhone(b.phone) || "No number", b.requirementId].filter(Boolean).join(" · ")) + "</span></div>" +
       '<div class="th-acts">' +
         (b.phone ? '<a class="icon-btn" href="tel:' + esc(b.phone) + '" title="Call" aria-label="Call">' + svg(ICON.phone, 17) + "</a>" +
-          '<a class="icon-btn" href="' + esc(waLink(b.phone)) + '" target="_blank" rel="noopener" title="Open in WhatsApp" aria-label="Open in WhatsApp">' + svg(ICON.open, 17) + "</a>" : "") +
+          '<a class="icon-btn" href="' + esc(waLink(waNumberOf(b))) + '" target="_blank" rel="noopener" title="Open in WhatsApp" aria-label="Open in WhatsApp">' + svg(ICON.open, 17) + "</a>" : "") +
         stageMark(b.stage) +
       "</div>" +
     "</header>" +
@@ -3308,6 +3311,7 @@ function contactInfo(b) {
   ];
   const rows = [
     ["Phone", b.phone ? '<a href="tel:' + esc(b.phone) + '">' + esc(fmtPhone(b.phone)) + "</a>" : "—"],
+    ...(b.whatsapp ? [["WhatsApp", esc(fmtPhone(b.whatsapp)) + ' <span class="sub">(different from phone; messages go here)</span>']] : []),
     ["Class", esc(b.grade || "—")], ["Subjects", esc(b.subjects || "—")], ["Area", esc(b.area || "—")],
     ["Received", esc(when(b.createdAt) || "—")], ["Lead status", esc(b.status || "—")], ["Odoo lead", b.hasOdooLead ? "Linked" : "Not linked"],
   ];

@@ -17,7 +17,7 @@ import { calculateQuote, toEnquiryFields } from "../../pricing/feeEngine";
 const INPUT_CLASS =
   "h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-medium text-slate-800 dark:text-slate-100 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20";
 
-const TEXT_FIELDS = ["parentName", "phone", "email", "address", "area", "city", "pincode", "planType", "preferredMode", "preferredGender"];
+const TEXT_FIELDS = ["parentName", "phone", "whatsapp", "email", "address", "area", "city", "pincode", "planType", "preferredMode", "preferredGender"];
 const NUMBER_FIELDS = ["daysPerWeek", "hoursPerDay", "monthlyFees", "totalClasses"];
 const TIMING_FIELDS = ["classTimingType", "startTime", "endTime"];
 
@@ -303,6 +303,15 @@ export default function EditLeadModal({ lead, onClose, onSaved }) {
                 onChange={setField("phone")}
                 autoComplete="off"
                 hint="The parent signs in to the portal with this number."
+              />
+              <TextField
+                label="WhatsApp number"
+                type="tel"
+                value={form.whatsapp}
+                onChange={setField("whatsapp")}
+                autoComplete="off"
+                placeholder="Same as phone"
+                hint="Fill this only when it is a different number. Every WhatsApp message then goes here."
               />
               <TextField label="Email" type="email" value={form.email} onChange={setField("email")} autoComplete="off" />
               <TextField label="City" value={form.city} onChange={setField("city")} autoComplete="off" />

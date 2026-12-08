@@ -90,7 +90,9 @@ export async function sendSignedConfirmations(people, deps, { now = Date.now(), 
     let result;
     try {
       result = await d.send({
-        phoneNumber: p.whatsapp || p.phone,
+        // WhatsApp number first. A short-form entry holds one number, so the WhatsApp number
+        // of the same person's full registration is used when there is one (utils/tutorNumbers.js).
+        phoneNumber: d.numberFor ? await d.numberFor(p, source) : p.whatsapp || p.phone,
         messageBody: confirmationMessage(name, a.signedAt, link),
         templateName: AGREEMENT_SIGNED_TEMPLATE,
         templateLang: "en",
@@ -118,10 +120,11 @@ export async function sendSignedConfirmations(people, deps, { now = Date.now(), 
 }
 
 async function defaultDeps() {
-  const [{ default: Tutor }, { default: PartialTutor }, { sendWhatsAppToTutor, validateTemplate, getOdooUid }] = await Promise.all([
-    import("../models/Tutor.js"), import("../models/PartialTutor.js"), import("./whatsappService.js"),
+  const [{ default: Tutor }, { default: PartialTutor }, { sendWhatsAppToTutor, validateTemplate, getOdooUid }, { whatsappNumberOf, whatsappNumberForPartial }] = await Promise.all([
+    import("../models/Tutor.js"), import("../models/PartialTutor.js"), import("./whatsappService.js"), import("./tutorNumbers.js"),
   ]);
   return {
+    numberFor: (p, source) => (source === "partial" ? whatsappNumberForPartial(p) : whatsappNumberOf(p)),
     isApproved: async (name) => validateTemplate(await getOdooUid(), name),
     send: (opts) => sendWhatsAppToTutor(opts),
     save: (source, id, fields) => (source === "partial" ? PartialTutor : Tutor)
