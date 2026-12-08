@@ -111,6 +111,17 @@ export function parseEnquiryDetails(body = {}) {
     value.phone = phone;
   }
 
+  // Blank means "same as the phone number". The route drops a number that equals the phone.
+  if (body.whatsapp !== undefined) {
+    if (typeof body.whatsapp !== "string" && body.whatsapp !== null) return { error: "Enter a valid WhatsApp number." };
+    const whatsapp = (body.whatsapp || "").trim();
+    const digits = whatsapp.replace(/\D/g, "").length;
+    if (whatsapp && (digits < 10 || digits > 15)) {
+      return { error: "Enter a valid WhatsApp number with at least 10 digits, or leave it blank if it is the same as the phone number." };
+    }
+    value.whatsapp = whatsapp;
+  }
+
   if (body.email !== undefined) {
     if (typeof body.email !== "string" && body.email !== null) return { error: "Enter a valid email address." };
     const email = (body.email || "").trim().toLowerCase();

@@ -65,6 +65,18 @@ test("a real send creates the record, fills the template, and notes Odoo", async
   assert.match(w.notes[0], /Ravi Kumar/);
 });
 
+test("it goes to the parent's WhatsApp number when that is a different number from their phone", async () => {
+  const w = world();
+  const r = await fb.sendFeedbackLink({ ...LEAD, whatsapp: "9833333333" }, { dryRun: false }, w.deps);
+  assert.equal(r.sent, true);
+  assert.equal(w.sent[0].phoneNumber, "9833333333");
+  assert.equal(w.created[0].parentPhone, "9833333333");
+
+  const same = world();
+  await fb.sendFeedbackLink(LEAD, { dryRun: false }, same.deps);
+  assert.equal(same.sent[0].phoneNumber, "9811111111", "no WhatsApp number given: the phone number");
+});
+
 test("already sent: not sent again unless Send again (resend), and the same link is reused", async () => {
   const record = { token: "abcDEF123456", sends: [{ status: "Sent", at: new Date() }], submittedAt: null };
   const w = world({ record });

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CALL_STATUSES } from "../utils/callFollowUp.js";
 
 const parentEnquiryDraftSchema = new mongoose.Schema(
   {
@@ -62,6 +63,36 @@ const parentEnquiryDraftSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    // The team's phone follow-up on this half-filled form, set from the admin
+    // dashboard (utils/callFollowUp.js). Saved without touching updatedAt, which
+    // stays the parent's last activity on the form.
+    callStatus: {
+      type: String,
+      enum: CALL_STATUSES,
+      default: "Not Called",
+    },
+    callStatusAt: { type: Date, default: null },
+    callStatusBy: { type: String, default: "" },
+    callHistory: {
+      type: [
+        {
+          _id: false,
+          status: { type: String, enum: CALL_STATUSES },
+          at: Date,
+          by: String,
+        },
+      ],
+      default: [],
+    },
+    adminNotes: { type: String, default: "" },
+    adminNotesAt: { type: Date, default: null },
+    adminNotesBy: { type: String, default: "" },
+
+    // Set when an admin marks the draft resolved: it then lists under "Resolved"
+    // instead of "Incomplete Drafts". Cleared when the parent comes back to the form.
+    resolvedAt: { type: Date, default: null },
+    resolvedBy: { type: String, default: "" },
   },
   { timestamps: true }
 );

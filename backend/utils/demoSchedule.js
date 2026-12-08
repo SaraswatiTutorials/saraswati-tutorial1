@@ -25,6 +25,7 @@
  */
 import crypto from "node:crypto";
 import { classOrdinal } from "./classOrdinal.js";
+import { whatsappNumberOf as whatsappNumberOfParent } from "./tutorNumbers.js";
 
 export const DEMO_LINK_TEMPLATE = process.env.WHATSAPP_DEMO_LINK_TEMPLATE || "demo_time_request";
 export const TUTOR_CONFIRM_TEMPLATE = process.env.WHATSAPP_DEMO_CONFIRM_TEMPLATE || "demo_time_tutor_confirm";
@@ -184,7 +185,8 @@ export async function sendDemoCalendar(lead, { dryRun = true, resend = false } =
   if (!lead.assignedTutorId && !lead.assignedTutor) {
     return blocked("No tutor is confirmed on this enquiry yet. Confirm the tutor chosen for the demo first (step 5).");
   }
-  const phone = String(lead.phone || "").trim();
+  // The parent's WhatsApp number, or their phone number when they gave no other (utils/tutorNumbers.js)
+  const phone = whatsappNumberOfParent(lead);
   if (!phone) return blocked("This parent has no phone number.");
 
   const d = deps || (await defaultDeps());

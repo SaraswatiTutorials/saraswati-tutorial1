@@ -34,6 +34,7 @@ import { buildOdooHealth } from "../utils/odooHealth.js";
 import { buildMetaHealth } from "../utils/metaHealth.js";
 import { readChat, phoneKey } from "../utils/odooChat.js";
 import { AUTO_BY, AUTO_SHORTLIST_SOURCE } from "../utils/autoPipeline.js";
+import { whatsappNumberOf } from "../utils/tutorNumbers.js";
 
 // What WhatsApp actually did with each message, read from Odoo. Our own logs
 // only record that a message was handed to Odoo; Meta can still refuse it,
@@ -359,7 +360,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
       .collection("parentenquiries")
       .find(match, {
         projection: {
-          requirementId: 1, parentName: 1, phone: 1, area: 1, city: 1,
+          requirementId: 1, parentName: 1, phone: 1, whatsapp: 1, area: 1, city: 1,
           status: 1, createdAt: 1, assignedTutor: 1, assignedTutorId: 1, tutorUnassignedAt: 1,
           latitude: 1, longitude: 1, pincode: 1,
           wards: 1, isDemoRecord: 1, odooLeadId: 1,
@@ -421,7 +422,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
     ].filter(Boolean))];
     const optionKeys = [...new Set(leads.map((lead) => {
       const t3 = top3Out.get(lead.requirementId);
-      return t3 && !t3.messageId ? optionsKey(lead.phone, t3.preparedAt) : null;
+      return t3 && !t3.messageId ? optionsKey(t3.parentPhone || whatsappNumberOf(lead), t3.preparedAt) : null;
     }).filter(Boolean))];
     const odooStatus = { failed: false };
     const odooWork = Promise.all([
@@ -551,7 +552,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
       if (t3?.sent) {
         top3Delivery.set(lead.requirementId, t3.messageId
           ? delivery.get(Number(t3.messageId)) || null
-          : optionsCache.get(optionsKey(lead.phone, t3.preparedAt))?.value || null);
+          : optionsCache.get(optionsKey(t3.parentPhone || whatsappNumberOf(lead), t3.preparedAt))?.value || null);
       }
     }
 
@@ -701,6 +702,8 @@ router.get("/api/board", requireLogin, async (req, res) => {
         shortlistAfterInvites: !!shortlistAfterInvites,
         parentName: lead.parentName || "",
         phone: lead.phone || "",
+        // Set only when the parent's WhatsApp number is a different number from their phone
+        whatsapp: lead.whatsapp || "",
         area: [lead.area, lead.city].filter(Boolean).join(", "),
         grade: ward.classGrade ? `Grade ${ward.classGrade}` : "",
         subjects: Array.isArray(ward.subjectsNeeded)

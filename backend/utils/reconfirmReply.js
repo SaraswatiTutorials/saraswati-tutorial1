@@ -87,7 +87,8 @@ export async function sendReconfirmReply(reconfirmId, deps) {
     const lead = await d.findLead(rc);
     if (!lead) return finish("skipped", { reason: "Enquiry not found." });
     if (!lead.odooLeadId) return finish("skipped", { reason: "This enquiry has no Odoo lead, so the template could not be sent." });
-    const phoneNumber = String(rc.phone || lead.phone || "").trim();
+    // The number the re-confirmation went to; else the parent's WhatsApp number, then their phone
+    const phoneNumber = String(rc.phone || lead.whatsapp || lead.phone || "").trim();
     if (!phoneNumber) return finish("skipped", { reason: "No phone number for the parent." });
 
     const r = await d.send({

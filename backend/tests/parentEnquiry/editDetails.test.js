@@ -139,6 +139,14 @@ test("parent name and phone can't be blanked", () => {
   assert.equal(parseEnquiryDetails({ phone: "+91 90000 00002" }).value.phone, "+91 90000 00002");
 });
 
+test("the WhatsApp number may be blank (same as phone) but not a part number", () => {
+  assert.equal(parseEnquiryDetails({ whatsapp: " 90000 00003 " }).value.whatsapp, "90000 00003");
+  assert.equal(parseEnquiryDetails({ whatsapp: "" }).value.whatsapp, "");
+  assert.equal(parseEnquiryDetails({ whatsapp: null }).value.whatsapp, "");
+  assert.match(parseEnquiryDetails({ whatsapp: "12345" }).error, /WhatsApp/);
+  assert.equal("whatsapp" in parseEnquiryDetails({ phone: "9000000002" }).value, false, "left alone when not sent");
+});
+
 test("email is checked, lowercased and may be cleared", () => {
   assert.match(parseEnquiryDetails({ email: "not-an-email" }).error, /email/i);
   assert.equal(parseEnquiryDetails({ email: " Meera@Example.COM " }).value.email, "meera@example.com");

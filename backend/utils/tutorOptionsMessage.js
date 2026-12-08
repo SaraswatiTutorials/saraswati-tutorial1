@@ -7,6 +7,7 @@
  */
 
 import { sendWhatsAppToTutor, firstApprovedTemplate } from "./whatsappService.js";
+import { whatsappNumberOf } from "./tutorNumbers.js";
 
 /**
  * Odoo templates for the parent's top-3 message, newest first. Both have the
@@ -405,7 +406,7 @@ export async function prepareTutorCards(tutors, { loadProfiles = loadTutorProfil
  * the template, inside the 24-hour window too: plain text could not carry it.
  */
 export async function sendTutorCards(lead, tutors, options = {}) {
-  const phoneNumber = lead?.phone || "";
+  const phoneNumber = whatsappNumberOf(lead);
   if (!phoneNumber) return { sent: 0, skipped: (tutors || []).slice(0, 3).length, results: [] };
 
   const templateName = options.templateName || await chooseCardTemplate();
@@ -451,7 +452,7 @@ export async function sendTutorOptions(lead, tutors) {
   // three-tutor one.
   const chosen = candidates.length === 1 ? candidates[0] : await firstApprovedTemplate(candidates);
   const { offered, templateName, templateVars, messageBody } = buildTutorOptions(lead, tutors, chosen);
-  const phoneNumber = lead?.phone || "";
+  const phoneNumber = whatsappNumberOf(lead);
   if (!phoneNumber) {
     return { sent: false, failureReason: "No phone number on this lead.", offered, templateName };
   }

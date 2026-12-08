@@ -63,6 +63,15 @@ const parentEnquirySchema = new mongoose.Schema(
       trim: true,
     },
 
+    // The parent's WhatsApp number, saved only when it is a different number from
+    // `phone`. Every WhatsApp message goes here; empty means it goes to `phone`
+    // (utils/tutorNumbers.js: whatsappNumberOf).
+    whatsapp: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
     email: {
       type: String,
       required: false,

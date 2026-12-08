@@ -211,7 +211,8 @@ export function matchParamsFor(lead) {
  */
 export async function reconfirmRequirement(lead, { dryRun = false, resend = false, source = "panel 2 re-confirmation button" } = {}) {
   const stage = "reconfirm";
-  const phoneNumber = lead?.phone || "";
+  // The parent's WhatsApp number, or their phone number when they gave no other (utils/tutorNumbers.js)
+  const phoneNumber = whatsappNumberOf(lead);
   if (!phoneNumber) return blocked(stage, "This enquiry has no phone number.");
 
   const requirementId = lead?.requirementId || "";
@@ -1002,7 +1003,7 @@ export async function sendTopThree(lead, { dryRun = false, force = false } = {})
   const stage = "top3";
   const requirementId = lead?.requirementId || "";
   if (!requirementId) return blocked(stage, "This enquiry has no requirement ID.");
-  if (!lead.phone) return blocked(stage, "This enquiry has no phone number.");
+  if (!whatsappNumberOf(lead)) return blocked(stage, "This enquiry has no phone number.");
   if (lead.assignedTutor) {
     return blocked(stage, `${lead.assignedTutor} is confirmed on this enquiry. Unassign them in the admin panel to start again.`);
   }
@@ -1072,7 +1073,7 @@ export async function sendTopThree(lead, { dryRun = false, force = false } = {})
     requirementId,
     leadId: String(lead._id),
     parentName: lead.parentName || "",
-    parentPhone: lead.phone || "",
+    parentPhone: whatsappNumberOf(lead),
     interestedCount: ranked.length,
     offeredCount: offered.length,
     tutors: offered.map((t, i) => ({ choice: i + 1, ...t })),

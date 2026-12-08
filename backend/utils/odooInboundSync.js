@@ -385,7 +385,7 @@ export async function defaultDeps() {
       const t = await coll("tutors").findOne({ $or: [{ whatsapp: endsWith(num) }, { phone: endsWith(num) }] }, { projection: { _id: 1 } })
         || await coll("partialtutors").findOne({ $or: [{ whatsapp: endsWith(num) }, { phone: endsWith(num) }] }, { projection: { _id: 1 } });
       if (t) return { senderType: "tutor", tutorId: String(t._id) };
-      const p = await coll("parentenquiries").find({ phone: endsWith(num) }, { projection: { requirementId: 1 } })
+      const p = await coll("parentenquiries").find({ $or: [{ whatsapp: endsWith(num) }, { phone: endsWith(num) }] }, { projection: { requirementId: 1 } })
         .sort({ createdAt: -1 }).limit(1).next();
       if (p) return { senderType: "parent", parentEnquiryId: String(p._id), requirementId: p.requirementId || "" };
       return null;
