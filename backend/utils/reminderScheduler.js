@@ -10,7 +10,6 @@ import {
   withStudentLock,
   todayIST,
   cycleFilterFor,
-  currentCycleEndDate,
   completeCycle,
 } from "./packageCycle.js";
 import { usualClassTime } from "./classTime.js";
@@ -347,8 +346,10 @@ export async function checkParentRenewalReminders() {
 }
 
 /**
- * 1 cycle = 1 month. Once a day, start the next cycle for students whose current
- * cycle's month is over (cycles that finish early by classes advance in /attendance/mark).
+ * Once a day, start the next cycle for students whose current cycle has all its classes
+ * marked Done but was not moved on (e.g. an admin edit completed it; marking the last
+ * class moves it on at once in /attendance/mark). A cycle with classes left stays open,
+ * however long ago it started.
  */
 let lastCycleRolloverDay = "";
 export async function checkMonthlyCycleRollover() {
@@ -372,13 +373,11 @@ export async function checkMonthlyCycleRollover() {
           ...cycleFilterFor(endedCycle),
           status: "Done",
         });
-        const isFull = doneCount >= (lead.totalClasses || 12);
-        const monthEnd = await currentCycleEndDate(lead);
-        const monthOver = monthEnd && today > monthEnd;
-        if (!isFull && !monthOver) return;
+        const total = lead.totalClasses || 12;
+        if (doneCount < total) return;
 
         const nextCycle = await completeCycle(lead, doneCount);
-        console.log(`[Cycle Rollover] Lead ${lead._id}: Month ${endedCycle} ${isFull ? "completed" : `ended on ${monthEnd}`} (${doneCount} classes done) → Month ${nextCycle} started.`);
+        console.log(`[Cycle Rollover] Lead ${lead._id}: Month ${endedCycle} completed (${doneCount}/${total} classes done) → Month ${nextCycle} started.`);
       });
     }
   } catch (err) {

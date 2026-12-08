@@ -211,11 +211,11 @@ async function defaultDeps() {
   const [
     { default: mongoose }, { default: Tutor }, { default: PartialTutor }, { default: BroadcastLog },
     { default: VerificationSend }, { rankInterested }, { makeOdooReader, readOdooSigners },
-    { sendWhatsAppToTutor, validateTemplate, getOdooUid },
+    { sendWhatsAppToTutor, validateTemplate, getOdooUid }, { whatsappNumberForPartial },
   ] = await Promise.all([
     import("mongoose"), import("../models/Tutor.js"), import("../models/PartialTutor.js"), import("../models/BroadcastLog.js"),
     import("../models/VerificationSend.js"), import("./topThreeScheduler.js"), import("./agreementSync.js"),
-    import("./whatsappService.js"),
+    import("./whatsappService.js"), import("./tutorNumbers.js"),
   ]);
   const db = () => mongoose.connection.db;
   const asPerson = (t, partial) => (t
@@ -260,7 +260,12 @@ async function defaultDeps() {
       }
       if (p?.registeredTutorId) t = (await Tutor.findById(p.registeredTutorId).lean()) || null;
       if (t) return asPerson(t, p);
-      return p ? asPerson(null, p) : null;
+      if (!p) return null;
+      // Known only from the short form, which holds one number: if they also
+      // registered in full with a separate WhatsApp number, that one is used.
+      const person = asPerson(null, p);
+      const number = await whatsappNumberForPartial(p);
+      return { ...person, phone: number, whatsapp: number };
     },
 
     readSigners: async () => readOdooSigners(await makeOdooReader()),

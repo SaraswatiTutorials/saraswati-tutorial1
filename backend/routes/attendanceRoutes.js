@@ -27,7 +27,6 @@ import {
   withStudentLock,
   addOneMonth,
   cycleFilterFor,
-  currentCycleEndDate,
   advanceToNextCycle,
   completeCycle,
   cycleForClassDate,
@@ -47,9 +46,9 @@ function isOwnTutorId(req, tutorId) {
 // =============================================================
 // Helper: Date operations and cycle breakdown calculations
 // =============================================================
+// "5 Jan – 4 Feb", or "From 5 Jan" for a cycle that is still open (no end date)
 export function formatDateRange(startDate, endDate) {
   if (!startDate) return "";
-  if (!endDate) return startDate;
   const parsePart = (str) => {
     try {
       const parts = str.split("-");
@@ -60,6 +59,7 @@ export function formatDateRange(startDate, endDate) {
     } catch (e) {}
     return str;
   };
+  if (!endDate) return `From ${parsePart(startDate)}`;
   return `${parsePart(startDate)} – ${parsePart(endDate)}`;
 }
 
@@ -107,23 +107,15 @@ export function computeCycleBreakdown(lead, allLogs) {
     const isCompleted = isPastCycle || (doneCount >= scheduled && scheduled > 0);
     const status = isCompleted ? "Completed" : (c === currentCycle ? "Active" : "Upcoming");
 
-    // Cycle date calculation
+    // Cycle dates: a finished cycle runs from its first class to its last. An open cycle
+    // has no end date, because it stays open until all its classes are marked, and a
+    // cycle with no class yet has no dates at all.
     let startDate = "";
     let endDate = "";
 
     if (cycleLogs.length > 0) {
       startDate = cycleLogs[0].date;
-      if (isCompleted) {
-        endDate = cycleLogs[cycleLogs.length - 1].date;
-      } else {
-        endDate = addOneMonth(startDate);
-      }
-    } else if (c === 1) {
-      startDate = lead.demoDate || (lead.createdAt ? lead.createdAt.toISOString().split("T")[0] : "");
-      endDate = startDate ? addOneMonth(startDate) : "";
-    } else if (cycles[c - 2]?.endDate) {
-      startDate = cycles[c - 2].endDate;
-      endDate = addOneMonth(startDate);
+      if (isCompleted) endDate = cycleLogs[cycleLogs.length - 1].date;
     }
 
     cycles.push({
@@ -413,8 +405,9 @@ router.post("/mark", verifyToken(["admin", "tutor"]), (req, res) =>
     const tutor = await findTutorAccount(tutorId);
     if (!tutor) return res.status(404).json({ success: false, message: "Tutor not found." });
 
-    // A new class goes into the next cycle if the current one is already over:
-    // all its classes are done (e.g. completed before auto-advance existed) or its month has ended
+    // A new class goes into the next cycle only if the current one is already full
+    // (e.g. completed before auto-advance existed). A cycle never ends by date:
+    // it stays open until all its classes are marked.
     if (!(await Attendance.exists({ parentEnquiryId: lead._id, date }))) {
       const endedCycle = lead.currentPackageCycle || 1;
       const doneInCycle = await Attendance.countDocuments({
@@ -422,9 +415,7 @@ router.post("/mark", verifyToken(["admin", "tutor"]), (req, res) =>
         ...cycleFilterFor(endedCycle),
         status: "Done",
       });
-      const isFull = doneInCycle >= (lead.totalClasses || 12);
-      const monthEnd = await currentCycleEndDate(lead);
-      if (isFull || (monthEnd && date > monthEnd)) {
+      if (doneInCycle >= (lead.totalClasses || 12)) {
         await completeCycle(lead, doneInCycle);
       }
     }

@@ -86,8 +86,6 @@ import {
   Bar
 } from "recharts";
 
-const EDUCATION_CERT_PASSWORD = "saraswati7250";
-
 // Header title and breadcrumb section for each sidebar page (keys = currentMainTab values)
 const ADMIN_PAGES = {
   leads: { title: "Parent Leads", section: "Lead Stages" },
@@ -1424,7 +1422,8 @@ export default function AdminDashboard() {
         t.subject?.toLowerCase().includes(q) ||
         t.location?.toLowerCase().includes(q) ||
         t.email?.toLowerCase().includes(q) ||
-        t.phone?.toLowerCase().includes(q)
+        t.phone?.toLowerCase().includes(q) ||
+        t.whatsapp?.toLowerCase().includes(q)
     );
   }, [uniqueTutors, deferredSearch]);
 
@@ -3949,12 +3948,13 @@ export default function AdminDashboard() {
               <EmptyState text="No tutors match your search." />
             ) : (
               <div className="xl:overflow-hidden xl:rounded-2xl xl:bg-white xl:dark:bg-slate-900 xl:shadow-[0_1px_3px_rgba(15,23,42,0.05)] xl:dark:shadow-none">
-                <div className="hidden gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 xl:grid xl:grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,0.95fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_10.5rem_14rem]">
+                <div className="hidden gap-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 xl:grid xl:grid-cols-[2.25rem_minmax(0,1.5fr)_minmax(0,1.05fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_10.5rem_14rem]">
                   <span>#</span>
                   <span>Tutor</span>
-                  <span>Phone</span>
+                  <span>Phone / WhatsApp</span>
                   <span>Experience</span>
                   <span>Locations</span>
+                  <span>Form submitted</span>
                   <span>Status</span>
                   <span className="text-right">Action</span>
                 </div>
@@ -4014,7 +4014,7 @@ export default function AdminDashboard() {
                             toggleExpanded(setExpandedTutorIds, t._id);
                           }
                         }}
-                        className="grid cursor-pointer grid-cols-2 gap-x-4 gap-y-3 px-4 py-3.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:px-5 xl:items-center xl:gap-4 xl:grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,0.95fr)_minmax(0,0.7fr)_minmax(0,1.3fr)_10.5rem_14rem]"
+                        className="grid cursor-pointer grid-cols-2 gap-x-4 gap-y-3 px-4 py-3.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:px-5 xl:items-center xl:gap-4 xl:grid-cols-[2.25rem_minmax(0,1.5fr)_minmax(0,1.05fr)_minmax(0,0.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_10.5rem_14rem]"
                       >
                         <span className="hidden text-sm font-medium tabular-nums text-slate-400 xl:block">
                           {String(tutorIndex + 1).padStart(2, "0")}
@@ -4038,7 +4038,7 @@ export default function AdminDashboard() {
                           </div>
                         </div>
 
-                        <div className="order-last col-span-2 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 xl:order-none xl:col-span-1 xl:col-start-7 xl:row-start-1 xl:flex-nowrap xl:justify-end xl:gap-1.5 xl:border-0 xl:pt-0">
+                        <div className="order-last col-span-2 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 xl:order-none xl:col-span-1 xl:col-start-8 xl:row-start-1 xl:flex-nowrap xl:justify-end xl:gap-1.5 xl:border-0 xl:pt-0">
                           <IconAction label={isTutorExpanded ? "Hide details" : "View details"} icon={isTutorExpanded ? ChevronUp : Eye} tone="indigo" compact onClick={() => toggleExpanded(setExpandedTutorIds, t._id)} />
                           <IconAction label="Approve" icon={Check} tone="emerald" compact onClick={() => approveTutor(t._id)} />
                           <IconAction label="Reject" icon={X} tone="rose" compact onClick={() => rejectTutor(t._id)} />
@@ -4051,9 +4051,9 @@ export default function AdminDashboard() {
                           <IconAction label="Delete" icon={Trash2} tone="rose" compact onClick={() => deleteTutor(t._id)} />
                         </div>
 
-                        <div className="min-w-0 text-sm tabular-nums text-slate-700 dark:text-slate-200 [overflow-wrap:anywhere] xl:col-start-3 xl:row-start-1 xl:whitespace-nowrap">
-                          <CellLabel>Phone</CellLabel>
-                          {t.phone || "—"}
+                        <div className="min-w-0 text-sm tabular-nums text-slate-700 dark:text-slate-200 [overflow-wrap:anywhere] xl:col-start-3 xl:row-start-1">
+                          <CellLabel>Phone / WhatsApp</CellLabel>
+                          <TutorNumbers tutor={t} />
                         </div>
 
                         <div className="min-w-0 text-sm text-slate-700 dark:text-slate-200 xl:col-start-4 xl:row-start-1">
@@ -4066,7 +4066,12 @@ export default function AdminDashboard() {
                           {t.locations?.length ? t.locations.join(", ") : "—"}
                         </div>
 
-                        <div className="col-span-2 flex flex-wrap items-center gap-1.5 xl:col-span-1 xl:col-start-6 xl:row-start-1 xl:flex-col xl:items-start [&>span]:whitespace-nowrap">
+                        <div className="col-span-2 min-w-0 text-sm text-slate-700 dark:text-slate-200 xl:col-span-1 xl:col-start-6 xl:row-start-1">
+                          <CellLabel>Form submitted</CellLabel>
+                          {formatSubmittedDate(t.createdAt)}
+                        </div>
+
+                        <div className="col-span-2 flex flex-wrap items-center gap-1.5 xl:col-span-1 xl:col-start-7 xl:row-start-1 xl:flex-col xl:items-start [&>span]:whitespace-nowrap">
                           <Badge text={tStatus.charAt(0).toUpperCase() + tStatus.slice(1)} color={tStatus === "approved" ? "emerald" : tStatus === "rejected" ? "red" : "yellow"} />
                           <Badge text={onboardingBadge.text} color={onboardingBadge.color} />
                         </div>
@@ -4135,6 +4140,16 @@ export default function AdminDashboard() {
                               <InfoRow icon={Mail} label="Email" value={t.email} />
                               <InfoRow icon={Phone} label="Phone" value={t.phone} />
                               <InfoRow
+                                icon={MessageSquare}
+                                label="WhatsApp"
+                                value={
+                                  t.whatsapp
+                                    ? sameNumber(t.whatsapp, t.phone) ? `${t.whatsapp} (same as phone)` : `${t.whatsapp} (different from phone; WhatsApp messages go here)`
+                                    : t.phone ? "Not given, so WhatsApp messages go to the phone number" : ""
+                                }
+                              />
+                              <InfoRow icon={CalendarClock} label="Form submitted" value={formatSubmittedDate(t.createdAt)} />
+                              <InfoRow
                                 icon={Briefcase}
                                 label="Occupation"
                                 value={
@@ -4176,10 +4191,9 @@ export default function AdminDashboard() {
                                   label="ID Proof"
                                 />
 
-                                <ProtectedDocumentLink
+                                <DocumentLink
                                   href={t.documents?.expCert}
                                   label="Education Certificate"
-                                  password={EDUCATION_CERT_PASSWORD}
                                 />
 
                                 <ProfilePhotoLink href={t.photo} />
@@ -4920,25 +4934,19 @@ function AdminAttendanceConsole({
     }
   });
 
+  // Dates of the month a student is in now. A month starts with its first logged class and
+  // has no end date: it stays open until all its classes are marked. (Finished months get
+  // their first-to-last class dates from the server.)
   const formatCycleDateRange = (lead, cycleNum, includeYear = false) => {
     const cycle = cycleNum || lead.currentPackageCycle || 1;
-    let cycleStart;
-    if (cycle === (lead.currentPackageCycle || 1) && lead.currentCycleStartDate) {
-      // A cycle's month runs from its first logged class ("YYYY-MM-DD")
-      const [y, m, d] = lead.currentCycleStartDate.split("-").map(Number);
-      cycleStart = new Date(y, m - 1, d);
-    } else {
-      // No class logged yet: estimate from the enquiry date
-      const start = lead.classStartDate ? new Date(lead.classStartDate) : new Date(lead.createdAt || Date.now());
-      cycleStart = new Date(start);
-      cycleStart.setMonth(cycleStart.getMonth() + (cycle - 1));
-    }
-    const cycleEnd = new Date(cycleStart);
-    cycleEnd.setMonth(cycleEnd.getMonth() + 1);
-    cycleEnd.setDate(cycleEnd.getDate() - 1);
-    const formatDate = (d) =>
-      d.toLocaleDateString("en-US", includeYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
-    return `${formatDate(cycleStart)} – ${formatDate(cycleEnd)}`;
+    if (cycle !== (lead.currentPackageCycle || 1)) return "—";
+    if (!lead.currentCycleStartDate) return "Not started";
+    const [y, m, d] = lead.currentCycleStartDate.split("-").map(Number);
+    const start = new Date(y, m - 1, d).toLocaleDateString(
+      "en-US",
+      includeYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" }
+    );
+    return `From ${start}`;
   };
 
   // Edit Tuition Inline States
@@ -6817,6 +6825,33 @@ function CallFollowUpCard({ lead, onSave }) {
 }
 
 // Label shown above a table cell's value when the table collapses into cards (below xl)
+// Two numbers are the same when their last ten digits match, however they are written.
+function sameNumber(a, b) {
+  const digits = (v) => String(v || "").replace(/D/g, "").slice(-10);
+  return digits(a) !== "" && digits(a) === digits(b);
+}
+
+/** A tutor's phone number and WhatsApp number, one under the other. WhatsApp messages go to the second. */
+function TutorNumbers({ tutor }) {
+  const { phone, whatsapp } = tutor;
+  const differs = Boolean(whatsapp) && Boolean(phone) && !sameNumber(whatsapp, phone);
+  return (
+    <>
+      <span className="block whitespace-nowrap">{phone || "—"}</span>
+      <span
+        className={`mt-0.5 block text-xs ${differs ? "font-semibold text-emerald-700 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}`}
+        title={
+          differs ? "Different from the phone number. WhatsApp messages go to this number."
+            : whatsapp ? "Same as the phone number."
+            : "No WhatsApp number was given, so WhatsApp messages go to the phone number."
+        }
+      >
+        WhatsApp: <span className="whitespace-nowrap">{whatsapp || "not given"}</span>
+      </span>
+    </>
+  );
+}
+
 function CellLabel({ children }) {
   return <span className="mb-0.5 block text-xs font-medium text-slate-400 dark:text-slate-500 xl:hidden">{children}</span>;
 }
@@ -6919,43 +6954,6 @@ function ProfilePhotoLink({ href }) {
       <FileDown className="h-3.5 w-3.5" />
       Profile Picture
     </a>
-  );
-}
-
-function ProtectedDocumentLink({ href, label, password }) {
-  const handleOpen = () => {
-    if (!href) return;
-
-    const enteredPassword = window.prompt(
-      `Enter password to open ${label} certificate`
-    );
-
-    if (enteredPassword !== password) {
-      alert("Incorrect password. Access denied.");
-      return;
-    }
-
-    openStoredDocument(href);
-  };
-
-  if (!href) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/50 dark:border-rose-900/60 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-300">
-        <XCircle className="h-3.5 w-3.5" />
-        {label} Missing
-      </span>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={handleOpen}
-      className="inline-flex items-center gap-1 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/50 dark:border-purple-900/60 px-3 py-1.5 text-xs font-bold text-purple-700 dark:text-purple-300 transition duration-200 hover:bg-purple-100 dark:hover:bg-purple-900/50 hover:border-purple-300 cursor-pointer"
-    >
-      <Lock className="h-3.5 w-3.5" />
-      {label}
-    </button>
   );
 }
 

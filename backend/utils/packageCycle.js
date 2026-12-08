@@ -1,7 +1,8 @@
-// Package cycles: 1 cycle = 1 month of classes for a student (ParentEnquiry).
-// A cycle ends when all its classes are marked Done, or when its month is over
-// (month = first class date → one month later), whichever comes first.
-// The next cycle then starts automatically.
+// Package cycles: 1 cycle = 1 "month" of classes for a student (ParentEnquiry).
+// A cycle ends only when all its classes are marked Done; the next cycle then starts
+// automatically. Time passing never ends a cycle, however long the classes take.
+// (Until 8 Dec 2026 a cycle also ended one month after its first class, so older
+// students can have earlier cycles that were closed with classes still left.)
 
 import Attendance from "../models/Attendance.js";
 
@@ -53,23 +54,10 @@ export function cycleFilterFor(cycle) {
     : { packageCycle: cycle };
 }
 
-// Last day of the current cycle's month, or "" if no class is logged in it yet
-// (an empty cycle hasn't started, so it never runs out)
-export async function currentCycleEndDate(lead) {
-  const first = await Attendance.findOne({
-    parentEnquiryId: lead._id,
-    ...cycleFilterFor(lead.currentPackageCycle || 1),
-  })
-    .sort({ date: 1 })
-    .select("date")
-    .lean();
-  return first?.date ? addOneMonth(first.date) : "";
-}
-
 // Cycle a new class goes into. A class dated before the current cycle began belongs to the
-// earlier cycle whose month covers its date, while that cycle still has classes left
-// (e.g. classes the tutor marks late, after the month already rolled over).
-// Anything else goes into the current cycle.
+// earlier cycle whose month (first class date → one month later) covers its date, while that
+// cycle still has classes left: a cycle closed by date under the old rule, or one an admin
+// removed a class from. Anything else goes into the current cycle.
 export async function cycleForClassDate(lead, date) {
   const current = lead.currentPackageCycle || 1;
   const firstDate = async (cycle) =>
