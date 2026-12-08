@@ -44,7 +44,7 @@
     --bad-fill: #dc2626; --bad-fill-hover: #b91c1c; --bad-line: #f3c3bf;
     --ok-line: #b9e2ca; --ok-line-2: #9bd5b3; --amber: #b76e00; --star: #f59e0b;
     --on-mark: #fff; /* the tick or cross drawn on an --ok-mark / --bad-mark dot */
-    --btn-bg: #ffffff; --btn-bg-hover: #f9fafb; --avatar-bg: #e9edf3; --donut-none: #c5ccd8;
+    --btn-bg: #ffffff; --btn-bg-hover: #f9fafb; --avatar-bg: #e9edf3; --donut-none: #c5ccd8; --bar-none: #8b94a3;
     --scrim: rgba(15, 23, 42, .45); --hover-light: .85;
     /* Chats */
     --chat-bg: #eef1f6; --chat-dot: rgba(23, 28, 38, .05); --note-pill: rgba(255, 255, 255, .92);
@@ -71,7 +71,7 @@
     --rail-bg: #080c16; --rail-ink: #8e9dba;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4); --shadow-pop: 0 8px 22px rgba(0, 0, 0, .45);
     --on-mark: #0c111d;
-    --btn-bg: #1d2539; --btn-bg-hover: #252f48; --avatar-bg: #26304a; --donut-none: #4a5672;
+    --btn-bg: #1d2539; --btn-bg-hover: #252f48; --avatar-bg: #26304a; --donut-none: #4a5672; --bar-none: #6b7894;
     --scrim: rgba(0, 0, 0, .6); --hover-light: 1.2;
     --chat-bg: #0e1422; --chat-dot: rgba(255, 255, 255, .04); --note-pill: rgba(30, 39, 64, .95);
     --bubble-in: #1e2740; --bubble-out: #11503f; --bubble-out-tutor: #1f3668; --bubble-in-tutor: #3a301a;
@@ -272,6 +272,8 @@
   .range-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .range-box[hidden] { display: none; }
   .range-box .input { color: var(--ink); }
+  .step-box { gap: 4px; }
+  .icon-btn:disabled { opacity: .45; }
 
   .donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; flex: 1; }
   .donut { position: relative; width: 136px; height: 136px; flex-shrink: 0; }
@@ -508,14 +510,25 @@
   .verdict-list .is-warn svg { color: var(--warn-mark); }
   .mongo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin-bottom: 16px; align-items: stretch; }
   .mod-card { display: flex; flex-direction: column; overflow: hidden; }
-  .meta-bars { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin: 6px 18px 0; }
-  .meta-bars span { position: relative; flex: 1; height: 100%; }
-  .meta-bars i, .meta-bars b { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 2px 2px 0 0; }
-  .meta-bars i { background: var(--grey-soft); }
-  .meta-bars b { background: var(--ok); opacity: .75; }
-  .meta-legend { margin: 6px 18px 14px; display: flex; align-items: center; gap: 6px; }
-  .meta-legend i, .meta-legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--grey-soft); }
-  .meta-legend b { background: var(--ok); opacity: .75; margin-left: 8px; }
+  /* Messages by Meta: one column per half hour or day, delivered at the bottom
+     and what is not delivered yet on top, so a column's height is what was sent. */
+  .meta-legend { margin: 8px 18px 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .meta-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .meta-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--bar-none); }
+  .meta-legend i.ok { background: var(--ok-mark); }
+  .meta-chart { --bars-h: 72px; position: relative; margin: 8px 18px 14px; }
+  .meta-bars { display: flex; align-items: flex-end; gap: 4px; height: var(--bars-h); border-bottom: 1px solid var(--line); }
+  .meta-bars.dense { gap: 2px; }
+  .meta-bars .col { flex: 1 1 0; min-width: 0; max-width: 24px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; border-radius: 4px 4px 0 0; }
+  .meta-bars .col i, .meta-bars .col b { display: block; flex-shrink: 0; min-height: 2px; background: var(--bar-none); transition: filter .12s; }
+  .meta-bars .col b { background: var(--ok-mark); }
+  .meta-bars .col .top { border-radius: 4px 4px 0 0; }
+  .meta-bars.dense .col .top { border-radius: 2px 2px 0 0; }
+  .meta-bars .col:hover i, .meta-bars .col:hover b { filter: brightness(var(--hover-light)); }
+  .meta-note { padding-top: 6px; }
+  /* The bar under the pointer is read out in place of the note below the chart. */
+  .meta-bars .tip { display: none; position: absolute; left: 0; right: 0; top: calc(var(--bars-h) + 1px); bottom: 0; padding-top: 6px; background: var(--surface); color: var(--ink-2); font-size: 13px; }
+  .meta-bars .col:hover .tip, .meta-bars .col:focus-visible .tip { display: block; }
   .test-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .test-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .test-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -976,10 +989,22 @@
               <option value="hours:72">Last 3 days</option>
               <option value="hours:168">Last 7 days</option>
               <option value="hours:720">Last 30 days</option>
+              <option value="day">Day wise…</option>
+              <option value="month">Month wise…</option>
               <option value="all">All time</option>
               <option value="custom">Custom range…</option>
             </select>
           </label>
+          <span class="range-box step-box" id="dayBox" hidden>
+            <button class="icon-btn" id="dayPrev" type="button" aria-label="Previous day" title="Previous day"></button>
+            <input type="date" id="dayPick" class="input" aria-label="Day">
+            <button class="icon-btn" id="dayNext" type="button" aria-label="Next day" title="Next day"></button>
+          </span>
+          <span class="range-box step-box" id="monthBox" hidden>
+            <button class="icon-btn" id="monthPrev" type="button" aria-label="Previous month" title="Previous month"></button>
+            <select id="monthPick" class="select" aria-label="Month"></select>
+            <button class="icon-btn" id="monthNext" type="button" aria-label="Next month" title="Next month"></button>
+          </span>
           <span class="range-box" id="rangeBox" hidden>
             <label>From <input type="datetime-local" id="rangeFrom" class="input"></label>
             <label>To <input type="datetime-local" id="rangeTo" class="input"></label>
@@ -1160,10 +1185,28 @@ const prefs = {
   // The custom range, as datetime-local values ("2026-12-01T09:00") in this browser's time
   from: store.get("panel2-from") || "",
   to: store.get("panel2-to") || "",
+  // Day wise and month wise: the chosen day ("2026-12-08") and month ("2026-12"), in this
+  // browser's time. Empty means today or this month, so the page moves on by itself overnight.
+  day: /^\d{4}-\d{2}-\d{2}$/.test(store.get("panel2-day") || "") ? store.get("panel2-day") : "",
+  month: /^\d{4}-\d{2}$/.test(store.get("panel2-month") || "") ? store.get("panel2-month") : "",
 };
 
-// What the server is asked for: a custom range goes as ISO timestamps.
+const pad2 = (n) => String(n).padStart(2, "0");
+const ymd = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+const dayValue = () => prefs.day || ymd(new Date());
+const monthValue = () => prefs.month || ymd(new Date()).slice(0, 7);
+/** Where the chosen day or month starts, and where the next one starts. */
+function spanOf(kind) {
+  const [y, m, d] = (kind === "day" ? dayValue() : monthValue() + "-01").split("-").map(Number);
+  return kind === "day" ? [new Date(y, m - 1, d), new Date(y, m - 1, d + 1)] : [new Date(y, m - 1, 1), new Date(y, m, 1)];
+}
+
+// What the server is asked for: a day, a month or a custom range goes as ISO timestamps.
 function sinceParam() {
+  if (prefs.since === "day" || prefs.since === "month") {
+    const [from, next] = spanOf(prefs.since);
+    return "range:" + from.toISOString() + "~" + new Date(next.getTime() - 1).toISOString();
+  }
   if (prefs.since !== "custom") return prefs.since;
   const iso = (v) => (v ? new Date(v).toISOString() : "");
   return "range:" + iso(prefs.from) + "~" + iso(prefs.to);
@@ -1246,6 +1289,8 @@ const ICON = {
   map: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
   cap: '<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  prev: '<path d="m15 6-6 6 6 6"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
 };
 
 /* ---------------- Sections and their menus ---------------- */
@@ -1408,7 +1453,9 @@ function show() {
   el("since").value = prefs.since;
   el("rangeFrom").value = prefs.from;
   el("rangeTo").value = prefs.to;
-  el("rangeBox").hidden = prefs.since !== "custom";
+  for (const id of ["dayPrev", "monthPrev"]) el(id).innerHTML = svg(ICON.prev, 18);
+  for (const id of ["dayNext", "monthNext"]) el(id).innerHTML = svg(ICON.next, 18);
+  syncPeriodBox();
   el("scope").value = prefs.scope;
   el("every").value = prefs.every;
   el("hours").value = prefs.hours;
@@ -1493,12 +1540,19 @@ function refreshNow() {
   loadHealth(true);
 }
 
+// The period and records being asked for; null when the chosen dates cannot be read.
+const periodQuery = () => {
+  try { return "since=" + encodeURIComponent(sinceParam()) + "&scope=" + encodeURIComponent(prefs.scope); } catch { return null; }
+};
+
 async function load() {
   if (loading) return;
   loading = true;
   el("refreshBtn").disabled = true;
+  const qs = periodQuery();
   try {
-    const qs = "since=" + encodeURIComponent(sinceParam()) + "&scope=" + encodeURIComponent(prefs.scope);
+    if (qs === null) throw new Error("The chosen dates cannot be read.");
+    syncPeriodBox();
     const headers = { Authorization: "Bearer " + TOKEN };
     // The chart is counted separately so it covers every enquiry in the period, not only the 100 on the board.
     const [r, chart] = await Promise.all([
@@ -1509,6 +1563,8 @@ async function load() {
     if (r.status === 401) { signOut(); return; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { showError(j.message || "Could not load the board."); return; }
+    // The period was changed while this was on its way: drop it; the new one is asked for below.
+    if (qs !== periodQuery()) return;
     showError("");
     chartData = chart;
     lastData = j;
@@ -1527,7 +1583,49 @@ async function load() {
     loading = false;
     el("refreshBtn").disabled = false;
     tickUpdated();
+    if (TOKEN && qs !== periodQuery()) load();
   }
+}
+
+/** The day and month pickers: shown for their own period, set to what is chosen, and never past today. */
+function syncPeriodBox() {
+  el("dayBox").hidden = prefs.since !== "day";
+  el("monthBox").hidden = prefs.since !== "month";
+  el("rangeBox").hidden = prefs.since !== "custom";
+  const today = ymd(new Date());
+  if (prefs.since === "day") {
+    el("dayPick").max = today;
+    if (document.activeElement !== el("dayPick")) el("dayPick").value = dayValue();
+    el("dayNext").disabled = dayValue() >= today;
+  }
+  if (prefs.since === "month") {
+    const now = today.slice(0, 7), chosen = monthValue();
+    if (el("monthPick").dataset.made !== now + "|" + chosen) {
+      // The last three years, newest first, and the chosen month if it is older still.
+      const months = Array.from({ length: 36 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return ymd(d).slice(0, 7); });
+      if (!months.includes(chosen)) months.push(chosen);
+      el("monthPick").innerHTML = months.map((m) => '<option value="' + m + '">' +
+        esc(new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })) + "</option>").join("");
+      el("monthPick").dataset.made = now + "|" + chosen;
+    }
+    el("monthPick").value = chosen;
+    el("monthNext").disabled = chosen >= now;
+  }
+}
+
+/** Show another day or month. A future one becomes today or this month. */
+function choosePeriod(kind, value) {
+  const now = kind === "day" ? ymd(new Date()) : ymd(new Date()).slice(0, 7);
+  if (!(kind === "day" ? /^\d{4}-\d{2}-\d{2}$/ : /^\d{4}-\d{2}$/).test(value)) return;
+  prefs[kind] = value >= now ? "" : value;
+  store.set("panel2-" + kind, prefs[kind]);
+  syncPeriodBox();
+  chartData = null; renderLoading(); load();
+}
+function stepPeriod(kind, by) {
+  const [from] = spanOf(kind);
+  if (kind === "day") from.setDate(from.getDate() + by); else from.setMonth(from.getMonth() + by);
+  choosePeriod(kind, ymd(from).slice(0, kind === "day" ? 10 : 7));
 }
 
 function showError(message) {
@@ -1824,6 +1922,12 @@ function renderTotals(rows) {
 }
 
 function periodText() {
+  if (prefs.since === "day") {
+    const [from] = spanOf("day");
+    return (dayValue() === ymd(new Date()) ? "Today" : from.toLocaleDateString("en-IN", { weekday: "short" })) + ", " +
+      from.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  }
+  if (prefs.since === "month") return spanOf("month")[0].toLocaleDateString("en-IN", { month: "long", year: "numeric" });
   if (prefs.since === "custom") {
     const f = (v) => new Date(v).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
     return prefs.from && prefs.to ? f(prefs.from) + " – " + f(prefs.to)
@@ -4241,7 +4345,10 @@ function failuresPane(d) {
 
 /* ---------------- WhatsApp straight from Meta ---------------- */
 
-const META_PHONE_STATUS = { CONNECTED: "Connected", MIGRATED: "Connected", PENDING: "Pending", FLAGGED: "Flagged", RESTRICTED: "Restricted", BANNED: "Banned", DISCONNECTED: "Disconnected", DELETED: "Deleted", UNVERIFIED: "Unverified", OFFLINE: "Offline" };
+const META_PHONE_STATUS = {
+  CONNECTED: ["Connected", "s-ok"], MIGRATED: ["Connected", "s-ok"], PENDING: ["Pending", "s-wait"], UNVERIFIED: ["Unverified", "s-wait"], FLAGGED: ["Flagged", "s-wait"],
+  RESTRICTED: ["Restricted", "s-bad"], BANNED: ["Banned", "s-bad"], DISCONNECTED: ["Disconnected", "s-bad"], DELETED: ["Deleted", "s-bad"], OFFLINE: ["Offline", "s-bad"],
+};
 const META_QUALITY = { GREEN: ["High", "s-ok"], YELLOW: ["Medium", "s-wait"], RED: ["Low", "s-bad"], UNKNOWN: ["Not rated yet", "s-none"], NA: ["Not rated yet", "s-none"] };
 const META_CAN_SEND = { AVAILABLE: ["Can send", "s-ok"], LIMITED: ["Limited", "s-wait"], BLOCKED: ["Blocked", "s-bad"] };
 const META_TEMPLATE = { APPROVED: ["Approved", "s-ok"], PENDING: ["Waiting for Meta", "s-wait"], IN_APPEAL: ["In appeal", "s-wait"], REJECTED: ["Rejected", "s-bad"], PAUSED: ["Paused", "s-bad"], DISABLED: ["Disabled", "s-bad"], PENDING_DELETION: ["Being deleted", "s-none"], LIMIT_EXCEEDED: ["Limit exceeded", "s-bad"] };
@@ -4302,10 +4409,20 @@ function metaMessagesCard(d) {
   const pct = m.deliveredRate == null ? null : Math.round(m.deliveredRate * 100);
   const t = !m.sent ? tag("None sent", "s-none") : pct < 60 ? tag(pct + "% delivered", "s-bad") : pct < 85 ? tag(pct + "% delivered", "s-wait") : tag("Going out", "s-ok");
   const max = Math.max(1, ...m.points.map((p) => p.sent));
+  const daily = m.granularity === "DAY";
+  const slot = (p) => daily ? new Date(p.start).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : when(p.start);
+  // Heights leave room for the gap between the two parts of a column.
+  const tall = (n) => "height:" + ((n / max) * 96).toFixed(1) + "%";
   const bars = m.points.length > 1
-    ? '<div class="meta-bars" aria-hidden="true">' + m.points.map((p) =>
-      '<span title="' + esc(when(p.start) + ": " + p.sent + " sent, " + p.delivered + " delivered") + '"><i style="height:' + Math.round((p.sent / max) * 100) + '%"></i><b style="height:' + Math.round((p.delivered / max) * 100) + '%"></b></span>').join("") + "</div>" +
-      '<p class="mut small meta-legend"><i></i>Sent <b></b>Delivered</p>'
+    ? '<p class="mut small meta-legend"><span><i class="ok"></i>Delivered</span><span><i></i>Not delivered yet</span></p>' +
+      '<div class="meta-chart"><div class="meta-bars' + (m.points.length > 20 ? " dense" : "") + '">' + m.points.map((p) => {
+        const got = Math.min(p.delivered, p.sent), left = p.sent - got;
+        const what = esc(slot(p) + ": " + num(p.sent) + " sent, " + num(got) + " delivered" + (left ? ", " + num(left) + " not delivered yet" : ""));
+        return '<div class="col" tabindex="0" aria-label="' + what + '"><span class="tip">' + what + "</span>" +
+          (left ? '<i class="top" style="' + tall(left) + '"></i>' : "") +
+          (got ? "<b" + (left ? "" : ' class="top"') + ' style="' + tall(got) + '"></b>' : "") + "</div>";
+      }).join("") + "</div>" +
+      '<p class="mut small meta-note">One bar for each ' + (daily ? "day" : "half hour") + " that had messages, oldest first. Point at or tap a bar for its numbers.</p></div>"
     : "";
   return '<section class="pane mod-card" id="meta-messages">' + cardHead("Messages, by Meta", t) +
     '<p class="mod-text">What Meta itself counted in the ' + esc(period) + ", whatever Odoo says. Meta’s counts can be a little behind.</p>" +
@@ -4664,7 +4781,9 @@ el("detail").addEventListener("click", (e) => {
 
 el("since").addEventListener("change", () => {
   prefs.since = el("since").value;
-  el("rangeBox").hidden = prefs.since !== "custom";
+  // Day wise and month wise start at today and this month each time they are chosen.
+  if (prefs.since === "day" || prefs.since === "month") { prefs[prefs.since] = ""; store.set("panel2-" + prefs.since, ""); }
+  syncPeriodBox();
   if (prefs.since === "custom") {
     // Start from today, 00:00 to now, unless a range was picked before.
     const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -4687,6 +4806,12 @@ el("rangeApply").addEventListener("click", () => {
   chartData = null; renderLoading(); load();
 });
 ["rangeFrom", "rangeTo"].forEach((id) => el(id).addEventListener("keydown", (e) => { if (e.key === "Enter") el("rangeApply").click(); }));
+el("dayPick").addEventListener("change", () => choosePeriod("day", el("dayPick").value));
+el("monthPick").addEventListener("change", () => choosePeriod("month", el("monthPick").value));
+el("dayPrev").addEventListener("click", () => stepPeriod("day", -1));
+el("dayNext").addEventListener("click", () => stepPeriod("day", 1));
+el("monthPrev").addEventListener("click", () => stepPeriod("month", -1));
+el("monthNext").addEventListener("click", () => stepPeriod("month", 1));
 el("scope").addEventListener("change", () => { prefs.scope = el("scope").value; store.set("panel2-scope", prefs.scope); chartData = null; renderLoading(); load(); });
 el("every").addEventListener("change", () => { prefs.every = el("every").value; store.set("panel2-every", prefs.every); restart(); });
 
