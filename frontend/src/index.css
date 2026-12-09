@@ -62,27 +62,6 @@ html, body {
   font-weight: 700;
   border-bottom-color: #f1f5f9;
 }
-/* Admin panel → Location Map. In dark mode the map tiles are dimmed; the
-   parent / tutor marks are drawn on their own layer and keep their colours. */
-.location-heatmap .leaflet-container {
-  background: #eef2f1;
-  font-family: inherit;
-}
-.dark .location-heatmap .leaflet-container {
-  background: #1b1f27;
-}
-.dark .location-heatmap .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.88) saturate(0.45);
-}
-.dark .location-heatmap .leaflet-control-zoom a,
-.dark .location-heatmap .leaflet-control-attribution {
-  background: #1e293b;
-  color: #e2e8f0;
-}
-.dark .location-heatmap .leaflet-control-attribution a {
-  color: #93c5fd;
-}
-
 .location-map-canvas .leaflet-control-attribution {
   font-size: 9px;
   background: rgba(255, 255, 255, 0.75);

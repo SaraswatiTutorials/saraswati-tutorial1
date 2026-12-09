@@ -84,9 +84,6 @@ import {
   Bar
 } from "recharts";
 
-// The map library is only downloaded when the Location Map page is opened
-const LocationMap = React.lazy(() => import("../components/admin/LocationMap"));
-
 // Header title and breadcrumb section for each sidebar page (keys = currentMainTab values)
 const ADMIN_PAGES = {
   leads: { title: "Parent Leads", section: "Lead Stages" },
@@ -96,7 +93,6 @@ const ADMIN_PAGES = {
   tutorDrafts: { title: "Tutor Drafts", section: "Tutors" },
   attendance: { title: "Attendance & Class Tracking", section: "Operations" },
   analytics: { title: "Analytics & Visitor Insights", section: "Insights" },
-  locations: { title: "Location Map", section: "Insights" },
   feedback: { title: "Feedback", section: "Insights" },
   tncAcceptances: { title: "T&C Acceptances", section: "Compliance" },
   account: { title: "Change Password", section: "Account" },
@@ -1913,7 +1909,6 @@ export default function AdminDashboard() {
       label: "Insights",
       items: [
         { key: "analytics", label: "Analytics", icon: BarChart3 },
-        { key: "locations", label: "Location Map", icon: MapPin },
         { key: "feedback", label: "Feedback", icon: MessageSquare, badge: feedbackOpen },
       ],
     },
@@ -2275,15 +2270,6 @@ export default function AdminDashboard() {
 
         {/* ───────────────── SIGNED AGREEMENTS (Odoo Sign) ───────────────── */}
         {currentMainTab === "agreements" && <SignedAgreements />}
-
-        {/* Insights → Location Map: where parents and tutors are (loads the map only when opened) */}
-        {currentMainTab === "locations" && (
-          <React.Suspense
-            fallback={<div className="rounded-2xl bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500">Loading the map…</div>}
-          >
-            <LocationMap phases={LEAD_PHASES} />
-          </React.Suspense>
-        )}
 
         {/* ───────────────── PARTIAL FORMS PANEL ───────────────── */}
         {currentMainTab === "partialTutors" && (
