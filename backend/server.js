@@ -33,7 +33,6 @@ import pipelineBoardRoutes from "./routes/pipelineBoardRoutes.js";
 import panelActionRoutes from "./routes/panelActionRoutes.js";
 import partialTutorRoutes from "./routes/partialTutorRoutes.js";
 import agreementRoutes from "./routes/agreementRoutes.js";
-import locationMapRoutes from "./routes/locationMapRoutes.js";
 import demoTimeRoutes from "./routes/demoTimeRoutes.js";
 import demoFlowRoutes from "./routes/demoFlowRoutes.js";
 
@@ -128,7 +127,6 @@ app.use("/api/tutor-feedback",   tutorFeedbackRoutes);
 app.use("/api/portal",           portalRoutes);
 app.use("/api/partial-tutors",   partialTutorRoutes);
 app.use("/api/agreements",       agreementRoutes);
-app.use("/api/location-map",     locationMapRoutes); // panel 1 Insights: where parents and tutors are
 app.use("/api/demo-time",        demoTimeRoutes); // the parent picks the demo day and time
 app.use("/api/demo-flow",        demoFlowRoutes); // the same, inside WhatsApp (Flow endpoint, called by Meta)
 
