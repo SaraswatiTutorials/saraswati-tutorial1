@@ -29,7 +29,7 @@ export const SAMPLE = {
   area: "Koramangala", city: "Bangalore", pincode: "560034",
   timing: "5 PM – 7 PM", daysPerWeek: "5 days", hoursPerDay: "1 hour", fees: 6500, plan: "Elite Mentor Plan",
 };
-const SAMPLE_SESSIONS = "Five Days a week, 1 Hr each"; // the Sessions line of the re-confirmation
+const SAMPLE_SESSIONS = "Five (5) Days a week, 1 Hr each"; // the Sessions line of the re-confirmation
 
 /** In the order the pipeline sends them; `step` is the Panel 2 step. */
 export const TEST_MESSAGES = [
