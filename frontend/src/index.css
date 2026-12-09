@@ -62,6 +62,36 @@ html, body {
   font-weight: 700;
   border-bottom-color: #f1f5f9;
 }
+/* Admin panel → Location Map: CARTO base maps (light and dark), Google-Maps-like controls */
+.location-heatmap .leaflet-container {
+  background: #f2efe9;
+  font-family: inherit;
+}
+.dark .location-heatmap .leaflet-container {
+  background: #262626;
+}
+.location-heatmap .leaflet-control-zoom {
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.location-heatmap .leaflet-control-zoom a {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  color: #3c4043;
+  font-size: 20px;
+}
+.dark .location-heatmap .leaflet-control-zoom a,
+.dark .location-heatmap .leaflet-control-attribution {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+.dark .location-heatmap .leaflet-control-attribution a {
+  color: #93c5fd;
+}
+
 .location-map-canvas .leaflet-control-attribution {
   font-size: 9px;
   background: rgba(255, 255, 255, 0.75);
