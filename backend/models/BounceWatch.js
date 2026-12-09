@@ -11,6 +11,7 @@ const bounceWatchSchema = new mongoose.Schema(
     templateVars: { type: mongoose.Schema.Types.Mixed, default: {} },
     resId: { type: Number, default: null },
     headerImageUrl: { type: String, default: "" },
+    headerAttachmentId: { type: Number, default: null }, // a document header, e.g. a signed agreement PDF
     messageBody: { type: String, default: "" },
 
     // watching: the latest send has not settled yet
