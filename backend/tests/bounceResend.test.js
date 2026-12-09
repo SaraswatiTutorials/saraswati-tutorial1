@@ -50,7 +50,7 @@ test("a sent template is recorded with what is needed to send it again", async (
   assert.equal(w.rows[0].messageId, "500");
   assert.deepEqual(resendOptions(w.rows[0]), {
     phoneNumber: "919800000001", messageBody: "Hello", templateName: "re_confirmation_v2", templateLang: "en",
-    templateVars: { "{{1}}": "Test Parent" }, resId: null, templateId: null, headerImageUrl: null,
+    templateVars: { "{{1}}": "Test Parent" }, resId: null, templateId: null, headerImageUrl: null, headerAttachmentId: null,
     forceTemplate: true, watchBounce: false,
   });
 });

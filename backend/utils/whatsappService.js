@@ -400,8 +400,10 @@ async function createHeaderAttachment(uid, imageUrl) {
  * @param {Object} templateVars - Variables for template (button_dynamic_url_1, free_text_N)
  * @param {number|null} resId - Specific record ID to use for res_model (e.g. sign.request ID)
  * @param {string|null} headerImageUrl - Picture for templates whose header is an image
+ * @param {number|null} headerAttachmentId - A file already in Odoo (ir.attachment) for a
+ *   template whose header is a document, e.g. the tutor's signed agreement PDF
  */
-async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId = null, overrideTemplateId = null, headerImageUrl = null) {
+async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId = null, overrideTemplateId = null, headerImageUrl = null, headerAttachmentId = null) {
   // Look up the approved WhatsApp template in Odoo (with model info)
   let templateId, templateModel;
 
@@ -527,6 +529,9 @@ async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang,
   // The picture is registered with Odoo first; the composer takes its id.
   if (headerImageUrl) {
     composerPayload.attachment_id = await createHeaderAttachment(uid, headerImageUrl);
+  } else if (headerAttachmentId) {
+    // Without it a document-header template would carry the sample file it was approved with
+    composerPayload.attachment_id = Number(headerAttachmentId);
   }
 
   console.log(`[WhatsApp] Creating composer for template "${templateName}"`);
@@ -603,6 +608,7 @@ export async function sendWhatsAppToTutor(options) {
     resId = null, // Optional: specific record ID for the template model (e.g. sign.request ID)
     templateId = null, // Optional: direct Odoo template ID override (admin picker)
     headerImageUrl = null, // Optional: picture for a template whose header is an image
+    headerAttachmentId = null, // Optional: Odoo attachment (a PDF) for a template whose header is a document
     watchBounce = true, // a sent template is resent if it bounces (utils/bounceResend.js)
   } = options;
 
@@ -651,7 +657,7 @@ export async function sendWhatsAppToTutor(options) {
         }
 
         console.log(`[WhatsApp] Sending template "${templateName}" to ${phoneNumber}`);
-        messageId = await sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId, templateId || null, headerImageUrl);
+        messageId = await sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId, templateId || null, headerImageUrl, headerAttachmentId);
         usedTemplate = true;
       }
 
@@ -665,7 +671,7 @@ export async function sendWhatsAppToTutor(options) {
         import("./bounceResend.js")
           .then((m) => m.recordTemplateSend({
             phoneNumber, messageBody, templateName, templateLang, templateVars,
-            resId, templateId, headerImageUrl, messageId,
+            resId, templateId, headerImageUrl, headerAttachmentId, messageId,
           }))
           .catch((err) => console.warn("[WhatsApp] Bounce watch not recorded:", err.message));
       }

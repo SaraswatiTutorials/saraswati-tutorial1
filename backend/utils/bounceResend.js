@@ -34,6 +34,7 @@ export function resendOptions(row) {
     resId: row.resId ?? null,
     templateId: row.templateId ?? null,
     headerImageUrl: row.headerImageUrl || null,
+    headerAttachmentId: row.headerAttachmentId ?? null,
     forceTemplate: true,
     watchBounce: false, // the resend is followed on this same record
   };
@@ -57,6 +58,7 @@ export async function recordTemplateSend(send, deps) {
       templateVars: send.templateVars || {},
       resId: send.resId ?? null,
       headerImageUrl: send.headerImageUrl || "",
+      headerAttachmentId: send.headerAttachmentId ?? null,
       messageBody: send.messageBody || "",
       messageId,
       lastSentAt: d.now(),
