@@ -17,7 +17,7 @@
  *     route "tutor" and the invitation's Odoo message id. The tutor reply
  *     sweep (tutorReplyScheduler.js) then marks that invitation.
  *   • the parent's options ("Tutor 1/2/3"): the choice is saved in
- *     `tutor_assignments`, which Panel 2 shows at step 5. Nothing is sent and
+ *     `tutor_assignments`, which Panel 2 shows at step 6. Nothing is sent and
  *     nobody is assigned: confirming the tutor stays a button in Panel 2.
  *   • the re-confirmation ("Yes,Correct" / "Change some details"): saved on
  *     the `parent_reconfirmations` row Panel 2 shows at step 1. The parent

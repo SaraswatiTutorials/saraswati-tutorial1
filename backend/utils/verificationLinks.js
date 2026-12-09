@@ -1,5 +1,9 @@
 /**
- * Panel 2's "Verification & agreement" step.
+ * Panel 2's verification messages, in two steps:
+ *   step 4 "Full verification" (kind "profile"): partial tutors among the top 3
+ *          get the login link BEFORE the parent is sent their profile cards
+ *          (step 5 waits for it, see fullVerificationStatus);
+ *   step 7 "Agreement" (kind "agreement"): after the parent's pick is confirmed.
  *
  * For a group of tutors on an enquiry — the top 3 offered to the parent, or
  * everyone invited (up to 10) — each tutor is checked for two things:
@@ -104,16 +108,20 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
   }
   if (!people.length) return blocked("None of these tutors could be found in the database.");
 
-  let signers;
-  try {
-    signers = await d.readSigners();
-  } catch (err) {
-    return blocked(`Could not check Odoo Sign, so nothing was sent: ${err.message}`);
+  // Only the agreement needs Odoo Sign: the full-verification step works without it
+  let signed = new Map();
+  if (kind !== "profile") {
+    let signers;
+    try {
+      signers = await d.readSigners();
+    } catch (err) {
+      return blocked(`Could not check Odoo Sign, so nothing was sent: ${err.message}`);
+    }
+    signed = agreementsByTutor({
+      ...signers,
+      tutors: people.map((p) => ({ _id: p.id, phone: p.phone, whatsapp: p.whatsapp, email: p.email })),
+    });
   }
-  const signed = agreementsByTutor({
-    ...signers,
-    tutors: people.map((p) => ({ _id: p.id, phone: p.phone, whatsapp: p.whatsapp, email: p.email })),
-  });
 
   const approved = {
     profile: await d.isApproved(PROFILE_TEMPLATE),
@@ -204,6 +212,44 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
   }
   const sends = tutors.flatMap((t) => [t.profile, t.agreement]).filter((k) => k.willSend);
   return { ...summary, sent: sends.filter((k) => k.sent).length, failed: sends.filter((k) => !k.sent).length, tutors };
+}
+
+/**
+ * Step 4 comes before step 5: a partial tutor about to be offered to the
+ * parent is sent the full-verification message before the parent gets their
+ * profile card. For each partial tutor in `offered`, whether it has gone out:
+ *
+ *   offered  tutors about to be (or already) offered: { name, tutorCode, tutorId, isPartial }
+ *   lookup   (tutor) => their partial form record { _id, registeredTutorId }, or null
+ *   sends    full-verification messages: { personId, tutorCode, requirementId, kind, status, createdAt }
+ *
+ * It counts as sent when it went out ("Sent") for this enquiry, or for any
+ * enquiry in the last RECENT_HOURS — the rule step 4 uses to not send it
+ * twice, so pressing step 4 always clears what this waits for. A partial tutor
+ * who has since registered in full needs nothing, and one whose record is gone
+ * cannot be sent anything, so neither is waited for.
+ */
+export function fullVerificationStatus(offered, { requirementId = "", sends = [], lookup = () => null, now = new Date(), hours = RECENT_HOURS } = {}) {
+  const since = now.getTime() - hours * 3600 * 1000;
+  return (offered || []).filter((t) => t && t.isPartial === true).map((t) => {
+    const record = lookup(t) || null;
+    const ids = new Set([t.tutorId, record?._id, record?.registeredTutorId].filter(Boolean).map(String));
+    const sentAt = sends
+      .filter((s) => s.status === "Sent" && (s.kind || "profile") === "profile")
+      .filter((s) => ids.has(String(s.personId)) || (t.tutorCode && s.tutorCode === t.tutorCode))
+      .filter((s) => (requirementId && s.requirementId === requirementId) || new Date(s.createdAt).getTime() >= since)
+      .map((s) => new Date(s.createdAt))
+      .sort((a, b) => b - a)[0] || null;
+    const registered = Boolean(record?.registeredTutorId);
+    return {
+      name: t.name || t.tutorCode || "",
+      tutorCode: t.tutorCode || "",
+      found: Boolean(record),
+      registered,
+      sentAt,
+      waiting: Boolean(record) && !registered && !sentAt,
+    };
+  });
 }
 
 /** Real MongoDB and Odoo, loaded only when the step runs. */

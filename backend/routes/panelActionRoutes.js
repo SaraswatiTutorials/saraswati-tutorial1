@@ -44,9 +44,11 @@ export const STAGE_LIST = [
   { key: "reconfirm", label: "Send re-confirmation", hint: "Parent confirms the requirement or asks to change it" },
   { key: "shortlist", label: `Shortlist ${SHORTLIST_SIZE} tutors`, hint: "Find and save the best matches" },
   { key: "invite", label: `Invite ${INVITE_SIZE} tutors`, hint: "Ask the top of the shortlist if they are interested" },
-  { key: "top3", label: "Send top 3 to parent", hint: "Offer the best of whoever said yes" },
+  // Step 4 (kind "profile") and step 7 (kind "agreement") are both this stage
+  { key: "verify", label: "Full verification / agreement",
+    hint: "Step 4: login link to partial tutors among the top 3, before the parent gets the cards. Step 7: agreement to anyone who has not signed" },
+  { key: "top3", label: "Send top 3 to parent", hint: "Offer the best of whoever said yes (after step 4 for partial tutors)" },
   { key: "selected", label: "Tell the chosen tutor", hint: "Confirm the parent's pick to that tutor" },
-  { key: "verify", label: "Verification & agreement", hint: "Login link to partial tutors, agreement to anyone who has not signed" },
   { key: "demo", label: "Send demo time link", hint: "Parent picks the demo day and time; the tutor confirms it" },
   { key: "feedback", label: "Send feedback link", hint: "After the demo, ask the parent about the confirmed tutor" },
 ];

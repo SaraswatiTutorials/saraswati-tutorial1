@@ -35,6 +35,7 @@ import { buildMetaHealth } from "../utils/metaHealth.js";
 import { readChat, phoneKey } from "../utils/odooChat.js";
 import { AUTO_BY, AUTO_SHORTLIST_SOURCE } from "../utils/autoPipeline.js";
 import { whatsappNumberOf } from "../utils/tutorNumbers.js";
+import { fullVerificationStatus, RECENT_HOURS } from "../utils/verificationLinks.js";
 
 // What WhatsApp actually did with each message, read from Odoo. Our own logs
 // only record that a message was handed to Odoo; Meta can still refuse it,
@@ -372,7 +373,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
 
     const ids = leads.map((l) => l.requirementId).filter(Boolean);
 
-    const [logs, shortlists, top3s, assignments, reconfirmations, verificationSends, feedbacks, demoSchedules] = await Promise.all([
+    const [logs, shortlists, top3s, assignments, reconfirmations, verificationSends, feedbacks, demoSchedules, recentProfileSends] = await Promise.all([
       db.collection("broadcastlogs")
         .find({ requirementId: { $in: ids } }, { projection: BROADCAST_FIELDS }).toArray(),
 
@@ -404,6 +405,12 @@ router.get("/api/board", requireLogin, async (req, res) => {
       db.collection("demo_schedules").find({ requirementId: { $in: ids } }, {
         projection: { token: 0, parentPhone: 0, tutorPhone: 0 },
       }).sort({ createdAt: 1 }).toArray(),
+      // Step 4: a full-verification message sent for any enquiry this recently
+      // is not sent again, so it counts for these enquiries too
+      db.collection("tutor_verification_sends").find(
+        { kind: "profile", status: "Sent", createdAt: { $gte: new Date(Date.now() - RECENT_HOURS * 3600 * 1000) } },
+        { projection: { personId: 1, tutorCode: 1, requirementId: 1, kind: 1, status: 1, createdAt: 1 } },
+      ).toArray(),
     ]);
 
     // Delivery states come from Odoo, which can be slow. Every lookup starts now,
@@ -542,6 +549,18 @@ router.get("/api/board", requireLogin, async (req, res) => {
       }
       return [...people.values()];
     };
+    // Step 4, for the partial tutors among those offered (or about to be)
+    const fullVerificationFor = (requirementId, offered) => {
+      const rows = fullVerificationStatus(offered, {
+        requirementId,
+        sends: [...(verifyBy.get(requirementId) || []), ...recentProfileSends],
+        lookup: (t) => partialById.get(String(t.tutorId || "")) || (t.tutorCode ? partialByCode.get(t.tutorCode) : null) || null,
+      });
+      return {
+        tutors: rows.map(({ name, tutorCode, found, registered, sentAt, waiting }) => ({ name, code: tutorCode, found, registered, sentAt, waiting })),
+        waiting: rows.filter((r) => r.waiting).map((r) => r.name),
+      };
+    };
     const last = (arr) => (arr && arr.length ? arr[arr.length - 1] : null);
     // A failed attempt is recorded too, so prefer the attempt that went out.
     const sentTop3 = (id) => [...(topBy.get(id) || [])].reverse().find((r) => r.sent) || last(topBy.get(id));
@@ -630,8 +649,13 @@ router.get("/api/board", requireLogin, async (req, res) => {
       // The top three are ranked off the newest shortlist, so a tutor who said
       // yes but is not on it cannot be offered. Worked out here so the page
       // never offers a button that is bound to be refused.
-      const canSendTop3 = rankInterested(shortlist?.tutors || [],
-        myLogs.filter((l) => l.broadcastType === "requirement")).length > 0;
+      const ranked = rankInterested(shortlist?.tutors || [],
+        myLogs.filter((l) => l.broadcastType === "requirement"));
+      const canSendTop3 = ranked.length > 0;
+      // Who step 4 is about: the tutors the parent was sent, or else the best
+      // three who said yes (the ones step 5 would send)
+      const fullVerification = fullVerificationFor(lead.requirementId,
+        top3?.sent ? top3.tutors || [] : ranked.slice(0, 3));
 
       // Nothing moves on its own: each stage names what staff can press next.
       const stage =
@@ -765,6 +789,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
           : null,
 
         verification: verificationFor(lead.requirementId),
+        fullVerification,
         feedback: feedbackFor(lead.requirementId),
         demo: demoFor(lead.requirementId),
 

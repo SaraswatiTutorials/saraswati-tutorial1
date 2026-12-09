@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   sendVerificationLinks, PROFILE_TEMPLATE, AGREEMENT_TEMPLATE, AGREEMENT_LINK, loginLinkFor,
+  fullVerificationStatus, RECENT_HOURS,
 } from "../utils/verificationLinks.js";
 
 const lead = { _id: "lead1", requirementId: "REQ1" };
@@ -144,4 +145,69 @@ test("one tutor who already signed is not sent the agreement again", async () =>
   assert.equal(r.willSend, 0);
   assert.match(r.tutors[0].agreement.reason, /^Signed/);
   assert.equal(w.sent.length, 0);
+});
+
+// ---- Step 4: full verification for partial tutors, before the parent's cards (step 5)
+
+test("step 4 alone: only the login link, and it works while Odoo Sign cannot be read", async () => {
+  const w = world({ readSigners: async () => { throw new Error("timeout"); } });
+  const r = await sendVerificationLinks(lead, { group: "top3", kind: "profile", dryRun: false }, w.deps);
+  assert.equal(r.ok, true);
+  assert.deepEqual(w.sent.map((s) => s.templateName), [PROFILE_TEMPLATE]); // Chitra, the partial tutor
+  assert.equal(w.sent[0].phoneNumber, "9000000003");
+  assert.deepEqual(w.recorded.map((x) => x.kind), ["profile"]);
+  assert.equal(r.agreementCount, 0);
+});
+
+const NOW = new Date("2026-12-09T10:00:00Z");
+const hoursAgo = (h) => new Date(NOW.getTime() - h * 3600 * 1000);
+const PARTIAL = { _id: "p1", tutorCode: "TUT0003", registeredTutorId: null };
+const offeredWith = (extra = {}) => [
+  { name: "Asha", tutorCode: "TUT0001", tutorId: "a" },
+  { name: "Chitra", tutorCode: "TUT0003", tutorId: "p1", isPartial: true, ...extra },
+];
+const status = (sends, { record = PARTIAL, offered = offeredWith() } = {}) =>
+  fullVerificationStatus(offered, { requirementId: "REQ1", sends, lookup: () => record, now: NOW });
+
+test("a partial tutor not sent full verification yet holds up the parent's cards", () => {
+  const rows = status([]);
+  assert.equal(rows.length, 1); // Asha is a registered tutor: nothing needed
+  assert.equal(rows[0].name, "Chitra");
+  assert.equal(rows[0].waiting, true);
+});
+
+test("sent for this enquiry: no longer waiting, however long ago", () => {
+  const rows = status([{ personId: "p1", kind: "profile", status: "Sent", requirementId: "REQ1", createdAt: hoursAgo(200) }]);
+  assert.equal(rows[0].waiting, false);
+  assert.deepEqual(rows[0].sentAt, hoursAgo(200));
+});
+
+test("sent for another enquiry counts only within RECENT_HOURS (step 4 does not send it twice then)", () => {
+  const other = (h) => [{ personId: "p1", kind: "profile", status: "Sent", requirementId: "REQ9", createdAt: hoursAgo(h) }];
+  assert.equal(status(other(RECENT_HOURS - 1))[0].waiting, false);
+  assert.equal(status(other(RECENT_HOURS + 1))[0].waiting, true);
+});
+
+test("a failed send, or the agreement, does not count as full verification", () => {
+  assert.equal(status([{ personId: "p1", kind: "profile", status: "Failed", requirementId: "REQ1", createdAt: hoursAgo(1) }])[0].waiting, true);
+  assert.equal(status([{ personId: "p1", kind: "agreement", status: "Sent", requirementId: "REQ1", createdAt: hoursAgo(1) }])[0].waiting, true);
+});
+
+test("matched by tutor ID when the send was filed under another record", () => {
+  const rows = status([{ personId: "zzz", tutorCode: "TUT0003", kind: "profile", status: "Sent", requirementId: "REQ1", createdAt: hoursAgo(1) }]);
+  assert.equal(rows[0].waiting, false);
+});
+
+test("a partial tutor who has since registered in full, or whose record is gone, is not waited for", () => {
+  const registered = status([], { record: { ...PARTIAL, registeredTutorId: "t9" } });
+  assert.equal(registered[0].registered, true);
+  assert.equal(registered[0].waiting, false);
+  const gone = status([], { record: null });
+  assert.equal(gone[0].found, false);
+  assert.equal(gone[0].waiting, false);
+});
+
+test("no partial tutor among those offered: nothing to wait for", () => {
+  assert.deepEqual(status([], { offered: [{ name: "Asha", tutorCode: "TUT0001", tutorId: "a" }] }), []);
+  assert.deepEqual(fullVerificationStatus([], {}), []);
 });

@@ -1,9 +1,9 @@
 /**
  * Parent feedback about the tutor chosen for the demo.
  *
- * Panel 2's step 8, "Tutor feedback from the parent", sends the parent a
+ * Panel 2's step 9, "Tutor feedback from the parent", sends the parent a
  * WhatsApp link to a short form about whoever is assigned to the enquiry
- * (the tutor confirmed in step 5). It is pressed by hand, after the demo. If
+ * (the tutor confirmed in step 6). It is pressed by hand, after the demo. If
  * the parent then moves to another tutor from the top 3, pressing it again
  * sends a new link about that tutor; each tutor's answers are kept apart.
  *
@@ -123,7 +123,7 @@ const when = (d) => new Date(d).toLocaleString("en-IN", {
 });
 
 /**
- * Panel 2 step 8, and the admin panel's "Send feedback form" button. Works out (and,
+ * Panel 2 step 9, and the admin panel's "Send feedback form" button. Works out (and,
  * unless dryRun, sends) the feedback link for a tutor: the one named by
  * `tutorId` / `tutorName` (the admin panel, where the admin writes the tutor's
  * name), else the tutor assigned to this enquiry. `resend` sends a link that
@@ -136,7 +136,7 @@ export async function sendFeedbackLink(lead, { dryRun = true, resend = false, tu
   if (!lead) return blocked("No enquiry.");
   const named = !!(tutorId || String(typedName || "").trim());
   if (!named && !lead.assignedTutorId && !lead.assignedTutor) {
-    return blocked("No tutor is confirmed on this enquiry yet. Confirm the tutor chosen for the demo first (step 5).");
+    return blocked("No tutor is confirmed on this enquiry yet. Confirm the tutor chosen for the demo first (step 6).");
   }
   // The parent's WhatsApp number, or their phone number when they gave no other (utils/tutorNumbers.js)
   const phone = whatsappNumberOf(lead);
@@ -152,7 +152,7 @@ export async function sendFeedbackLink(lead, { dryRun = true, resend = false, tu
   let record = await d.findRecord(lead._id, tutor?.id || null, tutorName);
 
   if (record?.submittedAt) {
-    return blocked(`${parentName || "The parent"} already gave feedback on ${tutorName} (${when(record.submittedAt)}). It is shown under step 8.`);
+    return blocked(`${parentName || "The parent"} already gave feedback on ${tutorName} (${when(record.submittedAt)}). It is shown under step 9.`);
   }
   const lastSent = record?.sends?.filter((s) => s.status === "Sent").at(-1);
   const approved = await d.isApproved(FEEDBACK_TEMPLATE);

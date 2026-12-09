@@ -845,7 +845,7 @@
 
   .prog-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 13.5px; }
   .prog-head span { color: var(--mut); }
-  .pstrip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
+  .pstrip { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
   .pstrip li { position: relative; }
   .pstrip li:not(:last-child)::after { content: ""; position: absolute; top: 13px; left: calc(50% + 15px); right: calc(-50% + 15px); height: 2px; background: var(--line); }
   .pstrip li.is-done:not(:last-child)::after { background: var(--ok-line); }
@@ -2154,13 +2154,13 @@ function top3Panel(b) {
       ]));
 }
 
-// Who was sent a login link (full verification) or the agreement, from step 6.
+// Who was sent a login link (full verification, step 4) or the agreement (step 7).
 const sentWord = (k) => !k ? "—"
   : k.status === "Sent" ? deliveryCell(k.delivery, k.deliveryError, "Sent") + '<div class="sub">' + esc(when(k.at)) + "</div>"
   : '<span class="status s-bad">Failed</span><div class="err">' + esc(k.failureReason || "unknown reason") + "</div>";
 function verificationPanel(b) {
   const v = b.verification || [];
-  if (!v.length) return '<div class="none">No login link or agreement sent for this enquiry yet. Use step 6.</div>';
+  if (!v.length) return '<div class="none">No login link or agreement sent for this enquiry yet. Use step 4 (full verification) or step 7 (agreement).</div>';
   return table(["Tutor", "Now", "Login link sent", "Agreement sent"],
     v.map((t) => [
       tutorCell(t, originLabel(t)),
@@ -2224,17 +2224,21 @@ function stepList(b) {
   const t3Refused = t3 && t3.sent && (t3.delivery === "error" || t3.delivery === "bounced");
   const offered = t3 && t3.sent ? t3.tutors : [];
 
-  const nextStep = b.stage === "chosen" ? 0
-    : b.stage === "top3_sent" ? (t3Refused ? 4 : 5)
-    : b.stage === "due" ? 4
-    : b.stage === "waiting" ? (b.canSendTop3 ? 4 : 0)
-    : b.stage === "manual" ? 2
-    : b.stage === "shortlisted" || b.stage === "undelivered" || b.stage === "no_replies" ? 3
-    : (r && r.sent) ? 2 : 1;
+  // Partial tutors among the tutors about to be offered get full verification
+  // (step 4) before the parent is sent the cards (step 5).
+  const fv = b.fullVerification || { tutors: [], waiting: [] };
+  const verifyFirst = !(t3 && t3.sent) && fv.waiting.length > 0;
+  const nextStep = b.stage === "chosen" ? ""
+    : b.stage === "top3_sent" ? (t3Refused ? "top3" : "selected")
+    : b.stage === "due" ? (verifyFirst ? "fullverify" : "top3")
+    : b.stage === "waiting" ? (b.canSendTop3 ? (verifyFirst ? "fullverify" : "top3") : "")
+    : b.stage === "manual" ? "shortlist"
+    : b.stage === "shortlisted" || b.stage === "undelivered" || b.stage === "no_replies" ? "invite"
+    : (r && r.sent) ? "shortlist" : "reconfirm";
 
   const steps = [
     {
-      n: 1, title: "Re-confirm with the parent", sends: "Sends WhatsApp to the parent",
+      id: "reconfirm", title: "Re-confirm with the parent", sends: "Sends WhatsApp to the parent",
       result: !r ? "Not sent."
         : r.sent ? (r.automatic ? "Sent automatically " : "Sent ") + esc(when(r.at)) + ". " + esc(deliveryWord(r.delivery)) + ". " +
           (r.reply ? reconfirmAnswerBlock(r) : "No reply from the parent yet.")
@@ -2247,7 +2251,7 @@ function stepList(b) {
         : !b.hasOdooLead ? "Not synced to Odoo yet, so this cannot be sent." : !b.phone ? "No phone number." : "",
     },
     {
-      n: 2, title: "Shortlist tutors",
+      id: "shortlist", title: "Shortlist tutors",
       result: b.shortlisted
         ? plural(b.shortlisted.count, "tutor") + " saved" +
           (b.shortlisted.consideredCount != null ? " from " + b.shortlisted.consideredCount + " considered" : "") +
@@ -2261,7 +2265,7 @@ function stepList(b) {
         : "",
     },
     {
-      n: 3, title: "Invite tutors", sends: "Sends WhatsApp to tutors",
+      id: "invite", title: "Invite tutors", sends: "Sends WhatsApp to tutors",
       result: c.invited
         ? plural(c.invited, "tutor") + " invited, " + c.delivered + " delivered" + (c.undelivered ? ", " + c.undelivered + " not delivered" : "") +
           ". " + c.interested + " said yes, " + c.notInterested + " declined, " + c.waiting + " no reply." +
@@ -2276,20 +2280,46 @@ function stepList(b) {
         : b.stage === "waiting" && b.minutesLeft > 0 ? "Reply window has " + esc(leftFor(b.minutesLeft)) + " left, until " + esc(hhmm(b.windowClosesAt)) + "."
         : "",
     },
+    (() => {
+      // Partial tutors among the tutors offered (or about to be) get a login
+      // link to complete full verification before the parent sees their cards.
+      const sentTop = !!(t3 && t3.sent);
+      const ready = sentTop || b.canSendTop3;
+      const line = (t) => "<b>" + esc(t.name) + "</b>: " + (t.registered ? "has registered in full since, nothing needed"
+        : !t.found ? "partial form not found, cannot be sent"
+        : t.sentAt ? "login link sent " + esc(when(t.sentAt))
+        : "not sent yet");
+      return {
+        id: "fullverify", title: "Full verification for partial tutors", sends: "Sends WhatsApp to tutors",
+        result: !ready
+          ? "Not yet. When tutors say yes, any partial tutor among the top 3 gets a login link to complete full verification, before the parent sees their profile card."
+          : fv.tutors.length ? fv.tutors.map((t) => '<div class="fb-line">' + line(t) + "</div>").join("")
+          : sentTop ? "No partial tutor among the tutors offered to the parent, so nothing was needed."
+          : "No partial tutor among the best tutors who said yes, so nothing to send.",
+        state: ready && !fv.waiting.length ? "done" : "",
+        actions: [
+          { stage: "verify", group: "top3", kind: "profile", label: "Preview full verification",
+            enabled: ready && fv.waiting.length > 0 && !b.assignedTutor },
+          { stage: "verify", group: "invited", kind: "profile", label: "Preview: invited (" + (c.invited || 0) + ")", enabled: (c.invited || 0) > 0 },
+        ],
+        why: ready && fv.waiting.length ? "Send this before the parent gets the tutor cards (step 5)." : "",
+      };
+    })(),
     {
-      n: 4, title: "Send top 3 to the parent", sends: "Sends WhatsApp to the parent",
+      id: "top3", title: "Send top 3 to the parent", sends: "Sends WhatsApp to the parent",
       result: t3 && t3.sent
         ? "Sent " + esc(when(t3.at)) + ": " + t3.tutors.map((t) => esc(t.name)).join(", ") + ". " + esc(deliveryWord(t3.delivery)) + "."
         : t3 ? "Last attempt failed: " + esc(t3.failureReason || "unknown reason") + "."
         : b.canSendTop3 ? plural(c.interested, "tutor") + " said yes." : "Not sent.",
       state: t3Refused || (t3 && !t3.sent) ? "failed" : t3 && t3.sent ? "done" : "",
-      actions: [{ stage: "top3", label: t3 && t3.sent ? "Send again" : "Preview", force: !!(t3 && t3.sent), enabled: b.canSendTop3 && !b.assignedTutor }],
+      actions: [{ stage: "top3", label: t3 && t3.sent ? "Send again" : "Preview", force: !!(t3 && t3.sent), enabled: b.canSendTop3 && !b.assignedTutor && !verifyFirst }],
       why: b.assignedTutor ? "" : !b.canSendTop3 ? (c.interested ? "Those who said yes are not on the current shortlist." : "No tutor has said yes yet.")
+        : verifyFirst ? "First send full verification (step 4) to " + esc(fv.waiting.join(", ")) + "."
         : t3Refused ? "WhatsApp refused it: " + esc(t3.deliveryError || t3.delivery) + ". The parent has not received it."
         : b.stage === "waiting" ? "You can send now, or wait for more replies." : "",
     },
     {
-      n: 5, title: "Confirm to the chosen tutor", sends: "Sends WhatsApp to the tutor",
+      id: "selected", title: "Confirm to the chosen tutor", sends: "Sends WhatsApp to the tutor",
       result: b.assignedTutor ? esc(b.assignedTutor) + " is confirmed on this enquiry."
         : b.chosen ? "Parent chose " + esc(b.chosen.name) + (b.chosen.choice ? " (option " + esc(b.chosen.choice) + ")" : "") + (b.chosen.at ? ", " + esc(when(b.chosen.at)) : "") + ". Tutor not told yet."
         : "No tutor confirmed.",
@@ -2302,19 +2332,19 @@ function stepList(b) {
       why: b.assignedTutor ? "" : !offered.length ? "Send the parent their options first." : "",
     },
     (() => {
-      const v = b.verification || [];
-      const links = v.filter((t) => t.profile && t.profile.status === "Sent").length;
-      const agreements = v.filter((t) => t.agreementSend && t.agreementSend.status === "Sent").length;
+      // Full verification is step 4; this one is the agreement only.
+      const v = (b.verification || []).filter((t) => t.agreementSend);
+      const agreements = v.filter((t) => t.agreementSend.status === "Sent").length;
       const top3Ready = !!(t3 && t3.tutors.length) || b.canSendTop3;
       return {
-        n: 6, title: "Verification & agreement", sends: "Sends WhatsApp to tutors",
+        id: "agreement", title: "Agreement", sends: "Sends WhatsApp to tutors",
         result: v.length
-          ? plural(links, "login link") + " and " + plural(agreements, "agreement") + " sent, to " + plural(v.length, "tutor") + ". See the Verification tab."
-          : "Not sent. Partial tutors get a login link to complete full verification; anyone without a signed agreement gets the agreement.",
-        state: v.length ? "done" : "",
+          ? plural(agreements, "agreement") + " sent, to " + plural(v.length, "tutor") + ". See the Verification tab."
+          : "Not sent. Anyone without a signed agreement gets the agreement to sign.",
+        state: agreements ? "done" : "",
         actions: [
-          { stage: "verify", group: "top3", label: "Preview: top 3", enabled: top3Ready },
-          { stage: "verify", group: "invited", label: "Preview: invited (" + (c.invited || 0) + ")", enabled: (c.invited || 0) > 0 },
+          { stage: "verify", group: "top3", kind: "agreement", label: "Preview: top 3", enabled: top3Ready },
+          { stage: "verify", group: "invited", kind: "agreement", label: "Preview: invited (" + (c.invited || 0) + ")", enabled: (c.invited || 0) > 0 },
         ],
         why: !top3Ready && !c.invited ? "Invite tutors first." : "",
       };
@@ -2345,12 +2375,12 @@ function stepList(b) {
             : "Could not ask " + esc(current.tutorName) + ": " + esc(ask.failureReason || ask.status) + ". Call the tutor to confirm.");
       const sent = !!(current && current.sentAt);
       return {
-        n: 7, title: "Schedule the demo", sends: "Sends WhatsApp to the parent",
+        id: "demo", title: "Schedule the demo", sends: "Sends WhatsApp to the parent",
         result,
         state: current && current.status === "confirmed" ? "done"
           : current && (current.status === "tutor_busy" || (current.lastStatus === "Failed" && !current.sentAt)) ? "failed" : "",
         actions: [{ stage: "demo", label: sent ? "Send again" : "Preview", resend: sent, enabled: !!b.assignedTutor && !!b.phone }],
-        why: !b.assignedTutor ? "Confirm the tutor chosen for the demo first (step 5)."
+        why: !b.assignedTutor ? "Confirm the tutor chosen for the demo first (step 6)."
           : !b.phone ? "No phone number." : "",
       };
     })(),
@@ -2372,9 +2402,9 @@ function stepList(b) {
         : f.sentAt ? "link sent " + esc(when(f.sentAt)) + (f.openedAt ? ", opened, not answered yet" : ", not opened yet")
         : "not sent");
       return {
-        n: 8, title: "Tutor feedback from the parent", sends: "Sends WhatsApp to the parent",
+        id: "feedback", title: "Tutor feedback from the parent", sends: "Sends WhatsApp to the parent",
         result: (fb.length ? fb.map((f) => '<div class="fb-line">' + line(f) + "</div>").join("")
-          : "Not sent. After the demo, send the parent a short form about the tutor confirmed in step 5.") +
+          : "Not sent. After the demo, send the parent a short form about the tutor confirmed in step 6.") +
           '<div class="small" style="margin-top:6px"><a href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">See the form parents get</a></div>',
         state: current && current.submittedAt ? "done" : "",
         actions: [{
@@ -2382,13 +2412,13 @@ function stepList(b) {
           resend: !!(current && current.sentAt),
           enabled: !!b.assignedTutor && !!b.phone && !(current && current.submittedAt),
         }],
-        why: !b.assignedTutor ? "Confirm the tutor chosen for the demo first (step 5)."
+        why: !b.assignedTutor ? "Confirm the tutor chosen for the demo first (step 6)."
           : !b.phone ? "No phone number."
-          : current && current.submittedAt ? "The parent has answered for " + esc(b.assignedTutor) + ". If they move to another tutor, confirm the new one in step 5 and send again." : "",
+          : current && current.submittedAt ? "The parent has answered for " + esc(b.assignedTutor) + ". If they move to another tutor, confirm the new one in step 6 and send again." : "",
       };
     })(),
   ];
-  return steps.map((s) => ({ ...s, state: s.n === nextStep && s.state !== "failed" ? "next" : s.state }));
+  return steps.map((s, i) => ({ ...s, n: i + 1, state: s.id === nextStep && s.state !== "failed" ? "next" : s.state }));
 }
 // The demo time record for the tutor confirmed now (a new tutor gets a new one), or null
 const currentDemo = (b) => (b.demo && b.assignedTutor && b.demo.tutorName === b.assignedTutor ? b.demo : null);
@@ -2423,6 +2453,7 @@ function stepSection(b, { actions = true } = {}) {
         '<button class="btn' + (s.state === "next" ? " btn-primary" : "") + '" data-step="' + a.stage + '"' +
         (a.tutorId ? ' data-tutor="' + esc(a.tutorId) + '"' : "") +
         (a.group ? ' data-group="' + esc(a.group) + '"' : "") +
+        (a.kind ? ' data-kind="' + esc(a.kind) + '"' : "") +
         (a.resend ? ' data-resend="1"' : "") + (a.force ? ' data-force="1"' : "") +
         (a.enabled && !busy ? "" : " disabled") + ">" + esc(a.label) + "</button>").join("") + "</div>") +
     "</li>").join("");
@@ -2518,7 +2549,9 @@ function previewBody(stage, j) {
         : "");
   }
   if (stage === "top3") {
-    return kv([["Said yes", esc(j.interestedCount)], ["Will offer", plural(j.offeredCount, "tutor")]]) +
+    const fvSent = (j.fullVerification || []).map((v) => esc(v.name) + (v.registered ? " (registered in full)" : v.sentAt ? " (" + esc(when(v.sentAt)) + ")" : ""));
+    return kv([["Said yes", esc(j.interestedCount)], ["Will offer", plural(j.offeredCount, "tutor")],
+      ["Full verification (step 4)", fvSent.length ? "Sent to " + fvSent.join(", ") : "No partial tutor among them"]]) +
       table(["Tutor", "Option", "Distance", "Experience"], (j.tutors || []).map((t) => [
         tutorCell({ name: t.name }, originLabel(t)), esc(t.choice), km(t.distanceKm, t.distanceSource), esc(t.experience || "—"),
       ]));
@@ -2529,19 +2562,23 @@ function previewBody(stage, j) {
   }
   if (stage === "verify") {
     const tpl = (t) => esc(t.name) + (t.approved ? "" : ' <span class="status s-bad">not approved yet</span>');
+    // Step 4 asks for the login link only, step 7 for the agreement only
+    const showProfile = j.kind !== "agreement";
+    const showAgreement = j.kind !== "profile";
     const kindCell = (k, doneTone) => k.willSend ? '<span class="status s-act">Will send</span>'
       : !k.needed ? '<span class="status ' + doneTone + '">' + esc(k.reason) + "</span>"
       : '<span class="status s-wait">Not sent</span><div class="err">' + esc(k.reason) + "</div>";
     return (j.group === "single" && !j.willSend
         ? '<div class="note">Nothing to send: ' + esc((j.tutors || []).map((t) => t.name + " — " + (j.kind === "profile" ? t.profile.reason : t.agreement.reason)).join("; ")) + "</div>"
         : "") +
-      kv([["Group", esc(j.groupLabel)], ["Login links", esc(j.profileCount)], ["Agreements", esc(j.agreementCount)],
-        ["Login template", tpl(j.templates.profile)], ["Agreement template", tpl(j.templates.agreement)],
-        ["Agreement link", '<a href="' + esc(j.agreementLink) + '" target="_blank" rel="noopener">Open</a>']]) +
-      table(["Tutor", "Full verification", "Agreement", "Gets"], (j.tutors || []).map((t) => [
+      kv([["Group", esc(j.groupLabel)],
+        showProfile && ["Login links", esc(j.profileCount)], showAgreement && ["Agreements", esc(j.agreementCount)],
+        showProfile && ["Login template", tpl(j.templates.profile)], showAgreement && ["Agreement template", tpl(j.templates.agreement)],
+        showAgreement && ["Agreement link", '<a href="' + esc(j.agreementLink) + '" target="_blank" rel="noopener">Open</a>']].filter(Boolean)) +
+      table(["Tutor", ...(showProfile ? ["Full verification"] : []), ...(showAgreement ? ["Agreement"] : []), "Gets"], (j.tutors || []).map((t) => [
         tutorCell({ name: t.name }, originLabel(t)),
-        kindCell(t.profile, "s-ok"),
-        kindCell(t.agreement, "s-ok"),
+        ...(showProfile ? [kindCell(t.profile, "s-ok")] : []),
+        ...(showAgreement ? [kindCell(t.agreement, "s-ok")] : []),
         "<b>" + esc(t.gets) + "</b>",
       ])) +
       (j.notFound && j.notFound.length ? '<div class="note">Not found in the database: ' + j.notFound.map(esc).join(", ") + "</div>" : "");
@@ -2564,7 +2601,10 @@ const canSend = (stage, j) => stage === "shortlist" ? (j.tutorCount || 0) > 0
 function previewBlock(b) {
   const p = previews[idOf(b)];
   if (!p) return "";
-  const name = esc(STEP_NAMES[p.stage] || p.stage);
+  const kind = p.payload && p.payload.kind;
+  const name = esc(p.stage === "verify" && kind === "profile" ? "Full verification"
+    : p.stage === "verify" && kind === "agreement" ? "Agreement"
+    : STEP_NAMES[p.stage] || p.stage);
   if (p.loading) {
     return '<div class="preview"><div class="preview-head">Preview: ' + name + '</div><div class="preview-body mut">Working it out. Nothing is being sent.</div></div>';
   }
@@ -2707,17 +2747,18 @@ function renderDetail() {
 
 // What each step does, in plain words, for whoever is about to press it.
 const STEP_HELP = {
-  1: "Asks the parent on WhatsApp to confirm the class, subjects and area.",
-  2: "Picks the best-matched tutors near the parent. Nobody is messaged.",
-  3: "Sends the requirement to the shortlisted tutors and asks who is interested.",
-  4: "Sends the parent up to 3 tutors who said yes, so they can pick one for the demo.",
-  5: "Tells the tutor the parent picked them for the demo class.",
-  6: "Sends tutors a login link to finish verification, and the agreement to sign.",
-  7: "Sends the parent a WhatsApp message to pick the demo day and time; the tutor then confirms it.",
-  8: "After the demo, sends the parent a short form about the tutor.",
+  reconfirm: "Asks the parent on WhatsApp to confirm the class, subjects and area.",
+  shortlist: "Picks the best-matched tutors near the parent. Nobody is messaged.",
+  invite: "Sends the requirement to the shortlisted tutors and asks who is interested.",
+  fullverify: "Partial tutors among the top 3 get a login link to complete full verification, before the parent sees their profile cards.",
+  top3: "Sends the parent up to 3 tutors who said yes, so they can pick one for the demo.",
+  selected: "Tells the tutor the parent picked them for the demo class.",
+  agreement: "Sends the agreement to sign to tutors who have not signed it.",
+  demo: "Sends the parent a WhatsApp message to pick the demo day and time; the tutor then confirms it.",
+  feedback: "After the demo, sends the parent a short form about the tutor.",
 };
-const STEP_SHORT = { 1: "Re-confirm", 2: "Shortlist", 3: "Invite", 4: "Top 3", 5: "Confirm tutor", 6: "Verify", 7: "Demo time", 8: "Feedback" };
-const STEP_ICON = { 1: "check", 2: "list", 3: "users", 4: "star", 5: "thumb", 6: "lock", 7: "clock", 8: "doc" };
+const STEP_SHORT = { reconfirm: "Re-confirm", shortlist: "Shortlist", invite: "Invite", fullverify: "Verify", top3: "Top 3", selected: "Confirm tutor", agreement: "Agreement", demo: "Demo time", feedback: "Feedback" };
+const STEP_ICON = { reconfirm: "check", shortlist: "list", invite: "users", fullverify: "lock", top3: "star", selected: "thumb", agreement: "doc", demo: "clock", feedback: "doc" };
 const STATE_WORD = { done: ["Done", "s-ok"], next: ["Next", "s-act"], failed: ["Needs a retry", "s-bad"], "": ["Not yet", "s-none"] };
 
 // The step results hold a little HTML (bold names, stars); a tile only needs the words.
@@ -2738,11 +2779,11 @@ function nextOf(b, steps = stepList(b)) {
     // Once a tutor is confirmed, the demo time link and then the feedback form
     // are what is left (each if not sent yet).
     // While the parent or the tutor still has to answer the demo time, wait.
-    for (const n of [7, 8]) {
-      const st = steps.find((x) => x.n === n);
+    for (const id of ["demo", "feedback"]) {
+      const st = steps.find((x) => x.id === id);
       const a = st && st.actions[0];
       if (a && a.enabled && !a.resend) return { s: st, ready: true };
-      if (n === 7 && demoPending(b)) return { s, ready: false };
+      if (id === "demo" && demoPending(b)) return { s, ready: false };
     }
     return { s, ready: false };
   }
@@ -2756,6 +2797,7 @@ function stepButtons(b, s, primary) {
     return '<button class="btn' + (primary && i === 0 ? " btn-primary btn-big" : "") + '" data-step="' + a.stage + '"' +
       (a.tutorId ? ' data-tutor="' + esc(a.tutorId) + '"' : "") +
       (a.group ? ' data-group="' + esc(a.group) + '"' : "") +
+      (a.kind ? ' data-kind="' + esc(a.kind) + '"' : "") +
       (a.resend ? ' data-resend="1"' : "") + (a.force ? ' data-force="1"' : "") +
       (a.enabled && !busy ? "" : " disabled") + ">" + esc(label) + "</button>";
   }).join("");
@@ -2767,7 +2809,7 @@ const sendsTo = (s) => !s.sends ? '<span class="who-tag none">No message</span>'
 function progressStrip(steps) {
   return '<ol class="pstrip" aria-label="Progress">' + steps.map((s) =>
     '<li class="is-' + (s.state || "todo") + '"><button data-dtab="history" title="' + esc(s.title) + '"><span class="dot">' +
-      (s.state === "done" ? svg('<path d="m6 12.5 4 4 8-9"/>', 13) : s.state === "failed" ? "!" : s.n) + "</span><span class=\"lbl\">" + esc(STEP_SHORT[s.n]) + "</span></button></li>").join("") + "</ol>";
+      (s.state === "done" ? svg('<path d="m6 12.5 4 4 8-9"/>', 13) : s.state === "failed" ? "!" : s.n) + "</span><span class=\"lbl\">" + esc(STEP_SHORT[s.id]) + "</span></button></li>").join("") + "</ol>";
 }
 
 function nextTab(b) {
@@ -2779,13 +2821,13 @@ function nextTab(b) {
     card = '<div class="next-card">' +
       '<div class="nc-top"><span class="nc-kick">' + (s.state === "failed" ? "Try again · step " : "Next step · ") + s.n + " of " + steps.length + "</span>" + sendsTo(s) + "</div>" +
       "<h3>" + esc(s.title) + "</h3>" +
-      '<p class="nc-help">' + esc(STEP_HELP[s.n]) + "</p>" +
+      '<p class="nc-help">' + esc(STEP_HELP[s.id]) + "</p>" +
       (s.why ? '<p class="nc-why">' + s.why + "</p>" : "") +
       '<div class="nc-acts">' + stepButtons(b, s, true) + "</div>" +
       '<div class="nc-foot">' + svg(ICON.lock, 14) + "Nothing is sent until you check the preview and press Send.</div>" +
     "</div>";
   } else {
-    const allDone = b.assignedTutor && steps.find((x) => x.n === 8).state === "done";
+    const allDone = b.assignedTutor && steps.find((x) => x.id === "feedback").state === "done";
     const failed = steps.find((x) => x.state === "failed");
     const why = failed ? "<b>" + esc(failed.title) + "</b> did not go through: " + esc(plainText(failed.result)) + (failed.why ? " " + failed.why : "")
       : s && s.why ? s.why : allDone ? "The tutor is confirmed and the parent has answered the feedback form."
@@ -2816,9 +2858,9 @@ function nextTab(b) {
 function actionTile(b, s) {
   const [word, tone] = STATE_WORD[s.state] || STATE_WORD[""];
   return '<article class="atile is-' + (s.state || "todo") + '">' +
-    '<div class="at-head"><span class="at-ico">' + svg(ICON[STEP_ICON[s.n]], 18) + '</span>' +
+    '<div class="at-head"><span class="at-ico">' + svg(ICON[STEP_ICON[s.id]], 18) + '</span>' +
       '<div class="at-t"><b>' + esc(s.title) + '</b><span class="status ' + tone + '">' + word + "</span></div></div>" +
-    '<p class="at-help">' + esc(STEP_HELP[s.n]) + "</p>" +
+    '<p class="at-help">' + esc(STEP_HELP[s.id]) + "</p>" +
     '<p class="at-res">' + esc(clip(plainText(s.result).replace(/\s*See the form parents get$/, ""), 170)) + "</p>" +
     (s.why ? '<p class="at-why">' + esc(plainText(s.why)) + "</p>" : "") +
     '<div class="at-acts">' + stepButtons(b, s, s.state === "next") + "</div>" +
@@ -2827,11 +2869,11 @@ function actionTile(b, s) {
 
 function sendTab(b) {
   const steps = stepList(b);
-  const by = (ns) => ns.map((n) => actionTile(b, steps[n - 1])).join("");
+  const by = (ids) => ids.map((id) => actionTile(b, steps.find((s) => s.id === id))).join("");
   return '<section class="sec">' + previewBlock(b) + resultBlock(b) +
-    '<div class="send-group"><h4>' + svg(ICON.users, 15) + "To the parent</h4><div class=\"tiles\">" + by([1, 4, 7]) + "</div></div>" +
-    '<div class="send-group"><h4>' + svg(ICON.cap, 15) + "To tutors</h4><div class=\"tiles\">" + by([3, 5, 6]) + "</div></div>" +
-    '<div class="send-group"><h4>' + svg(ICON.list, 15) + "No message sent</h4><div class=\"tiles\">" + by([2]) + "</div></div>" +
+    '<div class="send-group"><h4>' + svg(ICON.users, 15) + "To the parent</h4><div class=\"tiles\">" + by(["reconfirm", "top3", "demo"]) + "</div></div>" +
+    '<div class="send-group"><h4>' + svg(ICON.cap, 15) + "To tutors</h4><div class=\"tiles\">" + by(["invite", "fullverify", "selected", "agreement"]) + "</div></div>" +
+    '<div class="send-group"><h4>' + svg(ICON.list, 15) + "No message sent</h4><div class=\"tiles\">" + by(["shortlist"]) + "</div></div>" +
     '<p class="small mut">Every button opens a preview first. Messages go out only when you press Send in the preview.</p>' +
   "</section>";
 }
@@ -2874,11 +2916,11 @@ function detailsTab(b) {
     "</section>";
 }
 
-// Step 7 on its own: send the demo time to the parent, then follow what the
+// The demo time step on its own: send the demo time to the parent, then follow what the
 // parent picked and what the tutor answered, with the parent's own WhatsApp
 // messages since the tutor was confirmed.
 function demoTab(b) {
-  const step = stepList(b).find((s) => s.n === 7);
+  const step = stepList(b).find((s) => s.id === "demo");
   const d = currentDemo(b);
   const [label, tone] = demoState(b);
   const since = (b.chosen && b.chosen.at) || (d && d.sentAt) || null;
@@ -3422,7 +3464,8 @@ function todoOf(b) {
   let t = null;
   if (s && ready) {
     const action = s.actions.find((a) => a.enabled);
-    if (action) t = { key: action.stage, s, action };
+    // Full verification (step 4) is listed with "Send top 3": it comes right before it
+    if (action) t = { key: s.id === "fullverify" ? "top3" : action.stage, s, action };
   }
   todoCache.set(b, t);
   return t;
@@ -3439,7 +3482,7 @@ const TODO_HEAD = {
   reconfirm: ["Re-confirm with the parent", "New enquiries: ask the parent to confirm their details."],
   shortlist: ["Shortlist tutors", "The parent confirmed. Pick the tutors (nobody is messaged)."],
   invite: ["Invite tutors", "Send the requirement to the shortlisted tutors."],
-  top3: ["Send top 3 to the parent", "Tutors said yes. Send the parent their options."],
+  top3: ["Send top 3 to the parent", "Tutors said yes. Partial tutors among them get full verification first, then the parent gets their options."],
   selected: ["Confirm to the tutor", "The parent picked a tutor. Tell the tutor."],
   demo: ["Schedule the demo", "The tutor is confirmed. Send the parent the demo day and time to pick on WhatsApp."],
   feedback: ["Ask the parent for feedback", "The tutor is confirmed. After the demo, ask how it went."],
@@ -3452,7 +3495,7 @@ function todoRow(b, key) {
   const failed = key === "failed";
   const refused = failed ? threadFor(b).filter(isRefused).at(-1) : null;
   const why = failed ? "Not delivered: " + plainText(previewText(refused)) + (refused.why ? " (" + refused.why + ")" : "")
-    : t.s.why ? plainText(t.s.why) : STEP_HELP[t.s.n];
+    : t.s.why ? plainText(t.s.why) : STEP_HELP[t.s.id];
   const label = failed ? "" : t.action.label.replace(/^Preview/, "Preview & send");
   return '<div class="todo-row">' + avatar(b.parentName) +
     '<div class="tr-main"><div class="tr-name"><b>' + esc(b.parentName || "(no name)") + "</b>" + (b.isDemo ? '<span class="test-mark">Test</span>' : "") +
@@ -3487,7 +3530,7 @@ function startTodo(id) {
   if (!t) return openEnquiry(id);
   detailTab[id] = "next";
   openEnquiry(id);
-  openPreview({ dataset: { step: t.action.stage, tutor: t.action.tutorId || "", group: t.action.group || "",
+  openPreview({ dataset: { step: t.action.stage, tutor: t.action.tutorId || "", group: t.action.group || "", kind: t.action.kind || "",
     resend: t.action.resend ? "1" : "", force: t.action.force ? "1" : "" } });
 }
 

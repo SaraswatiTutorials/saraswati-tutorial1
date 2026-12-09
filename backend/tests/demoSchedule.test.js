@@ -90,7 +90,7 @@ function world({ record = null, sendOk = true, sending = true, approved = true }
 
 test("needs a confirmed tutor and a phone", async () => {
   const w = world();
-  assert.match((await ds.sendDemoCalendar({ ...LEAD, assignedTutor: "", assignedTutorId: null }, {}, w.deps)).reason, /step 5/);
+  assert.match((await ds.sendDemoCalendar({ ...LEAD, assignedTutor: "", assignedTutorId: null }, {}, w.deps)).reason, /step 6/);
   assert.match((await ds.sendDemoCalendar({ ...LEAD, phone: "" }, {}, w.deps)).reason, /no phone/);
 });
 

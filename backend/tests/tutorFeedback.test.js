@@ -33,7 +33,7 @@ function world({ tutor = { id: "t1", source: "tutor", name: "Ravi Kumar", tutorC
 test("no tutor confirmed yet: the step is blocked", async () => {
   const r = await fb.sendFeedbackLink({ ...LEAD, assignedTutor: "", assignedTutorId: null }, { dryRun: true }, world().deps);
   assert.equal(r.blocked, true);
-  assert.match(r.reason, /step 5/);
+  assert.match(r.reason, /step 6/);
 });
 
 test("preview shows who, about whom, and the link; nothing is saved or sent", async () => {
