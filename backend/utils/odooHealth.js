@@ -23,6 +23,7 @@ import { getOdooCalls, maskText } from "./odooCallLog.js";
 import { REQUIREMENT_TEMPLATES, templateLookupDomain, toOdooDatetime } from "./whatsappService.js";
 import { TUTOR_OPTIONS_TEMPLATES, TUTOR_CARD_TEMPLATES } from "./tutorOptionsMessage.js";
 import { RECONFIRM_TEMPLATE, SELECTION_TEMPLATE } from "./pipelineStages.js";
+import { PROFILE_TEMPLATE, AGREEMENT_TEMPLATE } from "./verificationLinks.js";
 import { termsTemplateName } from "./termsTemplate.js";
 import { DEMO_BOOKED_TEMPLATE, CHANGE_DETAILS_TEMPLATE } from "./reconfirmReply.js";
 
@@ -217,14 +218,16 @@ export function templateChecklist(env = process.env) {
     { key: "demoBooked", use: "Step 1: automatic reply when the parent taps Yes,Correct", names: [DEMO_BOOKED_TEMPLATE] },
     { key: "changeDetails", use: "Step 1: automatic reply when the parent taps Change some details", names: [CHANGE_DETAILS_TEMPLATE] },
     { key: "invite", use: "Step 3: invite tutors", names: [...new Set([pinnedInvite, ...REQUIREMENT_TEMPLATES].filter(Boolean))], anyOf: true, core: true },
-    { key: "cards", use: "Step 4: tutor profile cards to the parent (photo header)", names: env.WHATSAPP_TUTOR_CARD_TEMPLATE_NAME ? [env.WHATSAPP_TUTOR_CARD_TEMPLATE_NAME] : TUTOR_CARD_TEMPLATES, anyOf: true, core: true },
-    { key: "options", use: "Step 4: top 3 list to the parent",
+    { key: "fullVerification", use: "Step 4: login link so partial tutors complete full verification", names: [PROFILE_TEMPLATE] },
+    { key: "cards", use: "Step 5: tutor profile cards to the parent (photo header)", names: env.WHATSAPP_TUTOR_CARD_TEMPLATE_NAME ? [env.WHATSAPP_TUTOR_CARD_TEMPLATE_NAME] : TUTOR_CARD_TEMPLATES, anyOf: true, core: true },
+    { key: "options", use: "Step 5: top 3 list to the parent",
       names: env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME ? [env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME] : TUTOR_OPTIONS_TEMPLATES, anyOf: true, core: true },
-    { key: "selected", use: "Step 5: tell the selected tutor", names: [SELECTION_TEMPLATE], core: true },
-    { key: "demoLink", use: "Step 7: link for the parent to pick the demo day and time", names: [env.WHATSAPP_DEMO_LINK_TEMPLATE || "demo_time_request"] },
-    { key: "demoConfirm", use: "Step 7: tutor confirms the demo time the parent picked", names: [env.WHATSAPP_DEMO_CONFIRM_TEMPLATE || "demo_time_tutor_confirm"] },
-    { key: "demoConfirmed", use: "Step 7: demo time confirmed, to the parent", names: [env.WHATSAPP_DEMO_CONFIRMED_TEMPLATE || "demo_time_confirmed"] },
-    { key: "feedback", use: "Step 8: tutor feedback link to the parent", names: [env.WHATSAPP_FEEDBACK_TEMPLATE || "tutor_feedback_request"] },
+    { key: "selected", use: "Step 6: tell the selected tutor", names: [SELECTION_TEMPLATE], core: true },
+    { key: "agreementLink", use: "Step 7: agreement to sign, to tutors who have not signed", names: [AGREEMENT_TEMPLATE] },
+    { key: "demoLink", use: "Step 8: link for the parent to pick the demo day and time", names: [env.WHATSAPP_DEMO_LINK_TEMPLATE || "demo_time_request"] },
+    { key: "demoConfirm", use: "Step 8: tutor confirms the demo time the parent picked", names: [env.WHATSAPP_DEMO_CONFIRM_TEMPLATE || "demo_time_tutor_confirm"] },
+    { key: "demoConfirmed", use: "Step 8: demo time confirmed, to the parent", names: [env.WHATSAPP_DEMO_CONFIRMED_TEMPLATE || "demo_time_confirmed"] },
+    { key: "feedback", use: "Step 9: tutor feedback link to the parent", names: [env.WHATSAPP_FEEDBACK_TEMPLATE || "tutor_feedback_request"] },
     { key: "assigned", use: "Demo assigned to tutor (admin panel)", names: [env.WHATSAPP_ASSIGNMENT_TEMPLATE_NAME || "Demo Assigned To Tutor"] },
     { key: "terms", use: "Terms & Conditions to the parent (admin panel button)", names: [termsTemplateName(env)] },
     { key: "agreement", use: "Tutor agreement after registration", names: [env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4"] },

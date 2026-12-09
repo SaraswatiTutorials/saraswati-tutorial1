@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   buildRequirementTemplateVars,
   buildRequirementTemplateVarsV3,
+  buildRequirementTemplateVarsV7,
   chooseRequirementTemplate,
+  tutorPreferenceText,
 } from "../utils/whatsappService.js";
 import { classifyReply } from "../utils/tutorReplyScheduler.js";
 
@@ -33,6 +35,37 @@ test("invite values are in the v6 / v4 {{1}}–{{9}} order", () => {
     "REQ-00999",                      // {{8}} reference ID
     "Test Parent",                    // {{9}} parent name
   ]);
+});
+
+test("v7 has the same nine values, then {{10}}: the parent's language and teaching style", () => {
+  const picked = { ...ward, specialNeeds: "Kannada speaking, Exam focused, Patient" };
+  const vars = buildRequirementTemplateVarsV7("Test Tutor", lead, picked);
+  assert.deepEqual(Object.keys(vars), Array.from({ length: 10 }, (_, i) => `free_text_${i + 1}`));
+  assert.deepEqual(Object.values(vars).slice(0, 9), Object.values(buildRequirementTemplateVars("Test Tutor", lead, picked)));
+  assert.equal(vars.free_text_10, "Kannada Speaking, Exam focused, Patient");
+});
+
+test("{{10}} sends only the picks, never the parent's own note", () => {
+  const text = (specialNeeds) => tutorPreferenceText({ specialNeeds });
+  // Like Odoo's sample value: "Malayalam Speaking, Friendly"
+  assert.equal(text("Malayalam speaking, Friendly"), "Malayalam Speaking, Friendly");
+  assert.equal(text("Hindi speaking"), "Hindi Speaking");
+  assert.equal(text("Friendly, Good with young kids"), "Friendly, Good with young kids");
+  // The language always comes first
+  assert.equal(text("Patient, Tamil speaking"), "Tamil Speaking, Patient");
+  // Older enquiries could pick several languages
+  assert.equal(text("Telugu speaking, Kannada speaking, Strict"), "Telugu Speaking, Kannada Speaking, Strict");
+  // The typed note is left out (it has held phone numbers)
+  assert.equal(text("Hindi speaking, Patient, call me on 9000000000"), "Hindi Speaking, Patient");
+  assert.equal(text("Kannada speaking, Friendly, Makes learning easy,interesting n fun"), "Kannada Speaking, Friendly");
+  assert.equal(text("Polite patience and kannada and english speaking tutuor"), "No preference");
+});
+
+test("{{10}} is never empty", () => {
+  assert.equal(tutorPreferenceText({}), "No preference");
+  assert.equal(tutorPreferenceText({ specialNeeds: "" }), "No preference");
+  assert.equal(tutorPreferenceText(undefined), "No preference");
+  assert.equal(buildRequirementTemplateVarsV7("", {}, {}).free_text_10, "No preference");
 });
 
 test("no value is ever empty (Meta rejects empty values)", () => {
@@ -66,11 +99,11 @@ function withTemplateEnv(value, fn) {
   });
 }
 
-test("all approved: invites use v7 (the Utility copy of v6) with the nine-value order", () =>
+test("all approved: invites use v7 (the Utility copy of v6) with its ten values", () =>
   withTemplateEnv(undefined, async () => {
     const c = await chooseRequirementTemplate({ isApproved: async () => true });
     assert.equal(c.templateName, "tutor_broadcast_v7");
-    assert.equal(c.buildVars, buildRequirementTemplateVars);
+    assert.equal(c.buildVars, buildRequirementTemplateVarsV7);
   }));
 
 test("v7 still pending at Meta: v6 is used, same nine-value order", () =>
@@ -109,7 +142,7 @@ test("env still says v3 but v3 is archived (Render today): v7 is used", () =>
   withTemplateEnv("tutor_requirement_v3", async () => {
     const c = await chooseRequirementTemplate({ isApproved: async (n) => n !== "tutor_requirement_v3" });
     assert.equal(c.templateName, "tutor_broadcast_v7");
-    assert.equal(c.buildVars, buildRequirementTemplateVars);
+    assert.equal(c.buildVars, buildRequirementTemplateVarsV7);
   }));
 
 test("none approved: v7 is returned, so the send reports the failure", () =>

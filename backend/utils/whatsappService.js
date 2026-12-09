@@ -815,6 +815,46 @@ export function buildRequirementTemplateVars(tutorName, lead, ward) {
   };
 }
 
+// The teaching-style chips on the parent form ("What type of tutor do you want?")
+const TEACHING_STYLES = ["Patient", "Strict", "Friendly", "Experienced", "Exam focused", "Good with young kids"];
+
+/**
+ * What the parent picked under "What type of tutor do you want?", for {{10}}
+ * of tutor_broadcast_v7 ("Optional but strong: {{10}}"), written like the
+ * template's sample value: the language first, then the teaching style.
+ *   "Malayalam Speaking, Friendly"
+ *
+ * The form saves the picks and the parent's own note as one line in
+ * ward.specialNeeds ("Kannada speaking, Patient, Friendly, <note>"). Only the
+ * picks are sent: the note is typed freely and has held phone numbers and
+ * details about the child, and this invite goes to many tutors before one is
+ * chosen. Nothing picked gives "No preference" (Meta rejects empty values).
+ */
+export function tutorPreferenceText(ward) {
+  const languages = [];
+  const styles = [];
+  for (const item of String(ward?.specialNeeds || "").split(",").map((s) => s.trim())) {
+    const language = /^([a-z]+) speaking$/i.exec(item)?.[1];
+    if (language) {
+      const name = language[0].toUpperCase() + language.slice(1).toLowerCase();
+      if (!languages.includes(name)) languages.push(name);
+      continue;
+    }
+    const style = TEACHING_STYLES.find((s) => s.toLowerCase() === item.toLowerCase());
+    if (style && !styles.includes(style)) styles.push(style);
+  }
+  return [...languages.map((name) => `${name} Speaking`), ...styles].join(", ") || "No preference";
+}
+
+/**
+ * tutor_broadcast_v7: the nine values of v6 / v4 ({{1}}–{{9}}, same order)
+ * plus {{10}}, the parent's language and teaching-style picks. All ten are
+ * free text, so free_text_10 lands on {{10}}.
+ */
+export function buildRequirementTemplateVarsV7(tutorName, lead, ward) {
+  return { ...buildRequirementTemplateVars(tutorName, lead, ward), free_text_10: tutorPreferenceText(ward) };
+}
+
 /**
  * Template variables for the previous invite template, `tutor_requirement_v3`:
  *   {{1}} tutor name, {{2}} grade, {{3}} board, {{4}} subjects,
@@ -890,12 +930,15 @@ export async function firstApprovedTemplate(names, { isApproved, now = Date.now(
 }
 
 /**
- * Invite templates, newest first. v7, v6 and v4 share the nine-variable order
- * built by buildRequirementTemplateVars; v3 has its own (V3 builder).
- *   tutor_broadcast_v7  display "tutor_broadcast_V7": an exact copy of v6 in
- *                       the Utility category (v6 is Marketing; an approved
- *                       template's category cannot be changed). Submitted
- *                       23 Nov 2026; used as soon as Meta approves it.
+ * Invite templates, newest first. v6 and v4 share the nine-variable order
+ * built by buildRequirementTemplateVars; v7 has the same nine plus {{10}}
+ * (V7 builder); v3 has its own (V3 builder).
+ *   tutor_broadcast_v7  display "tutor_broadcast_V7": a copy of v6 in the
+ *                       Utility category (v6 is Marketing; an approved
+ *                       template's category cannot be changed). Approved
+ *                       23 Nov 2026; on 8 Dec 2026 the line "Optional but
+ *                       strong: {{10}}" was added in Odoo and it went back to
+ *                       Meta for approval. Used whenever Meta shows it approved.
  *   tutor_broadcast_v6  display "tutor_broadcast_V6", approved 4 Nov 2026,
  *                       buttons "I'm available" / "I'll pass this time"
  *   tutor_broadcast_v4  buttons "Interested" / "Not Interested"
@@ -921,7 +964,10 @@ export async function chooseRequirementTemplate({ isApproved, now = Date.now() }
   const preferred = candidates[0];
   const option = (name) => ({
     templateName: name,
-    buildVars: name === REQUIREMENT_TEMPLATE_LEGACY ? buildRequirementTemplateVarsV3 : buildRequirementTemplateVars,
+    buildVars:
+      name === REQUIREMENT_TEMPLATE_LEGACY ? buildRequirementTemplateVarsV3
+        : name === "tutor_broadcast_v7" ? buildRequirementTemplateVarsV7
+          : buildRequirementTemplateVars,
   });
 
   if (!isApproved && requirementChoice && requirementChoice.name === preferred &&

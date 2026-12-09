@@ -1,7 +1,7 @@
 /**
  * Demo class scheduling: the parent picks the day and time, the tutor confirms.
  *
- * Panel 2's step 7, "Schedule the demo". Every message is an Odoo template:
+ * Panel 2's step 8, "Schedule the demo". Every message is an Odoo template:
  *   1. The parent gets DEMO_LINK_TEMPLATE, whose "Pick demo time" button opens
  *      DEMO_URL + token: a page with the next DEMO_DAYS_AHEAD days and
  *      one-hour times from 7 AM to 9 PM (routes/demoTimeRoutes.js and the
@@ -174,7 +174,7 @@ const notApprovedReason = (name, r) => (r.failureReason === "Template Deleted or
 
 /**
  * Works out (and, unless dryRun, sends) the demo time link to the parent, for
- * the tutor confirmed in step 5. `resend` sends it again: after the tutor
+ * the tutor confirmed in step 6. `resend` sends it again: after the tutor
  * asked for another time, or to change a confirmed demo.
  */
 export async function sendDemoCalendar(lead, { dryRun = true, resend = false } = {}, deps) {
@@ -183,7 +183,7 @@ export async function sendDemoCalendar(lead, { dryRun = true, resend = false } =
   const blocked = (reason) => ({ stage, ok: false, blocked: true, reason, dryRun });
   if (!lead) return blocked("No enquiry.");
   if (!lead.assignedTutorId && !lead.assignedTutor) {
-    return blocked("No tutor is confirmed on this enquiry yet. Confirm the tutor chosen for the demo first (step 5).");
+    return blocked("No tutor is confirmed on this enquiry yet. Confirm the tutor chosen for the demo first (step 6).");
   }
   // The parent's WhatsApp number, or their phone number when they gave no other (utils/tutorNumbers.js)
   const phone = whatsappNumberOfParent(lead);

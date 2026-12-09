@@ -7,8 +7,13 @@
  *                            "Yes,Correct" or "Change some details"
  *   2. shortlistTutors       best 20 tutors are found and saved
  *   3. inviteTutors          top 10 of those are asked if they are interested
- *   4. sendTopThree          best 3 of whoever said yes go to the parent
- *   5. notifySelectedTutor   the tutor the parent picked is told
+ *   4. (verificationLinks.js) partial tutors among the best 3 who said yes get
+ *                            the full-verification message
+ *   5. sendTopThree          best 3 of whoever said yes go to the parent; waits
+ *                            for step 4 while a partial tutor among them has not
+ *                            been sent it
+ *   6. notifySelectedTutor   the tutor the parent picked is told
+ * (7 agreement, 8 demo time and 9 feedback live in their own files.)
  *
  * Every stage takes `dryRun`. With it, the stage does all its real work —
  * looks the template up in Odoo, scores the tutors, builds every variable —
@@ -42,6 +47,7 @@ import { whatsappNumberForPartial, whatsappNumberOf } from "./tutorNumbers.js";
 import { rankInterested } from "./topThreeScheduler.js";
 import { updateLeadAssignment } from "./odooService.js";
 import { classOrdinal } from "./classOrdinal.js";
+import { fullVerificationStatus, RECENT_HOURS } from "./verificationLinks.js";
 
 /**
  * The master switch for Panel 2's real sends. Off unless PANEL_SENDING_ENABLED=true
@@ -999,6 +1005,35 @@ export async function inviteTutors(lead, { limit = INVITE_SIZE, dryRun = false, 
  * The seven-hour wait the scheduler enforced does not apply here: a person
  * pressed the button, which is the decision that wait existed to make.
  */
+/**
+ * Where the full-verification message (step 4) stands for the partial tutors
+ * among `top`: see fullVerificationStatus. Only reads.
+ */
+export async function fullVerificationOf(top, requirementId, now = new Date()) {
+  const partials = (top || []).filter((t) => t.isPartial === true);
+  if (!partials.length) return [];
+  const ids = partials.map((t) => String(t.tutorId || "")).filter((id) => mongoose.isValidObjectId(id))
+    .map((id) => new mongoose.Types.ObjectId(id));
+  const codes = partials.map((t) => t.tutorCode).filter(Boolean);
+  const records = await PartialTutor.find(
+    { $or: [{ _id: { $in: ids } }, { tutorCode: { $in: codes } }] },
+    { tutorCode: 1, registeredTutorId: 1 },
+  ).lean();
+  const since = new Date(now.getTime() - RECENT_HOURS * 3600 * 1000);
+  const sends = await db().collection("tutor_verification_sends").find(
+    { kind: "profile", status: "Sent", $or: [{ requirementId }, { createdAt: { $gte: since } }] },
+    { projection: { personId: 1, tutorCode: 1, requirementId: 1, kind: 1, status: 1, createdAt: 1 } },
+  ).toArray();
+  const lookup = (t) => records.find((r) => String(r._id) === String(t.tutorId || ""))
+    || (t.tutorCode ? records.find((r) => r.tutorCode === t.tutorCode) : null) || null;
+  return fullVerificationStatus(partials, { requirementId, sends, lookup, now });
+}
+
+const nameList = (rows) => {
+  const names = rows.map((r) => r.name);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "";
+};
+
 export async function sendTopThree(lead, { dryRun = false, force = false } = {}) {
   const stage = "top3";
   const requirementId = lead?.requirementId || "";
@@ -1024,6 +1059,17 @@ export async function sendTopThree(lead, { dryRun = false, force = false } = {})
   }
 
   const top = ranked.slice(0, 3);
+
+  // Step 4 comes first: a partial tutor among them is sent the full
+  // verification message before the parent is sent their profile card.
+  const fullVerification = await fullVerificationOf(top, requirementId);
+  const waiting = fullVerification.filter((v) => v.waiting);
+  if (waiting.length) {
+    return blocked(stage,
+      `First send the full verification message (step 4) to ${waiting.length === 1 ? "the partial tutor" : "the partial tutors"} ` +
+      `${nameList(waiting)}. Partial tutors get it before the parent is sent their profile cards.`);
+  }
+
   const codes = top.map((t) => t.tutorCode).filter(Boolean);
   const photos = new Map(
     (codes.length
@@ -1036,6 +1082,8 @@ export async function sendTopThree(lead, { dryRun = false, force = false } = {})
   const offered = top.map((t) => ({
     name: t.name,
     tutorCode: t.tutorCode,
+    // The partial form or tutor record, so step 4 can be matched to them later
+    tutorId: t.tutorId ? String(t.tutorId) : "",
     score: t.score,
     experience: t.experience,
     occupation: t.occupation,
@@ -1056,6 +1104,8 @@ export async function sendTopThree(lead, { dryRun = false, force = false } = {})
     offeredCount: offered.length,
     photoCards: SEND_PHOTO_CARDS,
     tutors: offered.map((t, i) => ({ choice: i + 1, ...t, photo: t.photo ? "(on file)" : "" })),
+    // Partial tutors among them, and when they were sent full verification (step 4)
+    fullVerification: fullVerification.map(({ name, registered, sentAt }) => ({ name, registered, sentAt })),
   };
   if (dryRun) return { ...plan, sent: false, note: "Dry run — the parent was not messaged." };
 
