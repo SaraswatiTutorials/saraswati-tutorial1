@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import fetch from "node-fetch";
 import { watchOdooCall } from "./odooCallLog.js";
 import { classOrdinal } from "./classOrdinal.js";
+import { makeOdooUidCache } from "./odooUidCache.js";
 
 dotenv.config();
 
@@ -55,6 +56,16 @@ console.log(
 // health check; the result or error is passed back unchanged.
 export async function callOdoo(service, method, args) {
   return watchOdooCall("server", service, method, args, () => callOdooUnwatched(service, method, args));
+}
+
+// One Odoo login, reused by every function below (see odooUidCache.js).
+const _uidCache = makeOdooUidCache(() =>
+  callOdoo("common", "authenticate", [_DB, _USERNAME, _PASSWORD, {}])
+);
+
+/** The Odoo user ID, logging in only when there is none yet. */
+export function getOdooLoginUid() {
+  return _uidCache.get();
 }
 
 async function callOdooUnwatched(service, method, args) {
@@ -612,12 +623,7 @@ export async function syncAttendanceToOdooApi({
 
 export async function createLead(data) {
   try {
-    const uid = await callOdoo("common", "authenticate", [
-      _DB,
-      _USERNAME,
-      _PASSWORD,
-      {},
-    ]);
+    const uid = await getOdooLoginUid();
 
     if (!uid) {
       throw new Error("Odoo login failed: invalid credentials or database");
@@ -908,12 +914,7 @@ export async function updateLead(leadId, values) {
   try {
     if (!leadId) throw new Error("Lead ID is required to update lead");
 
-    const uid = await callOdoo("common", "authenticate", [
-      _DB,
-      _USERNAME,
-      _PASSWORD,
-      {},
-    ]);
+    const uid = await getOdooLoginUid();
     if (!uid) throw new Error("Odoo login failed");
 
     // Sanitize values to only include valid Odoo Community fields
@@ -972,7 +973,7 @@ export async function updateLead(leadId, values) {
  */
 export async function listOdooTutorCodes({ timeoutMs = 6000 } = {}) {
   const read = (async () => {
-    const uid = await callOdoo("common", "authenticate", [_DB, _USERNAME, _PASSWORD, {}]);
+    const uid = await getOdooLoginUid();
     if (!uid) throw new Error("Odoo login failed");
     const rows = await callOdoo("object", "execute_kw", [
       _DB, uid, _PASSWORD, "master_tutors", "search_read",
@@ -1006,16 +1007,7 @@ export async function upsertMasterTutor(data, options = {}) {
   try {
 
     const uid =
-      await callOdoo(
-        "common",
-        "authenticate",
-        [
-          _DB,
-          _USERNAME,
-          _PASSWORD,
-          {},
-        ]
-      );
+      await getOdooLoginUid();
 
 
     if (!uid) {
@@ -1529,7 +1521,7 @@ export async function setMasterTutorPhoto({ odooId, tutorCode, phone, name, phot
     return { updated: false, odooId: null, reason: "no tutor code or phone to confirm the Odoo record by" };
   }
 
-  const uid = await callOdoo("common", "authenticate", [_DB, _USERNAME, _PASSWORD, {}]);
+  const uid = await getOdooLoginUid();
   if (!uid) throw new Error("Odoo login failed");
 
   const numericId = parseInt(odooId, 10);
@@ -1577,16 +1569,7 @@ export async function syncTutorStats(
   try {
 
     const uid =
-      await callOdoo(
-        "common",
-        "authenticate",
-        [
-          _DB,
-          _USERNAME,
-          _PASSWORD,
-          {},
-        ]
-      );
+      await getOdooLoginUid();
 
 
     if (!uid) {
@@ -1721,16 +1704,7 @@ export async function updateLeadAssignment(
   try {
 
     const uid =
-      await callOdoo(
-        "common",
-        "authenticate",
-        [
-          _DB,
-          _USERNAME,
-          _PASSWORD,
-          {},
-        ]
-      );
+      await getOdooLoginUid();
 
 
     if (!uid) {
@@ -1857,16 +1831,7 @@ export async function addOdooChatterMessage(
   try {
 
     const uid =
-      await callOdoo(
-        "common",
-        "authenticate",
-        [
-          _DB,
-          _USERNAME,
-          _PASSWORD,
-          {},
-        ]
-      );
+      await getOdooLoginUid();
 
 
     if (!uid) {
@@ -1960,16 +1925,7 @@ export async function lookupOdooMasterTutorIds(
   try {
 
     const uid =
-      await callOdoo(
-        "common",
-        "authenticate",
-        [
-          _DB,
-          _USERNAME,
-          _PASSWORD,
-          {},
-        ]
-      );
+      await getOdooLoginUid();
 
 
     if (!uid) {
@@ -2218,16 +2174,7 @@ export async function updateLeadRecommendedTutors(
   try {
 
     const uid =
-      await callOdoo(
-        "common",
-        "authenticate",
-        [
-          _DB,
-          _USERNAME,
-          _PASSWORD,
-          {},
-        ]
-      );
+      await getOdooLoginUid();
 
 
     if (!uid) {
@@ -2313,12 +2260,7 @@ export async function findOrLinkOdooLead(lead) {
   }
 
   try {
-    const uid = await callOdoo("common", "authenticate", [
-      _DB,
-      _USERNAME,
-      _PASSWORD,
-      {},
-    ]);
+    const uid = await getOdooLoginUid();
     if (!uid) return null;
 
     // PASS 1: Native requirement_id
@@ -2544,7 +2486,7 @@ export async function syncLeadAttendanceSummaryToOdoo(lead, activeCycleData = nu
     const odooLeadId = await findOrLinkOdooLead(lead);
     if (!odooLeadId) return false;
 
-    const uid = await callOdoo("common", "authenticate", [_DB, _USERNAME, _PASSWORD, {}]);
+    const uid = await getOdooLoginUid();
     if (!uid) return false;
 
     // In Odoo Community, tuition_completed_classes and tuition_remaining_classes

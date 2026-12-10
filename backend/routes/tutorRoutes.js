@@ -408,11 +408,10 @@ router.put("/:id/mark-onboarded", verifyToken(["admin"]), async (req, res) => {
     // Also update Odoo status if Odoo record is linked
     if (tutor.odooLeadId) {
       try {
-        const { callOdoo } = await import("../utils/odooService.js");
+        const { callOdoo, getOdooLoginUid } = await import("../utils/odooService.js");
         const DB = process.env.ODOO_DB;
-        const USERNAME = process.env.ODOO_USERNAME;
         const PASSWORD = process.env.ODOO_PASSWORD;
-        const uid = await callOdoo("common", "authenticate", [DB, USERNAME, PASSWORD, {}]);
+        const uid = await getOdooLoginUid();
         if (uid) {
           await callOdoo("object", "execute_kw", [
             DB,
