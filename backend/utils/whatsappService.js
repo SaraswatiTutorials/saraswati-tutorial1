@@ -20,6 +20,7 @@ import dotenv from "dotenv";
 import fetch from "node-fetch";
 import { watchOdooCall } from "./odooCallLog.js";
 import { classOrdinal } from "./classOrdinal.js";
+import { makeOdooUidCache } from "./odooUidCache.js";
 
 dotenv.config();
 
@@ -183,18 +184,19 @@ async function executeOdooJsonRpcUnwatched(service, method, args) {
   return data.result;
 }
 
+// One Odoo login, reused by every caller (see odooUidCache.js).
+const odooUidCache = makeOdooUidCache(() => {
+  const { db, username, password } = getSanitizedOdooEnv();
+  return executeOdooJsonRpc("common", "authenticate", [db, username, password, {}]);
+});
+
 /**
- * Authenticate with Odoo and return the UID
+ * Return the Odoo UID, logging in only when there is none yet
  */
 export async function getOdooUid() {
-  const { db, username, password } = getSanitizedOdooEnv();
+  const { db, username } = getSanitizedOdooEnv();
 
-  const uid = await executeOdooJsonRpc("common", "authenticate", [
-    db,
-    username,
-    password,
-    {},
-  ]);
+  const uid = await odooUidCache.get();
 
   if (typeof uid !== "number" || uid <= 0) {
     console.error(`[OdooRPC Auth Failed] Authentication returned non-positive UID (${uid}) for user "${username}" on DB "${db}". Check credentials.`);
