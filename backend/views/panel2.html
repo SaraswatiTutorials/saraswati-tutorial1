@@ -1303,10 +1303,11 @@ const SECTIONS = [
   { key: "chats", label: "Chats", icon: "chat", sub: "WhatsApp with parents and tutors" },
   { key: "feedback", label: "Feedback", icon: "star", sub: "What parents said after the demo" },
   { key: "reports", label: "Reports", icon: "chart", sub: "Numbers and charts" },
+  { key: "verification", label: "Verify", icon: "check", sub: "Tutor verification messages" },
   { key: "health", label: "Health", icon: "pulse", sub: "Database, Odoo and WhatsApp" },
   { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
 ];
-const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "demo" || v === "testing" ? "tools" : "health");
+const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "verification" ? v : v === "demo" || v === "testing" ? "tools" : "health");
 
 const PAGE_HEAD = {
   dashboard: ["Overview", "Enquiries, messages, feedback and system health for the period."],
@@ -1465,7 +1466,7 @@ function show() {
   // The board first. The health checks (Odoo's especially) are slower and only feed
   // the menu badges, so they start once the board is on screen; a health page
   // opened directly is loaded by setView above straight away.
-  load().finally(() => setTimeout(() => { if (TOKEN) loadHealth(); }, 300));
+  load().finally(() => setTimeout(() => { if (TOKEN) { loadHealth(); loadModule("verification"); } }, 300));
   restart();
   clearInterval(ticker);
   ticker = setInterval(tickUpdated, 1000);
@@ -1762,6 +1763,11 @@ function menuFor(section, rows) {
       '<div class="group">Form</div><a class="side-link" href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">' +
         svg(ICON.open) + "<span>See the form parents get</span></a>";
   }
+  if (section === "verification") {
+    const n = (MODULES.verification.data || {}).counts || {};
+    return '<div class="group">People</div>' + VF_FILTERS.map((f) => menuButton({ go: "verification|" + f.key, label: f.label, icon: f.icon, n: n[f.key],
+      current: view === "verification" && vf.filter === f.key, problem: f.problem })).join("");
+  }
   const keys = section === "tools" ? TOOL_ORDER : MODULE_ORDER;
   return '<div class="group">' + (section === "tools" ? "Tools" : "Health checks") + "</div>" + keys.map((k) => {
     const n = moduleProblems(k);
@@ -1777,6 +1783,7 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
     chats: lastData ? rows.filter((b) => chatState(b).replied).length : 0,
     feedback: lastData ? feedbackRows(rows).filter((x) => x.f.submittedAt && Date.now() - new Date(x.f.submittedAt) < 7 * 864e5).length : 0,
     health: healthProblems(),
+    verification: ((MODULES.verification.data || {}).counts || {}).todo || 0,
     tools: TOOL_ORDER.reduce((n, k) => n + moduleProblems(k), 0),
   };
   el("rail").innerHTML = SECTIONS.map((s) => {
@@ -1851,10 +1858,11 @@ function go(target) {
   if (page === "feedback" && filter) fbFilter = filter;
   if (page === "send" && filter) sendFilter = filter;
   if (page === "reports" && filter) reportFilter = filter;
+  if (page === "verification" && filter) { setView(page); vfShow({ filter, page: 0 }); return; }
   setView(page);
   window.scrollTo(0, 0);
 }
-const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing" };
+const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing", verification: "verification" };
 function goSection(key) {
   if (key === "health") return go("health|");
   setView(SECTION_HOME[key]);
@@ -3702,10 +3710,18 @@ MODULES.testing = {
   render: (d) => renderTesting(d),
   problems: () => 0,
 };
+MODULES.verification = {
+  label: "Tutor verification", icon: "check", url: "/panel2/api/verification-flow", noPeriod: true,
+  title: "Tutor verification",
+  lede: "Add people from Excel and send the first message with one click. Every button they tap sends the right next message by itself.",
+  query: () => vfQuery(),
+  render: (d) => renderVerification(d),
+  problems: () => 0,
+};
 // The health checks refresh on a timer; the tool pages only load when opened.
 const MODULE_ORDER = ["mongodb", "odoo", "meta", "data"];
 const TOOL_ORDER = ["testing", "demo"];
-for (const key of [...MODULE_ORDER, ...TOOL_ORDER]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
+for (const key of [...MODULE_ORDER, ...TOOL_ORDER, "verification"]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
 let shownHtml = "";
 
@@ -3722,7 +3738,7 @@ function setView(next) {
   view = isModule(next) || BOARD_VIEWS.includes(next) ? next : "dashboard";
   store.set("panel2-view", view);
   const onModule = isModule(view);
-  if (onModule && !TOOL_ORDER.includes(view)) store.set("panel2-health", view);
+  if (MODULE_ORDER.includes(view)) store.set("panel2-health", view);
   el("pipelineView").hidden = onModule;
   el("healthView").hidden = !onModule;
   for (const [v, id] of [["dashboard", "dashPage"], ["send", "sendPage"], ["pipeline", "enqPage"], ["chats", "chatPage"], ["feedback", "fbPage"], ["reports", "reportsPage"]]) el(id).hidden = view !== v;
@@ -3764,7 +3780,7 @@ async function loadModule(key, fresh = false, { method = "GET", path = "" } = {}
   const asked = prefs.hours;
   let again = false;
   try {
-    const r = await fetch(m.url + path + "?hours=" + encodeURIComponent(asked) + (fresh ? "&fresh=1" : ""), {
+    const r = await fetch(m.url + path + "?hours=" + encodeURIComponent(asked) + (fresh ? "&fresh=1" : "") + (m.query ? m.query() : ""), {
       method, headers: { Authorization: "Bearer " + TOKEN },
     });
     if (r.status === 401) { signOut(); return; }
@@ -3805,8 +3821,13 @@ function renderHealth() {
   }
   const html = m.render(m.data);
   if (html !== shownHtml) {
+    // A field being typed in (data-keep) keeps the cursor through a redraw
+    const at = document.activeElement, keep = at && at.dataset.keep;
+    const caret = keep ? at.selectionStart : 0;
     el("healthBody").innerHTML = html;
     shownHtml = html;
+    const again = keep && el("healthBody").querySelector('[data-keep="' + keep + '"]');
+    if (again) { again.focus(); again.setSelectionRange(caret, caret); }
   }
 }
 
@@ -4030,6 +4051,217 @@ async function runDemo(send) {
   shownHtml = ""; renderHealth();
   if (send) loadModule("demo", true);
 }
+
+/* ---- Tutor verification page ---- */
+
+const VF_FILTERS = [
+  { key: "all", label: "Everyone", icon: "users" },
+  { key: "new", label: "Not sent yet", icon: "clock" },
+  { key: "queued", label: "Sending now", icon: "send" },
+  { key: "waiting", label: "No answer yet", icon: "inbox" },
+  { key: "todo", label: "Check these", icon: "todo" },
+  { key: "paid", label: "Chose ₹500", icon: "star" },
+  { key: "referral", label: "Chose referrals", icon: "thumb" },
+  { key: "no", label: "Said No", icon: "x" },
+  { key: "failed", label: "Failed", icon: "alert", problem: true },
+];
+// What is typed, chosen and answered, kept here so a re-render keeps it.
+const vf = { filter: "all", q: "", page: 0, busy: "", error: "", done: "", file: null, check: null, name: "", phone: "", limit: "" };
+const vfQuery = () => "&filter=" + encodeURIComponent(vf.filter) + "&q=" + encodeURIComponent(vf.q.trim()) + "&page=" + vf.page;
+const vfDraw = () => { shownHtml = ""; renderHealth(); };
+const waBold = (s) => esc(s).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/(^|[\s>(])_([^_\n]+)_(?=$|[\s<).,])/gm, "$1<i>$2</i>");
+
+function renderVerification(d) {
+  const t = d.templates || [], c = d.counts || {}, queue = d.queue || {};
+  const byKey = Object.fromEntries(t.map((x) => [x.key, x]));
+  const busy = !!vf.busy;
+  const dis = (off) => (off ? " disabled" : "");
+  const box = '<section class="card" style="padding:18px;margin-bottom:16px">';
+  const fresh = c.new || 0;
+  const amount = Math.min(Number(vf.limit) > 0 ? Math.floor(Number(vf.limit)) : fresh, fresh);
+  const firstOk = byKey.first && (byKey.first.status === "approved" || !byKey.first.status);
+
+  const flow = t.map((x) => '<li class="test-row"><div class="test-head"><span class="no">' + esc(x.step) + '</span><div class="test-title"><b>' + esc(x.label) + '</b><span class="mut small">' + esc(x.name) + "</span></div>" +
+      (x.status ? okMark(x.status === "approved", "Approved", x.status === "missing" ? "Not in Odoo" : "Not approved: " + x.status) : '<span class="status s-none">Could not check</span>') + "</div>" +
+      '<ul class="plain-list small" style="margin:8px 0 0 38px;padding:0;list-style:none">' + x.buttons.map((b) => "<li><b>" + esc(b.text) + "</b> → " +
+        (b.next ? "message " + esc(byKey[b.next].step) + " (" + esc(byKey[b.next].label) + ")" : '<span class="mut">' + (((d.outcomes || {})[b.outcome] || {}).todo ? "no message; listed under Check these" : "no message") + "</span>") + "</li>").join("") + "</ul>" +
+      (x.buttonProblem ? '<div class="alert">' + esc(x.buttonProblem) + "</div>" : "") +
+      (x.body ? '<details data-check="vf-' + esc(x.key) + '"' + (openChecks.has("vf-" + x.key) ? " open" : "") + ' style="margin:8px 0 0 38px"><summary class="small">See the message</summary><div class="msg">' + waBold(x.body) + "</div></details>" : "") +
+    "</li>").join("");
+
+  const k = vf.check;
+  const checked = !k ? "" : k.ok === false ? '<div class="alert">' + esc(k.reason || k.message || "This file could not be read.") + "</div>"
+    : '<div style="margin-top:12px">' + kv([
+        ["New people", "<b>" + k.fresh + "</b>"],
+        ["Already on the list", k.already ? k.already + " (they stay as they are)" : ""],
+        ["Repeated in the file", k.repeated ? String(k.repeated) : ""],
+        ["Name column", k.columns.name ? esc(k.columns.name) : '<span class="alarm">Not found</span>'],
+        ["Number column", esc(k.columns.phone)],
+        ["Without a name", k.noName ? k.noName + ' (the message says "Hi Tutor")' : ""],
+      ]) + (k.sample.length ? table(["Name", "WhatsApp number"], k.sample.map((s) => [esc(s.name || "(no name)"), esc(s.phone)])) + (k.fresh > k.sample.length ? '<div class="small mut">and ' + (k.fresh - k.sample.length) + " more</div>" : "") : "") +
+      (k.problemCount ? '<div class="alert wait">' + plural(k.problemCount, "row") + " will be left out:<br>" + k.problems.slice(0, 10).map((p) => "Row " + p.row + ": " + esc(p.name || "(no name)") + " · " + esc(p.value || "") + " " + esc(p.reason)).join("<br>") +
+        (k.problemCount > 10 ? "<br>and " + (k.problemCount - 10) + " more" : "") + "</div>" : "") +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" data-vf="save"' + dis(busy || !k.fresh) + ">" + (vf.busy === "save" ? "Adding…" : "Add " + plural(k.fresh, "person").replace("persons", "people")) + '</button><button class="btn" data-vf="cancel"' + dis(busy) + ">Cancel</button></div></div>";
+
+  const field = (key, label, ph, extra = "") => "<label>" + label + '<input class="select" style="width:100%" data-vf-in="' + key + '" data-keep="vf-' + key + '" placeholder="' + esc(ph) + '" value="' + esc(vf[key]) + '"' + extra + "></label>";
+  const label = (key) => (byKey[key] ? byKey[key].step + ". " + byKey[key].label : "");
+
+  const rows = (d.contacts || []).map((p) => {
+    const o = (d.outcomes || {})[p.outcome];
+    const status = p.first === "new" && !p.template ? '<span class="status s-none">Not sent yet</span>'
+      : p.first === "queued" && !p.template ? '<span class="status s-wait">Waiting to go</span>'
+      : esc(label(p.template)) + '<div class="sub">' + (p.sendStatus === "Failed" ? '<span class="status s-bad">Failed</span><div class="err">' + esc(p.failureReason) + "</div>" : reachTag(p.delivery, p.deliveryError)) + "</div>";
+    return [
+      '<div class="name">' + esc(p.name || "(no name)") + '</div><div class="sub">' + esc(p.phone) + "</div>",
+      status,
+      (o ? '<span class="status ' + (o.todo ? "s-wait" : p.outcome === "said_no" ? "s-bad" : "s-ok") + '" title="' + esc((p.taps || []).map((x) => when(x.at) + ": " + x.button).join("\n")) + '">' + esc(o.label) + '</span><div class="sub">Tapped ' + esc(p.lastButton) + ", " + esc(when(p.lastButtonAt)) + "</div>" : "") +
+        (p.lastText ? '<div class="sub">Wrote: ' + esc(p.lastText.slice(0, 120)) + "</div>" : "") || '<span class="mut small">No answer</span>',
+      esc(when(p.sentAt)),
+      '<select class="select" aria-label="Send a message to ' + esc(p.name || p.phone) + '" data-vf-send="' + esc(p.id) + '" data-who="' + esc((p.name || "this person") + " (" + p.phone + ")") + '"' + dis(busy || !d.sendingEnabled) + '><option value="">Send…</option>' +
+        t.map((x) => '<option value="' + esc(x.key) + '">' + esc(x.step + ". " + x.label) + "</option>").join("") + "</select>",
+    ];
+  });
+
+  return (!d.sendingEnabled ? '<div class="notice warn">Real sending is off on this server, so nothing goes out from this page.</div>' : "") +
+    (vf.error ? '<div class="notice err" role="alert">' + esc(vf.error) + "</div>" : "") +
+    (vf.done ? '<div class="notice" role="status">' + esc(vf.done) + "</div>" : "") +
+
+    box + '<h3 style="margin-top:0">1. Add people</h3>' +
+      '<p class="small mut">An Excel (.xlsx) or CSV file with one column for the name and one for the phone number. Nothing is sent when you add people, and a number already on the list is never added twice.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px"><label class="btn btn-primary" style="cursor:pointer">' + (vf.busy === "check" ? "Reading…" : "Choose Excel file") +
+        '<input type="file" data-vf-file accept=".xlsx,.csv" style="position:absolute;opacity:0;width:1px;height:1px"' + dis(busy) + "></label>" + (vf.file ? "<span>" + esc(vf.file.name) + "</span>" : "") + "</div>" + checked +
+      '<details data-check="vf-one"' + (openChecks.has("vf-one") ? " open" : "") + ' style="margin-top:14px"><summary>Add one person by hand (good for a test with your own number)</summary>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0;align-items:end">' + field("name", "Name", "Ravi Kumar") + field("phone", "WhatsApp number", "98xxx xxxxx", ' inputmode="tel"') +
+        '<button class="btn" data-vf="person"' + dis(busy) + ">Add</button></div></details>" +
+    "</section>" +
+
+    box + '<h3 style="margin-top:0">2. Send the first message</h3>' +
+      (d.stopReason ? '<div class="alert">' + esc(d.stopReason) + " The rest are back under Not sent yet.</div>" : "") +
+      '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:8px">' +
+        '<button class="btn btn-send btn-big" data-vf="start"' + dis(busy || !d.sendingEnabled || !amount || !firstOk) + ">" + svg(ICON.send, 17) + (vf.busy === "start" ? "Starting…" : "Send to " + amount + (amount === 1 ? " person" : " people")) + "</button>" +
+        '<div style="width:190px">' + field("limit", "How many now", "All (" + fresh + ")", ' inputmode="numeric"') + "</div>" +
+        (fresh ? '<button class="link-btn small" data-vf="remove"' + dis(busy) + ">Remove everyone not sent yet</button>" : "") +
+      "</div>" +
+      (queue.first ? '<div class="alert plain">Sending: <b>' + queue.first + "</b> still to go, one every " + esc(queue.gapSeconds) + ' to 10 seconds. You can close this page. <button class="btn btn-sm" data-vf="stop"' + dis(busy) + ' style="margin-left:8px">Stop</button></div>' : "") +
+      '<p class="small mut" style="margin-top:10px">Only people who have never had it get it. After that, whatever button they tap sends the next message by itself, usually within a minute or two.</p>' +
+    "</section>" +
+
+    '<section class="card" style="margin-bottom:16px"><div class="pane-head"><div><h2>People <span class="count-pill">' + (c.all || 0) + "</span></h2></div>" +
+      '<input class="select" style="max-width:260px" type="search" aria-label="Search people" placeholder="Search name or number" data-vf-in="q" data-keep="vf-q" value="' + esc(vf.q) + '"></div>' +
+      '<div class="chip-row" style="padding:12px 18px">' + VF_FILTERS.map((f) => '<button class="fchip' + (f.problem && c[f.key] ? " has-problem" : "") + '" data-vf-filter="' + f.key + '" aria-pressed="' + (vf.filter === f.key) + '">' + esc(f.label) + "<b>" + (c[f.key] || 0) + "</b></button>").join("") + "</div>" +
+      '<div style="padding:0 18px 16px">' + (rows.length ? table(["Person", "Last message", "Their answer", "Sent", "Send by hand"], rows)
+        : '<div class="none">' + (c.all ? "Nobody here." : "Nobody yet. Choose an Excel file above.") + "</div>") +
+      (d.pages > 1 ? '<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn btn-sm" data-vf-page="' + (d.page - 1) + '"' + dis(!d.page) + '>Previous</button><span class="small mut">Page ' + (d.page + 1) + " of " + d.pages + '</span><button class="btn btn-sm" data-vf-page="' + (d.page + 1) + '"' + dis(d.page + 1 >= d.pages) + ">Next</button></div>" : "") +
+    "</div></section>" +
+
+    box + '<h3 style="margin-top:0">Which button sends what</h3><ol class="test-list">' + flow + "</ol></section>";
+}
+
+/** One call to the server for this page. Returns its answer, or null when it said no (vf.error says why). */
+async function vfCall(name, path, { json, file } = {}) {
+  if (vf.busy) return null;
+  Object.assign(vf, { busy: name, error: "", done: "" });
+  vfDraw();
+  let answer = null;
+  try {
+    const r = await fetch("/panel2/api/verification-flow/" + path, {
+      method: "POST",
+      headers: { "Content-Type": file ? "application/octet-stream" : "application/json", Authorization: "Bearer " + TOKEN },
+      body: file || JSON.stringify(json || {}),
+    });
+    if (r.status === 401) { vf.busy = ""; signOut(); return null; }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok !== false) answer = j;
+    else vf.error = j.reason || j.message || (r.status === 413 ? "This file is too big (5 MB at most)." : "That did not work.");
+  } catch (err) {
+    vf.error = "Could not reach the server: " + err.message;
+  }
+  vf.busy = "";
+  return answer;
+}
+/** The newest list, also when a background refresh is on its way with the old one. */
+async function vfReload() {
+  const m = MODULES.verification;
+  vfDraw();
+  while (m.loading) await new Promise((r) => setTimeout(r, 100));
+  await loadModule("verification", true);
+}
+
+async function vfAction(what) {
+  const people = (n) => n + (n === 1 ? " person" : " people");
+  if (what === "cancel") { vf.file = vf.check = null; vf.error = ""; vfDraw(); return; }
+  if (what === "check") {
+    vf.check = null;
+    vf.check = await vfCall("check", "import", { file: vf.file });
+    if (!vf.check) vf.file = null;
+    vfDraw();
+    return;
+  }
+  if (what === "save") {
+    const r = await vfCall("save", "import?save=1&name=" + encodeURIComponent(vf.file.name), { file: vf.file });
+    if (r) { vf.file = vf.check = null; vf.done = "Added " + people(r.added) + ". Nothing has been sent yet."; }
+  } else if (what === "person") {
+    const r = await vfCall("person", "person", { json: { name: vf.name, phone: vf.phone } });
+    if (r) { vf.done = r.added ? "Added " + (vf.name.trim() || vf.phone) + ". Nothing has been sent yet." : "This number is already on the list."; if (r.added) vf.name = vf.phone = ""; }
+  } else if (what === "start") {
+    const fresh = MODULES.verification.data.counts.new || 0;
+    const limit = Number(vf.limit) > 0 ? Math.floor(Number(vf.limit)) : 0;
+    if (!window.confirm("Send the first WhatsApp message to " + people(Math.min(limit || fresh, fresh)) + " now?")) return;
+    // The number shown, so people added meanwhile by someone else are not included unseen
+    const r = await vfCall("start", "start", { json: { limit: Math.min(limit || fresh, fresh) } });
+    if (r) { vf.limit = ""; vf.done = "Sending to " + people(r.queued) + "."; }
+  } else if (what === "stop") {
+    const r = await vfCall("stop", "stop");
+    if (r) vf.done = "Stopped. " + people(r.stopped) + " not sent.";
+  } else if (what === "remove") {
+    if (!window.confirm("Remove everyone who has not been sent a message from the list?")) return;
+    const r = await vfCall("remove", "remove-unsent");
+    if (r) vf.done = "Removed " + people(r.removed) + ".";
+  }
+  await vfReload();
+}
+
+async function vfSendOne(select) {
+  const template = select.value;
+  if (!template) return;
+  const text = select.options[select.selectedIndex].text;
+  if (!window.confirm('Send "' + text + '" to ' + select.dataset.who + " on WhatsApp now?")) { select.value = ""; return; }
+  const r = await vfCall("send", "send", { json: { contactId: select.dataset.vfSend, template } });
+  if (r) vf.done = "Sending " + text + " to " + select.dataset.who + ".";
+  await vfReload();
+}
+
+let vfTimer = null;
+function vfShow(change) {
+  Object.assign(vf, change);
+  renderQueues();
+  vfReload();
+}
+
+// Keeps the page up to date while it is open (not while a menu in it is open).
+setInterval(() => {
+  if (view !== "verification" || document.hidden || !TOKEN || vf.busy || document.activeElement.matches("[data-vf-send]")) return;
+  loadModule("verification");
+}, 10000);
+
+el("healthBody").addEventListener("input", (e) => {
+  const f = e.target.closest("[data-vf-in]");
+  if (!f) return;
+  vf[f.dataset.vfIn] = f.value;
+  if (f.dataset.vfIn === "limit") vfDraw();
+  if (f.dataset.vfIn === "q") { clearTimeout(vfTimer); vfTimer = setTimeout(() => vfShow({ page: 0 }), 300); }
+});
+el("healthBody").addEventListener("change", (e) => {
+  if (e.target.matches("[data-vf-file]") && e.target.files[0]) { vf.file = e.target.files[0]; vfAction("check"); }
+  if (e.target.matches("[data-vf-send]")) vfSendOne(e.target);
+});
+el("healthBody").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.dataset.vf) vfAction(b.dataset.vf);
+  else if (b.dataset.vfFilter) vfShow({ filter: b.dataset.vfFilter, page: 0 });
+  else if (b.dataset.vfPage) vfShow({ page: Number(b.dataset.vfPage) });
+});
 
 /* ---- MongoDB module ---- */
 
