@@ -42,5 +42,6 @@ const bounceWatchSchema = new mongoose.Schema(
 );
 
 bounceWatchSchema.index({ state: 1, lastSentAt: 1 });
+bounceWatchSchema.index({ "history.messageId": 1 }); // "was this bounce sent again?" (utils/escalations.js)
 
 export default mongoose.model("BounceWatch", bounceWatchSchema);

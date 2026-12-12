@@ -55,6 +55,7 @@ export const KNOWN_COLLECTIONS = {
   tncacceptances:          { label: "Terms accepted",              owner: "Website" },
   blogs:                   { label: "Blog posts",                  owner: "Admin" },
   admins:                  { label: "Admin accounts",              owner: "Admin" },
+  whatsapp_escalations:    { label: "Human escalation list",       owner: "Panel 2" },
   syncstates:              { label: "Odoo sync progress",          owner: "Odoo sync" },
   [WRITE_TEST_COLLECTION]: { label: "Panel 2 write test",          owner: "Panel 2 health check" },
 };

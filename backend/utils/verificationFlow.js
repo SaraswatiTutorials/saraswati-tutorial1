@@ -311,13 +311,14 @@ export async function queueFirst({ limit = 0 } = {}, deps) {
   return { queued: people.length };
 }
 
+const SAME_FORM_MS = 2 * 60 * 1000;
 /**
  * A tutor just submitted the full registration form: puts them on the list and
  * queues the first message. Called by registerTutor() in tutorRegistration.js.
  *
- * Once per number: somebody who already had the first message (from an Excel
- * list, or an earlier form) does not get it again; if it failed, it is tried
- * once more. With sending off they are only added, as "Not sent yet".
+ * Once per registration: somebody who had it before from an Excel list, or who
+ * was deleted and registers again, gets it again. With sending off they are
+ * only added, as "Not sent yet".
  */
 export async function firstAfterFullForm({ _id, name, phone, whatsapp } = {}, deps) {
   const number = cleanNumber(whatsapp) || cleanNumber(phone);
@@ -332,11 +333,16 @@ export async function firstAfterFullForm({ _id, name, phone, whatsapp } = {}, de
     contact = { ...contact, name: tidyName(name) };
   }
   if (!contact) return { queued: false, why: "could not be added to the list" };
-  if (contact.first === "queued" || contact.first === "sent") return { queued: false, why: `first message already ${contact.first}` };
+  if (contact.first === "queued") return { queued: false, why: "first message already queued" };
+  // Somebody who had it before (from an Excel list, or who registers again after being
+  // deleted) gets it again: only a saved registration comes here. Not for a double click.
+  if (contact.first === "sent" && contact.template === "first" && d.now() - new Date(contact.sentAt || 0) < SAME_FORM_MS) {
+    return { queued: false, why: "first message sent a moment ago" };
+  }
   if (!d.sendingOn()) return { queued: false, why: "sending is switched off" };
   await sendSoon({
     // The same key as queueFirst(), so a press of "Send" meanwhile cannot send it twice
-    key: contact.first === "failed" ? `form:${_id}` : `first:${contact._id}`,
+    key: contact.first === "new" ? `first:${contact._id}` : `form:${_id}`,
     contactId: contact._id, phone: number, template: "first", kind: "first", priority: 0,
   }, contact, d);
   return { queued: true };
