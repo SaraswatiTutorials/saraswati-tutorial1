@@ -1,7 +1,7 @@
 /**
  * Panel 2 → WhatsApp (see utils/escalations.js). Mounted at /panel2/api/whatsapp.
  *
- * GET  /escalations?filter&q&page   the list a person works through
+ * GET  /escalations?filter&q&page&period   the list a person works through
  * POST /escalations/refresh         look for new ones now
  * POST /escalations/:id             { status?, note? }
  * GET  /templates?days&fresh        how many of each template went out, and how they arrived
@@ -29,8 +29,8 @@ export default function escalationRoutes(auth) {
     ? res.status(403).json({ ok: false, reason: "Local safe mode: this server cannot save anything." }) : next());
 
   router.get("/escalations", answer("Loading the list", async (req, res) => {
-    const { filter, q, page } = req.query;
-    res.json(await listEscalations({ filter: String(filter || "open"), q: String(q || ""), page: Number(page) || 0 }));
+    const { filter, q, page, period } = req.query;
+    res.json(await listEscalations({ filter: String(filter || "open"), q: String(q || ""), page: Number(page) || 0, period: String(period || "today") }));
   }));
 
   router.post("/escalations/refresh", writes, answer("Looking for new items", async (req, res) => {

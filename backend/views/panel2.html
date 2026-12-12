@@ -819,6 +819,10 @@
   .tr-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   @media (max-width: 700px) { .todo-row { flex-wrap: wrap; } .tr-acts { width: 100%; justify-content: stretch; } .tr-acts .btn { flex: 1; } }
   /* Human escalation */
+  .esc-days { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .esc-days .chip-row { flex: 0 1 auto; }
+  .esc-date { display: inline-flex; align-items: center; gap: 8px; color: var(--mut); font-size: 13.5px; }
+  .esc-date.is-on .select { border-color: var(--accent); }
   .esc-card { overflow: hidden; }
   .esc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line-soft); }
   .esc-search { flex: 1 1 200px; max-width: 280px; }
@@ -4325,9 +4329,12 @@ const ESC_BOUNCES = { key: "bounces", label: "All bounces, solved too" };
 const ESC_KIND = { bounce: ["Bounced message", "s-bad"], issue: ["Reported issue", "s-wait"], feedback: ["Feedback", "s-act"] };
 const ESC_WHO = { parent: "Parent", tutor: "Tutor", team: "Our team" };
 // What is chosen, typed and answered, kept here so a re-render keeps it. (`notes`: typed but not saved yet.)
-const esca = { filter: "open", q: "", page: 0, busy: "", error: "", done: "", notes: {} };
-const escQuery = () => "&filter=" + esca.filter + "&q=" + encodeURIComponent(esca.q.trim()) + "&page=" + esca.page;
+const esca = { filter: "open", period: "today", q: "", page: 0, busy: "", error: "", done: "", notes: {} };
+const ESC_PERIODS = [["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["all", "All days"]];
+const escPicked = () => (/^\d{4}-/.test(esca.period) ? esca.period : "");
+const escQuery = () => "&filter=" + esca.filter + "&period=" + encodeURIComponent(esca.period) + "&q=" + encodeURIComponent(esca.q.trim()) + "&page=" + esca.page;
 let escTimer = null;
+const istDay = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10); // today in India, "2026-12-12"
 
 // "Sent again? Reached?" for a bounced message, with every try under it
 const ESC_TRY = { bounced: "bounced", error: "failed" };
@@ -4363,13 +4370,16 @@ function renderEscalation(d) {
   const items = d.items || [];
   return (esca.error ? '<div class="notice err" role="alert">' + esc(esca.error) + "</div>" : "") + (esca.done ? '<div class="notice ok" role="status">' + esc(esca.done) + "</div>" : "") +
     (d.error ? '<div class="alert wait" style="margin-bottom:12px">The last check could not read everything, it tries again by itself: ' + esc(d.error) + "</div>" : "") +
+    '<div class="esc-days"><div class="chip-row">' + ESC_PERIODS.map(([key, label]) => '<button class="fchip" data-esc-period="' + key + '" aria-pressed="' + (esca.period === key) + '">' + label + "</button>").join("") + "</div>" +
+      '<label class="esc-date' + (escPicked() ? " is-on" : "") + '">Choose a date<input class="select" type="date" data-esc-date max="' + istDay() + '" value="' + escPicked() + '"></label></div>' +
     '<section class="card esc-card"><div class="esc-bar"><div class="chip-row">' + [...ESC_FILTERS, ...(esca.filter === "bounces" ? [ESC_BOUNCES] : [])].map((f) => '<button class="fchip' + (f.problem && c[f.key] ? " has-problem" : "") + '" data-esc-filter="' + f.key + '" aria-pressed="' + (esca.filter === f.key) + '">' + esc(f.label) + "<b>" + (c[f.key] || 0) + "</b></button>").join("") + "</div>" +
       '<input class="select esc-search" type="search" aria-label="Search the list" placeholder="Search name, number, template" data-esc-q data-keep="esc-q" value="' + esc(esca.q) + '">' +
       '<button class="btn" data-esc-refresh' + off + ">" + (esca.busy === "refresh" ? "Checking…" : "Check now") + "</button></div>" +
       (items.length ? '<ul class="esc-list">' + items.map(row).join("") + "</ul>"
-        : '<div class="todo-empty">' + svg(ICON.check, 34) + "<b>" + (esca.q.trim() ? "Nothing found" : esca.filter === "done" ? "Nothing solved yet" : "Nothing here") + "</b>" + (esca.filter === "bounces" ? "Bounces from before this list started are not here." : esca.q.trim() ? "Try another name or number." : esca.filter === "done" ? "" : "No one is waiting for a person.") + "</div>") +
+        : '<div class="todo-empty">' + svg(ICON.check, 34) + "<b>" + (esca.q.trim() ? "Nothing found" : esca.filter === "done" ? "Nothing solved yet" : "Nothing here") + "</b>" + (esca.filter === "bounces" ? "Bounces from before this list started are not here." : esca.q.trim() ? "Try another name or number." : esca.filter === "done" ? "" : "Nobody is waiting on these days.") + "</div>") +
       (d.pages > 1 ? '<div class="esc-pages"><button class="btn btn-sm" data-esc-page="' + (d.page - 1) + '"' + (d.page ? "" : " disabled") + '>Previous</button><span class="small mut">Page ' + (d.page + 1) + " of " + d.pages + '</span><button class="btn btn-sm" data-esc-page="' + (d.page + 1) + '"' + (d.page + 1 < d.pages ? "" : " disabled") + ">Next</button></div>" : "") +
-    "</section>" + '<p class="small mut" style="margin-top:10px">' + (d.checkedAt ? "Last checked " + esc(when(d.checkedAt)) + ". " : "Not checked yet. ") + "Checked every 2 minutes. A bounced message is marked solved by itself when a later one reaches the person.</p>";
+    "</section>" + (d.otherDays > 0 ? '<p style="margin-top:12px">' + d.otherDays + " more open on other days. " + '<button class="link-btn" data-esc-period="all">Show all days</button></p>' : "") +
+    '<p class="small mut" style="margin-top:10px">' + (d.checkedAt ? "Last checked " + esc(when(d.checkedAt)) + ". " : "Not checked yet. ") + "Checked every 2 minutes. A bounced message is marked solved by itself when a later one reaches the person.</p>";
 }
 
 /** The newest version of a page, also when a background refresh is on its way with the old one. */
@@ -4415,6 +4425,7 @@ async function escSave(id, status) {
 
 const TPL_PERIODS = [[1, "Today"], [7, "Last 7 days"], [30, "Last 30 days"], [0, "Everything"]];
 let tplDays = 7;
+const TPL_TO_ESC = { 1: "today", 7: "7", 30: "30", 0: "all" }; // the same days on the escalation page
 
 function renderTemplates(d) {
   const t = d.totals || {}, rows = d.templates || [];
@@ -4431,7 +4442,7 @@ function renderTemplates(d) {
   if (d.chat) list.push(["<b>Chat messages</b><div class=\"small mut\">typed by hand or automatic, no template</div>", ...cells(d.chat)]);
   return '<div class="chip-row" style="margin-bottom:14px">' + TPL_PERIODS.map(([days, label]) => '<button class="fchip" data-tpl-days="' + days + '" aria-pressed="' + (tplDays === days) + '">' + label + "</button>").join("") + "</div>" +
     '<div class="stats tpl-stats">' + card("send", "Sent", t.total, plural(rows.length, "template") + " used") + card("check", "Reached the phone", t.reached, part(t.reached, t.total) + " of all") +
-      card("inbox", "Read", t.read, (t.replied || 0) + " of them answered") + card("alert", "Did not arrive", bad, bad ? (d.after && d.after.reached + d.after.not ? "Bounced people: " + after(d.after) + ". " : "") + '<button class="link-btn" data-go="escalation|bounces">See who</button>' : "") + "</div>" +
+      card("inbox", "Read", t.read, (t.replied || 0) + " of them answered") + card("alert", "Did not arrive", bad, bad ? (d.after && d.after.reached + d.after.not ? "Bounced people: " + after(d.after) + ". " : "") + '<button class="link-btn" data-esc-find="">See who</button>' : "") + "</div>" +
     '<section class="card rep-table tpl-table"><div class="tbl-scroll">' + (list.length ? table(["Template", "Sent", "Reached", "Read", "Answered", "Bounced", "Failed", "Last sent"], list) : '<div class="none" style="padding:18px">No messages in this period.</div>') + "</div></section>" +
     ((d.unused || []).length ? '<details data-check="tpl-unused"' + (openChecks.has("tpl-unused") ? " open" : "") + '><summary class="small">Approved, but not sent in this period (' + d.unused.length + ')</summary><p class="small mut" style="margin-top:8px">' + d.unused.map(esc).join(", ") + "</p></details>" : "") +
     '<p class="small mut" style="margin-top:10px">Reached = delivered, read or answered. The rest of the sent ones are still on their way, or the phone is off. A template that bounces is sent again by itself, 3 tries at most, and each try counts as one here.</p>';
@@ -4439,7 +4450,7 @@ function renderTemplates(d) {
 
 // Both pages stay up to date while open (not while a note is being typed).
 setInterval(() => {
-  if (!WA_PAGES.includes(view) || document.hidden || !TOKEN || esca.busy || document.activeElement.matches("[data-esc-note]")) return;
+  if (!WA_PAGES.includes(view) || document.hidden || !TOKEN || esca.busy || document.activeElement.matches("[data-esc-note], [data-esc-date]")) return;
   loadModule(view);
 }, 30000);
 // The badge in the menu, wherever you are
@@ -4453,6 +4464,10 @@ el("healthBody").addEventListener("input", (e) => {
     renderHealth();
   }
 });
+el("healthBody").addEventListener("change", (e) => {
+  // A year typed by hand passes through 0002, 0020…: wait for the whole one
+  if (e.target.matches("[data-esc-date]") && e.target.value > "2020") escShow({ period: e.target.value, page: 0 });
+});
 el("healthBody").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.matches("[data-esc-note]") && e.target.dataset.escNote in esca.notes) escSave(e.target.dataset.escNote);
 });
@@ -4462,9 +4477,10 @@ el("healthBody").addEventListener("click", async (e) => {
   const s = b.dataset;
   if (s.escSet) escSave(s.id, s.escSet);
   else if (s.escSave) escSave(s.escSave);
+  else if (s.escPeriod) escShow({ period: s.escPeriod, page: 0 });
   else if (s.escFilter) escShow({ filter: s.escFilter, page: 0 });
   else if (s.escPage) escShow({ page: Number(s.escPage) });
-  else if (s.escFind) { setView("escalation"); escShow({ filter: "bounces", q: s.escFind, page: 0 }); window.scrollTo(0, 0); }
+  else if ("escFind" in s) { setView("escalation"); escShow({ filter: "bounces", period: TPL_TO_ESC[tplDays], q: s.escFind, page: 0 }); window.scrollTo(0, 0); }
   else if (s.tplDays) { tplDays = Number(s.tplDays); waReload("templates"); }
   else if (s.go) go(s.go);
   else if ("escRefresh" in s) {

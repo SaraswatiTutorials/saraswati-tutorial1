@@ -2,7 +2,7 @@
 // Everything is in memory; nothing can leave the test.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { explainBounce, feedbackItem, resendStory, listEscalations, periodStart, syncEscalations, templateTable, updateEscalation } from "../utils/escalations.js";
+import { dayRange, explainBounce, feedbackItem, resendStory, listEscalations, periodStart, syncEscalations, templateTable, updateEscalation } from "../utils/escalations.js";
 
 const NOW = new Date("2026-12-12T10:00:00Z");
 const ago = (h) => new Date(NOW - h * 3600000).toISOString();
@@ -37,7 +37,7 @@ function world({ messages = [], issues = [], feedback = [] } = {}) {
     answeredFeedback: async () => feedback,
     whoIs: async (phone) => (phone === "9811111111" ? { name: "Asha", who: "tutor" } : null),
     watches: async () => w.watches || [],
-    counts: async () => ({}), list: async () => ({ rows, total: rows.length, page: 0, pages: 1 }),
+    counts: async ({ from, to }) => ({ open: rows.filter((r) => isOpen(r) && (!from || r.at >= from) && (!to || r.at < to)).length }), list: async () => ({ rows, total: rows.length, page: 0, pages: 1 }),
   };
   return w;
 }
@@ -168,6 +168,22 @@ test("templates are counted by how they arrived", () => {
   assert.ok(t.templates.some((x) => x.name === "Deleted template #99"));
   assert.deepEqual(t.unused, ["c"]);
   assert.deepEqual([t.totals.total, t.totals.bounced, t.totals.failed], [16, 2, 1]);
+});
+
+test("the list is shown by day, today unless another is chosen", async () => {
+  const days = (p) => { const r = dayRange(p, NOW); return [r.from?.toISOString(), r.to?.toISOString()]; };
+  assert.deepEqual(days("today"), ["2026-12-11T18:30:00.000Z", undefined]);
+  assert.deepEqual(days("yesterday"), ["2026-12-10T18:30:00.000Z", "2026-12-11T18:30:00.000Z"]);
+  assert.deepEqual(days("7"), ["2026-12-05T18:30:00.000Z", undefined]);
+  assert.deepEqual(days("2026-12-06"), ["2026-12-05T18:30:00.000Z", "2026-12-06T18:30:00.000Z"]);
+  assert.deepEqual(days("all"), [undefined, undefined]);
+  assert.deepEqual(days("2026-99-99"), days("today"));
+
+  const w = world({ messages: [msg(10, "bounced"), msg(11, "bounced", 2, { at: ago(24 * 6) })] });
+  await syncEscalations(w.deps);
+  const today = await listEscalations({}, w.deps);
+  assert.deepEqual([today.counts.open, today.otherDays], [1, 1]);
+  assert.deepEqual([(await listEscalations({ period: "2026-12-06" }, w.deps)).counts.open, (await listEscalations({ period: "all" }, w.deps)).otherDays], [1, 0]);
 });
 
 test("today starts at midnight in India", () => {

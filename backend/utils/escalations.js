@@ -225,6 +225,7 @@ export async function updateEscalation(id, { status, note } = {}, deps) {
   return { ok: true };
 }
 
+const onDays = ({ from, to } = {}) => (from ? { at: { $gte: from, ...(to ? { $lt: to } : {}) } } : {});
 const NOT_DONE = { status: { $in: ["open", "working"] } };
 export const FILTERS = {
   open: NOT_DONE, urgent: { ...NOT_DONE, urgent: true },
@@ -233,13 +234,27 @@ export const FILTERS = {
   bounces: { kind: "bounce" }, // solved ones too: "who were these?" from the templates page
 };
 
-export async function listEscalations({ filter = "open", q = "", page = 0 } = {}, deps) {
+/**
+ * The days chosen on the page, in India: "today", "yesterday", "7" or "30" (days,
+ * today included), one date ("2026-12-06"), or "all". Anything else is today.
+ */
+export function dayRange(period, now = new Date()) {
+  if (period === "all") return {};
+  if (period === "7" || period === "30") return { from: periodStart(Number(period), now) };
+  const today = periodStart(1, now);
+  if (period === "yesterday") return { from: new Date(today - DAY), to: today };
+  const picked = /^\d{4}-\d{2}-\d{2}$/.test(period) ? new Date(`${period}T00:00:00+05:30`) : null;
+  return picked && !Number.isNaN(picked.getTime()) ? { from: picked, to: new Date(picked.getTime() + DAY) } : { from: today };
+}
+
+export async function listEscalations({ filter = "open", q = "", page = 0, period = "today" } = {}, deps) {
   const d = deps || (await defaultDeps());
-  const [counts, list, state] = await Promise.all([d.counts(), d.list({ filter, q, page }), d.state()]);
+  const range = dayRange(String(period), d.now());
+  const [counts, all, list, state] = await Promise.all([d.counts(range), range.from ? d.counts({}) : null, d.list({ filter, q, page, range }), d.state()]);
   const watches = await d.watches(list.rows.filter((e) => e.kind === "bounce").flatMap((e) => e.messageIds));
   const watchOf = (e) => watches.find((w) => w.history.some((h) => e.messageIds.includes(Number(h.messageId))));
   return {
-    counts, filter, q, page: list.page, pages: list.pages, total: list.total, checkedAt: state?.updatedAt || null, error: state?.error || "",
+    counts, otherDays: all ? all.open - counts.open : 0, period, filter, q, page: list.page, pages: list.pages, total: list.total, checkedAt: state?.updatedAt || null, error: state?.error || "",
     items: list.rows.map((e) => ({
       id: String(e._id), kind: e.kind, name: e.name, phone: e.phone, who: e.who, requirementId: e.requirementId, title: e.title, detail: e.detail,
       urgent: e.urgent, at: e.at, status: e.status, statusAt: e.statusAt, solvedBy: e.solvedBy, note: e.note, code: e.code,
@@ -388,13 +403,13 @@ export async function defaultDeps() {
       { $group: { _id: "$templateId", all: { $sum: 1 }, reached: { $sum: { $cond: [{ $gt: [{ $size: { $setIntersection: [{ $ifNull: ["$tries.state", []] }, REACHED] } }, 0] }, 1, 0] } } } },
     ])).map((g) => ({ templateId: g._id, reached: g.reached, not: g.all - g.reached })),
 
-    async counts() {
+    async counts(range) {
       const keys = Object.keys(FILTERS);
-      const n = await Promise.all(keys.map((k) => Escalation.countDocuments(FILTERS[k])));
+      const n = await Promise.all(keys.map((k) => Escalation.countDocuments({ ...FILTERS[k], ...onDays(range) })));
       return Object.fromEntries(keys.map((k, i) => [k, n[i]]));
     },
-    async list({ filter, q, page }) {
-      const query = { ...(Object.hasOwn(FILTERS, filter) ? FILTERS[filter] : FILTERS.open) };
+    async list({ filter, q, page, range }) {
+      const query = { ...(Object.hasOwn(FILTERS, filter) ? FILTERS[filter] : FILTERS.open), ...onDays(range) };
       const words = String(q || "").trim().slice(0, 60);
       if (words) {
         const text = { $regex: words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
