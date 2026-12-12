@@ -30,6 +30,8 @@
  *   • the tutor answering the demo time the parent picked in the WhatsApp
  *     calendar ("Yes, I can" / "Need another time"): handed to
  *     demoSchedule.js, which confirms the demo or shows the tutor is busy.
+ *   • a button of the tutor verification messages ("Yeah! Proceed", "Verify
+ *     via Referrals", …): verificationFlow.js sends the message it stands for.
  *   • anything else: saved with route "tutor", "parent" or "human_support"
  *     depending on who the number belongs to, for a person to read.
  *
@@ -112,7 +114,7 @@ export async function planMessage(m, deps, now = new Date()) {
     tutorId: "",
     replyToOdooMessageId: replyTo || null,
   };
-  const plan = { row, choice: null, reconfirm: null, changeRequest: null, demoReply: null, what: "" };
+  const plan = { row, choice: null, reconfirm: null, changeRequest: null, demoReply: null, verification: null, what: "" };
   const asChangeRequest = (reconf) => {
     plan.changeRequest = { id: reconf._id, text, at: row.receivedAt, inboundOdooMessageId: m.id };
     Object.assign(row, { replyAppliedAt: now, replyIntent: "change_details_text", replyOutcome: "change_request_recorded" });
@@ -145,6 +147,19 @@ export async function planMessage(m, deps, now = new Date()) {
     });
     if (intent) plan.demoReply = { id: demo._id, intent, text };
     plan.what = `tutor ${intent === "yes" ? "accepted" : intent === "no" ? "cannot do" : "answered"} the demo time for ${demo.requirementId}`;
+    return plan;
+  }
+
+  // 1c. An answer to one of the tutor verification messages (verificationFlow.js).
+  const flow = deps.findVerification ? await deps.findVerification({ replyTo, last10: num, text }) : null;
+  if (flow) {
+    Object.assign(row, {
+      route: "tutor", senderType: "tutor", replyAppliedAt: now,
+      replyIntent: flow.button ? `verification_${flow.button.outcome}` : "unclear",
+      replyOutcome: flow.button ? "verification_recorded" : "left_for_a_person",
+    });
+    plan.verification = { ...flow, text, at: row.receivedAt, inboundOdooMessageId: m.id };
+    plan.what = flow.button ? `verification: tapped "${flow.button.text}"` : "message about the verification, left for a person";
     return plan;
   }
 
@@ -270,6 +285,15 @@ export async function syncInboundMessages(deps, { dryRun = false, limit = BATCH 
     const plan = await planMessage(m, d);
     out.items.push({ odooMessageId: m.id, text: plan.row.text.slice(0, 60), route: plan.row.route, what: plan.what });
     if (!dryRun) {
+      // Before the message is saved as seen, so a restart in between cannot lose the tap.
+      // Queues the next verification message at most once per tap.
+      if (plan.verification && d.onVerification) {
+        try {
+          await d.onVerification(plan.verification);
+        } catch (err) {
+          console.error(`[InboundSync] Verification reply #${m.id} failed:`, err.message);
+        }
+      }
       await d.saveInbound(plan.row);
       if (plan.choice) await d.saveChoice(plan.choice);
       if (plan.reconfirm) await d.saveReconfirmReply(plan.reconfirm);
@@ -398,6 +422,14 @@ export async function defaultDeps() {
     async onDemoReply({ id, intent, text }) {
       const { handleTutorReply } = await import("./demoSchedule.js");
       return handleTutorReply(id, intent, text);
+    },
+    async findVerification(reply) {
+      const { matchReply } = await import("./verificationFlow.js");
+      return matchReply(reply);
+    },
+    async onVerification(reply) {
+      const { recordTap } = await import("./verificationFlow.js");
+      return recordTap(reply);
     },
     saveInbound: (row) => coll("inbound_messages").insertOne(row),
     saveChoice: (row) => coll("tutor_assignments").insertOne(row),

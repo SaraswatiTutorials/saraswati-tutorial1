@@ -66,6 +66,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import AdminLayout from "../components/admin/AdminLayout";
 import EditLeadModal from "../components/admin/EditLeadModal";
 import SignedAgreements from "../components/admin/SignedAgreements";
+import TutorVerification from "../components/admin/TutorVerification";
 import { formatClassTimeRange, formatTime12, classTimeError, logMinutes, formatHours, plannedClassMinutes } from "../utils/classTime";
 import TimeInput12 from "../components/TimeInput12";
 import {
@@ -93,6 +94,7 @@ const ADMIN_PAGES = {
   tutors: { title: "Tutors", section: "Tutors" },
   partialTutors: { title: "Partial Forms", section: "Tutors" },
   agreements: { title: "Signed Agreements", section: "Tutors" },
+  verification: { title: "Tutor Verification", section: "Tutors" },
   tutorDrafts: { title: "Tutor Drafts", section: "Tutors" },
   attendance: { title: "Attendance & Class Tracking", section: "Operations" },
   analytics: { title: "Analytics & Visitor Insights", section: "Insights" },
@@ -1903,6 +1905,7 @@ export default function AdminDashboard() {
         { key: "tutorDrafts", label: "Tutor Drafts", icon: FileText, badge: totalTutorDraftCount },
         { key: "partialTutors", label: "Partial Forms", icon: UserPlus, badge: partialCounts.new },
         { key: "agreements", label: "Signed Agreements", icon: FileCheck2 },
+        { key: "verification", label: "Tutor Verification", icon: ShieldCheck },
       ],
     },
     {
@@ -2275,6 +2278,9 @@ export default function AdminDashboard() {
 
         {/* ───────────────── SIGNED AGREEMENTS (Odoo Sign) ───────────────── */}
         {currentMainTab === "agreements" && <SignedAgreements />}
+
+        {/* TUTOR VERIFICATION ON WHATSAPP: Excel list, and templates that follow the buttons */}
+        {currentMainTab === "verification" && <TutorVerification />}
 
         {/* Insights → Location Map: where parents and tutors are (loads the map only when opened) */}
         {currentMainTab === "locations" && (

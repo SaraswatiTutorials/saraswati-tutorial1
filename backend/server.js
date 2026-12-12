@@ -34,6 +34,8 @@ import panelActionRoutes from "./routes/panelActionRoutes.js";
 import partialTutorRoutes from "./routes/partialTutorRoutes.js";
 import agreementRoutes from "./routes/agreementRoutes.js";
 import locationMapRoutes from "./routes/locationMapRoutes.js";
+import verificationFlowRoutes from "./routes/verificationFlowRoutes.js";
+import { verifyToken } from "./middleware/authMiddleware.js";
 import demoTimeRoutes from "./routes/demoTimeRoutes.js";
 import demoFlowRoutes from "./routes/demoFlowRoutes.js";
 
@@ -43,6 +45,7 @@ import { startTutorReplyScheduler } from "./utils/tutorReplyScheduler.js";
 import { startOdooInboundSync } from "./utils/odooInboundSync.js";
 import { startAutoReconfirmScheduler } from "./utils/autoReconfirm.js";
 import { startBounceResendScheduler } from "./utils/bounceResend.js";
+import { startVerificationFlow } from "./utils/verificationFlow.js";
 import { sendTutorOptions } from "./utils/tutorOptionsMessage.js";
 import { backfillPartialTutorCodes } from "./utils/tutorCodes.js";
 import { startTutorOdooRetryScheduler } from "./utils/tutorOdooRetry.js";
@@ -128,6 +131,7 @@ app.use("/api/tutor-feedback",   tutorFeedbackRoutes);
 app.use("/api/portal",           portalRoutes);
 app.use("/api/partial-tutors",   partialTutorRoutes);
 app.use("/api/agreements",       agreementRoutes);
+app.use("/api/verification-flow", verificationFlowRoutes(verifyToken(["admin"]))); // admin dashboard: tutor verification on WhatsApp
 app.use("/api/location-map",     locationMapRoutes); // panel 1 Insights: where parents and tutors are
 app.use("/api/demo-time",        demoTimeRoutes); // the parent picks the demo day and time
 app.use("/api/demo-flow",        demoFlowRoutes); // the same, inside WhatsApp (Flow endpoint, called by Meta)
@@ -216,6 +220,8 @@ if (
         startAutoReconfirmScheduler();
         // A template WhatsApp bounces is sent again, three sends at most.
         startBounceResendScheduler();
+        // Tutor verification: first messages to an Excel list, and the answers to their taps
+        startVerificationFlow();
         // Record what tutors answered, from those rows.
         startTutorReplyScheduler();
         // Every partial tutor without a tutor ID gets one, oldest first. New

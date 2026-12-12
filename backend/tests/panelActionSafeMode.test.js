@@ -3,6 +3,7 @@
 // database guard too. Everything is mocked; nothing can leave the test.
 import { test, mock, before } from "node:test";
 import assert from "node:assert/strict";
+import express from "express";
 
 const modulePath = (rel) => new URL(`../${rel}`, import.meta.url).href;
 const calls = [];
@@ -45,4 +46,28 @@ test("local safe mode still allows a preview", async () => {
   const res = await press("invite", { requirementId: "REQ-1", dryRun: true });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(calls, ["invite"]);
+});
+
+// The tutor verification page (admin dashboard and Panel 2) has its own routes.
+for (const path of ["import?save=1", "person", "start", "stop", "send", "remove-unsent"]) {
+  test(`local safe mode refuses verification ${path}`, async () => {
+    const { default: routes } = await import(modulePath("routes/verificationFlowRoutes.js"));
+    const app = express().use(express.json()).use("/v", routes((req, res, next) => next()));
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise((r) => server.once("listening", r));
+    try {
+      const res = await fetch(`http://127.0.0.1:${server.address().port}/v/${path}`, { method: "POST", body: "name,phone\nA,9811111111\n" });
+      assert.equal(res.status, 403);
+    } finally {
+      server.close();
+    }
+  });
+}
+
+test("verification routes do nothing without a login", async () => {
+  const { default: routes } = await import(modulePath("routes/verificationFlowRoutes.js"));
+  const router = routes((req, res) => res.status(401).json({}));
+  // The login check is the first thing in the router, before every route
+  assert.equal(router.stack[0].route, undefined);
+  assert.ok(router.stack.slice(1).every((l) => l.route));
 });

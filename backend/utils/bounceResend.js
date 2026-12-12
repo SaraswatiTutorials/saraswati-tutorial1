@@ -162,6 +162,7 @@ async function defaultDeps() {
   const relinkModels = async () => Promise.all([
     import("../models/BroadcastLog.js"), import("../models/VerificationSend.js"), import("../models/TutorFeedback.js"),
     import("../models/Tutor.js"), import("../models/PartialTutor.js"),
+    import("../models/VerificationJob.js"), import("../models/VerificationContact.js"),
   ]);
   return {
     now: () => new Date(),
@@ -186,11 +187,13 @@ async function defaultDeps() {
     // Records that keep the Odoo message id follow it to the new send, so
     // Panel 2 shows how the resend went rather than the old bounce.
     relink: async (oldId, newId) => {
-      const [bl, vs, tf, tutor, partial] = (await relinkModels()).map((m) => m.default);
+      const [bl, vs, tf, tutor, partial, flowJob, flowContact] = (await relinkModels()).map((m) => m.default);
       await Promise.all([
         bl.updateMany({ whatsappMessageId: oldId }, { $set: { whatsappMessageId: newId } }),
         vs.updateMany({ whatsappMessageId: oldId }, { $set: { whatsappMessageId: newId } }),
         tf.updateMany({ whatsappMessageId: oldId }, { $set: { whatsappMessageId: newId } }),
+        flowJob.updateMany({ messageId: oldId }, { $set: { messageId: newId } }), // a tap on the new one is still matched
+        flowContact.updateMany({ messageId: oldId }, { $set: { messageId: newId } }),
         tutor.updateMany({ "agreementConfirmation.whatsappMessageId": oldId }, { $set: { "agreementConfirmation.whatsappMessageId": newId } }),
         partial.updateMany({ "agreementConfirmation.whatsappMessageId": oldId }, { $set: { "agreementConfirmation.whatsappMessageId": newId } }),
       ]);
