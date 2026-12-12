@@ -42,6 +42,7 @@ import demoFlowRoutes from "./routes/demoFlowRoutes.js";
 import { startReminderScheduler, startRetryScheduler, startSyncScheduler } from "./utils/reminderScheduler.js";
 import { startTopThreeScheduler } from "./utils/topThreeScheduler.js";
 import { startTutorReplyScheduler } from "./utils/tutorReplyScheduler.js";
+import { startEscalationSync } from "./utils/escalations.js";
 import { startOdooInboundSync, wakeInboundSync } from "./utils/odooInboundSync.js";
 import { startAutoReconfirmScheduler } from "./utils/autoReconfirm.js";
 import { startBounceResendScheduler } from "./utils/bounceResend.js";
@@ -222,6 +223,8 @@ if (
         startAutoReconfirmScheduler();
         // A template WhatsApp bounces is sent again, three sends at most.
         startBounceResendScheduler();
+        // Bounces, reported issues and parent feedback → Panel 2, WhatsApp → Human escalation
+        startEscalationSync();
         // Tutor verification: first messages to an Excel list, and the answers to their taps
         startVerificationFlow();
         // Record what tutors answered, from those rows.

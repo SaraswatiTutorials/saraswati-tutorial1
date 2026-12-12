@@ -71,3 +71,19 @@ test("verification routes do nothing without a login", async () => {
   assert.equal(router.stack[0].route, undefined);
   assert.ok(router.stack.slice(1).every((l) => l.route));
 });
+
+// So do Panel 2's WhatsApp pages (reading the list is still allowed).
+for (const path of ["escalations/refresh", "escalations/665f1f77bcf86cd799439011"]) {
+  test(`local safe mode refuses ${path}`, async () => {
+    const { default: routes } = await import(modulePath("routes/escalationRoutes.js"));
+    const app = express().use("/w", routes((req, res, next) => next()));
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise((r) => server.once("listening", r));
+    try {
+      const res = await fetch(`http://127.0.0.1:${server.address().port}/w/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"status":"done"}' });
+      assert.equal(res.status, 403);
+    } finally {
+      server.close();
+    }
+  });
+}

@@ -37,6 +37,7 @@ import { sendFeedbackLink } from "../utils/tutorFeedback.js";
 import { sendDemoCalendar } from "../utils/demoSchedule.js";
 import { testSend, testOverview } from "../utils/testSends.js";
 import verificationFlowRoutes from "./verificationFlowRoutes.js";
+import escalationRoutes from "./escalationRoutes.js";
 
 const router = express.Router();
 
@@ -226,5 +227,8 @@ router.post("/api/testing/:key", requireLogin, async (req, res) => {
 // ── Tutor verification: an Excel list, and templates that follow the buttons ──
 // /panel2/api/verification-flow/…: see verificationFlowRoutes.js (shared with the admin dashboard).
 router.use("/api/verification-flow", verificationFlowRoutes(requireLogin));
+
+// ── WhatsApp: what a person has to look at, and how many of each template went out ──
+router.use("/api/whatsapp", escalationRoutes(requireLogin));
 
 export default router;

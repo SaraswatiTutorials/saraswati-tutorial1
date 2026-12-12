@@ -86,16 +86,31 @@ test("the full form: already messaged people, failed ones, bad numbers and sendi
     { _id: "a", phone: "9811111111", name: "Ravi", first: "sent" }, { _id: "b", phone: "9822222222", name: "", first: "failed" }, { _id: "c", phone: "9833333333", name: "Meera", first: "new" },
   ] });
   const form = (phone, id) => flow.firstAfterFullForm({ _id: id, name: "Form Name", phone }, w.deps);
-  assert.equal((await form("9811111111", "t1")).queued, false);
+  assert.equal((await form("9811111111", "t1")).queued, true, "had it before from a list: the full form sends it again");
   assert.equal((await form("9822222222", "t2")).queued, true);
   assert.equal((await form("9833333333", "t3")).queued, true);
   assert.equal((await form("12345", "t4")).queued, false);
   await flow.runQueue(w.deps);
-  assert.deepEqual(w.sent.map((s) => [s.phoneNumber, s.templateVars["{{1}}"]]), [["9822222222", "Form Name"], ["9833333333", "Meera"]]);
+  assert.deepEqual(w.sent.map((s) => [s.phoneNumber, s.templateVars["{{1}}"]]), [["9811111111", "Ravi"], ["9822222222", "Form Name"], ["9833333333", "Meera"]]);
 
   const off = world({ people: [], sendingOn: false });
   assert.equal((await flow.firstAfterFullForm({ _id: "t", name: "X", phone: PHONE }, off.deps)).queued, false);
   assert.deepEqual([off.contacts[0].first, off.jobs.length], ["new", 0]);
+});
+
+test("a tutor who was deleted and registers again gets the first message again, a double click does not send it twice", async () => {
+  const w = world({ people: [] });
+  const form = (id) => flow.firstAfterFullForm({ _id: id, name: "Asha", phone: PHONE }, w.deps);
+  await form("t1");
+  await flow.runQueue(w.deps);
+  assert.equal((await form("t1")).queued, false);
+  w.clock = new Date(w.clock.getTime() + 5 * 60000);
+  assert.equal((await form("t2")).queued, true);
+  await flow.runQueue(w.deps);
+  w.clock = new Date(w.clock.getTime() + 5 * 60000);
+  await form("t2"); // the same registration once more
+  await flow.runQueue(w.deps);
+  assert.equal(w.sent.length, 2);
 });
 
 test("every button sends its own template", async () => {
