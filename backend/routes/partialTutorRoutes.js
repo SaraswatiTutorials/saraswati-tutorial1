@@ -111,6 +111,7 @@ router.delete("/:id", verifyToken(["admin"]), async (req, res) => {
     const record = await PartialTutor.findByIdAndDelete(req.params.id);
     if (!record) return res.status(404).json({ success: false, message: "Not found." });
 
+    console.log(`[TutorDelete] Short form ${record.tutorCode || record._id} (number ending ${String(record.whatsapp || "").slice(-4)}) deleted by ${req.user?.email || req.user?.id || "admin"}`);
     return res.json({ success: true });
   } catch (err) {
     console.error("[PartialTutor] Delete error:", err);

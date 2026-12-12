@@ -485,6 +485,8 @@ router.delete("/:id", verifyToken(["admin"]), async (req, res) => {
       return res.status(404).json({ message: "Tutor not found" });
     }
 
+    // A deleted tutor's number can register again, so the log says who removed it and when
+    console.log(`[TutorDelete] ${deletedTutor.tutorCode || deletedTutor._id} (number ending ${String(deletedTutor.phone || "").slice(-4)}) deleted by ${req.user?.email || req.user?.id || "admin"}`);
 
     res.json({ message: "Tutor deleted successfully" });
   } catch (error) {
