@@ -162,6 +162,7 @@ function PersonRow({ person: p, data, disabled, onSend }) {
       <td className="px-4 py-3">
         <div className="font-semibold text-slate-900 dark:text-white">{p.name || "(no name)"}</div>
         <div className="text-xs text-slate-500">{p.phone}</div>
+        {p.file && <div className="max-w-[12rem] truncate text-xs text-slate-400" title={p.file}>{p.file}</div>}
       </td>
       <td className="px-4 py-3">
         {!template ? <Badge tone={p.first === "queued" ? "amber" : "grey"}>{p.first === "queued" ? "Waiting to go" : "Not sent yet"}</Badge> : (
@@ -314,7 +315,7 @@ export default function TutorVerification() {
           <MessageCircle className="h-6 w-6 text-indigo-600" /> Tutor Verification
         </h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Add people from Excel and send the first WhatsApp message with one click. Every button they tap sends the right next message by itself.
+          A tutor who submits the full registration form gets the first WhatsApp message by itself. Add other people from Excel and send it to them with one click. Every button they tap sends the right next message by itself.
         </p>
       </div>
 
@@ -357,7 +358,7 @@ export default function TutorVerification() {
             <div className={CARD}>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">2. Send the first message</h3>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Only people who have never had it get it. After that, whatever button they tap sends the next message by itself, usually within a minute or two.
+                Only people who have never had it get it. After that, whatever button they tap sends the next message by itself, usually within a few seconds.
               </p>
               {data.stopReason && <div className="mt-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{data.stopReason} The rest are back under Not sent yet.</div>}
               <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -372,7 +373,7 @@ export default function TutorVerification() {
               {!firstReady && <div className="mt-3 text-sm text-rose-700 dark:text-rose-300">The first template is not approved in Odoo, so it cannot be sent.</div>}
               {data.queue.first > 0 && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
-                  <span><b>{data.queue.first}</b> still to go, one every few seconds. You can close this page.</span>
+                  <span><b>{data.queue.first}</b> still to go, about one every 2 seconds. You can close this page.</span>
                   <button type="button" className={`${PLAIN} py-1.5`} disabled={!!busy} onClick={stop}><Square className="h-3.5 w-3.5" /> Stop</button>
                 </div>
               )}

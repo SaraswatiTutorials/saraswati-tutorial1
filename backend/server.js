@@ -42,7 +42,7 @@ import demoFlowRoutes from "./routes/demoFlowRoutes.js";
 import { startReminderScheduler, startRetryScheduler, startSyncScheduler } from "./utils/reminderScheduler.js";
 import { startTopThreeScheduler } from "./utils/topThreeScheduler.js";
 import { startTutorReplyScheduler } from "./utils/tutorReplyScheduler.js";
-import { startOdooInboundSync } from "./utils/odooInboundSync.js";
+import { startOdooInboundSync, wakeInboundSync } from "./utils/odooInboundSync.js";
 import { startAutoReconfirmScheduler } from "./utils/autoReconfirm.js";
 import { startBounceResendScheduler } from "./utils/bounceResend.js";
 import { startVerificationFlow } from "./utils/verificationFlow.js";
@@ -131,6 +131,8 @@ app.use("/api/tutor-feedback",   tutorFeedbackRoutes);
 app.use("/api/portal",           portalRoutes);
 app.use("/api/partial-tutors",   partialTutorRoutes);
 app.use("/api/agreements",       agreementRoutes);
+// Odoo calls this when a WhatsApp message comes in, so a tapped button is answered at once
+app.post("/api/whatsapp/incoming", (req, res) => res.json({ ok: wakeInboundSync() }));
 app.use("/api/verification-flow", verificationFlowRoutes(verifyToken(["admin"]))); // admin dashboard: tutor verification on WhatsApp
 app.use("/api/location-map",     locationMapRoutes); // panel 1 Insights: where parents and tutors are
 app.use("/api/demo-time",        demoTimeRoutes); // the parent picks the demo day and time
@@ -213,7 +215,7 @@ if (
         startSyncScheduler();      // Odoo → MongoDB tutor sync (every 15 min)
         // Once tutors have had their window to answer, send the parent the
         // best of whoever said yes — up to three, fewer if fewer replied.
-        // Incoming WhatsApp messages, read from Odoo every minute and saved
+        // Incoming WhatsApp messages, read from Odoo and saved
         // in inbound_messages (this replaced the n8n router, now shut down).
         startOdooInboundSync();
         // New enquiries get the re-confirmation by themselves (once each).

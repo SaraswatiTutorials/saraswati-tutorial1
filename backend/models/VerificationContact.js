@@ -1,15 +1,15 @@
 import mongoose from "mongoose";
 
 /**
- * A person imported from Excel on Panel 2's "Tutor verification" page
- * (utils/verificationFlow.js). One row per WhatsApp number, so importing the
+ * A person on the "Tutor verification" page (utils/verificationFlow.js):
+ * imported from Excel, or a tutor who submitted the full registration form. One row per WhatsApp number, so importing the
  * same list twice never messages anybody twice.
  */
 const verificationContactSchema = new mongoose.Schema(
   {
     phone: { type: String, required: true, unique: true }, // 10 digits
     name: { type: String, default: "" },
-    file: { type: String, default: "" }, // the Excel file it came from
+    file: { type: String, default: "" }, // the Excel file it came from, or "Full registration form"
 
     // The first message: new (not sent yet) → queued → sent / failed
     first: { type: String, enum: ["new", "queued", "sent", "failed"], default: "new", index: true },

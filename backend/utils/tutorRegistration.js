@@ -8,6 +8,7 @@
 import Tutor from "../models/Tutor.js";
 import TutorRegistrationDraft from "../models/TutorRegistrationDraft.js";
 import { upsertMasterTutor } from "./odooService.js";
+import { firstAfterFullForm } from "./verificationFlow.js";
 import { partialTutorCodes, registeredTutorCodes, existingCodeForPhone } from "./tutorCodes.js";
 
 export function toCoordinate(value) {
@@ -123,6 +124,12 @@ export async function registerTutor(body, { preferredCode } = {}) {
   } catch (draftErr) {
     console.warn("[TutorDraft] Could not delete draft after registration:", draftErr.message);
   }
+
+  // First verification WhatsApp (utility_verification). Not waited for, and an
+  // error here never fails a registration that is already saved.
+  firstAfterFullForm(tutor)
+    .then((r) => console.log(`[VerificationFlow] Full form ${tutor._id}: ${r.queued ? "first message queued" : r.why}`))
+    .catch((err) => console.error("[VerificationFlow] Could not queue the first message after the full form:", err.message));
 
   return tutor;
 }

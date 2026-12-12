@@ -405,11 +405,14 @@ async function createHeaderAttachment(uid, imageUrl) {
  * @param {number|null} headerAttachmentId - A file already in Odoo (ir.attachment) for a
  *   template whose header is a document, e.g. the tutor's signed agreement PDF
  */
-async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId = null, overrideTemplateId = null, headerImageUrl = null, headerAttachmentId = null) {
+async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId = null, overrideTemplateId = null, headerImageUrl = null, headerAttachmentId = null, known = null) {
   // Look up the approved WhatsApp template in Odoo (with model info)
   let templateId, templateModel;
 
-  if (overrideTemplateId) {
+  if (known) {
+    templateId = known.id;
+    templateModel = known.model;
+  } else if (overrideTemplateId) {
     // Direct lookup by ID — the admin explicitly chose this template
     const templates = await callOdooMethod(
       uid,
@@ -441,7 +444,7 @@ async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang,
 
   // Determine the res_model and res_ids to use
   let composerResModel = templateModel;
-  let composerResId = resId;
+  let composerResId = resId || known?.resId;
 
   if (!composerResId) {
     // If no specific record ID given, get any valid record ID for the model
@@ -486,10 +489,13 @@ async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang,
     const byPlaceholder = entries.length > 0 && entries.every(([key]) => /^\{\{\d+\}\}$/.test(key));
 
     if (byPlaceholder) {
-      const [tpl] = await callOdooMethod(uid, "whatsapp.template", "read",
-        [[templateId]], { fields: ["variable_ids"] });
-      const vars = await callOdooMethod(uid, "whatsapp.template.variable", "read",
-        [tpl?.variable_ids || []], { fields: ["name", "field_type", "line_type"] });
+      let vars = known?.vars;
+      if (!vars) {
+        const [tpl] = await callOdooMethod(uid, "whatsapp.template", "read",
+          [[templateId]], { fields: ["variable_ids"] });
+        vars = await callOdooMethod(uid, "whatsapp.template.variable", "read",
+          [tpl?.variable_ids || []], { fields: ["name", "field_type", "line_type"] });
+      }
       // Numbered in placeholder order ({{1}}, {{2}} … {{10}}). Odoo lists the
       // variables sorted as text, so {{10}} comes first; counting along that
       // list put every value of a ten-variable template one line out
@@ -555,6 +561,37 @@ async function sendTemplateMessage(uid, phoneNumber, templateName, templateLang,
   return msgIds?.[0] || composerId;
 }
 
+// What a send needs to know about a template, by name: { at, id, model, resId, vars }
+const knownTemplates = new Map();
+const KNOWN_FOR_MS = 30 * 60 * 1000;
+
+/**
+ * An approved template's details, read from Odoo once and then remembered for
+ * half an hour, so a send that should be quick (`reuseTemplate`) makes two
+ * calls to Odoo instead of seven. Null when it is missing or not approved.
+ * A failed send forgets the template, so the next try reads it again.
+ */
+export async function knownTemplate(templateName, { maxAgeMs = KNOWN_FOR_MS } = {}) {
+  const had = knownTemplates.get(templateName);
+  if (had && Date.now() - had.at < maxAgeMs) return had;
+  const uid = await getOdooUid();
+  const [t] = await callOdooMethod(uid, "whatsapp.template", "search_read",
+    [[...templateLookupDomain(templateName), ["status", "=", "approved"]]], { fields: ["id", "model", "variable_ids"], limit: 1 });
+  if (!t) {
+    knownTemplates.delete(templateName);
+    return null;
+  }
+  const model = t.model || "res.partner";
+  const [records, vars] = await Promise.all([
+    callOdooMethod(uid, model, "search", [[]], { limit: 1 }),
+    t.variable_ids?.length
+      ? callOdooMethod(uid, "whatsapp.template.variable", "read", [t.variable_ids], { fields: ["name", "field_type", "line_type"] }) : [],
+  ]);
+  const info = { at: Date.now(), id: t.id, model, resId: records?.[0] || 1, vars };
+  knownTemplates.set(templateName, info);
+  return info;
+}
+
 /**
  * Send a direct outbound free-form WhatsApp message using Odoo outbox.
  * Fallback when approved templates are not configured in Odoo.
@@ -611,6 +648,7 @@ export async function sendWhatsAppToTutor(options) {
     templateId = null, // Optional: direct Odoo template ID override (admin picker)
     headerImageUrl = null, // Optional: picture for a template whose header is an image
     headerAttachmentId = null, // Optional: Odoo attachment (a PDF) for a template whose header is a document
+    reuseTemplate = false, // quicker: template details remembered from an earlier send (knownTemplate)
     watchBounce = true, // a sent template is resent if it bounces (utils/bounceResend.js)
   } = options;
 
@@ -644,7 +682,8 @@ export async function sendWhatsAppToTutor(options) {
       } else {
         // Outside 24h window — use approved template
         const targetTemplate = templateId || templateName;
-        const isApproved = await validateTemplate(uid, targetTemplate);
+        const known = reuseTemplate && !templateId ? await knownTemplate(templateName) : null;
+        const isApproved = reuseTemplate && !templateId ? !!known : await validateTemplate(uid, targetTemplate);
         if (!isApproved) {
           const reason = "Template Deleted or Inactive";
           console.error(`[WhatsApp] Validation failed for template "${targetTemplate}". Reason: ${reason}`);
@@ -659,14 +698,16 @@ export async function sendWhatsAppToTutor(options) {
         }
 
         console.log(`[WhatsApp] Sending template "${templateName}" to ${phoneNumber}`);
-        messageId = await sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId, templateId || null, headerImageUrl, headerAttachmentId);
+        messageId = await sendTemplateMessage(uid, phoneNumber, templateName, templateLang, templateVars, resId, templateId || null, headerImageUrl, headerAttachmentId, known);
         usedTemplate = true;
       }
 
       console.log(`[WhatsApp] Message sent successfully to ${phoneNumber}. Message ID: ${messageId}`);
       
       // Trigger the queue processing immediately so it delivers to WhatsApp instantly!
-      await triggerWhatsAppQueue();
+      // (The template has already gone by then; a quick send does not wait for this.)
+      const queueRun = triggerWhatsAppQueue();
+      if (!reuseTemplate) await queueRun;
 
       // Watched, so that if WhatsApp bounces it, it is sent again (up to three sends).
       if (usedTemplate && watchBounce) {
@@ -689,6 +730,7 @@ export async function sendWhatsAppToTutor(options) {
 
     } catch (err) {
       lastError = err;
+      knownTemplates.delete(templateName);
       const reason = classifyFailureReason(err.message);
       console.error(`[WhatsApp] Attempt ${attempt + 1} failed for ${phoneNumber}: ${reason} — ${err.message}`);
 
