@@ -19,12 +19,17 @@ function world({ people = [{ _id: "c1", phone: PHONE, name: "Ravi", first: "new"
     send: async (o) => { const r = reply(o, w); if (r.success) { w.sent.push(o); return { ...r, messageId: 500 + w.sent.length }; } return r; },
     findJobByMessage: async (id) => w.jobs.find((j) => j.messageId === id) || null,
     findContact: async (id) => contact(id),
+    findContactByPhone: async (phone) => w.contacts.find((c) => c.phone === phone) || null,
     findMessagedContact: async (phone, since) => w.contacts.find((c) => c.phone === phone && c.sentAt >= since) || null,
     updateContact: async (id, change) => { Object.assign(contact(id), change.$set); if (change.$push) contact(id).taps.push(...change.$push.taps.$each); },
     updateJob: async (id, set) => Object.assign(w.jobs.find((j) => j._id === id), set),
     recentReplies: async (id) => w.jobs.filter((j) => j.contactId === id && j.kind === "reply"),
     hasWaitingJob: async (id) => w.jobs.some((j) => j.contactId === id && waiting(j)),
-    createJobs: async (jobs) => { for (const j of jobs) if (!w.jobs.some((x) => x.key === j.key)) w.jobs.push({ _id: `j${w.jobs.length}`, status: "queued", messageId: "", ...j }); },
+    createJobs: async (jobs) => {
+      const made = jobs.filter((j) => !w.jobs.some((x) => x.key === j.key)).map((j, i) => ({ _id: `j${w.jobs.length + i}`, status: "queued", messageId: "", ...j }));
+      w.jobs.push(...made);
+      return made;
+    },
     claimJob: async () => { const j = w.jobs.filter((x) => x.status === "queued").sort((a, b) => a.priority - b.priority)[0]; if (j) j.status = "sending"; return j || null; },
     failStale: async () => {},
     knownPhones: async (phones) => w.contacts.filter((c) => phones.includes(c.phone)).map((c) => c.phone),
@@ -60,6 +65,37 @@ test("the first message goes once, with the person's name", async () => {
   await flow.runQueue(w.deps);
   assert.deepEqual(w.sent.map((s) => [s.templateName, s.templateVars["{{1}}"], s.forceTemplate]), [["utility_verification", "Ravi", true], ["utility_verification", "Tutor", true]]);
   assert.equal((await flow.queueFirst({}, w.deps)).queued, 0);
+});
+
+test("a tutor who submits the full form gets the first message by itself, once", async () => {
+  const w = world({ people: [] });
+  const tutor = { _id: "t1", name: " Asha  Rao ", phone: "9833333333", whatsapp: "+91 98222 22222" };
+  assert.equal((await flow.firstAfterFullForm(tutor, w.deps)).queued, true);
+  assert.equal((await flow.firstAfterFullForm(tutor, w.deps)).queued, false);
+  await flow.queueFirst({}, w.deps); // pressing Send meanwhile changes nothing
+  await flow.runQueue(w.deps);
+  assert.equal((await flow.firstAfterFullForm(tutor, w.deps)).queued, false);
+  await flow.runQueue(w.deps);
+  assert.deepEqual(w.sent.map((s) => [s.phoneNumber, s.templateName, s.templateVars["{{1}}"]]), [["9822222222", "utility_verification", "Asha Rao"]]);
+  assert.equal(w.contacts[0].file, flow.FULL_FORM);
+  assert.deepEqual(await w.tap(w.jobs[0].messageId, "Yeah! Proceed", { last10: "9822222222" }), ["verification_2"]);
+});
+
+test("the full form: already messaged people, failed ones, bad numbers and sending off", async () => {
+  const w = world({ people: [
+    { _id: "a", phone: "9811111111", name: "Ravi", first: "sent" }, { _id: "b", phone: "9822222222", name: "", first: "failed" }, { _id: "c", phone: "9833333333", name: "Meera", first: "new" },
+  ] });
+  const form = (phone, id) => flow.firstAfterFullForm({ _id: id, name: "Form Name", phone }, w.deps);
+  assert.equal((await form("9811111111", "t1")).queued, false);
+  assert.equal((await form("9822222222", "t2")).queued, true);
+  assert.equal((await form("9833333333", "t3")).queued, true);
+  assert.equal((await form("12345", "t4")).queued, false);
+  await flow.runQueue(w.deps);
+  assert.deepEqual(w.sent.map((s) => [s.phoneNumber, s.templateVars["{{1}}"]]), [["9822222222", "Form Name"], ["9833333333", "Meera"]]);
+
+  const off = world({ people: [], sendingOn: false });
+  assert.equal((await flow.firstAfterFullForm({ _id: "t", name: "X", phone: PHONE }, off.deps)).queued, false);
+  assert.deepEqual([off.contacts[0].first, off.jobs.length], ["new", 0]);
 });
 
 test("every button sends its own template", async () => {
@@ -103,6 +139,38 @@ test("the same incoming message is never answered twice", async () => {
   await flow.recordTap(tap, w.deps); await flow.recordTap(tap, w.deps);
   await flow.runQueue(w.deps);
   assert.equal(w.sent.length, 2);
+});
+
+test("a message somebody is waiting for goes at once, past a long queue, and once", async () => {
+  const people = [{ _id: "c1", phone: PHONE, name: "Ravi", first: "sent" }, ...Array.from({ length: 20 }, (_, i) => ({ _id: `p${i}`, phone: `98000000${10 + i}`, name: "P", first: "new" }))];
+  const w = world({ people });
+  w.jobs.push({ _id: "old", key: "old", contactId: "c1", template: "first", kind: "first", status: "sent", messageId: "77" });
+  const pending = [];
+  const send = flow.makeSendNow(async () => w.deps, 2);
+  w.deps.sendNow = Object.assign((...a) => pending.push(send(...a)), { hasRoom: send.hasRoom });
+  await flow.queueFirst({}, w.deps); // 20 waiting, and the queue is not even running
+  const m = await flow.matchReply({ replyTo: 77, last10: PHONE, text: "Yeah! Proceed" }, w.deps);
+  const tap = { ...m, text: "Yeah! Proceed", at: w.clock, inboundOdooMessageId: 1 };
+  await Promise.all([flow.recordTap(tap, w.deps), flow.recordTap(tap, w.deps)]);
+  await flow.firstAfterFullForm({ _id: "t1", name: "Asha", phone: "9733333333" }, w.deps);
+  await Promise.all(pending);
+  assert.deepEqual(w.sent.map((s) => [s.phoneNumber, s.templateName]), [[PHONE, "verification_2"], ["9733333333", "utility_verification"]]);
+  assert.equal(w.contacts.at(-1).first, "sent");
+  assert.equal(w.jobs.filter((j) => j.kind === "reply").length, 1);
+  await flow.runQueue(w.deps);
+  assert.equal(w.sent.length, 22);
+});
+
+test("when too many are going at once the rest waits in the queue, not lost", async () => {
+  const w = world({ people: Array.from({ length: 5 }, (_, i) => ({ _id: `c${i}`, phone: `980000000${i}`, name: "P", first: "sent" })) });
+  let release; const slow = new Promise((r) => { release = r; });
+  const real = w.deps.send; w.deps.send = async (o) => { await slow; return real(o); };
+  const pending = []; const send = flow.makeSendNow(async () => w.deps, 2);
+  w.deps.sendNow = Object.assign((...a) => pending.push(send(...a)), { hasRoom: send.hasRoom });
+  for (let i = 0; i < 5; i += 1) await flow.recordTap({ contactId: `c${i}`, on: "first", button: flow.buttonFor("first", "Yeah! Proceed"), text: "", inboundOdooMessageId: i }, w.deps);
+  assert.deepEqual(w.jobs.map((j) => j.status), ["sending", "sending", "queued", "queued", "queued"]);
+  release(); await Promise.all(pending); await flow.runQueue(w.deps);
+  assert.equal(new Set(w.sent.map((s) => s.phoneNumber)).size, 5); assert.equal(w.sent.length, 5);
 });
 
 test("a phone that keeps tapping by itself is stopped", async () => {

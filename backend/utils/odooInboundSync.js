@@ -7,8 +7,8 @@
  * instance here"), so since 3 Nov no reply reached Panel 2. This job does
  * n8n's work from the backend instead.
  *
- * Every minute it reads the incoming WhatsApp messages Odoo received since the
- * last one it saw, and saves each in `inbound_messages` in the shape n8n used,
+ * It reads the incoming WhatsApp messages Odoo received since the last one it
+ * saw (how often: see startOdooInboundSync), and saves each in `inbound_messages` in the shape n8n used,
  * so everything that reads that collection works as before. Odoo links a
  * button tap to the exact message it answers (`parent_id`), which says what
  * the reply is about:
@@ -44,7 +44,9 @@
  */
 import { odooDate } from "./agreementSync.js";
 
-const SYNC_SECONDS = Number(process.env.ODOO_INBOUND_SYNC_SECONDS || 60);
+const IDLE_SECONDS = Number(process.env.ODOO_INBOUND_SYNC_SECONDS || 10);
+const BUSY_SECONDS = Math.min(2, IDLE_SECONDS); // somebody is in the middle of tapping buttons
+const BUSY_FOR_MS = 15 * 60 * 1000;
 const CURSOR_KEY = "odoo_inbound_sync";
 const BATCH = 200;
 /** A choice or re-confirmation typed without tapping the button is matched to
@@ -121,8 +123,14 @@ export async function planMessage(m, deps, now = new Date()) {
     plan.what = `details the parent wants changed on ${reconf.requirementId}`;
   };
 
+  // Looked up together: each one is a trip to the database, and somebody is waiting
+  const [invite, demo, flow] = await Promise.all([
+    replyTo ? deps.findInvite(replyTo) : null,
+    replyTo && deps.findDemoAsk ? deps.findDemoAsk(replyTo) : null,
+    deps.findVerification ? deps.findVerification({ replyTo, last10: num, text }) : null,
+  ]);
+
   // 1. A reply to an invitation: the tutor reply sweep marks it.
-  const invite = replyTo ? await deps.findInvite(replyTo) : null;
   if (invite) {
     Object.assign(row, {
       route: "tutor", senderType: "tutor",
@@ -134,7 +142,6 @@ export async function planMessage(m, deps, now = new Date()) {
   }
 
   // 1b. A tutor answering the demo time the parent picked (demoSchedule.js).
-  const demo = replyTo && deps.findDemoAsk ? await deps.findDemoAsk(replyTo) : null;
   if (demo) {
     const { tutorReplyIntent } = await import("./demoSchedule.js");
     const intent = tutorReplyIntent(text);
@@ -151,7 +158,6 @@ export async function planMessage(m, deps, now = new Date()) {
   }
 
   // 1c. An answer to one of the tutor verification messages (verificationFlow.js).
-  const flow = deps.findVerification ? await deps.findVerification({ replyTo, last10: num, text }) : null;
   if (flow) {
     Object.assign(row, {
       route: "tutor", senderType: "tutor", replyAppliedAt: now,
@@ -273,16 +279,19 @@ export async function syncInboundMessages(deps, { dryRun = false, limit = BATCH 
   if (cursor == null) cursor = await d.startCursor();
 
   const messages = await d.fetchInbound(cursor || 0, limit);
-  const out = { ok: true, dryRun, from: cursor || 0, read: messages.length, saved: 0, skipped: 0, choices: 0, reconfirms: 0, changeRequests: 0, autoRuns: [], autoReplies: [], items: [] };
+  const out = { ok: true, dryRun, from: cursor || 0, read: messages.length, saved: 0, skipped: 0, verifications: 0, choices: 0, reconfirms: 0, changeRequests: 0, autoRuns: [], autoReplies: [], items: [] };
   let lastDone = cursor || 0;
 
   for (const m of messages) {
+    // Planning only reads, so it starts while we check whether this one is new
+    const planning = planMessage(m, d);
+    planning.catch(() => {});
     if (await d.alreadySaved(m.id, m.msg_uid)) {
       out.skipped += 1;
       lastDone = m.id;
       continue;
     }
-    const plan = await planMessage(m, d);
+    const plan = await planning;
     out.items.push({ odooMessageId: m.id, text: plan.row.text.slice(0, 60), route: plan.row.route, what: plan.what });
     if (!dryRun) {
       // Before the message is saved as seen, so a restart in between cannot lose the tap.
@@ -329,6 +338,7 @@ export async function syncInboundMessages(deps, { dryRun = false, limit = BATCH 
       }
     }
     out.saved += 1;
+    if (plan.verification) out.verifications += 1;
     if (plan.choice) out.choices += 1;
     if (plan.reconfirm) out.reconfirms += 1;
     if (plan.changeRequest) out.changeRequests += 1;
@@ -339,6 +349,8 @@ export async function syncInboundMessages(deps, { dryRun = false, limit = BATCH 
   out.to = lastDone;
   return out;
 }
+
+let knownCursor = null; // what this server last read or saved, so a check every 2 s does not ask MongoDB each time
 
 /** Real Odoo and MongoDB, loaded only when used. */
 export async function defaultDeps() {
@@ -354,8 +366,10 @@ export async function defaultDeps() {
 
   return {
     async getCursor() {
+      if (knownCursor != null) return knownCursor;
       const s = await coll("syncstates").findOne({ key: CURSOR_KEY });
-      return s && Number.isFinite(s.lastOdooMessageId) ? s.lastOdooMessageId : null;
+      knownCursor = s && Number.isFinite(s.lastOdooMessageId) ? s.lastOdooMessageId : null;
+      return knownCursor;
     },
     async setCursor(id) {
       await coll("syncstates").updateOne(
@@ -363,6 +377,7 @@ export async function defaultDeps() {
         { $set: { lastOdooMessageId: id, lastSyncAt: new Date(), status: "idle", lastError: "" } },
         { upsert: true },
       );
+      knownCursor = id;
     },
     // First run: carry on from the newest message n8n saved, or from
     // ODOO_INBOUND_START_ID when set.
@@ -459,31 +474,74 @@ export async function defaultDeps() {
 }
 
 let running = false;
+let again = false; // woken while a check was running: one more straight after
+let timer = null;
+let tick = null;
+let busyUntil = 0;
 
-/** Every minute: Odoo → MongoDB, then the tutor reply sweep straight after. */
+/** Somebody is likely to tap a button soon (or just did): look every 2 seconds for a while. */
+export function expectReplies() {
+  const wasIdle = Date.now() > busyUntil;
+  busyUntil = Date.now() + BUSY_FOR_MS;
+  if (wasIdle && tick && !running) schedule(BUSY_SECONDS * 1000);
+}
+
+/**
+ * Odoo says a WhatsApp message just came in: look now instead of at the next
+ * check. Called by POST /api/whatsapp/incoming, the address for the Odoo
+ * automation rule that used to call n8n. It carries no data we use, so anybody
+ * calling it can only make us look, and at most twice a second.
+ */
+export function wakeInboundSync() {
+  if (!tick) return false;
+  expectReplies();
+  if (running) again = true;
+  else schedule(0);
+  return true;
+}
+
+let lastStart = 0;
+function schedule(ms) {
+  clearTimeout(timer);
+  timer = setTimeout(tick, Math.max(ms, lastStart + 500 - Date.now()));
+}
+
+/**
+ * Odoo → MongoDB, then the tutor reply sweep straight after. Looks every 10
+ * seconds (ODOO_INBOUND_SYNC_SECONDS), every 2 seconds while a verification
+ * conversation is going on, and at once when Odoo calls /api/whatsapp/incoming.
+ */
 export function startOdooInboundSync() {
   if (String(process.env.ODOO_INBOUND_SYNC || "").toLowerCase() === "off") {
     console.log("[InboundSync] Off (ODOO_INBOUND_SYNC=off).");
     return;
   }
-  console.log(`[InboundSync] Reading incoming WhatsApp messages from Odoo every ${SYNC_SECONDS}s`);
-  const tick = async () => {
+  console.log(`[InboundSync] Reading incoming WhatsApp messages from Odoo every ${IDLE_SECONDS}s, every ${BUSY_SECONDS}s while people are answering`);
+  tick = async () => {
     if (running) return;
     running = true;
+    lastStart = Date.now();
+    let failed = false;
     try {
       const r = await syncInboundMessages();
       if (r.saved) {
         console.log(`[InboundSync] Saved ${r.saved} message(s) from Odoo (#${r.from}→#${r.to}); ` +
           `${r.choices} parent choice(s), ${r.reconfirms} re-confirmation(s), ${r.changeRequests} change request(s).`);
-        const { sweepTutorReplies } = await import("./tutorReplyScheduler.js");
-        await sweepTutorReplies();
+        // Verification taps are answered by then, and say nothing about an invitation
+        if (r.saved > r.verifications) {
+          const { sweepTutorReplies } = await import("./tutorReplyScheduler.js");
+          await sweepTutorReplies();
+        }
       }
     } catch (err) {
+      failed = true;
       console.error("[InboundSync] error:", err.message);
     } finally {
       running = false;
+      const busy = Date.now() < busyUntil && !failed; // an Odoo that is down is not asked every 2 s
+      schedule(again && !failed ? 0 : (busy ? BUSY_SECONDS : IDLE_SECONDS) * 1000);
+      again = false;
     }
   };
-  setTimeout(tick, 20 * 1000);
-  setInterval(tick, SYNC_SECONDS * 1000);
+  schedule(20 * 1000);
 }

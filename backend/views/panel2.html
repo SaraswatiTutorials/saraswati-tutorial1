@@ -3713,7 +3713,7 @@ MODULES.testing = {
 MODULES.verification = {
   label: "Tutor verification", icon: "check", url: "/panel2/api/verification-flow", noPeriod: true,
   title: "Tutor verification",
-  lede: "Add people from Excel and send the first message with one click. Every button they tap sends the right next message by itself.",
+  lede: "A tutor who submits the full registration form gets the first message by itself. Add other people from Excel and send it to them with one click. Every button they tap sends the right next message by itself.",
   query: () => vfQuery(),
   render: (d) => renderVerification(d),
   problems: () => 0,
@@ -4112,7 +4112,7 @@ function renderVerification(d) {
       : p.first === "queued" && !p.template ? '<span class="status s-wait">Waiting to go</span>'
       : esc(label(p.template)) + '<div class="sub">' + (p.sendStatus === "Failed" ? '<span class="status s-bad">Failed</span><div class="err">' + esc(p.failureReason) + "</div>" : reachTag(p.delivery, p.deliveryError)) + "</div>";
     return [
-      '<div class="name">' + esc(p.name || "(no name)") + '</div><div class="sub">' + esc(p.phone) + "</div>",
+      '<div class="name">' + esc(p.name || "(no name)") + '</div><div class="sub">' + esc(p.phone) + "</div>" + (p.file ? '<div class="sub">' + esc(p.file) + "</div>" : ""),
       status,
       (o ? '<span class="status ' + (o.todo ? "s-wait" : p.outcome === "said_no" ? "s-bad" : "s-ok") + '" title="' + esc((p.taps || []).map((x) => when(x.at) + ": " + x.button).join("\n")) + '">' + esc(o.label) + '</span><div class="sub">Tapped ' + esc(p.lastButton) + ", " + esc(when(p.lastButtonAt)) + "</div>" : "") +
         (p.lastText ? '<div class="sub">Wrote: ' + esc(p.lastText.slice(0, 120)) + "</div>" : "") || '<span class="mut small">No answer</span>',
@@ -4142,8 +4142,8 @@ function renderVerification(d) {
         '<div style="width:190px">' + field("limit", "How many now", "All (" + fresh + ")", ' inputmode="numeric"') + "</div>" +
         (fresh ? '<button class="link-btn small" data-vf="remove"' + dis(busy) + ">Remove everyone not sent yet</button>" : "") +
       "</div>" +
-      (queue.first ? '<div class="alert plain">Sending: <b>' + queue.first + "</b> still to go, one every " + esc(queue.gapSeconds) + ' to 10 seconds. You can close this page. <button class="btn btn-sm" data-vf="stop"' + dis(busy) + ' style="margin-left:8px">Stop</button></div>' : "") +
-      '<p class="small mut" style="margin-top:10px">Only people who have never had it get it. After that, whatever button they tap sends the next message by itself, usually within a minute or two.</p>' +
+      (queue.first ? '<div class="alert plain">Sending: <b>' + queue.first + "</b> still to go, about one every " + esc(queue.gapSeconds) + ' seconds. You can close this page. <button class="btn btn-sm" data-vf="stop"' + dis(busy) + ' style="margin-left:8px">Stop</button></div>' : "") +
+      '<p class="small mut" style="margin-top:10px">Only people who have never had it get it. After that, whatever button they tap sends the next message by itself, usually within a few seconds.</p>' +
     "</section>" +
 
     '<section class="card" style="margin-bottom:16px"><div class="pane-head"><div><h2>People <span class="count-pill">' + (c.all || 0) + "</span></h2></div>" +

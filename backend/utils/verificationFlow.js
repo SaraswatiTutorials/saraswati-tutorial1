@@ -1,7 +1,8 @@
 /**
  * Panel 2's "Tutor verification" page: an Excel list gets the first WhatsApp
  * template on one click, and after that every button a person taps sends the
- * template that button stands for.
+ * template that button stands for. A tutor who submits the full registration
+ * form gets the first template by itself (firstAfterFullForm).
  *
  *   1 first     utility_verification      Yeah! Proceed → 2 · No → nothing
  *   2 options   verification_2            Option 1st (Paid) → 4 · Verify via Referrals → 3
@@ -13,18 +14,22 @@
  * message again, also when they had it before, and also from an old message.
  *
  * How a tap gets here: odooInboundSync.js reads new WhatsApp messages from
- * Odoo every minute. Odoo says which message a tap answers; when that is one
+ * Odoo, every 2 seconds while people are answering. Odoo says which message a tap answers; when that is one
  * of ours (verification_flow_jobs.messageId), recordTap() queues the next one.
  *
- * All sending goes through one queue (VerificationJob), one message at a time
- * with a pause between, so a long list does not flood Odoo or WhatsApp.
- * Answers to taps go ahead of first messages. A job is claimed before it is
+ * First messages go through one queue (VerificationJob), one every 2 seconds,
+ * so a long list does not flood Odoo or WhatsApp. The answer to a tap does not
+ * wait for that queue, and neither does the first message after the full form:
+ * they are sent straight away (sendNow), a few at a time; past that they wait in
+ * the queue, ahead of the list. A job is claimed before it is
  * sent and never put back, so a restart can lose a message but not repeat it.
  *
  * Real sending needs PANEL_SENDING_ENABLED=true, like the rest of Panel 2.
  */
 import { panelSendingEnabled } from "./pipelineStages.js";
 import { LOCAL_SAFE_MODE } from "./localSafeMode.js";
+import { cleanNumber } from "./testSends.js";
+import { tidyName } from "./excelContacts.js";
 
 /** The flow itself. `next` is the template a button sends; "" sends nothing. */
 export const TEMPLATES = {
@@ -68,13 +73,16 @@ export const OUTCOMES = {
   said_no: { label: "Said No" },
 };
 
-const GAP_MS = Math.max(1, Number(process.env.VERIFY_FLOW_GAP_SECONDS || 4)) * 1000;
+const GAP_MS = Math.max(1, Number(process.env.VERIFY_FLOW_GAP_SECONDS || 2)) * 1000; // from the start of one to the start of the next
+const SENDS_AT_ONCE = 4; // messages somebody is waiting for, next to the queue
 const MATCH_DAYS = 30; // a tap Odoo could not link to its message
 const DOUBLE_TAP_MS = 60 * 1000;
 const MAX_REPLIES_A_DAY = 15; // a phone that keeps tapping by itself
 const STALE_MS = 10 * 60 * 1000; // "sending" for this long: the server stopped half way
 const LATE_MS = 12 * 60 * 60 * 1000; // an answer this late would only confuse
 const FAILS_TO_STOP = 5; // first messages failing in a row
+
+export const FULL_FORM = "Full registration form"; // where a person came from, instead of a file name
 
 const letters = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -119,12 +127,13 @@ export async function recordTap({ contactId, on, onMessageId = "", button, text,
     if (text) await d.updateContact(contactId, { $set: { lastText: String(text).slice(0, 500), lastTextAt: tappedAt } });
     return { queued: false, why: "not a button" };
   }
-  const contact = await d.findContact(contactId);
+  const [contact, recent] = await Promise.all([
+    d.findContact(contactId), button.next ? d.recentReplies(contactId, new Date(d.now() - 86400000)) : [],
+  ]);
   if (!contact) return { queued: false, why: "not on the list any more" };
 
   const key = `reply:${inboundOdooMessageId}`;
   if (button.next) {
-    const recent = await d.recentReplies(contactId, new Date(d.now() - 86400000));
     if (recent.some((j) => j.key === key)) return { queued: false, why: "already handled" };
     // The same button on the same message twice in a moment is one tap. Coming
     // back to a message from another one is not: that is answered every time.
@@ -132,10 +141,9 @@ export async function recordTap({ contactId, on, onMessageId = "", button, text,
     const blocked = recent.length >= MAX_REPLIES_A_DAY ? `More than ${MAX_REPLIES_A_DAY} taps in a day, so this was not answered automatically.`
       : !d.sendingOn() ? "Sending was switched off on the server when they tapped." : "";
     if (!twice) {
-      await d.createJobs([{
-        key, contactId, phone: contact.phone, template: button.next, kind: "reply", priority: 0,
-        button: button.text, onMessageId, tappedAt, status: blocked ? "failed" : "queued", failureReason: blocked,
-      }]);
+      const job = { key, contactId, phone: contact.phone, template: button.next, kind: "reply", priority: 0, button: button.text, onMessageId, tappedAt };
+      if (blocked) await d.createJobs([{ ...job, status: "failed", failureReason: blocked }]);
+      else await sendSoon(job, contact, d);
       if (blocked) await d.updateContact(contactId, { $set: { template: button.next, sendStatus: "Failed", failureReason: blocked, messageId: "", sentAt: null } });
     }
   }
@@ -143,14 +151,23 @@ export async function recordTap({ contactId, on, onMessageId = "", button, text,
     $set: { outcome: button.outcome, lastButton: button.text, lastButtonAt: tappedAt },
     $push: { taps: { $each: [{ at: tappedAt, button: button.text, on: on || "", next: button.next }], $slice: -50 } },
   });
-  if (button.next) d.kick();
   return { queued: !!button.next, template: button.next };
+}
+
+/** One message somebody is waiting for: sent straight away, or first in the queue when too many are going. */
+async function sendSoon(job, contact, d) {
+  const now = !!d.sendNow?.hasRoom();
+  const made = await d.createJobs([now ? { ...job, status: "sending", startedAt: d.now() } : job]);
+  if (job.template === "first") await d.markQueued([contact._id]);
+  if (!now) d.kick();
+  // Only when this call made the job: the same tap or form, seen twice, is sent once
+  else if (made?.length) d.sendNow(made[0], contact);
 }
 
 /* ── The queue ───────────────────────────────────────────────────────────── */
 
-async function sendJob(job, d) {
-  const contact = await d.findContact(job.contactId);
+async function sendJob(job, d, person) {
+  const contact = person || await d.findContact(job.contactId);
   const t = TEMPLATES[job.template];
   let result;
   if (!contact) result = { success: false, failureReason: "Removed from the list before it was sent." };
@@ -162,6 +179,7 @@ async function sendJob(job, d) {
         templateVars: t.usesName ? { "{{1}}": name } : {},
         messageBody: `${t.label} (${t.name}) for ${name}`,
         forceTemplate: true, // the buttons only exist on the template
+        reuseTemplate: true, // does not read the template from Odoo again for every message
       });
     } catch (err) {
       result = { success: false, failureReason: err.message };
@@ -172,13 +190,14 @@ async function sendJob(job, d) {
   const failureReason = ok ? "" : result?.failureReason === "Template Deleted or Inactive"
     ? `The template "${t.name}" is not approved in Odoo.` : result?.failureReason || "Unknown reason";
   const sentAt = d.now();
-  await d.updateJob(job._id, { status: ok ? "sent" : "failed", messageId, failureReason, sentAt: ok ? sentAt : null });
-  if (contact) {
-    await d.updateContact(contact._id, { $set: {
+  await Promise.all([
+    d.updateJob(job._id, { status: ok ? "sent" : "failed", messageId, failureReason, sentAt: ok ? sentAt : null }),
+    contact && d.updateContact(contact._id, { $set: {
       template: job.template, sendStatus: ok ? "Sent" : "Failed", failureReason, messageId, sentAt: ok ? sentAt : null,
       ...(job.kind === "first" ? { first: ok ? "sent" : "failed" } : {}),
-    } });
-  }
+    } }),
+  ]);
+  if (ok) d.expectReplies?.();
   return { ok, failureReason };
 }
 
@@ -189,6 +208,7 @@ export async function runQueue(deps) {
   await d.failStale(new Date(d.now() - STALE_MS), new Date(d.now() - LATE_MS));
   let failsInARow = 0;
   while (d.sendingOn()) {
+    const began = d.now();
     const job = await d.claimJob();
     if (!job) break;
     const r = await sendJob(job, d);
@@ -201,19 +221,24 @@ export async function runQueue(deps) {
       await stopFirst(out.stopped, d);
       failsInARow = 0;
     }
-    await d.wait(GAP_MS);
+    await d.wait(Math.max(200, GAP_MS - (d.now() - began)));
   }
   return out;
 }
 
 let running = false;
+let again = false; // something was added while the queue was finishing
 /** Starts the queue if it is not already going. Never throws. */
 export async function kickQueue() {
+  again = true;
   if (running) return;
   running = true;
   try {
-    const r = await runQueue();
-    if (r.sent || r.failed) console.log(`[VerificationFlow] ${r.sent} sent, ${r.failed} failed.${r.stopped ? ` ${r.stopped}` : ""}`);
+    while (again) {
+      again = false;
+      const r = await runQueue();
+      if (r.sent || r.failed) console.log(`[VerificationFlow] ${r.sent} sent, ${r.failed} failed.${r.stopped ? ` ${r.stopped}` : ""}`);
+    }
   } catch (err) {
     console.error("[VerificationFlow] queue error:", err.message);
   } finally {
@@ -221,8 +246,42 @@ export async function kickQueue() {
   }
 }
 
+/**
+ * Sends one message straight away, next to the queue (the answer to a tap, the
+ * first message after the full form, or one sent by hand). hasRoom() says
+ * whether one more fits; when not, the caller leaves it to the queue.
+ */
+export function makeSendNow(getDeps, max = SENDS_AT_ONCE) {
+  let going = 0;
+  const sendNow = async (job, contact) => {
+    going += 1;
+    try {
+      const d = await getDeps();
+      const r = await sendJob(job, d, contact);
+      const since = new Date(job.tappedAt || job.startedAt);
+      console.log(`[VerificationFlow] ${TEMPLATES[job.template].name} ${r.ok ? `sent in ${((d.now() - since) / 1000).toFixed(1)}s` : `failed: ${r.failureReason}`}`);
+    } catch (err) {
+      console.error("[VerificationFlow] Sending failed:", err.message); // failStale marks it failed
+    } finally {
+      going -= 1;
+    }
+  };
+  sendNow.hasRoom = () => going < max;
+  return sendNow;
+}
+const sendNow = makeSendNow(() => defaultDeps());
+
+/** Reads the templates from Odoo ahead of time, so the next tap does not wait for that. */
+async function warmTemplates() {
+  if (!flowSendingOn()) return;
+  const { knownTemplate } = await import("./whatsappService.js");
+  for (const t of Object.values(TEMPLATES)) await knownTemplate(t.name, { maxAgeMs: 15 * 60 * 1000 }).catch(() => null);
+}
+
 export function startVerificationFlow() {
   console.log("[VerificationFlow] Queue starting — checked every 15s");
+  setTimeout(warmTemplates, 25 * 1000);
+  setInterval(warmTemplates, 20 * 60 * 1000);
   setInterval(kickQueue, 15 * 1000);
 }
 
@@ -252,6 +311,37 @@ export async function queueFirst({ limit = 0 } = {}, deps) {
   return { queued: people.length };
 }
 
+/**
+ * A tutor just submitted the full registration form: puts them on the list and
+ * queues the first message. Called by registerTutor() in tutorRegistration.js.
+ *
+ * Once per number: somebody who already had the first message (from an Excel
+ * list, or an earlier form) does not get it again; if it failed, it is tried
+ * once more. With sending off they are only added, as "Not sent yet".
+ */
+export async function firstAfterFullForm({ _id, name, phone, whatsapp } = {}, deps) {
+  const number = cleanNumber(whatsapp) || cleanNumber(phone);
+  if (!number) return { queued: false, why: "no valid mobile number" };
+  const d = deps || (await defaultDeps());
+  let contact = await d.findContactByPhone(number);
+  if (!contact) {
+    await d.addContacts([{ phone: number, name: tidyName(name), file: FULL_FORM }]);
+    contact = await d.findContactByPhone(number);
+  } else if (!contact.name && tidyName(name)) {
+    await d.updateContact(contact._id, { $set: { name: tidyName(name) } });
+    contact = { ...contact, name: tidyName(name) };
+  }
+  if (!contact) return { queued: false, why: "could not be added to the list" };
+  if (contact.first === "queued" || contact.first === "sent") return { queued: false, why: `first message already ${contact.first}` };
+  if (!d.sendingOn()) return { queued: false, why: "sending is switched off" };
+  await sendSoon({
+    // The same key as queueFirst(), so a press of "Send" meanwhile cannot send it twice
+    key: contact.first === "failed" ? `form:${_id}` : `first:${contact._id}`,
+    contactId: contact._id, phone: number, template: "first", kind: "first", priority: 0,
+  }, contact, d);
+  return { queued: true };
+}
+
 /** Takes first messages that have not gone yet out of the queue again. */
 export async function stopFirst(reason, deps) {
   const d = deps || (await defaultDeps());
@@ -267,13 +357,11 @@ export async function sendOne({ contactId, template }, deps) {
   const contact = await d.findContact(contactId);
   if (!contact) return { ok: false, reason: "This person is not on the list any more." };
   if (await d.hasWaitingJob(contact._id)) return { ok: false, reason: "A message to this person is already on its way." };
-  await d.createJobs([{
+  await sendSoon({
     key: `manual:${contact._id}:${Math.floor(d.now() / 10000)}`, contactId: contact._id, phone: contact.phone, template,
     // A first message sent by hand counts as their first message
     kind: template === "first" ? "first" : "manual", priority: 0,
-  }]);
-  if (template === "first") await d.markQueued([contact._id]);
-  d.kick();
+  }, contact, d);
   return { ok: true };
 }
 
@@ -324,8 +412,9 @@ export const FILTERS = {
 let templateCache = { at: 0, rows: null };
 
 export async function defaultDeps() {
-  const [{ default: mongoose }, { default: Contact }, { default: Job }, wa] = await Promise.all([
+  const [{ default: mongoose }, { default: Contact }, { default: Job }, wa, inbound] = await Promise.all([
     import("mongoose"), import("../models/VerificationContact.js"), import("../models/VerificationJob.js"), import("./whatsappService.js"),
+    import("./odooInboundSync.js"),
   ]);
   const states = () => mongoose.connection.db.collection("syncstates");
   const STATE = { key: "verification_flow" };
@@ -338,17 +427,20 @@ export async function defaultDeps() {
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     kick: () => { kickQueue(); },
     sendingOn: flowSendingOn,
+    sendNow,
+    expectReplies: inbound.expectReplies,
     send: (options) => wa.sendWhatsAppToTutor(options),
 
     findJobByMessage: (id) => Job.findOne({ messageId: id }).lean(),
     findContact: (id) => Contact.findById(id).lean(),
+    findContactByPhone: (phone) => Contact.findOne({ phone }).lean(),
     findMessagedContact: (phone, since) => Contact.findOne({ phone, sentAt: { $gte: since } }).lean(),
     updateContact: (id, change) => Contact.updateOne({ _id: id }, change),
     updateJob: (id, set) => Job.updateOne({ _id: id }, { $set: set }),
     recentReplies: (contactId, since) => Job.find({ contactId, kind: "reply", createdAt: { $gte: since } }, { key: 1, template: 1, onMessageId: 1, tappedAt: 1 }).lean(),
     hasWaitingJob: (contactId) => Job.exists({ contactId, status: { $in: ["queued", "sending"] } }),
     // ordered: false carries on past a key that is already there
-    createJobs: async (jobs) => { if (jobs.length) await Job.insertMany(jobs, { ordered: false }).catch(ignoreDuplicates); },
+    createJobs: async (jobs) => (jobs.length ? Job.insertMany(jobs, { ordered: false }).catch(ignoreDuplicates) : []), // the ones it made
     claimJob: () => Job.findOneAndUpdate({ status: "queued" }, { $set: { status: "sending", startedAt: new Date() } },
       { sort: { priority: 1, createdAt: 1 }, new: true }).lean(),
     async failStale(startedBefore, tappedBefore) {
