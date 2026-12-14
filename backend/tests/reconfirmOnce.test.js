@@ -55,26 +55,44 @@ test("the re-confirmation shows the class as an ordinal with the board ({{2}})",
   try {
     const r = await reconfirmRequirement({ ...lead, wards: [{ classGrade: "3", curriculum: "CBSE" }] }, { dryRun: true });
     assert.equal(r.templateVars["{{2}}"], "3rd CBSE");
-    assert.match(r.messageBody, /Grade\(s\): \*3rd CBSE\*/);
+    assert.match(r.messageBody, /Grade\(s\): 3rd CBSE\*/);
   } finally { restore(); }
 });
 
-test("re_confirmation_v2: the parent's name, the sessions line, and nine variables at most", async () => {
+test("re_confirmation_v2 (14 Dec 2026 wording): all ten values, each on its own line", async () => {
   const restore = useRecorded([]);
   try {
-    const r = await reconfirmRequirement({ ...lead, parentName: " Priya Sharma ", preferredTime: "Evening (5-7 PM)", daysPerWeek: 5, hoursPerDay: 1.5,
-      planType: "x-plan", monthlyFees: 4500, wards: [{ classGrade: "8", curriculum: "CBSE" }] }, { dryRun: true });
+    const r = await reconfirmRequirement({ ...lead, parentName: " Priya Sharma ", area: "Bellandur", city: "Bangalore", preferredGender: "Female",
+      classTimingSlot: "4:30 PM – 6:00 PM", preferredTime: "5 Days • 1.5 Hr (ADVANCE)", daysPerWeek: 5, hoursPerDay: 1.5, planType: "advance", monthlyFees: 4500,
+      wards: [{ studentName: "Aarav ", classGrade: "8", curriculum: "CBSE", subjectsNeeded: ["Mathematics", "Science"] }] }, { dryRun: true });
     assert.deepEqual(r.templateVars, {
-      "{{1}}": "Priya Sharma", "{{2}}": "8th CBSE", "{{6}}": "Evening (5-7 PM)",
-      "{{7}}": "Five (5) Days a week, 1.5 Hr each", "{{8}}": "x-plan", "{{9}}": "4500",
+      "{{1}}": "Priya Sharma", "{{2}}": "8th CBSE", "{{3}}": "Mathematics, Science", "{{4}}": "Bellandur, Bangalore", "{{5}}": "Female",
+      "{{6}}": "4:30 PM – 6:00 PM", // the class time, not the plan summary
+      "{{7}}": "Five (5) Days a week, 1.5 Hr each", "{{8}}": "Advance Growth Plan", "{{9}}": "4500", "{{10}}": "Aarav",
     });
-    assert.match(r.messageBody, /^Hello \*Priya Sharma,\*/);
-    assert.match(r.messageBody, /Sessions: \*Five \(5\) Days a week, 1\.5 Hr each\*/);
-    // {{3}}–{{5}} come from the Odoo lead; nothing at {{10}} or above
-    assert.ok(Object.keys(r.templateVars).every((k) => Number(k.replace(/\D/g, "")) <= 9));
-    const noName = await reconfirmRequirement({ ...lead, parentName: "" }, { dryRun: true });
-    assert.equal(noName.templateVars["{{1}}"], "Parent");
-    assert.equal(noName.templateVars["{{7}}"], "—");
+    assert.match(r.messageBody, /^Hi \*Mr\.\/Ms\. Priya Sharma!\*, Thanks for sharing \*Aarav's\* tutor preferences/);
+    assert.match(r.messageBody, /Class Timing: 4:30 PM – 6:00 PM\*/);
+    assert.match(r.messageBody, /Reply \*YES\*/);
+  } finally { restore(); }
+});
+
+test("two children on one enquiry: both names, classes and all their subjects", async () => {
+  const restore = useRecorded([]);
+  try {
+    const { templateVars: v } = await reconfirmRequirement({ ...lead, wards: [
+      { studentName: "Aarav", classGrade: "8", curriculum: "CBSE", subjectsNeeded: ["Mathematics"] },
+      { studentName: "Diya", classGrade: "5", curriculum: "ICSE", subjectsNeeded: ["Mathematics", "English"] }] }, { dryRun: true });
+    assert.deepEqual([v["{{10}}"], v["{{2}}"], v["{{3}}"]], ["Aarav & Diya", "8th CBSE, 5th ICSE", "Mathematics, English"]);
+  } finally { restore(); }
+});
+
+test("nothing is sent blank when the enquiry is missing details", async () => {
+  const restore = useRecorded([]);
+  try {
+    const { templateVars: v } = await reconfirmRequirement({ ...lead, parentName: "", wards: [], preferredTime: "3 Days • 1 Hr (ELITE)" }, { dryRun: true });
+    assert.equal(Object.keys(v).length, 10);
+    assert.deepEqual([v["{{1}}"], v["{{6}}"], v["{{7}}"], v["{{10}}"]], ["Parent", "—", "—", "your child"]);
+    assert.ok(Object.values(v).every((x) => x && x.trim()));
   } finally { restore(); }
 });
 

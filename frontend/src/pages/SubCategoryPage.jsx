@@ -22,6 +22,8 @@ export default function SubCategoryPage() {
       <div className="mx-auto max-w-5xl px-6 py-16">
         {/* SEO */}
         <Helmet>
+          {/* Thin legacy page: the full subject and class pages are indexed instead */}
+          <meta name="robots" content="noindex, follow" />
           <title>
             {subData.name} Tuition in Bangalore | Saraswati Tutorial
           </title>

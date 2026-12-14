@@ -1,4 +1,5 @@
 import { Star, Quote, UserRound } from "lucide-react";
+import Seo from "../components/seo/Seo";
 
 const testimonials = [
   {
@@ -42,6 +43,11 @@ const testimonials = [
 export default function Testimonials() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <Seo
+        title="Parent Testimonials | Saraswati Tutorials Bangalore"
+        description="What parents and students say about home tuition with Saraswati Tutorials in Bangalore."
+        path="/testimonials"
+      />
       <section className="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-900 px-6 py-20 text-white">
         <div className="mx-auto max-w-6xl text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-blue-300">

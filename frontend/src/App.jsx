@@ -6,26 +6,42 @@ import HomePage from "./pages/HomePage";
 import MumbaiPage from "./pages/MumbaiPage";
 import ParentOnboarding from "./pages/ParentOnboarding";
 import AnalyticsTracker from "./components/AnalyticsTracker";
+import { NoIndex, SiteDefaults } from "./components/seo/Seo";
+import { SEO_PATHS } from "./seo/routes";
+import { APP_SHELL_CLASS } from "./appShell";
+
 
 // Every other page is downloaded only when it is opened, so visitors do not
 // download the admin dashboard and admins do not download the public pages.
 // If a page file is missing (the site was updated while this tab was open), reload once.
+// page.preload() downloads it in advance; React then renders it without a loading state.
 function lazyPage(importPage) {
-  return lazy(() =>
-    importPage()
-      .then((module) => {
-        sessionStorage.removeItem("pageReloadedForUpdate");
-        return module;
-      })
-      .catch((error) => {
-        if (!sessionStorage.getItem("pageReloadedForUpdate")) {
-          sessionStorage.setItem("pageReloadedForUpdate", "1");
-          window.location.reload();
-          return new Promise(() => {});
-        }
-        throw error;
-      })
+  let loaded = null;
+  const load = () =>
+    importPage().then((module) => {
+      loaded = module;
+      return module;
+    });
+  const Page = lazy(() =>
+    // Already downloaded: hand React the module straight away (no "Loading..." flash)
+    loaded
+      ? { then: (resolve) => resolve(loaded) }
+      : load()
+          .then((module) => {
+            sessionStorage.removeItem("pageReloadedForUpdate");
+            return module;
+          })
+          .catch((error) => {
+            if (!sessionStorage.getItem("pageReloadedForUpdate")) {
+              sessionStorage.setItem("pageReloadedForUpdate", "1");
+              window.location.reload();
+              return new Promise(() => {});
+            }
+            throw error;
+          })
   );
+  Page.preload = load;
+  return Page;
 }
 
 const AdminDashboard = lazyPage(() => import("./pages/AdminDashboard"));
@@ -53,6 +69,15 @@ const TeacherLogin = lazyPage(() => import("./pages/TeacherLogin"));
 const TeacherDashboard = lazyPage(() => import("./pages/TeacherDashboard"));
 const ParentPortal = lazyPage(() => import("./pages/ParentPortal"));
 const ParentDashboardPreview = lazyPage(() => import("./pages/ParentDashboardPreview"));
+// Subject, class, board, area and About pages (content in seo/content.js)
+const SeoPage = lazyPage(() => import("./pages/SeoPage"));
+
+// Pages that arrive prerendered (scripts/prerender.mjs): main.jsx downloads their code
+// before React starts, so the prerendered HTML is swapped for an identical page.
+export function preloadRoute(pathname) {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return SEO_PATHS.includes(path) ? SeoPage.preload() : Promise.resolve();
+}
 
 // Admin Protected Route
 function ProtectedRoute({ children }) {
@@ -72,8 +97,27 @@ function TutorProtectedRoute({ children }) {
   return token ? children : <Navigate to="/teacher/login" replace />;
 }
 
+// Logins, dashboards, payment and one-time links: kept out of search results
+function Private({ children }) {
+  return (
+    <>
+      <NoIndex />
+      {children}
+    </>
+  );
+}
+
+function NotFound() {
+  return (
+    <>
+      <NoIndex title="Page not found | Saraswati Tutorials" />
+      <h1>404 - Page Not Found</h1>
+    </>
+  );
+}
+
 export default function App() {
-  const host = window.location.hostname;
+  const host = typeof window !== "undefined" ? window.location.hostname : "";
 
   const isMumbaiSubdomain =
     host === "mumbai.saraswatitutorial.com" ||
@@ -87,7 +131,8 @@ export default function App() {
 
   return (
     <HelmetProvider>
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200">
+      <div className={APP_SHELL_CLASS}>
+        <SiteDefaults />
         <AnalyticsTracker />
         <Suspense fallback={<div className="py-24 text-center text-sm font-semibold text-slate-500">Loading...</div>}>
         <Routes>
@@ -105,46 +150,54 @@ export default function App() {
 
           <Route path="/mumbai" element={<MumbaiPage />} />
 
+          {SEO_PATHS.map((path) => (
+            <Route key={path} path={path} element={<SeoPage />} />
+          ))}
+
           <Route path="/blogs" element={<BlogPage />} />
           <Route path="/blogs/:slug" element={<BlogDetail />} />
           <Route path="/parent-enquiry" element={<ParentEnquiryForm />} />
-          <Route path="/thank-you" element={<ThankYou />} />
-          <Route path="/tutor-feedback/:token" element={<TutorFeedback />} />
-          <Route path="/demo-time/:token" element={<DemoTimePicker />} />
+          <Route path="/thank-you" element={<Private><ThankYou /></Private>} />
+          <Route path="/tutor-feedback/:token" element={<Private><TutorFeedback /></Private>} />
+          <Route path="/demo-time/:token" element={<Private><DemoTimePicker /></Private>} />
           <Route path="/tutor-verification" element={<TutorRegistration />} />
-          <Route path="/partial-verification" element={<PartialTutorForm />} />
-          <Route path="/join-community" element={<JoinCommunity />} />
+          <Route path="/partial-verification" element={<Private><PartialTutorForm /></Private>} />
+          <Route path="/join-community" element={<Private><JoinCommunity /></Private>} />
           <Route path="/tutor-register" element={<Navigate to="/tutor-verification" replace />} />
-          <Route path="/payment" element={<PaymentPage />} />
+          <Route path="/payment" element={<Private><PaymentPage /></Private>} />
 
           {/* Teacher & Parent Portal Routes */}
-          <Route path="/teacher/login" element={<TeacherLogin />} />
+          <Route path="/teacher/login" element={<Private><TeacherLogin /></Private>} />
           <Route path="/teacher-login" element={<Navigate to="/teacher/login" replace />} />
           <Route
             path="/teacher/dashboard"
             element={
-              <TutorProtectedRoute>
-                <TeacherDashboard />
-              </TutorProtectedRoute>
+              <Private>
+                <TutorProtectedRoute>
+                  <TeacherDashboard />
+                </TutorProtectedRoute>
+              </Private>
             }
           />
-          <Route path="/parent/login" element={<ParentPortal />} />
+          <Route path="/parent/login" element={<Private><ParentPortal /></Private>} />
           <Route path="/parent/attendance" element={<Navigate to="/parent/login" replace />} />
           <Route path="/parent-dashboard" element={<ParentDashboardPreview />} />
 
           {/* Admin Login */}
-          <Route path="/admin-login" element={<AdminLogin />} />
+          <Route path="/admin-login" element={<Private><AdminLogin /></Private>} />
 
           {/* Blog Editor Login */}
-          <Route path="/blog-login" element={<BlogLogin />} />
+          <Route path="/blog-login" element={<Private><BlogLogin /></Private>} />
 
           {/* Admin Dashboard */}
           <Route
             path="/admin"
             element={
-              <ProtectedRoute>
-                <AdminDashboard />
-              </ProtectedRoute>
+              <Private>
+                <ProtectedRoute>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              </Private>
             }
           />
 
@@ -152,9 +205,11 @@ export default function App() {
           <Route
             path="/admin/blogs"
             element={
-              <BlogProtectedRoute>
-                <AdminBlogEditor />
-              </BlogProtectedRoute>
+              <Private>
+                <BlogProtectedRoute>
+                  <AdminBlogEditor />
+                </BlogProtectedRoute>
+              </Private>
             }
           />
 
@@ -168,7 +223,7 @@ export default function App() {
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/disclaimer" element={<Disclaimer />} />
 
-          <Route path="*" element={<h1>404 - Page Not Found</h1>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
       </div>

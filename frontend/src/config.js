@@ -5,8 +5,11 @@
 // service saraswati-backend.
 const FROM_VERCEL = String(import.meta.env.VITE_API_BASE || "").trim().replace(/\/+$/, "");
 
+// The live backend (also used at build time by scripts/prerender.mjs for the blog sitemap)
+export const LIVE_API_BASE = FROM_VERCEL || "https://saraswati-backend-1i4z.onrender.com/api";
+
+// (No window while pages are prerendered at build time.)
+const host = typeof window !== "undefined" ? window.location.hostname : "";
+
 export const API_BASE =
-  window.location.hostname === "localhost" ||
-  window.location.hostname === "127.0.0.1"
-    ? "http://localhost:5001/api"
-    : FROM_VERCEL || "https://saraswati-backend-1i4z.onrender.com/api";
+  host === "localhost" || host === "127.0.0.1" ? "http://localhost:5001/api" : LIVE_API_BASE;

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { API_BASE } from "../config";
+import Seo from "../components/seo/Seo";
 
 const fallbackCategories = [
   "All",
@@ -214,6 +215,11 @@ export default function BlogPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
+      <Seo
+        title="Tuition Blog for Parents & Students | Saraswati Tutorials"
+        description="Study tips, exam preparation advice and guidance on choosing a home tutor in Bangalore, from the Saraswati Tutorials team."
+        path="/blogs"
+      />
       <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between px-4 sm:px-6 py-4">
           <div>

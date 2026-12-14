@@ -1051,6 +1051,7 @@
         </div>
       </div>
       <div id="modes"></div>
+      <div id="undelivered"></div>
       <div id="error"></div>
       <div id="notices"></div>
 
@@ -1796,7 +1797,7 @@ function menuFor(section, rows) {
   if (section === "whatsapp") {
     const n = (MODULES.escalation.data || {}).counts || {};
     return '<div class="group">WhatsApp</div>' +
-      menuButton({ go: "escalation|open", label: "Human escalation", icon: "users", n: n.open, current: view === "escalation" && esca.filter === "open", problem: true }) +
+      menuButton({ go: "escalation|open", label: "Human escalation", icon: "users", n: escOpenAll(), current: view === "escalation" && esca.filter === "open", problem: true }) +
       menuButton({ go: "templates|", label: "WhatsApp templates", icon: "chat", current: view === "templates" }) +
       '<div class="group">Needs a person</div>' + ESC_FILTERS.filter((f) => f.key !== "open").map((f) => menuButton({ go: "escalation|" + f.key, label: f.label, icon: f.icon, n: n[f.key],
         current: view === "escalation" && esca.filter === f.key, problem: f.problem })).join("");
@@ -1808,7 +1809,23 @@ function menuFor(section, rows) {
   }).join("");
 }
 
+// Everything open in Human escalation, whatever days its page shows: an item
+// nobody solved must not leave the badge at midnight.
+const escOpenAll = () => (MODULES.escalation.data || {}).openAll || 0;
+
+// On every page, until somebody presses "Working on it" or "Solved": WhatsApp
+// messages that did not arrive after the automatic resends.
+function renderUndelivered() {
+  const u = (MODULES.escalation.data || {}).undelivered;
+  const e = u && u.newest[0];
+  const html = !e ? "" : '<div class="notice err" role="alert"><b>' + plural(u.count, "WhatsApp message") + " did not reach the person, and nobody has picked " + (u.count === 1 ? "it" : "them") + " up.</b> " +
+    (u.count === 1 ? "" : "Newest: ") + esc([e.name, e.phone].filter(Boolean).join(", ") || "unknown number") + (e.template ? ", " + esc(e.template) : "") + ", " + esc(when(e.at)) + ". " +
+    '<button class="link-btn" data-undelivered>See ' + (u.count === 1 ? "it" : "them") + "</button></div>";
+  if (el("undelivered").innerHTML !== html) el("undelivered").innerHTML = html;
+}
+
 function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
+  renderUndelivered();
   const here = sectionOf(view);
   const badge = {
     send: lastData ? rows.filter((b) => inSendFilter(b, "all")).length : 0,
@@ -1817,7 +1834,7 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
     feedback: lastData ? feedbackRows(rows).filter((x) => x.f.submittedAt && Date.now() - new Date(x.f.submittedAt) < 7 * 864e5).length : 0,
     health: healthProblems(),
     verification: ((MODULES.verification.data || {}).counts || {}).todo || 0,
-    whatsapp: ((MODULES.escalation.data || {}).counts || {}).open || 0,
+    whatsapp: escOpenAll(),
     tools: TOOL_ORDER.reduce((n, k) => n + moduleProblems(k), 0),
   };
   el("rail").innerHTML = SECTIONS.map((s) => {
@@ -4455,6 +4472,13 @@ setInterval(() => {
 }, 30000);
 // The badge in the menu, wherever you are
 setInterval(() => { if (TOKEN && !document.hidden && view !== "escalation") loadModule("escalation"); }, 120000);
+
+el("undelivered").addEventListener("click", (e) => {
+  if (!e.target.closest("[data-undelivered]")) return;
+  setView("escalation");
+  escShow({ filter: "bounce", period: "all", q: "", page: 0 });
+  window.scrollTo(0, 0);
+});
 
 el("healthBody").addEventListener("input", (e) => {
   if (e.target.matches("[data-esc-q]")) { esca.q = e.target.value; clearTimeout(escTimer); escTimer = setTimeout(() => escShow({ page: 0 }), 300); }

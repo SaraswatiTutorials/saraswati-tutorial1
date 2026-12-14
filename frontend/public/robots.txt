@@ -1,9 +1,63 @@
+# robots.txt for saraswatitutorial.com
+#
+# Search engines and AI search assistants are welcome on every public page.
+# Private areas (logins, dashboards, payment and one-time links) are kept out.
+# A crawler that has its own group below follows only that group, so each group
+# repeats the private paths.
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /blog-login
+Disallow: /teacher/
+Disallow: /parent/
+Disallow: /tutor-feedback/
+Disallow: /demo-time/
+Disallow: /payment
+Disallow: /thank-you
+Disallow: /partial-verification
+Disallow: /api/
 
-Disallow: /admin/
-Disallow: /blog-editor/
+# AI search and answer engines: OpenAI (ChatGPT search), Perplexity, Anthropic
+# (Claude), Google Gemini, Apple. These fetch pages to answer questions and link
+# back to the site.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+Disallow: /blog-login
+Disallow: /teacher/
+Disallow: /parent/
+Disallow: /tutor-feedback/
+Disallow: /demo-time/
+Disallow: /payment
+Disallow: /thank-you
+Disallow: /partial-verification
+Disallow: /api/
+
+# OpenAI's training crawler, kept separate from OAI-SearchBot on purpose: it decides
+# whether the site's text may be used to train OpenAI models, not whether the site
+# appears in ChatGPT search. Allowed for now. To opt out of training while staying
+# in ChatGPT search, change "Allow: /" below to "Disallow: /".
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /blog-login
+Disallow: /teacher/
+Disallow: /parent/
+Disallow: /tutor-feedback/
+Disallow: /demo-time/
+Disallow: /payment
+Disallow: /thank-you
+Disallow: /partial-verification
 Disallow: /api/
 
 Sitemap: https://saraswatitutorial.com/sitemap.xml

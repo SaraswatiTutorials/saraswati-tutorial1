@@ -24,6 +24,7 @@ const FIRST_LOOK_DAYS = 30; // the first run starts this far back
 const LOOK_BACK_DAYS = 3; // later runs, so a server that was down misses nothing
 const SAME_BOUNCE_MS = 2 * DAY;
 const SWEEP_MINUTES = 2;
+const STILL_TRYING_MS = 15 * 60 * 1000; // bounceResend.js sends again for about this long before it gives up
 const REACHED = ["delivered", "read", "replied"];
 export const PAGE_SIZE = 50;
 
@@ -250,10 +251,16 @@ export function dayRange(period, now = new Date()) {
 export async function listEscalations({ filter = "open", q = "", page = 0, period = "today" } = {}, deps) {
   const d = deps || (await defaultDeps());
   const range = dayRange(String(period), d.now());
-  const [counts, all, list, state] = await Promise.all([d.counts(range), range.from ? d.counts({}) : null, d.list({ filter, q, page, range }), d.state()]);
+  const [counts, all, list, state, undelivered] = await Promise.all([
+    d.counts(range), range.from ? d.counts({}) : null, d.list({ filter, q, page, range }), d.state(),
+    d.undelivered(new Date(d.now() - STILL_TRYING_MS)),
+  ]);
   const watches = await d.watches(list.rows.filter((e) => e.kind === "bounce").flatMap((e) => e.messageIds));
   const watchOf = (e) => watches.find((w) => w.history.some((h) => e.messageIds.includes(Number(h.messageId))));
   return {
+    // openAll and undelivered are for every day: the menu badge and the bar at the top of
+    // Panel 2 must not lose an unsolved item at midnight
+    openAll: (all || counts).open, undelivered,
     counts, otherDays: all ? all.open - counts.open : 0, period, filter, q, page: list.page, pages: list.pages, total: list.total, checkedAt: state?.updatedAt || null, error: state?.error || "",
     items: list.rows.map((e) => ({
       id: String(e._id), kind: e.kind, name: e.name, phone: e.phone, who: e.who, requirementId: e.requirementId, title: e.title, detail: e.detail,
@@ -403,6 +410,14 @@ export async function defaultDeps() {
       { $group: { _id: "$templateId", all: { $sum: 1 }, reached: { $sum: { $cond: [{ $gt: [{ $size: { $setIntersection: [{ $ifNull: ["$tries.state", []] }, REACHED] } }, 0] }, 1, 0] } } } },
     ])).map((g) => ({ templateId: g._id, reached: g.reached, not: g.all - g.reached })),
 
+    // Bounced, and nobody has picked it up: how many, and the newest few
+    async undelivered(before) {
+      const query = { kind: "bounce", status: "open", at: { $lt: before } };
+      const [count, newest] = await Promise.all([
+        Escalation.countDocuments(query), Escalation.find(query, { name: 1, phone: 1, who: 1, template: 1, at: 1 }).sort({ at: -1 }).limit(3).lean(),
+      ]);
+      return { count, newest: newest.map((e) => ({ name: e.name, phone: e.phone, who: e.who, template: e.template, at: e.at })) };
+    },
     async counts(range) {
       const keys = Object.keys(FILTERS);
       const n = await Promise.all(keys.map((k) => Escalation.countDocuments({ ...FILTERS[k], ...onDays(range) })));

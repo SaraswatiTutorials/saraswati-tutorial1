@@ -1,0 +1,53 @@
+// Paths of the SEO pages (content in ./content.js). Only the paths live here, so the
+// main bundle can register the routes without loading the page content.
+// content.js throws at build time if the two lists ever disagree.
+export const SEO_PATHS = [
+  "/about-us",
+  "/tuition-services",
+  "/areas-we-serve",
+  "/maths-home-tuition-bangalore",
+  "/physics-home-tuition-bangalore",
+  "/chemistry-home-tuition-bangalore",
+  "/biology-home-tuition-bangalore",
+  "/english-tuition-bangalore",
+  "/class-10-tuition-bangalore",
+  "/class-12-tuition-bangalore",
+  "/cbse-tuition-bangalore",
+  "/icse-tuition-bangalore",
+  "/online-tuition-bangalore",
+  "/home-tuition-whitefield",
+  "/home-tuition-marathahalli",
+  "/home-tuition-electronic-city",
+  "/home-tuition-hsr-layout",
+  "/home-tuition-indiranagar",
+  "/home-tuition-koramangala",
+  "/home-tuition-sarjapur-road",
+  "/home-tuition-jayanagar",
+  "/home-tuition-bellandur",
+  "/home-tuition-yelahanka",
+];
+
+// Links shown in the site footer
+export const FOOTER_SERVICE_LINKS = [
+  { path: "/maths-home-tuition-bangalore", label: "Maths Home Tuition" },
+  { path: "/physics-home-tuition-bangalore", label: "Physics Home Tuition" },
+  { path: "/chemistry-home-tuition-bangalore", label: "Chemistry Home Tuition" },
+  { path: "/class-10-tuition-bangalore", label: "Class 10 Tuition" },
+  { path: "/class-12-tuition-bangalore", label: "Class 12 Tuition" },
+  { path: "/cbse-tuition-bangalore", label: "CBSE Tuition" },
+  { path: "/icse-tuition-bangalore", label: "ICSE Tuition" },
+  { path: "/online-tuition-bangalore", label: "Online Tuition" },
+];
+
+export const FOOTER_AREA_LINKS = [
+  { path: "/home-tuition-whitefield", label: "Whitefield" },
+  { path: "/home-tuition-marathahalli", label: "Marathahalli" },
+  { path: "/home-tuition-bellandur", label: "Bellandur" },
+  { path: "/home-tuition-sarjapur-road", label: "Sarjapur Road" },
+  { path: "/home-tuition-hsr-layout", label: "HSR Layout" },
+  { path: "/home-tuition-koramangala", label: "Koramangala" },
+  { path: "/home-tuition-indiranagar", label: "Indiranagar" },
+  { path: "/home-tuition-jayanagar", label: "Jayanagar" },
+  { path: "/home-tuition-electronic-city", label: "Electronic City" },
+  { path: "/home-tuition-yelahanka", label: "Yelahanka" },
+];

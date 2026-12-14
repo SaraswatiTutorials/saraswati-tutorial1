@@ -88,11 +88,14 @@ const itemVariants = {
 
 export default function PlansSection() {
   const [activePlan, setActivePlan] = useState(null);
+  // (No localStorage while the home page is prerendered at build time.)
   const [selectedClass, setSelectedClass] = useState(() => {
-    const saved = localStorage.getItem("selectedClass");
+    const saved = typeof localStorage !== "undefined" ? localStorage.getItem("selectedClass") : null;
     return CLASS_OPTIONS.includes(saved) ? saved : "Grade 6"; // a retired value such as "Grade 3" falls back
   });
-  const [selectedBoard, setSelectedBoard] = useState(() => localStorage.getItem("selectedBoard") || "CBSE");
+  const [selectedBoard, setSelectedBoard] = useState(
+    () => (typeof localStorage !== "undefined" && localStorage.getItem("selectedBoard")) || "CBSE"
+  );
   const detailsRef = useRef(null);
   
   // Smooth scroll to the details section when activePlan changes

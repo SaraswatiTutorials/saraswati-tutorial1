@@ -32,6 +32,7 @@ import {
   cycleForClassDate,
   refreshPastCycleCount,
   todayIST,
+  tuitionFeeStatus,
 } from "../utils/packageCycle.js";
 
 export { addOneMonth };
@@ -186,6 +187,7 @@ export async function formatStudentCard(lead) {
     cycleEndDate: activeCycleData?.endDate || "",
     cycleDateRange: activeCycleData?.dateRangeDisplay || "",
     packageStatus,
+    tuitionFee: tuitionFeeStatus(cycles, currentCycle),
     packageHistory: lead.packageHistory || [],
     cycles: cycles.map((c) => ({
       cycleNumber: c.cycleNumber,
@@ -814,6 +816,8 @@ router.get("/tutor-hours", verifyToken(["admin"]), async (req, res) => {
 // =============================================================
 // GET: Admin Alerts (Self-healing list of notifications)
 // =============================================================
+const FEE_ALERT_DAYS = 30; // how long a completed month stays in the alerts
+
 router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
   try {
     const alerts = [];
@@ -831,7 +835,7 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
         },
         { $match: { missedCount: { $gt: 2 } } },
       ]),
-      // Condition 2: Payment reminders at >= 90% completion
+      // Condition 2: a month's fee is payable, because all its classes are done
       ParentEnquiry.find({
         status: {
           $in: [
@@ -843,9 +847,9 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
             "Won",
           ],
         },
-        totalClasses: { $gt: 0 },
+        "packageHistory.0": { $exists: true }, // finishing a month files it here at once
       })
-        .select("_id requirementId wards completedClasses totalClasses")
+        .select("_id requirementId wards packageHistory")
         .lean(),
     ]);
 
@@ -862,14 +866,15 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
     });
 
     activeLeads.forEach((lead) => {
-      const completed = lead.completedClasses || 0;
-      const total = lead.totalClasses || 12;
-      const ratio = completed / total;
-      if (ratio >= 0.9 && completed > 0) {
+      const month = lead.packageHistory[lead.packageHistory.length - 1];
+      const completed = month.completedClasses || 0;
+      const total = month.totalClasses || 12;
+      const recent = month.completedAt && Date.now() - new Date(month.completedAt) < FEE_ALERT_DAYS * 24 * 60 * 60 * 1000;
+      if (completed >= total && recent) {
         alerts.push({
-          id: `payment-${lead._id}`,
+          id: `payment-${lead._id}-month-${month.cycle}`, // dismissing one month's leaves the next one's to come
           type: "payment_reminder",
-          message: `Requirement ${lead.requirementId || "REQ-N/A"} (${lead.wards?.map(w => w.studentName).join(", ") || "Unknown Student"}) has completed ${Math.round(ratio * 100)}% of scheduled classes. Payment review is recommended.`,
+          message: `Requirement ${lead.requirementId || "REQ-N/A"} (${lead.wards?.map(w => w.studentName).join(", ") || "Unknown Student"}) has completed all ${total} classes of Month ${month.cycle}. The tuition fee for Month ${month.cycle} is now payable.`,
           parentEnquiryId: lead._id,
           requirementId: lead.requirementId,
           completed,

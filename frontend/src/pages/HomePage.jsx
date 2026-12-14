@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
+import Seo from "../components/seo/Seo";
+import SiteFooter from "../components/SiteFooter";
+import RichText, { plainText } from "../components/seo/RichText";
+import { faqSchema, organizationSchema, websiteSchema } from "../seo/site";
+import { feeFrom, rupees } from "../seo/fees";
 import PlansSection from "../components/PlansSection";
 import ThemeToggle from "../components/ThemeToggle";
 import CountUp from "../components/CountUp";
@@ -57,6 +61,67 @@ const MotionLink = motion(Link);
 
 // "10623" → "10,623" for the hero parents count
 const formatCount = (n) => n.toLocaleString("en-IN");
+
+// Starting monthly fees quoted in the FAQs (home tuition, CBSE / ICSE / State Board),
+// from the same fee engine as the Plans section
+const FEE_FROM = {
+  primary: rupees(feeFrom("3")),
+  class10: rupees(feeFrom("10")),
+  class12: rupees(feeFrom("12")),
+};
+
+// The Overview section's five points ([text](/path) becomes a link)
+const OVERVIEW_POINTS = [
+  {
+    title: "Personalised Home Tutoring",
+    text: "One student, one tutor. Lessons follow your child's school syllabus and pace, and you can ask for a tutor who speaks a particular language, has a certain teaching style, or is male or female.",
+  },
+  {
+    title: "Experienced Subject Tutors",
+    text: "Choose the experience level through the plan: 0–2 years (Foundation), 2–5 years (Advance Growth) or 5–12 years (Elite Mentor). Tutors are background-verified and sign a tutor agreement before teaching.",
+  },
+  {
+    title: "Online and Offline Tuition",
+    text: "Classes at your home, or live one-to-one [online tuition](/online-tuition-bangalore) with a tutor from the same panel, at about 30% lower fees.",
+  },
+  {
+    title: "Class-wise and Subject-wise Tuition",
+    text: "Classes 1 to 12 and degree courses, including [Class 10](/class-10-tuition-bangalore) and [Class 12](/class-12-tuition-bangalore) board years, and [Maths](/maths-home-tuition-bangalore), [Physics](/physics-home-tuition-bangalore), [Chemistry](/chemistry-home-tuition-bangalore), [Biology](/biology-home-tuition-bangalore) and [English](/english-tuition-bangalore) tutors.",
+  },
+  {
+    title: "Parent and Student Support",
+    text: "The Parents Portal logs every class and the topics covered, tests are set according to your plan, and our team arranges a replacement tutor if the first one isn't the right fit.",
+  },
+];
+
+// Subject, board and class cards that have their own page
+const SUBJECT_PAGES = {
+  "Mathematics Tuition": "/maths-home-tuition-bangalore",
+  "Physics Tuition": "/physics-home-tuition-bangalore",
+  "Chemistry Tuition": "/chemistry-home-tuition-bangalore",
+  "Biology Tuition": "/biology-home-tuition-bangalore",
+  "English Tuition": "/english-tuition-bangalore",
+};
+const BOARD_PAGES = {
+  "CBSE Board": "/cbse-tuition-bangalore",
+  "ICSE Board": "/icse-tuition-bangalore",
+};
+const CLASS_PAGES = {
+  "Class 10 Home Tuition": "/class-10-tuition-bangalore",
+  "Class 12 Home Tuition": "/class-12-tuition-bangalore",
+};
+const AREA_PAGES = {
+  Whitefield: "/home-tuition-whitefield",
+  "HSR Layout": "/home-tuition-hsr-layout",
+  Indiranagar: "/home-tuition-indiranagar",
+  Jayanagar: "/home-tuition-jayanagar",
+  Koramangala: "/home-tuition-koramangala",
+  "Electronic City": "/home-tuition-electronic-city",
+  Marathahalli: "/home-tuition-marathahalli",
+  Bellandur: "/home-tuition-bellandur",
+  Yelahanka: "/home-tuition-yelahanka",
+  "Sarjapur Road": "/home-tuition-sarjapur-road",
+};
 
 const categories = [
   {
@@ -186,7 +251,9 @@ function ResourcesDropdown({ activeSection }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const isResourcesActive = activeSection === "faqs" || window.location.pathname.startsWith("/blogs");
+  // (No window while the page is prerendered at build time.)
+  const isResourcesActive =
+    activeSection === "faqs" || (typeof window !== "undefined" && window.location.pathname.startsWith("/blogs"));
 
   return (
     <div ref={dropdownRef} className="relative inline-block z-30 select-none">
@@ -689,32 +756,50 @@ export default function HomePage() {
     sliderRef.current.scrollBy({ left: amount, behavior: "smooth" });
   }
 
-  // Bangalore FAQs (also published as FAQPage schema below, so keep answers factual)
+  // Bangalore FAQs, shown in full on the page and published as FAQPage schema, so keep
+  // answers factual. [text](/path) becomes a link (plain text in the schema).
   const faqs = [
+    // The questions parents ask first
+    {
+      q: "Which is the best home tuition service in Bangalore?",
+      a: "The best service for your child is one that matches their board, class, subjects, locality and timings with a tutor they get along with, and lets you see their progress. Saraswati Tutorials arranges one-to-one home and online tutors in Bangalore for Classes 1 to 12 and degree courses, across CBSE, ICSE, IGCSE, IB and State Board. You get a demo class before you confirm, tests and an attendance log in the Parents Portal, and a replacement tutor if the first one isn't the right fit."
+    },
+    {
+      q: "How can I find a home tutor in Bangalore?",
+      a: "Share your child's class, board, subjects, locality and preferred timings on the [parent enquiry form](/parent-enquiry), or call or WhatsApp +91 89044 57689. Saraswati Tutorials shortlists tutors who teach that subject and board and can reach your home, sends you up to three tutor profiles, and arranges a demo class with the one you choose."
+    },
+    {
+      q: "Which subjects are available for tuition in Bangalore?",
+      a: "[Maths](/maths-home-tuition-bangalore), Science, [Physics](/physics-home-tuition-bangalore), [Chemistry](/chemistry-home-tuition-bangalore), [Biology](/biology-home-tuition-bangalore), [English](/english-tuition-bangalore), Hindi, Kannada, Sanskrit, Social Studies, History, Geography, Economics, Political Science, Accountancy, Business Studies, Computer Science, Statistics, French, German and Spoken English, among others."
+    },
+    {
+      q: "Do you provide CBSE and ICSE tuition?",
+      a: "Yes. [CBSE](/cbse-tuition-bangalore) and [ICSE](/icse-tuition-bangalore) are the two boards most of our Bangalore families follow, and we have tutors for both from Class 1, including ISC for Classes 11 and 12. CBSE and ICSE tuition cost the same for the same class and plan. We also cover IGCSE, IB, the Karnataka State Board and NIOS."
+    },
+    {
+      q: "Are tutors available for Class 10 and Class 12?",
+      a: `Yes. Board-exam tuition for [Class 10](/class-10-tuition-bangalore) and [Class 12](/class-12-tuition-bangalore) is one of our main services, for CBSE, ICSE / ISC, Karnataka SSLC / PUC, IGCSE and IB. Class 10 home tuition starts from ${FEE_FROM.class10} a month and Class 12 from ${FEE_FROM.class12} a month.`
+    },
+    {
+      q: "How can parents enquire about tuition fees?",
+      a: `The [Plans section](/#plans) on this page shows the monthly fee for your child's class, board and schedule. Fees depend on the class, the board, the plan, 3 or 5 days a week and 1 to 2 hours a class. Home tuition starts from ${FEE_FROM.primary} a month for Classes 1 to 5, and online classes cost about 30% less. For a quote, fill in the [parent enquiry form](/parent-enquiry) or call +91 89044 57689.`
+    },
+    {
+      q: "Do you provide online tuition?",
+      a: "Yes. Along with home tuition, we offer live one-to-one [online classes](/online-tuition-bangalore), which cost about 30% less than home tuition for the same plan and schedule."
+    },
+    {
+      q: "Which Bangalore locations do you cover?",
+      a: "We arrange home tutors across Bangalore. Our busiest areas are [Marathahalli](/home-tuition-marathahalli), [Whitefield](/home-tuition-whitefield), [Bellandur](/home-tuition-bellandur) and [Sarjapur Road](/home-tuition-sarjapur-road), and we also cover [HSR Layout](/home-tuition-hsr-layout), [Koramangala](/home-tuition-koramangala), [Indiranagar](/home-tuition-indiranagar), [Jayanagar](/home-tuition-jayanagar), JP Nagar, [Electronic City](/home-tuition-electronic-city), [Yelahanka](/home-tuition-yelahanka) and other localities. Tutors are matched by distance to your home. Where no home tutor can reach you, we offer online one-to-one classes."
+    },
     // About our services
     {
-      q: "Which is the best home tuition service in Bengaluru?",
-      a: "The right tuition service should match your child's curriculum, subject needs, learning style, location, schedule, and budget. Saraswati Tutorials helps parents explore suitable home and online tutoring options based on these requirements."
-    },
-    {
-      q: "Do you provide home tuition across all areas of Bangalore",
-      a: "Yes, Saraswati Tutorials provides home tuition services across major areas of Bangalore including Whitefield, HSR Layout, Indiranagar, Jayanagar, Koramangala, JP Nagar, Electronic City, and nearby locations."
-    },
-    {
-      q: "Is online tuition also available?",
-      a: "Yes, we provide both home tuition and live online tuition classes with personalized one-to-one teaching support."
-    },
-    {
-      q: "How much does home tuition cost in Bengaluru?",
-      a: "Tuition fees depend on the class, subject, tutor experience, teaching frequency, duration, and location. Contact Saraswati Tutorials for a quote based on your specific requirements."
-    },
-    {
       q: "What tuition plans do you offer?",
-      a: "We offer three plans: the Foundation Plan, the Advance Growth Plan, and the Elite Mentor Plan. They differ in tutor allocation, tests and assignments, doubt support, and replacement support. You can compare them in the Plans section on this page."
+      a: "We offer three plans: the Foundation Plan, the Advance Growth Plan, and the Elite Mentor Plan. They differ in tutor experience, tutor allocation, tests and assignments, doubt support, and replacement support. You can compare them in the Plans section on this page."
     },
     {
       q: "How many classes per week can my child take?",
-      a: "You choose the number of days per week and hours per class when you share your requirement. The schedule and fees are then planned around that, and can be discussed with the team."
+      a: "You choose 3 or 5 days a week and 1, 1.5 or 2 hours a class when you share your requirement. The schedule and fees are then planned around that, and can be discussed with the team."
     },
     {
       q: "Can I track my child's attendance and progress?",
@@ -727,23 +812,15 @@ export default function HomePage() {
     // About our classes
     {
       q: "Which boards do your tutors cover?",
-      a: "Our tutors teach students from CBSE, ICSE, IGCSE, IB and Karnataka State Board for Classes 6 to 12."
-    },
-    {
-      q: "Which subjects are available for tuition in Bangalore?",
-      a: "We provide tuition for Maths, Science, Physics, Chemistry, Biology, English, Accounts, Economics and other major subjects."
-    },
-    {
-      q: "How can I find a CBSE Class 10 home tutor in Bengaluru?",
-      a: "Share the student's locality, subjects, current academic needs, and preferred schedule with Saraswati Tutorials. The team can identify suitable available tutors and explain the next steps for arranging tuition."
+      a: "Our tutors teach students from CBSE, ICSE / ISC, IGCSE, IB, the Karnataka State Board and NIOS, for Classes 1 to 12 and degree courses."
     },
     {
       q: "Do you provide tuition for Class 11 and 12 Science and Commerce?",
-      a: "Yes. Tutors are available for Class 11 and 12 subjects such as Physics, Chemistry, Maths, Biology, Accounts, and Economics, with a focus on concept clarity and board exam preparation."
+      a: "Yes. Tutors are available for Class 11 and 12 subjects such as Physics, Chemistry, Maths, Biology, Accountancy, Business Studies and Economics, with a focus on concept clarity and board exam preparation."
     },
     {
       q: "Do you offer tuition for graduation students?",
-      a: "Yes, along with Classes 6 to 12, we help graduation students find tutors for their subjects, depending on the subject and tutor availability."
+      a: "Yes. Along with Classes 1 to 12, we help degree students (B.Com, BBA, BCA, B.Sc, B.A, B.E / B.Tech and diploma courses) find tutors for their subjects, depending on the subject and tutor availability."
     },
     {
       q: "Do you offer classes beyond school subjects?",
@@ -755,7 +832,7 @@ export default function HomePage() {
     },
     {
       q: "Can parents request a demo class before finalising a tutor?",
-      a: "Parents can ask about demo availability during the matching process. The arrangements should be confirmed with the team before the session is scheduled."
+      a: "Yes. A demo class with the tutor you pick is arranged before regular classes are confirmed. The date and time are agreed with the team."
     },
     {
       q: "What happens if a class is missed?",
@@ -768,7 +845,7 @@ export default function HomePage() {
     },
     {
       q: "Does Saraswati Tutorials provide female home tutors?",
-      a: "Female tutors may be available depending on the subject, locality, schedule, and current tutor availability. Parents should specify this requirement when submitting an enquiry."
+      a: "Yes, you can ask for a female (or male) tutor on the enquiry form. Availability depends on the subject, locality and schedule."
     },
     {
       q: "What if I am not satisfied with the tutor?",
@@ -776,51 +853,16 @@ export default function HomePage() {
     },
     {
       q: "How can I become a tutor with Saraswati Tutorials?",
-      a: "Tutors can apply through the Tutor Verification page on our website. After the profile is reviewed and approved, the team matches tutors with students based on subject, location, and availability."
+      a: "Tutors can apply through the [Tutor Verification page](/tutor-verification) on our website. After the profile is reviewed and approved, the team matches tutors with students based on subject, location, and availability."
     }
   ];
 
-  // FAQ Schema JSON-LD
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": faqs.map((faq) => ({
-      "@type": "Question",
-      "name": faq.q,
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": faq.a
-      }
-    }))
-  };
-
-  // Local Business Schema
-  const localBusinessSchema = {
-    "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
-    "name": "Saraswati Tutorials",
-    "url": "https://saraswatitutorial.com/",
-    "logo": "https://saraswatitutorial.com/logo.png",
-    "description": "Looking for home tuition in Bangalore? Saraswati Tutorials provides expert home tutors for CBSE, ICSE, IGCSE, IB & Karnataka State Board students from Class 6 to 12 across Bangalore.",
-    "telephone": "+91 8904457689",
-    "email": "support@saraswatitutorial.com",
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "Bangalore",
-      "addressRegion": "Karnataka",
-      "addressCountry": "IN"
-    },
-    "areaServed": {
-      "@type": "AdministrativeArea",
-      "name": "Bangalore"
-    },
-    "serviceType": "Home Tuition",
-    "provider": {
-      "@type": "LocalBusiness",
-      "name": "Saraswati Tutorials",
-      "url": "https://saraswatitutorial.com/"
-    }
-  };
+  // Structured data for the home page: who we are, the site, and the FAQs above
+  const homeSchema = [
+    organizationSchema(),
+    websiteSchema(),
+    faqSchema(faqs.map((faq) => ({ q: faq.q, a: plainText(faq.a) }))),
+  ];
 
   const whyChooseUs = [
     { title: "Verified & Experienced Tutors", desc: "All our tutors undergo strict background checks and academic evaluations.", icon: ShieldCheck },
@@ -950,9 +992,9 @@ export default function HomePage() {
   ];
 
   const areas = [
-    "Whitefield", "HSR Layout", "Indiranagar", "Jayanagar", "Koramangala",
-    "JP Nagar", "Electronic City", "Marathahalli", "Bellandur", "BTM Layout",
-    "Hebbal", "Yelahanka", "Malleshwaram", "Bannerghatta Road", "Kanakapura Road"
+    "Whitefield", "Marathahalli", "Bellandur", "Sarjapur Road", "HSR Layout",
+    "Koramangala", "Indiranagar", "Jayanagar", "JP Nagar", "Electronic City",
+    "BTM Layout", "Hebbal", "Yelahanka", "Malleshwaram", "Bannerghatta Road"
   ];
 
   const testimonials = [
@@ -985,18 +1027,12 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#eff6ff,transparent_50%),radial-gradient(ellipse_at_bottom,#f5f3ff,transparent_50%),linear-gradient(to_bottom,#f8fafc,#f1f5f9)] dark:bg-none dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 selection:bg-blue-600 selection:text-white">
-      <Helmet>
-        <title>Private Home Tutors near me in Bangalore | Saraswati Tutorials</title>
-        <meta
-          name="description"
-          content="Saraswati Tutorials offers verified home and online tuition in Bangalore for Classes 6–12 and graduation. Get experienced tutors for CBSE, ICSE, IGCSE, IB and State Board with personalized learning."
-        />
-        <link rel="canonical" href="https://saraswatitutorial.com/" />
-
-        {/* Schemas */}
-        <script type="application/ld+json">{JSON.stringify(faqSchema)}</script>
-        <script type="application/ld+json">{JSON.stringify(localBusinessSchema)}</script>
-      </Helmet>
+      <Seo
+        title="Best Home Tuition in Bangalore | Saraswati Tutorials"
+        description="Experienced home tutors in Bangalore for Classes 1–12 and degree courses across CBSE, ICSE, IGCSE, IB and State Board. One-to-one, at home or online."
+        path="/"
+        schema={homeSchema}
+      />
 
       <header className="sticky top-0 z-50 w-full py-3 px-4 sm:px-6 lg:px-8 bg-transparent">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 xl:px-6 py-2.5 xl:py-3.5 bg-white/95 dark:bg-slate-900/95 border border-slate-200/50 dark:border-slate-800/80 rounded-[1.75rem] shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-none">
@@ -1007,7 +1043,7 @@ export default function HomePage() {
                 transition={{ type: "spring", stiffness: 400, damping: 15 }}
                 className="h-[72px] w-[72px] sm:h-[60px] sm:w-[60px] shrink-0 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm flex items-center justify-center cursor-pointer"
               >
-                <BrandLogo alt="ST" className="h-full w-full sm:h-[48px] sm:w-[48px] rounded-xl object-contain" />
+                <BrandLogo alt="Saraswati Tutorials logo" className="h-full w-full sm:h-[48px] sm:w-[48px] rounded-xl object-contain" />
               </motion.div>
               <div className="hidden sm:block shrink-0 leading-tight">
                 <motion.div 
@@ -1337,7 +1373,7 @@ export default function HomePage() {
                 <div className="relative h-60 w-full overflow-hidden rounded-[1.2rem] sm:rounded-[2rem] shadow-inner">
                   <img
                     src="/bangalore_tutor_hero.png"
-                    alt="Saraswati Home Tuition in Bangalore"
+                    alt="A home tutor in Bangalore explaining algebra and trigonometry to a student at a study table"
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
@@ -1348,7 +1384,7 @@ export default function HomePage() {
                 </div>
 
                 <div className="mt-6 p-2">
-                  <h3 className="text-xl font-black text-white">Bangalore Parent Consultation</h3>
+                  <h2 className="text-xl font-black text-white">Bangalore Parent Consultation</h2>
                   <p className="mt-2 text-xs text-slate-400">
                     Get in touch with our curriculum coordinator to discuss syllabus tracking, tutor preferences, and timings.
                   </p>
@@ -1531,22 +1567,55 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* SEO Intro Section */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
+      {/* Overview: what the service is, in plain words (search engines and AI assistants read this) */}
+      <section id="overview" className="mx-auto max-w-7xl px-6 py-16">
         <div className="rounded-[1.5rem] sm:rounded-[2.5rem] border border-white/50 dark:border-slate-700/60 bg-white/30 dark:bg-slate-900/30 backdrop-blur-xl p-5 sm:p-8 shadow-xl shadow-slate-100/10 dark:shadow-none md:p-12">
           <div className="max-w-4xl">
-            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-blue-600">Overview</h2>
-            <h3 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-white md:text-4xl">
-              Home Tuition in Bangalore for Class 6 to 12
-            </h3>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-blue-600">Overview</p>
+            <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-white md:text-4xl">
+              Best Home Tuition Services in Bangalore
+            </h2>
 
             <div className="mt-6 space-y-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
               <p>
-                Saraswati Tutorials provides trusted and result-oriented home tuition in Bangalore for students from Class 6 to 12. We offer experienced private tutors for CBSE, ICSE, IGCSE, IB and Karnataka State Board students across major areas of Bangalore including Whitefield, HSR Layout, Indiranagar, Jayanagar, Koramangala, Electronic City, and more. Our personalized one-to-one teaching approach helps students improve conceptual understanding, confidence, and academic performance.
+                Saraswati Tutorials provides personalised home tuition in Bangalore for students from Class 1 to 12 and degree courses. We match each student with an experienced private tutor for one-to-one classes at home or online, across CBSE, ICSE, IGCSE, IB and the Karnataka State Board, in areas including Whitefield, Marathahalli, Bellandur, Sarjapur Road, HSR Layout, Indiranagar, Koramangala, Jayanagar and Electronic City.
               </p>
               <p>
-                Whether your child needs help in Maths, Science, Physics, Chemistry, Biology, English, or Commerce subjects, our expert tutors provide customized learning plans, regular assessments, and dedicated doubt-solving support at home or online.
+                Parents share the class, board, subjects, locality and preferred timings. We shortlist suitable tutors, send their profiles, and arrange a demo class before regular classes begin.
               </p>
+            </div>
+          </div>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {OVERVIEW_POINTS.map((point) => (
+              <div
+                key={point.title}
+                className="rounded-3xl border border-slate-200/90 dark:border-white/[0.07] bg-white dark:bg-slate-900/60 p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-none"
+              >
+                <h3 className="text-lg font-black text-slate-900 dark:text-slate-50 leading-snug">{point.title}</h3>
+                <p className="mt-2 text-[13px] font-medium leading-relaxed text-slate-500 dark:text-slate-300/80">
+                  <RichText text={point.text} />
+                </p>
+              </div>
+            ))}
+            <div className="rounded-3xl border border-blue-200/80 dark:border-blue-400/20 bg-blue-50/70 dark:bg-blue-400/5 p-6">
+              <h3 className="text-lg font-black text-slate-900 dark:text-slate-50 leading-snug">Explore Our Tuition Pages</h3>
+              <ul className="mt-3 space-y-2 text-[13px] font-bold">
+                {[
+                  { to: "/tuition-services", label: "All tuition services" },
+                  { to: "/areas-we-serve", label: "Areas we serve in Bangalore" },
+                  { to: "/cbse-tuition-bangalore", label: "CBSE tuition" },
+                  { to: "/icse-tuition-bangalore", label: "ICSE tuition" },
+                  { to: "/about-us", label: "About Saraswati Tutorials" },
+                ].map((link) => (
+                  <li key={link.to}>
+                    <Link to={link.to} className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline underline-offset-4">
+                      {link.label}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
@@ -1613,9 +1682,9 @@ export default function HomePage() {
                     <IconComp className={`relative z-10 h-6 w-6 ${theme.icon} stroke-[2.2]`} />
                   </div>
 
-                  <h4 className="mt-5 text-lg font-black text-slate-900 dark:text-slate-50 leading-snug">
+                  <h3 className="mt-5 text-lg font-black text-slate-900 dark:text-slate-50 leading-snug">
                     {item.title}
-                  </h4>
+                  </h3>
                   <p className="mt-2 text-[13px] font-medium leading-relaxed text-slate-500 dark:text-slate-300/80">
                     {item.desc}
                   </p>
@@ -1662,7 +1731,13 @@ export default function HomePage() {
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 font-black text-blue-600 transition group-hover:bg-blue-100">
                       {idx + 1}
                     </div>
-                    <h4 className="mt-4 text-xl font-black text-slate-950 dark:text-white">{subj.title}</h4>
+                    <h4 className="mt-4 text-xl font-black text-slate-950 dark:text-white">
+                      {SUBJECT_PAGES[subj.title] ? (
+                        <Link to={SUBJECT_PAGES[subj.title]} className="hover:text-blue-600 dark:hover:text-blue-400">{subj.title} in Bangalore</Link>
+                      ) : (
+                        subj.title
+                      )}
+                    </h4>
                     <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                       {subj.desc}
                     </p>
@@ -1695,7 +1770,13 @@ export default function HomePage() {
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 font-black text-indigo-600 transition group-hover:bg-indigo-100">
                       {idx + 1}
                     </div>
-                    <h4 className="mt-4 text-xl font-black text-slate-950 dark:text-white">{subj.title}</h4>
+                    <h4 className="mt-4 text-xl font-black text-slate-950 dark:text-white">
+                      {SUBJECT_PAGES[subj.title] ? (
+                        <Link to={SUBJECT_PAGES[subj.title]} className="hover:text-blue-600 dark:hover:text-blue-400">{subj.title} in Bangalore</Link>
+                      ) : (
+                        subj.title
+                      )}
+                    </h4>
                     <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                       {subj.desc}
                     </p>
@@ -1728,7 +1809,13 @@ export default function HomePage() {
                 className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-md transition hover:bg-white/10 hover:border-white/20 hover:scale-[1.02] duration-300"
               >
                 <div className="text-xs font-bold text-blue-400 uppercase tracking-widest">Syllabus</div>
-                <h4 className="mt-2 text-xl font-black text-white">{board.name}</h4>
+                <h3 className="mt-2 text-xl font-black text-white">
+                  {BOARD_PAGES[board.name] ? (
+                    <Link to={BOARD_PAGES[board.name]} className="hover:text-blue-300">{board.name}</Link>
+                  ) : (
+                    board.name
+                  )}
+                </h3>
                 <p className="mt-3 text-xs leading-relaxed text-slate-400">{board.desc}</p>
               </div>
             ))}
@@ -1763,7 +1850,13 @@ export default function HomePage() {
                 />
               </div>
               <div className="p-6">
-                <h4 className="mt-4 text-lg font-black text-slate-950 dark:text-white">{cls.title}</h4>
+                <h3 className="mt-4 text-lg font-black text-slate-950 dark:text-white">
+                  {CLASS_PAGES[cls.title] ? (
+                    <Link to={CLASS_PAGES[cls.title]} className="hover:text-blue-600 dark:hover:text-blue-400">{cls.title}</Link>
+                  ) : (
+                    cls.title
+                  )}
+                </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{cls.desc}</p>
               </div>
             </div>
@@ -1791,15 +1884,28 @@ export default function HomePage() {
                 className="flex items-center gap-2 rounded-2xl border border-white/50 dark:border-slate-700/60 bg-white/40 dark:bg-slate-900/40 backdrop-blur-sm p-4 transition hover:bg-white/60 dark:hover:bg-slate-800/60 hover:scale-[1.02]"
               >
                 <MapPin className="h-4 w-4 text-blue-600 shrink-0" />
-                <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{area}</span>
+                {AREA_PAGES[area] ? (
+                  <Link to={AREA_PAGES[area]} className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400">
+                    {area}
+                  </Link>
+                ) : (
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{area}</span>
+                )}
               </div>
             ))}
           </div>
 
           <div className="mx-auto mt-8 max-w-3xl text-center text-sm leading-relaxed text-slate-500 dark:text-slate-400">
             <p>
-              Saraswati Tutorials has a widespread network of home tutors spanning across the entire Bangalore metropolitan region. Whether you live in East Bangalore, South Bangalore, North Bangalore, or neighboring areas, we can match you with an experienced private tutor who can conduct offline classes at your residence. In addition to offline sessions, our tutors are equipped to offer highly engaging and interactive online live classes, providing flexibility for busy student schedules.
+              Saraswati Tutorials has home tutors across East, South, Central and North Bangalore, with the most families and tutors around Marathahalli, Whitefield, Bellandur and Sarjapur Road. Tutors are matched by the distance to your home, so they can reach you reliably for offline classes at your residence. Where no home tutor is close enough, live one-to-one online classes are available instead.
             </p>
+            <Link
+              to="/areas-we-serve"
+              className="mt-4 inline-flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400 hover:underline underline-offset-4"
+            >
+              See all areas we serve in Bangalore
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </section>
@@ -1822,7 +1928,7 @@ export default function HomePage() {
               <div className="absolute -top-4 left-6 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 font-black text-white shadow">
                 {idx + 1}
               </div>
-              <h4 className="mt-4 text-lg font-black text-slate-950 dark:text-white">{step.title}</h4>
+              <h3 className="mt-4 text-lg font-black text-slate-950 dark:text-white">{step.title}</h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{step.desc}</p>
             </div>
           ))}
@@ -1879,29 +1985,36 @@ export default function HomePage() {
                 key={idx}
                 className="overflow-hidden rounded-2xl border border-white/60 dark:border-slate-700/60 bg-white/30 dark:bg-slate-900/30 backdrop-blur-md shadow-sm dark:shadow-none transition hover:bg-white/40 dark:hover:bg-slate-800/40"
               >
-                <motion.button
-                  onClick={() => toggleFaq(idx)}
-                  whileTap={{ scale: 0.99, backgroundColor: "rgba(255, 255, 255, 0.4)" }}
-                  className="flex w-full items-center justify-between px-6 py-5 text-left font-black text-slate-950 dark:text-white hover:bg-slate-50/50 dark:hover:bg-slate-800/50"
-                >
-                  <span>{faq.q}</span>
-                  {isOpen ? <ChevronUp className="h-5 w-5 text-blue-600" /> : <ChevronDown className="h-5 w-5 text-slate-400" />}
-                </motion.button>
+                <h3>
+                  <motion.button
+                    type="button"
+                    id={`faq-q-${idx}`}
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-a-${idx}`}
+                    onClick={() => toggleFaq(idx)}
+                    whileTap={{ scale: 0.99, backgroundColor: "rgba(255, 255, 255, 0.4)" }}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-black text-slate-950 dark:text-white hover:bg-slate-50/50 dark:hover:bg-slate-800/50"
+                  >
+                    <span>{faq.q}</span>
+                    {isOpen ? <ChevronUp className="h-5 w-5 shrink-0 text-blue-600" /> : <ChevronDown className="h-5 w-5 shrink-0 text-slate-400" />}
+                  </motion.button>
+                </h3>
 
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <div className="border-t border-white/20 dark:border-slate-700/60 bg-white/20 dark:bg-slate-900/20 px-6 py-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                        {faq.a}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {/* The answer stays in the page while closed, so search engines and AI
+                    assistants can read it; the grid row animates it open and shut. */}
+                <div
+                  id={`faq-a-${idx}`}
+                  role="region"
+                  aria-labelledby={`faq-q-${idx}`}
+                  inert={isOpen ? undefined : ""}
+                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="border-t border-white/20 dark:border-slate-700/60 bg-white/20 dark:bg-slate-900/20 px-6 py-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                      <RichText text={faq.a} />
+                    </div>
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -1931,59 +2044,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-white/20 dark:border-slate-800 bg-white/30 dark:bg-slate-900/30 backdrop-blur-md py-12 text-slate-600 dark:text-slate-400">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="grid gap-8 md:grid-cols-4">
-            <div>
-              <div className="flex items-center gap-3">
-                <BrandLogo alt="Saraswati Tutorial Logo" className="h-10 w-10 rounded-xl object-contain" />
-                <span className="text-lg font-black text-slate-950 dark:text-white">Saraswati Tutorial</span>
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                Expert tutoring services mapping local academic boards across Bangalore and Mumbai.
-              </p>
-            </div>
-
-            <div>
-              <h5 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Direct Services</h5>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li><Link to="/parent-enquiry" className="hover:text-blue-600">Parent Enquiry</Link></li>
-                <li><Link to="/tutor-verification" className="hover:text-blue-600">Become a Tutor</Link></li>
-                <li><a href="https://saraswatitutorial.com/" className="hover:text-blue-600">Home Tuition Services</a></li>
-                <li><a href="https://saraswatitutorial.com/#tutors" className="hover:text-blue-600">Online Tuition</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h5 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Legal Details</h5>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li><Link to="/terms-conditions" className="hover:text-blue-600">Terms & Conditions</Link></li>
-                <li><Link to="/privacy-policy" className="hover:text-blue-600">Privacy Policy</Link></li>
-                <li><Link to="/disclaimer" className="hover:text-blue-600">Disclaimer</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h5 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Support Contact</h5>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-blue-600" />
-                  <span>+91 8904457689 / +91 9041157689</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-blue-600" />
-                  <span>support@saraswatitutorial.com</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-12 border-t border-slate-100 dark:border-slate-800 pt-6 text-center text-xs text-slate-400 dark:text-slate-500">
-            &copy; {new Date().getFullYear()} Saraswati Tutorials. All rights reserved.
-          </div>
-        </div>
-      </footer>
+      {/* Footer (shared with the other pages, with links to the tuition and area pages) */}
+      <SiteFooter />
 
       {/* Floating WhatsApp Chat. The bob runs in CSS on the wrapper: animating it
           from JavaScript every frame made the page lag */}

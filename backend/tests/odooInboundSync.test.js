@@ -2,7 +2,7 @@
 // Odoo and MongoDB are stand-ins in memory.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plainText, parentChoice, reconfirmAnswer, syncInboundMessages } from "../utils/odooInboundSync.js";
+import { plainText, parentChoice, reconfirmAnswer, typedYes, syncInboundMessages } from "../utils/odooInboundSync.js";
 
 const HARITHA = "9353072251";
 const PARENT = "9876543210";
@@ -242,6 +242,46 @@ test("'Yes,Correct' starts the automatic shortlist and invitations, once", async
   const r = await syncInboundMessages(w.deps);
   assert.deepEqual(w.state.started, ["rc9"]);
   assert.equal(r.autoRuns.length, 1);
+});
+
+// The template says "Reply YES if this looks spot-on" (14 Dec 2026)
+test("a typed yes is told apart from a yes with something to change", () => {
+  for (const t of ["YES", "yes", "Yes!", "yes 👍", "Yes please", "yes, all correct", "Yes its correct sir", "Yes thank you", "yes looks good", "Correct", "confirmed", "I confirm"]) assert.equal(typedYes(t), true, t);
+  for (const t of ["", "ok", "Ok thanks", "no", "yes but timing 6 pm", "Yes, class is 9 not 8", "not correct", "yesterday", "is it correct?", "hi"]) assert.equal(typedYes(t), false, t);
+});
+
+test("YES written as a reply to the re-confirmation confirms it, like the button", async () => {
+  const w = confirmWorld("YES");
+  const r = await syncInboundMessages(w.deps);
+  assert.equal(r.reconfirms, 1);
+  assert.equal(w.state.reconfirmReplies[0].reply, "Yes,Correct");
+  assert.equal(w.state.inbound[0].text, "YES");
+  assert.deepEqual(w.state.started, ["rc9"]);
+});
+
+test("a plain YES confirms only when the re-confirmation is the last thing we sent them", async () => {
+  for (const [nothingSince, started] of [[true, ["rc9"]], [false, []]]) {
+    const w = confirmWorld("Yes", { replyTo: null });
+    const asked = [];
+    w.deps.nothingSentSince = async (q) => { asked.push(q); return nothingSince; };
+    await syncInboundMessages(w.deps);
+    assert.deepEqual(asked, [{ messageId: 5000, last10: PARENT }]);
+    assert.deepEqual(w.state.started, started);
+    assert.equal(w.state.reconfirmReplies.length, started.length);
+  }
+});
+
+test("a plain YES confirms nothing when it was answered already, or replies to an older message", async () => {
+  const answered = confirmWorld("Yes", { replyTo: null });
+  const find = answered.deps.findReconfirm;
+  answered.deps.findReconfirm = async (q) => ({ ...(await find(q)), reply: "Change some details" });
+  const older = confirmWorld("Yes", { replyTo: 4990 });
+  for (const w of [answered, older]) {
+    w.deps.nothingSentSince = async () => true;
+    await syncInboundMessages(w.deps);
+    assert.deepEqual(w.state.started, []);
+    assert.equal(w.state.reconfirmReplies.length, 0);
+  }
 });
 
 test("'Change some details' does not start them", async () => {

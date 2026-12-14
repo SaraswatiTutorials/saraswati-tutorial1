@@ -19,7 +19,7 @@
  *   • the parent's options ("Tutor 1/2/3"): the choice is saved in
  *     `tutor_assignments`, which Panel 2 shows at step 6. Nothing is sent and
  *     nobody is assigned: confirming the tutor stays a button in Panel 2.
- *   • the re-confirmation ("Yes,Correct" / "Change some details"): saved on
+ *   • the re-confirmation ("Yes,Correct" or a typed YES / "Change some details"): saved on
  *     the `parent_reconfirmations` row Panel 2 shows at step 1. The parent
  *     then gets the matching automatic template once (reconfirmReply.js):
  *     "Auto_Demo Booked Confirmation" or "Auto_Change Requirement Details".
@@ -85,6 +85,17 @@ export function reconfirmAnswer(text) {
   if (t === "yescorrect") return "Yes,Correct";
   if (t === "changesomedetails") return "Change some details";
   return null;
+}
+
+/**
+ * The template also asks the parent to reply YES (14 Dec 2026): "YES", "Yes
+ * please", "yes, all correct 👍". Nothing more than that: "yes but 6 pm" is a
+ * change, and "ok" may only mean the message was seen.
+ */
+export function typedYes(text) {
+  const t = String(text || "").toLowerCase().replace(/[^a-z]/g, "");
+  return /^(yes+|yeah|yep|yup)(please|its|itis|thisis|thatis|all|is|correct|right|good|fine|perfect|looks|spoton|confirm|confirmed|ok|okay|sir|mam|maam|madam|thankyou|thanks|goahead|proceed)*$/.test(t)
+    || /^(i?confirm|confirmed|(all)?correct)$/.test(t);
 }
 
 /**
@@ -215,8 +226,17 @@ export async function planMessage(m, deps, now = new Date()) {
   }
 
   // 3. The parent answering the re-confirmation.
-  const answer = reconfirmAnswer(text);
-  const reconf = await deps.findReconfirm({ replyTo, last10: num, answerTyped: answer != null, days: PARENT_MATCH_DAYS });
+  let answer = reconfirmAnswer(text);
+  const saysYes = answer == null && typedYes(text);
+  let reconf = await deps.findReconfirm({ replyTo, last10: num, answerTyped: answer != null || saysYes, days: PARENT_MATCH_DAYS });
+  // A typed yes starts the tutor invitations, so it must be an answer to this:
+  // written as a reply to it, or it is unanswered and the last thing we sent them.
+  if (reconf && saysYes) {
+    const isReply = replyTo && String(reconf.messageId) === String(replyTo);
+    const toSomethingOlder = replyTo && Number(replyTo) < Number(reconf.messageId);
+    if (isReply || (!toSomethingOlder && !reconf.reply && await deps.nothingSentSince?.({ messageId: reconf.messageId, last10: num }))) answer = "Yes,Correct";
+    else reconf = null;
+  }
   if (reconf) {
     Object.assign(row, {
       route: "parent", senderType: "parent",
@@ -419,6 +439,16 @@ export async function defaultDeps() {
       if (!answerTyped || num.length !== 10) return null;
       return coll("parent_reconfirmations").find({ sent: true, phone: endsWith(num), sentAt: { $gte: since(days) } })
         .sort({ sentAt: -1 }).limit(1).next();
+    },
+    // Has anything else gone to this number since the re-confirmation? One that
+    // bounced and was sent again is the same template, so the same question.
+    async nothingSentSince({ messageId, last10: num }) {
+      if (!Number(messageId) || num.length !== 10) return false;
+      const sent = await callOdooMethod(await getOdooUid(), "whatsapp.message", "search_read",
+        [[["message_type", "=", "outbound"], ["id", ">=", Number(messageId)], ["mobile_number_formatted", "=", `91${num}`]]],
+        { fields: ["wa_template_id"], order: "id asc", limit: 50 });
+      const template = sent.find((s) => s.id === Number(messageId))?.wa_template_id?.[0];
+      return !!template && sent.every((s) => s.wa_template_id?.[0] === template);
     },
     async whoIs(num) {
       const t = await coll("tutors").findOne({ $or: [{ whatsapp: endsWith(num) }, { phone: endsWith(num) }] }, { projection: { _id: 1 } })

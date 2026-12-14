@@ -13,6 +13,7 @@ import {
   completeCycle,
 } from "./packageCycle.js";
 import { usualClassTime } from "./classTime.js";
+import { approveTeachingTutors } from "./tutorApproval.js";
 import {
   scheduledDayIndexes,
   dayOfWeek,
@@ -24,9 +25,13 @@ import {
 
 const MAX_RETRY_COUNT = Number(process.env.RETRY_COUNT || 3);
 const MISSED_CLASS_TEMPLATE_NAME = process.env.WHATSAPP_MISSED_CLASS_TEMPLATE_NAME || "tutor_attendance_not_marked2";
-// The missed-class warning to tutors is paused for now; set
-// MISSED_CLASS_WARNINGS=on to send it again.
-const MISSED_CLASS_WARNINGS_ON = process.env.MISSED_CLASS_WARNINGS === "on";
+// On since 14 Dec 2026 (it was paused); MISSED_CLASS_WARNINGS=off pauses it again.
+const MISSED_CLASS_WARNINGS_ON = String(process.env.MISSED_CLASS_WARNINGS || "").toLowerCase() !== "off";
+// Named, because a send that names no template goes out as the tuition-job invite
+// (WHATSAPP_TEMPLATE_NAME) once the person's 24-hour chat window has closed. Until
+// these two are approved in Odoo, each goes only to somebody inside that window.
+const ATTENDANCE_REMINDER_TEMPLATE_NAME = process.env.WHATSAPP_ATTENDANCE_REMINDER_TEMPLATE_NAME || "tutor_attendance_reminder";
+const FEE_DUE_TEMPLATE_NAME = process.env.WHATSAPP_FEE_DUE_TEMPLATE_NAME || "parent_tuition_fee_due";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Attendance Reminder Scheduler
@@ -146,6 +151,7 @@ export async function checkAndSendAttendanceReminders() {
             const result = await sendWhatsAppToTutor({
               phoneNumber,
               messageBody,
+              templateName: ATTENDANCE_REMINDER_TEMPLATE_NAME,
               templateVars: { tutor_name: teacherName },
             });
             sentSuccessfully = result.success;
@@ -308,12 +314,13 @@ export async function checkParentRenewalReminders() {
         if (archivedPending || lead.renewalReminderSentForTotal !== lead.totalClasses) {
           const completedClasses = archivedPending ? archived.completedClasses : lead.completedClasses;
           const totalClasses = archivedPending ? archived.totalClasses : lead.totalClasses;
+          const month = archivedPending ? archived.cycle : lead.currentPackageCycle || 1;
           const studentName = lead.wards?.map(w => w.studentName).join(", ") || "Unknown Student";
           const parentName = lead.parentName || "Parent";
           // The parent's WhatsApp number, or their phone number when they gave no other (utils/tutorNumbers.js)
           const phoneNumber = lead.whatsapp || lead.phone;
 
-          const messageBody = `Dear ${parentName},\n\nThis is a friendly reminder that the current tutoring package for ${studentName} has been completed (${completedClasses}/${totalClasses} classes completed).\n\nTo ensure uninterrupted sessions, please process the package renewal payment. Let us know if you need any assistance.\n\nThank you,\nSaraswati Tutorials`;
+          const messageBody = `Dear ${parentName},\n\nAll ${totalClasses} classes of Month ${month} for ${studentName} are complete (${completedClasses}/${totalClasses}).\n\nThe tuition fee for Month ${month} is now payable. You can see every class in the Parent Portal. If you have already paid, please ignore this message.\n\nThank you,\nSaraswati Tutorials`;
 
           console.log(`[Renewal Reminder] Sending renewal message to Parent: ${parentName} (${phoneNumber})`);
 
@@ -323,7 +330,9 @@ export async function checkParentRenewalReminders() {
               const result = await sendWhatsAppToTutor({
                 phoneNumber,
                 messageBody,
-                templateVars: { parent_name: parentName, student_name: studentName },
+                templateName: FEE_DUE_TEMPLATE_NAME,
+                // Order matters: {{1}} parent, {{2}} student, {{3}} month number, {{4}} classes in the month
+                templateVars: { parent_name: parentName, student_name: studentName, month: String(month), classes: String(totalClasses) },
                 forceTemplate: false,
               });
               sentSuccessfully = result.success;
@@ -390,7 +399,7 @@ export async function checkMonthlyCycleRollover() {
 export function startReminderScheduler() {
   console.log(`[Reminder System] Starting automated attendance check daemon...`);
   if (!MISSED_CLASS_WARNINGS_ON) {
-    console.log(`[Reminder System] Missed class warnings are paused (MISSED_CLASS_WARNINGS is not "on").`);
+    console.log("[Reminder System] Missed class warnings are paused (MISSED_CLASS_WARNINGS=off).");
   }
   setInterval(() => {
     checkAndSendAttendanceReminders();
@@ -398,6 +407,7 @@ export function startReminderScheduler() {
     checkPackageCompletionAlerts();
     checkParentRenewalReminders();
     checkMonthlyCycleRollover();
+    approveTeachingTutors().catch((err) => console.error("[Tutor Approval Error]:", err.message));
   }, 60 * 1000);
 }
 
