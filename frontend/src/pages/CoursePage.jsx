@@ -51,6 +51,8 @@ export default function CoursePage() {
 
         {/* SEO */}
         <Helmet>
+          {/* Thin legacy page: the full subject and class pages are indexed instead */}
+          <meta name="robots" content="noindex, follow" />
           <title>
             {courseData.seoTitle || `${courseData.name} in Bangalore`}
           </title>

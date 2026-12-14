@@ -1,8 +1,14 @@
 import React from "react";
+import Seo from "../components/seo/Seo";
 
 export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-slate-950">
+      <Seo
+        title="Privacy Policy | Saraswati Tutorials"
+        description="How Saraswati Tutorials collects, uses and protects the personal information of parents, students and tutors."
+        path="/privacy-policy"
+      />
       <div className="mx-auto max-w-4xl rounded-3xl border border-slate-200/80 bg-white p-8 shadow-xl shadow-slate-200/30 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/20 sm:p-10">
         <div className="mb-8">
           <h1 className="mb-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">

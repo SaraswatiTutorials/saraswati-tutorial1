@@ -15,9 +15,49 @@ import {
 } from "lucide-react";
 
 import { API_BASE } from "../config";
+import Seo, { NoIndex } from "../components/seo/Seo";
+import { SITE_NAME, absoluteUrl, breadcrumbSchema, organizationSchema } from "../seo/site";
 
 function stripHtml(html = "") {
   return html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+}
+
+function articleSeo(blog, slug) {
+  const path = `/blogs/${slug}`;
+  const text = stripHtml(blog.content || "");
+  const description = text.length > 155 ? `${text.slice(0, 152).replace(/\s+\S*$/, "")}...` : text;
+  const author = blog.author && blog.author !== "Admin"
+    ? { "@type": "Person", name: blog.author }
+    : { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") };
+  const posting = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: blog.title,
+    description,
+    url: absoluteUrl(path),
+    mainEntityOfPage: absoluteUrl(path),
+    author,
+    publisher: { "@id": `${absoluteUrl("/")}#organization` },
+    inLanguage: "en-IN",
+  };
+  if (blog.image) posting.image = blog.image;
+  if (blog.createdAt) posting.datePublished = blog.createdAt;
+  if (blog.updatedAt) posting.dateModified = blog.updatedAt;
+  return {
+    title: `${blog.title} | ${SITE_NAME} Blog`,
+    description,
+    path,
+    image: blog.image || undefined,
+    schema: [
+      organizationSchema(),
+      posting,
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Blog", path: "/blogs" },
+        { name: blog.title, path },
+      ]),
+    ],
+  };
 }
 
 function getReadTime(content = "") {
@@ -106,6 +146,7 @@ export default function BlogDetail() {
   if (!blog || blog.message) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-6 transition-colors duration-200">
+        <NoIndex title={`Article not found | ${SITE_NAME}`} />
         <div className="mx-auto max-w-4xl rounded-3xl bg-white dark:bg-slate-900 p-8 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Blog not found</h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">
@@ -123,8 +164,11 @@ export default function BlogDetail() {
     );
   }
 
+  const seo = articleSeo(blog, slug);
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
+      <Seo title={seo.title} description={seo.description} path={seo.path} type="article" image={seo.image} schema={seo.schema} />
       <header className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4">
           <Link

@@ -24,8 +24,10 @@ const handleLocationRedirect = (city) => {
 };
 
 // Locally the Mumbai home page is at /mumbai; live it is the root of its own subdomain
+// (No window while the pages are prerendered at build time.)
 function getHomePath(city) {
-  return city === "Mumbai" && window.location.hostname.includes("localhost") ? "/mumbai" : "/";
+  const onLocalhost = typeof window !== "undefined" && window.location.hostname.includes("localhost");
+  return city === "Mumbai" && onLocalhost ? "/mumbai" : "/";
 }
 
 function getSectionLinks(city) {
@@ -169,7 +171,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
               transition={{ type: "spring", stiffness: 400, damping: 15 }}
               className="h-[72px] w-[72px] sm:h-[60px] sm:w-[60px] shrink-0 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm flex items-center justify-center cursor-pointer"
             >
-              <BrandLogo alt="ST" className="h-full w-full sm:h-[48px] sm:w-[48px] rounded-xl object-contain" />
+              <BrandLogo alt="Saraswati Tutorials logo" className="h-full w-full sm:h-[48px] sm:w-[48px] rounded-xl object-contain" />
             </motion.div>
             <div className="hidden sm:block shrink-0 leading-tight">
               <motion.div

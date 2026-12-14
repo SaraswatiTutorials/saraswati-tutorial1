@@ -1,6 +1,22 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/about", "destination": "/about-us", "permanent": true },
+    { "source": "/contact", "destination": "/about-us", "permanent": true },
+    { "source": "/tutors", "destination": "/", "permanent": true },
+    { "source": "/class-10-science", "destination": "/class-10-tuition-bangalore", "permanent": true },
+    { "source": "/tutor-register", "destination": "/tutor-verification", "permanent": true },
+    { "source": "/teacher-login", "destination": "/teacher/login", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
+    { "source": "/", "has": [{ "type": "host", "value": { "pre": "mumbai." } }], "destination": "/app" },
+    { "source": "/", "has": [{ "type": "host", "value": { "pre": "tnc." } }], "destination": "/app" },
+    { "source": "/", "destination": "/home" },
+    { "source": "/(.*)", "destination": "/app" }
   ],
   "headers": [
     {
@@ -18,6 +34,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
         }
       ]
     }

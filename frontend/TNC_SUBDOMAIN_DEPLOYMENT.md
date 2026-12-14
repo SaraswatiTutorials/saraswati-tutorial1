@@ -83,7 +83,9 @@ const isTncSubdomain =
 ```
 
 When true, the root `/` route renders ParentOnboarding directly.
-The Vercel SPA rewrite `"/(.*)" => "/"` ensures all paths serve index.html.
+The rewrites in `vercel.json` serve the plain app shell (`app.html`) at `/` on the `tnc.`
+and `mumbai.` hosts, and for every route that isn't a prerendered page. On the main domain,
+`/` serves the prerendered home page (`home.html`, built by `scripts/prerender.mjs`).
 
 ---
 
