@@ -34,6 +34,7 @@ import { buildOdooHealth } from "../utils/odooHealth.js";
 import { buildMetaHealth } from "../utils/metaHealth.js";
 import { readChat, phoneKey } from "../utils/odooChat.js";
 import { AUTO_BY, AUTO_SHORTLIST_SOURCE } from "../utils/autoPipeline.js";
+import { readSettings } from "../utils/autoStepsStore.js";
 import { whatsappNumberOf } from "../utils/tutorNumbers.js";
 import { fullVerificationStatus, RECENT_HOURS } from "../utils/verificationLinks.js";
 
@@ -831,6 +832,8 @@ router.get("/api/board", requireLogin, async (req, res) => {
       automatic: {
         invites: String(process.env.PIPELINE_AUTO_BROADCAST || "").toLowerCase() === "true",
         topThree: String(process.env.TOP3_AUTO_SEND || "").toLowerCase() === "true",
+        // Panel 2 → Auto
+        steps: await readSettings().then((s) => s.on, () => false),
       },
       board: shown,
     });

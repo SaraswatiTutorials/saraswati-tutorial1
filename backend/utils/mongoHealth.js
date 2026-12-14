@@ -57,6 +57,8 @@ export const KNOWN_COLLECTIONS = {
   blogs:                   { label: "Blog posts",                  owner: "Admin" },
   admins:                  { label: "Admin accounts",              owner: "Admin" },
   whatsapp_escalations:    { label: "Human escalation list",       owner: "Panel 2" },
+  panel2_settings:         { label: "Panel 2 automatic switch",    owner: "Panel 2" },
+  panel2_auto_steps:       { label: "Steps sent automatically",    owner: "Panel 2" },
   syncstates:              { label: "Odoo sync progress",          owner: "Odoo sync" },
   [WRITE_TEST_COLLECTION]: { label: "Panel 2 write test",          owner: "Panel 2 health check" },
 };

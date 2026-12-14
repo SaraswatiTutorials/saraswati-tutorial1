@@ -26,7 +26,8 @@
  * One tutor: pass `tutorId` (a tutor or partial tutor id, or a tutor ID like
  * TUT0218) to send only to them — the "Send again" buttons. That always
  * resends, and `kind` ("agreement" or "profile") limits it to one message.
- * No enquiry is needed then.
+ * No enquiry is needed then. The automatic run (autoSteps.js) adds `once`,
+ * which keeps the RECENT_HOURS rule for that one tutor.
  */
 
 import { agreementsByTutor } from "./agreementSync.js";
@@ -78,11 +79,11 @@ const when = (d) => new Date(d).toLocaleString("en-IN", {
  * Works out, sends (unless dryRun) and records the messages for one group.
  * `deps` are the outside world; see defaultDeps for the real ones.
  */
-export async function sendVerificationLinks(lead, { group = "top3", dryRun = true, resend = false, tutorId = "", kind = "", forceAll = false } = {}, deps) {
+export async function sendVerificationLinks(lead, { group = "top3", dryRun = true, resend = false, tutorId = "", kind = "", forceAll = false, once = false } = {}, deps) {
   const stage = "verify";
   const requirementId = lead?.requirementId || "";
   const blocked = (reason) => ({ stage, ok: false, blocked: true, reason, dryRun });
-  if (tutorId) { group = "single"; resend = true; }
+  if (tutorId) { group = "single"; resend = !once; }
   if (!GROUPS[group]) return blocked(`Unknown group "${group}".`);
   if (kind && !KINDS.includes(kind)) return blocked(`Unknown message "${kind}".`);
   if (!requirementId && group !== "single") return blocked("This enquiry has no requirement ID.");

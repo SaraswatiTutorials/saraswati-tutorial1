@@ -36,8 +36,10 @@ import { demoVerification, demoOverview } from "../utils/demoVerification.js";
 import { sendFeedbackLink } from "../utils/tutorFeedback.js";
 import { sendDemoCalendar } from "../utils/demoSchedule.js";
 import { testSend, testOverview } from "../utils/testSends.js";
+import { runningStages, stageKey } from "../utils/stageLock.js";
 import verificationFlowRoutes from "./verificationFlowRoutes.js";
 import escalationRoutes from "./escalationRoutes.js";
+import autoStepRoutes from "./autoStepRoutes.js";
 
 const router = express.Router();
 
@@ -62,7 +64,8 @@ const MAX_LIMIT = 50;
 
 // A real run for one requirement at a time, so a double press or a second open
 // tab cannot send the same message twice while the first is still going.
-const running = new Set();
+// The automatic run (utils/autoSteps.js) takes the same locks.
+const running = runningStages;
 
 router.get("/api/stage", requireLogin, (req, res) => {
   res.json({
@@ -97,7 +100,7 @@ router.post("/api/stage/:stage", requireLogin, async (req, res) => {
     }
   }
 
-  const lockKey = `${requirementId}|${stage}${stage === "verify" ? "|" + (tutorId || group) : ""}`;
+  const lockKey = stageKey(requirementId, stage, stage === "verify" ? String(tutorId || group) : "");
   if (!isDryRun && running.has(lockKey)) {
     return res.status(409).json({ stage, ok: false, blocked: true, reason: "This step is already running for this enquiry." });
   }
@@ -230,5 +233,8 @@ router.use("/api/verification-flow", verificationFlowRoutes(requireLogin));
 
 // ── WhatsApp: what a person has to look at, and how many of each template went out ──
 router.use("/api/whatsapp", escalationRoutes(requireLogin));
+
+// ── Auto: the steps that go by themselves, their switches and what is next ──
+router.use("/api/automation", autoStepRoutes(requireLogin));
 
 export default router;

@@ -849,6 +849,41 @@
   .rep-stats { margin-bottom: 16px; }
   .rep-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-bottom: 16px; }
   .rep-table { overflow: hidden; margin-bottom: 16px; }
+  /* Automatic steps */
+  .auto-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 18px 20px; margin-bottom: 16px; border-left: 4px solid var(--line); }
+  .auto-main.is-on { border-left-color: var(--ok); }
+  .auto-main > div { flex: 1 1 320px; }
+  .auto-main h2, .auto-steps h2, .auto-head h2 { margin: 0; font-size: 16px; }
+  .auto-main p { margin: 6px 0 0; max-width: 70ch; color: var(--mut); }
+  .auto-main .btn { min-width: 120px; }
+  .auto-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+  .auto-table td { vertical-align: top; }
+  .auto-table th:first-child, .auto-table td:first-child { padding-left: 18px; }
+  .auto-table th:last-child, .auto-table td:last-child { padding-right: 18px; }
+  .auto-table .link-btn, .auto-done-list .link-btn { text-align: left; }
+  /* On a phone each row is read from top to bottom instead of scrolled sideways */
+  @media (max-width: 700px) {
+    .auto-table thead { display: none; }
+    .auto-table table, .auto-table tbody, .auto-table tr, .auto-table td { display: block; width: auto; min-width: 0; }
+    .auto-table tr { padding: 11px 18px; border-top: 1px solid var(--line); }
+    .auto-table td, .auto-table td:first-child, .auto-table td:last-child, .auto-table td:nth-child(2) { min-width: 0; padding: 2px 0; border: 0; white-space: normal; }
+  }
+  .auto-table td:nth-child(2) { white-space: normal; min-width: 220px; }
+  .auto-why { max-width: 75ch; }
+  .auto-note { margin-top: 4px; color: var(--warn); }
+  .auto-steps { padding: 16px 20px; margin-bottom: 16px; }
+  .auto-steps ol { list-style: none; margin: 10px 0 0; padding: 0; }
+  .auto-steps li { display: grid; grid-template-columns: 52px 1fr; align-items: start; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .auto-steps li:first-child { border-top: 0; }
+  .auto-steps li > .status { justify-self: start; }
+  .auto-sw { position: relative; width: 42px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--grey-soft); cursor: pointer; transition: background .15s; }
+  .auto-sw span { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--mut); transition: transform .15s, background .15s; }
+  .auto-sw[aria-checked="true"] { background: var(--accent-fill); border-color: var(--accent-fill); }
+  .auto-sw[aria-checked="true"] span { transform: translateX(18px); background: #fff; }
+  .auto-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .auto-sw:disabled { opacity: .55; cursor: default; }
+  .auto-done-list { margin-bottom: 16px; }
+  .auto-done-list summary { cursor: pointer; padding: 8px 2px; color: var(--mut); }
   .tbl-scroll { overflow-x: auto; }
   .rep-table td { white-space: nowrap; }
   .rep-table td:first-child { white-space: normal; min-width: 180px; }
@@ -1289,6 +1324,7 @@ const ICON = {
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"/>',
   list: '<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
   send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
@@ -1323,6 +1359,7 @@ const ICON = {
 const SECTIONS = [
   { key: "dashboard", label: "Overview", icon: "home", sub: "Everything at a glance" },
   { key: "send", label: "To do", icon: "todo", sub: "Messages ready to send" },
+  { key: "automation", label: "Auto", icon: "bolt", sub: "Steps that go by themselves" },
   { key: "pipeline", label: "Enquiries", icon: "all", sub: "Tutor pipeline, step by step" },
   { key: "chats", label: "Chats", icon: "chat", sub: "WhatsApp with parents and tutors" },
   { key: "whatsapp", label: "WhatsApp", icon: "phone", sub: "Human escalation and templates" },
@@ -1333,7 +1370,7 @@ const SECTIONS = [
   { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
 ];
 const WA_PAGES = ["escalation", "templates"];
-const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "verification" ? v : WA_PAGES.includes(v) ? "whatsapp" : v === "demo" || v === "testing" ? "tools" : "health");
+const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "verification" || v === "automation" ? v : WA_PAGES.includes(v) ? "whatsapp" : v === "demo" || v === "testing" ? "tools" : "health");
 
 const PAGE_HEAD = {
   dashboard: ["Overview", "Enquiries, messages, feedback and system health for the period."],
@@ -1492,7 +1529,7 @@ function show() {
   // The board first. The health checks (Odoo's especially) are slower and only feed
   // the menu badges, so they start once the board is on screen; a health page
   // opened directly is loaded by setView above straight away.
-  load().finally(() => setTimeout(() => { if (TOKEN) { loadHealth(); loadModule("verification"); loadModule("escalation"); } }, 300));
+  load().finally(() => setTimeout(() => { if (TOKEN) { loadHealth(); loadModule("automation"); loadModule("verification"); loadModule("escalation"); } }, 300));
   restart();
   clearInterval(ticker);
   ticker = setInterval(tickUpdated, 1000);
@@ -1773,7 +1810,7 @@ function menuFor(section, rows) {
   if (section === "send" || section === "reports") {
     return '<div class="group">' + (section === "send" ? "Ready to send" : "Reports") + "</div>" +
       filterItems(section, rows).map(menuButton).join("") +
-      (section === "send" ? '<div class="side-note">Each enquiry is listed under the next thing it needs. Nothing goes out until you see the preview and press Send.</div>' : "");
+      (section === "send" ? '<div class="side-note">Each enquiry is listed under the next thing it needs. ' + (((lastData || {}).automatic || {}).steps ? 'Automatic sending is on, so most of these go by themselves. <button class="link-btn" data-go="automation|">See when</button>' : "Nothing goes out until you see the preview and press Send.") + "</div>" : "");
   }
   if (section === "chats") {
     const states = rows.map(chatState);
@@ -1788,6 +1825,13 @@ function menuFor(section, rows) {
         current: view === "feedback" && fbFilter === f.key, problem: f.problem })).join("") +
       '<div class="group">Form</div><a class="side-link" href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">' +
         svg(ICON.open) + "<span>See the form parents get</span></a>";
+  }
+  if (section === "automation") {
+    const d = MODULES.automation.data;
+    return '<div class="group">Enquiries</div>' + AUTO_GROUPS.map((g) => menuButton({ go: "automation|" + g.key, label: g.label, icon: g.icon,
+      n: d ? autoGroup(g.key).length : "", problem: g.key === "person" })).join("") +
+      '<div class="side-note">' + (d && d.on ? "Automatic sending is on. You can still press any step yourself; the system then carries on from there."
+        : "Automatic sending is off. Steps after the invitations wait for you in To do.") + "</div>";
   }
   if (section === "verification") {
     const n = (MODULES.verification.data || {}).counts || {};
@@ -1835,6 +1879,7 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
     health: healthProblems(),
     verification: ((MODULES.verification.data || {}).counts || {}).todo || 0,
     whatsapp: escOpenAll(),
+    automation: autoGroup("person").length,
     tools: TOOL_ORDER.reduce((n, k) => n + moduleProblems(k), 0),
   };
   el("rail").innerHTML = SECTIONS.map((s) => {
@@ -1909,12 +1954,18 @@ function go(target) {
   if (page === "feedback" && filter) fbFilter = filter;
   if (page === "send" && filter) sendFilter = filter;
   if (page === "reports" && filter) reportFilter = filter;
+  if (page === "automation") {
+    setView(page);
+    const at = filter === "done" ? "auto-done" : "auto-" + filter;
+    if (el(at)) { if (filter === "done") el(at).open = true; el(at).scrollIntoView({ block: "start", behavior: "smooth" }); } else window.scrollTo(0, 0);
+    return;
+  }
   if (page === "verification" && filter) { setView(page); vfShow({ filter, page: 0 }); return; }
   if (page === "escalation" && filter) { setView(page); escShow({ filter, q: "", page: 0 }); window.scrollTo(0, 0); return; }
   setView(page);
   window.scrollTo(0, 0);
 }
-const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing", verification: "verification", whatsapp: "escalation" };
+const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing", automation: "automation", verification: "verification", whatsapp: "escalation" };
 function goSection(key) {
   if (key === "health") return go("health|");
   setView(SECTION_HOME[key]);
@@ -1930,6 +1981,7 @@ function renderModes() {
     "<span><b>Manual trigger:</b> <span class=\"on\">On</span></span>" +
     "<span><b>Automatic invites:</b> " + state(a.invites) + "</span>" +
     "<span><b>Automatic top 3:</b> " + state(a.topThree) + "</span>" +
+    '<span><b>Automatic steps:</b> ' + (a.steps ? '<span class="on">On</span>' : '<span class="off">Off</span>') + ' <button class="link-btn" data-go="automation|">Open</button></span>' +
     "<span><b>Real sending from this panel:</b> " +
       (lastData.sendingEnabled ? '<span class="on">Allowed</span>' : '<span class="off">Off, preview only</span>') + "</span>" +
     (anyAuto ? '<span class="warning alarm">An automatic trigger is on, so messages can go out without anyone pressing a button.</span>' : "") +
@@ -3778,6 +3830,13 @@ MODULES.escalation = {
   render: (d) => renderEscalation(d),
   problems: () => 0,
 };
+MODULES.automation = {
+  label: "Automatic steps", icon: "bolt", url: "/panel2/api/automation", noPeriod: true,
+  title: "Automatic steps",
+  lede: "From the tutors' answers to the parent's feedback, each message goes by itself at the right moment. Anything unclear is listed here for you.",
+  render: (d) => renderAutomation(d),
+  problems: () => 0,
+};
 MODULES.templates = {
   label: "WhatsApp templates", icon: "chat", url: "/panel2/api/whatsapp/templates", noPeriod: true,
   title: "WhatsApp templates",
@@ -3789,7 +3848,7 @@ MODULES.templates = {
 // The health checks refresh on a timer; the tool pages only load when opened.
 const MODULE_ORDER = ["mongodb", "odoo", "meta", "data"];
 const TOOL_ORDER = ["testing", "demo"];
-for (const key of [...MODULE_ORDER, ...TOOL_ORDER, "verification", ...WA_PAGES]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
+for (const key of [...MODULE_ORDER, ...TOOL_ORDER, "automation", "verification", ...WA_PAGES]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
 let shownHtml = "";
 
@@ -4437,6 +4496,83 @@ async function escSave(id, status) {
   if (ok && esca.notes[id] === typed) delete esca.notes[id];
   await waReload("escalation");
 }
+
+/* ---- Automatic steps ---- */
+
+const AUTO_GROUPS = [
+  { key: "person", label: "Needs you", icon: "alert" },
+  { key: "due", label: "Goes next", icon: "send" },
+  { key: "waiting", label: "Waiting for an answer", icon: "clock" },
+  { key: "done", label: "Finished", icon: "check" },
+];
+const autoGroup = (key) => ((MODULES.automation.data || {}).enquiries || []).filter((x) => x.group === key);
+const auto = { busy: "", error: "" };
+const autoDraw = () => { shownHtml = ""; renderHealth(); renderQueues(); };
+
+function renderAutomation(d) {
+  const off = auto.busy ? " disabled" : "";
+  const hour = (h) => (h % 12 || 12) + " " + (h < 12 ? "AM" : "PM");
+  const who = (x) => '<button class="link-btn" data-open-enquiry="' + esc(x.requirementId) + '">' + esc(x.parentName || x.requirementId) + '</button><div class="small mut">' + esc(x.requirementId) + "</div>";
+  const notes = (x) => (x.notes || []).map((n) => '<div class="small auto-note">' + esc(n) + "</div>").join("");
+  const goes = (x) => (!d.on ? '<span class="mut">When switched on</span>' : new Date(x.at) <= new Date() ? (d.quiet.now ? "At " + hour(d.quiet.until) : "In a few minutes") : esc(when(x.at)));
+  const list = (g) => d.enquiries.filter((x) => x.group === g);
+  const block = (g, title, empty, heads, row) => {
+    const rows = list(g);
+    return '<section class="card rep-table auto-table" id="auto-' + g + '"><header class="auto-head"><h2>' + esc(title) + '</h2><span class="small mut">' + plural(rows.length, "enquiry").replace("enquirys", "enquiries") + "</span></header>" +
+      (rows.length ? '<div class="tbl-scroll">' + table(heads, rows.map(row)) + "</div>" : '<div class="none" style="padding:14px 18px">' + esc(empty) + "</div>") + "</section>";
+  };
+  const sw = (s) => '<li><button class="auto-sw" role="switch" aria-checked="' + s.on + '" aria-label="' + esc(s.label) + '" data-auto-step="' + esc(s.key) + '"' + off + '><span></span></button>' +
+    "<div><b>" + esc(s.label) + '</b><div class="small mut">' + esc(s.when) + "</div></div></li>";
+  const fixed = (s) => '<li><span class="status ' + (s.on ? "s-ok" : "s-none") + '">' + (s.on ? "On" : "Off") + "</span><div><b>" + esc(s.label) + '</b><div class="small mut">' + esc(s.when) + "</div></div></li>";
+  const result = (r) => (r.status === "done" ? '<span class="status s-ok">Sent</span>' : r.status === "running" ? '<span class="status s-wait">Sending</span>'
+    : r.status === "failed" ? '<span class="status s-wait">Will try again</span>' : '<span class="status s-bad">Stopped</span>') +
+    (r.reason || r.detail ? '<div class="small mut" style="white-space:normal">' + esc(r.reason || (r.detail === "Sent" ? "" : r.detail)) + "</div>" : "");
+
+  return (!d.sendingEnabled ? '<div class="notice warn" role="alert"><b>Real sending is off on this server,</b> so nothing goes out, whatever is switched on here.</div>' : "") +
+    (auto.error ? '<div class="notice err" role="alert">' + esc(auto.error) + "</div>" : "") +
+    '<section class="card auto-main' + (d.on ? " is-on" : "") + '"><div><h2>Automatic sending is ' + (d.on ? "on" : "off") + "</h2><p>" +
+      (d.on ? "It looks after every enquiry whose tutors were invited after " + esc(when(d.since)) + ". Nothing goes between " + hour(d.quiet.from) + " and " + hour(d.quiet.until) + "."
+        : d.since ? "Paused. Switch it on and it carries on where it stopped. A step that is more than " + d.lateHours + " hours late is left to you."
+        : "You send each step after the invitations yourself, from To do. Once switched on, it looks after enquiries whose tutors are invited from that moment; earlier ones stay with you.") +
+      '</p></div><button class="btn ' + (d.on ? "" : "btn-primary") + '" data-auto-on="' + !d.on + '"' + off + ">" + (auto.busy === "on" ? "Saving…" : d.on ? "Switch off" : "Switch on") + "</button></section>" +
+
+    (d.since ? block("person", "Needs you", "Nothing needs you right now.", ["Parent", "Why"], (x) => [who(x), '<div class="auto-why">' + esc(x.text) + "</div>" + notes(x)]) +
+      block("due", "Goes next", "Nothing is lined up.", ["Parent", "Message", "When"], (x) => [who(x), "<b>" + esc(x.text) + "</b>" + (x.waiting ? '<div class="small mut">' + esc(x.waiting) + "</div>" : "") + notes(x), goes(x)]) +
+      block("waiting", "Waiting for an answer", "Nobody is being waited for.", ["Parent", "For what", "Until"], (x) => [who(x), esc(x.text) + notes(x), x.at ? esc(when(x.at)) : '<span class="mut">They answer</span>']) : "") +
+
+    '<section class="card auto-steps"><h2>What goes by itself</h2><ol>' + d.first.map(fixed).join("") + d.steps.map(sw).join("") + "</ol>" +
+      '<p class="small mut">The first three are set on the server. After the parent picks a demo time, asking the tutor and confirming to the parent also happen by themselves.</p></section>' +
+
+    (d.runs.length ? '<section class="card rep-table auto-table"><header class="auto-head"><h2>What went out</h2></header><div class="tbl-scroll">' +
+      table(["When", "Enquiry", "Message", "Result"], d.runs.map((r) => [esc(when(r.at)), '<button class="link-btn" data-open-enquiry="' + esc(r.requirementId) + '">' + esc(r.requirementId) + "</button>", esc(r.label), result(r)])) + "</div></section>" : "") +
+    (d.since && list("done").length ? '<details class="auto-done-list" id="auto-done" data-check="auto-done"' + (openChecks.has("auto-done") ? " open" : "") + "><summary>Finished (" + list("done").length + ")</summary>" +
+      table(["Parent", ""], list("done").map((x) => [who(x), esc(x.text) + notes(x)])) + "</details>" : "");
+}
+
+async function autoSave(change, busy) {
+  if (auto.busy) return;
+  auto.busy = busy; auto.error = ""; autoDraw();
+  try {
+    const r = await fetch(MODULES.automation.url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN }, body: JSON.stringify(change) });
+    if (r.status === 401) { signOut(); return; }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) { MODULES.automation.data = j; MODULES.automation.loadedAt = Date.now(); if (lastData && lastData.automatic) lastData.automatic.steps = j.on; }
+    else auto.error = "Not saved: " + (j.reason || j.message || "the server did not answer properly.");
+  } catch { auto.error = "Not saved: the server could not be reached."; }
+  auto.busy = ""; autoDraw();
+}
+
+el("healthBody").addEventListener("click", (e) => {
+  const on = e.target.closest("[data-auto-on]"), step = e.target.closest("[data-auto-step]");
+  if (on && !on.disabled) {
+    const turnOn = on.dataset.autoOn === "true";
+    if (turnOn && !window.confirm("Switch on automatic sending?\n\nReal WhatsApp messages will go to parents and tutors without anyone pressing a button. You can switch it off here at any time.")) return;
+    autoSave({ on: turnOn }, "on");
+  }
+  if (step && !step.disabled) autoSave({ step: step.dataset.autoStep, enabled: step.getAttribute("aria-checked") !== "true" }, "step");
+});
+// Kept fresh while open, and for the badge in the menu wherever you are
+setInterval(() => { if (TOKEN && !document.hidden && !auto.busy) loadModule("automation"); }, 60000);
 
 /* ---- WhatsApp: templates ---- */
 
@@ -5212,7 +5348,7 @@ el("pipelineView").addEventListener("click", (e) => {
   if ((x = t("[data-chat-open]"))) { openChat(x.dataset.chatOpen); return; }
   if ((x = t("[data-open-steps]")) || (x = t("[data-open-enquiry]"))) { openEnquiry(x.dataset.openSteps || x.dataset.openEnquiry); return; }
   if (t('[data-action="chat-back"]')) { document.body.classList.remove("chat-open"); return; }
-  if ((x = t("#dashPage [data-go]")) || (x = t("#pageTools [data-go]"))) go(x.dataset.go);
+  if ((x = t("#dashPage [data-go]")) || (x = t("#pageTools [data-go]")) || (x = t("#modes [data-go]"))) go(x.dataset.go);
 });
 
 el("healthBody").addEventListener("toggle", (e) => {

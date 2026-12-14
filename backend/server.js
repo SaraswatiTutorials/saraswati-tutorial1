@@ -45,6 +45,7 @@ import { startTutorReplyScheduler } from "./utils/tutorReplyScheduler.js";
 import { startEscalationSync } from "./utils/escalations.js";
 import { startOdooInboundSync, wakeInboundSync } from "./utils/odooInboundSync.js";
 import { startAutoReconfirmScheduler } from "./utils/autoReconfirm.js";
+import { startAutoSteps } from "./utils/autoSteps.js";
 import { startBounceResendScheduler } from "./utils/bounceResend.js";
 import { startVerificationFlow } from "./utils/verificationFlow.js";
 import { sendTutorOptions } from "./utils/tutorOptionsMessage.js";
@@ -221,6 +222,8 @@ if (
         startOdooInboundSync();
         // New enquiries get the re-confirmation by themselves (once each).
         startAutoReconfirmScheduler();
+        // Panel 2's steps after the invitations, while switched on there (Panel 2 → Auto)
+        startAutoSteps();
         // A template WhatsApp bounces is sent again, three sends at most.
         startBounceResendScheduler();
         // Bounces, reported issues and parent feedback → Panel 2, WhatsApp → Human escalation

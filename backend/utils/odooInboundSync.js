@@ -200,6 +200,9 @@ export async function planMessage(m, deps, now = new Date()) {
         offeredCount: tutors.length,
         text,
         choice: n,
+        // A tap, "Tutor 2", or written as a reply to the options. A bare "2" could
+        // answer something else, so the automatic run leaves it to a person.
+        certain: /tutor|option/i.test(text) || (!!replyTo && String(top3.messageId) === String(replyTo)),
         outcome: "parent_chose",
         willAssign: false,
         assigned: false,
