@@ -49,6 +49,7 @@ export const KNOWN_COLLECTIONS = {
   analyticslogs:           { label: "Website visits and form logs", owner: "Website" },
   parentenquirydrafts:     { label: "Unfinished parent forms",     owner: "Website" },
   tutorregistrationdrafts: { label: "Unfinished tutor forms",      owner: "Website" },
+  partialtutordrafts:      { label: "Unfinished partial forms",    owner: "Website" },
   bookings:                { label: "Bookings",                    owner: "Website" },
   enquiries:               { label: "Contact form enquiries",      owner: "Website" },
   feedbacks:               { label: "Feedback",                    owner: "Parent portal" },

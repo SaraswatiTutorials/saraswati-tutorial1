@@ -64,8 +64,37 @@ let codeCalls = [];
 let codeFails = false;
 let existing = null; // what the "already registered?" check answers
 let existsAsked = [];
+let drafts = [];
+let registered = []; // the tutors collection
+
+const draftMatches = (d, q) =>
+  q.$or ? q.$or.some((one) => draftMatches(d, one)) : Object.entries(q).every(([k, v]) => d[k] === v);
 
 before(async () => {
+  mock.module(modulePath("models/PartialTutorDraft.js"), {
+    defaultExport: {
+      async updateOne(filter, { $set }, { upsert }) {
+        const now = new Date();
+        const found = drafts.find((d) => draftMatches(d, filter));
+        if (found) Object.assign(found, $set, { updatedAt: now });
+        else if (upsert) drafts.push({ _id: `65f0000000000000000001${String(drafts.length).padStart(2, "0")}`, ...filter, ...$set, createdAt: now, updatedAt: now });
+      },
+      async deleteOne(filter) { drafts = drafts.filter((d) => !draftMatches(d, filter)); },
+      async deleteMany(filter) { drafts = drafts.filter((d) => !draftMatches(d, filter)); },
+      async findByIdAndDelete(id) {
+        const found = drafts.find((d) => d._id === id) || null;
+        drafts = drafts.filter((d) => d._id !== id);
+        return found;
+      },
+      find() {
+        const query = { sort: () => query, lean: async () => drafts };
+        return query;
+      },
+    },
+  });
+  mock.module(modulePath("models/Tutor.js"), {
+    defaultExport: { find: () => ({ lean: async () => registered }) },
+  });
   mock.module(modulePath("models/PartialTutor.js"), {
     defaultExport: {
       async create(doc) {
@@ -74,7 +103,7 @@ before(async () => {
         return record;
       },
       find(filter) {
-        const rows = store.filter((r) => !filter.status || r.status === filter.status);
+        const rows = store.filter((r) => !filter?.status || r.status === filter.status);
         const query = {
           sort: () => query,
           limit: () => query,
@@ -114,22 +143,28 @@ before(async () => {
     const layer = router.stack.find((l) => l.route?.path === path && l.route.methods[method]);
     return layer.route.stack[layer.route.stack.length - 1].handle; // skip verifyToken
   };
-  handlers = { submit: handlerFor("post"), list: handlerFor("get") };
+  handlers = {
+    submit: handlerFor("post"), list: handlerFor("get"),
+    saveDraft: handlerFor("post", "/draft"), listDrafts: handlerFor("get", "/drafts"),
+    deleteDraft: handlerFor("delete", "/drafts/:id"),
+  };
 });
 
 beforeEach(() => {
   store = [];
   existing = null;
   existsAsked = [];
+  drafts = [];
+  registered = [];
 });
 
-const call = async (handler, { body = {}, query = {} } = {}) => {
+const call = async (handler, { body = {}, query = {}, params = {} } = {}) => {
   const res = {
     statusCode: 200,
     status(code) { this.statusCode = code; return this; },
     json(payload) { this.payload = payload; return this; },
   };
-  await handler({ body, query, headers: { "user-agent": "test-agent" }, socket: { remoteAddress: "1.2.3.4" } }, res);
+  await handler({ body, query, params, headers: { "user-agent": "test-agent" }, socket: { remoteAddress: "1.2.3.4" } }, res);
   return res;
 };
 
@@ -188,5 +223,69 @@ describe("partial tutor route", () => {
     const res = await call(handlers.list);
     assert.equal(res.payload.total, 2);
     assert.deepEqual(res.payload.counts, { new: 2, contacted: 0, registered: 0 });
+  });
+});
+
+describe("a form left unfinished", () => {
+  const ID = "draft-aaaaaaaaaaaaaaaa";
+  const save = (fields, draftId = ID) => call(handlers.saveDraft, { body: { draftId, ...fields } });
+  const listed = async () => (await call(handlers.listDrafts)).payload.records;
+
+  test("a name alone is saved, and the list says where they stopped", async () => {
+    const res = await save({ name: "Priya" });
+    assert.deepEqual(res.payload, { success: true });
+    const [row, ...rest] = await listed();
+    assert.equal(rest.length, 0);
+    assert.equal(row.name, "Priya");
+    assert.equal(row.completed, 1);
+    assert.equal(row.stoppedAt, "WhatsApp number");
+  });
+
+  test("as they go on, it stays one row with everything filled in so far", async () => {
+    await save({ name: "Priya" });
+    await save({ name: "Priya Rao", whatsapp: "9876543210" });
+    await save({ name: "Priya Rao", whatsapp: "9876543210", experience: "3 year" });
+    const rows = await listed();
+    assert.equal(rows.length, 1);
+    assert.deepEqual(rows[0].fields.map((f) => f.value), ["Priya Rao", "9876543210", "3 year", "", "", ""]);
+    assert.equal(rows[0].stoppedAt, "Current occupation");
+  });
+
+  test("submitting the form removes it, also when it was begun on another device", async () => {
+    await save({ name: "Priya Rao", whatsapp: "9876543210" });
+    await save({ name: "Priya", whatsapp: "9876543210" }, "draft-bbbbbbbbbbbbbbbb");
+    await save({ name: "Somebody Else", whatsapp: "9000000001" }, "draft-cccccccccccccccc");
+    const res = await call(handlers.submit, { body: { ...validBody(), draftId: ID } });
+    assert.equal(res.statusCode, 201);
+    assert.deepEqual(drafts.map((d) => d.name), ["Somebody Else"]);
+  });
+
+  test("a refused submission keeps it", async () => {
+    await save({ name: "Priya Rao", whatsapp: "9876543210" });
+    await call(handlers.submit, { body: { ...validBody(), draftId: ID, consent: false } });
+    assert.equal((await listed()).length, 1);
+  });
+
+  test("clearing every field again leaves nothing behind", async () => {
+    await save({ name: "Priya" });
+    await save({ name: "  " });
+    assert.equal(drafts.length, 0);
+  });
+
+  test("a made-up draft id is refused", async () => {
+    for (const draftId of [undefined, "", "short", { $ne: null }, "x".repeat(70)]) {
+      const res = await call(handlers.saveDraft, { body: { draftId, name: "Priya" } });
+      assert.equal(res.statusCode, 400);
+    }
+    assert.equal(drafts.length, 0);
+  });
+
+  test("deleting the row deletes every draft of that person", async () => {
+    await save({ name: "Priya Rao", whatsapp: "9876543210" });
+    await save({ name: "Priya", whatsapp: "9876543210" }, "draft-bbbbbbbbbbbbbbbb");
+    const [row] = await listed();
+    const res = await call(handlers.deleteDraft, { params: { id: row._id } });
+    assert.equal(res.payload.success, true);
+    assert.equal(drafts.length, 0);
   });
 });

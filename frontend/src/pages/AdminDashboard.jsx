@@ -66,6 +66,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import AdminLayout from "../components/admin/AdminLayout";
 import EditLeadModal from "../components/admin/EditLeadModal";
 import SignedAgreements from "../components/admin/SignedAgreements";
+import PartialDrafts from "../components/admin/PartialDrafts";
 import TutorVerification from "../components/admin/TutorVerification";
 import { formatClassTimeRange, formatTime12, classTimeError, logMinutes, formatHours, plannedClassMinutes } from "../utils/classTime";
 import TimeInput12 from "../components/TimeInput12";
@@ -544,6 +545,9 @@ export default function AdminDashboard() {
   const [partialLoading, setPartialLoading] = useState(false);
   const [visiblePartialCount, setVisiblePartialCount] = useState(CARD_BATCH_SIZE);
   const [partialSearch, setPartialSearch] = useState("");
+  // Partial forms that were started but never submitted
+  const [partialDrafts, setPartialDrafts] = useState([]);
+  const [partialDraftsLoading, setPartialDraftsLoading] = useState(true);
   const [dismissedAlerts, setDismissedAlerts] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("dismissedAlerts") || "[]");
@@ -881,6 +885,49 @@ export default function AdminDashboard() {
       console.error("[PartialTutor] fetch error:", err);
     } finally {
       setPartialLoading(false);
+    }
+  };
+
+  const fetchPartialDrafts = async () => {
+    setPartialDraftsLoading(true);
+    try {
+      const token = localStorage.getItem("adminToken");
+      const res = await fetch(`${API_BASE}/partial-tutors/drafts`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
+      if (res.ok) setPartialDrafts((await res.json()).records || []);
+    } catch (err) {
+      console.error("[PartialTutor] unfinished forms fetch error:", err);
+    } finally {
+      setPartialDraftsLoading(false);
+    }
+  };
+
+  // The submitted forms also carry the totals at the top, so both are read together
+  const refreshPartialForms = (filter = partialFilter) => {
+    fetchPartialTutors(filter === "incomplete" ? "all" : filter);
+    fetchPartialDrafts();
+  };
+
+  const deletePartialDraft = async (id) => {
+    if (!window.confirm("Delete this unfinished form? This cannot be undone.")) return;
+    try {
+      const token = localStorage.getItem("adminToken");
+      const res = await fetch(`${API_BASE}/partial-tutors/drafts/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
+      fetchPartialDrafts();
+    } catch (err) {
+      console.error("[PartialTutor] unfinished form delete error:", err);
     }
   };
 
@@ -1333,7 +1380,7 @@ export default function AdminDashboard() {
     fetchFirstBatch().then(() => fetchData());
     fetchAlerts();
     fetchFeedback();
-    fetchPartialTutors();
+    refreshPartialForms("all");
   }, []);
 
   // One card per person (see keepUniqueRecords). A lead with a tutor assigned, and a tutor
@@ -1865,7 +1912,7 @@ export default function AdminDashboard() {
     if (key === "attendance") fetchData();
     if (key === "tncAcceptances") fetchTncRecords(tncFilter);
     if (key === "feedback") fetchFeedback(feedbackFilter);
-    if (key === "partialTutors") fetchPartialTutors(partialFilter);
+    if (key === "partialTutors") refreshPartialForms();
     window.scrollTo({ top: 0 });
   };
 
@@ -1903,7 +1950,7 @@ export default function AdminDashboard() {
       items: [
         { key: "tutors", label: "Tutors", icon: Award, badge: pendingTutors },
         { key: "tutorDrafts", label: "Tutor Drafts", icon: FileText, badge: totalTutorDraftCount },
-        { key: "partialTutors", label: "Partial Forms", icon: UserPlus, badge: partialCounts.new },
+        { key: "partialTutors", label: "Partial Forms", icon: UserPlus, badge: (partialCounts.new || 0) + partialDrafts.length },
         { key: "agreements", label: "Signed Agreements", icon: FileCheck2 },
         { key: "verification", label: "Tutor Verification", icon: ShieldCheck },
       ],
@@ -2304,7 +2351,7 @@ export default function AdminDashboard() {
                 </p>
               </div>
               <button
-                onClick={() => fetchPartialTutors(partialFilter)}
+                onClick={() => refreshPartialForms()}
                 className="flex items-center gap-2 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50 dark:bg-indigo-900/20 px-4 py-2.5 text-sm font-bold text-indigo-700 dark:text-indigo-300 transition hover:bg-indigo-100 dark:hover:bg-indigo-900/40 cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />
@@ -2312,14 +2359,15 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
               {[
-                { key: "total", label: "Total", value: partialCounts.total, color: "text-slate-700 dark:text-slate-200", bg: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" },
+                { key: "incomplete", label: "Incomplete", value: partialDrafts.length, color: "text-rose-700 dark:text-rose-300", bg: "bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-700" },
+                { key: "total", label: "Submitted", value: partialCounts.total, color: "text-slate-700 dark:text-slate-200", bg: "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" },
                 { key: "new", label: "New", value: partialCounts.new, color: "text-amber-700 dark:text-amber-300", bg: "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700" },
                 { key: "contacted", label: "Contacted", value: partialCounts.contacted, color: "text-sky-700 dark:text-sky-300", bg: "bg-sky-50 dark:bg-sky-900/20 border-sky-200 dark:border-sky-700" },
                 { key: "registered", label: "Registered", value: partialCounts.registered, color: "text-emerald-700 dark:text-emerald-300", bg: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-700" },
               ].map(s => (
-                <div key={s.key} className={`rounded-2xl border p-4 text-center ${s.bg}`}>
+                <div key={s.key} className={`rounded-2xl border p-4 text-center ${s.key === "incomplete" ? "col-span-2 md:col-span-1" : ""} ${s.bg}`}>
                   <p className={`text-2xl font-bold ${s.color}`}>{s.value || 0}</p>
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">{s.label}</p>
                 </div>
@@ -2339,27 +2387,35 @@ export default function AdminDashboard() {
             </label>
 
             <div className="mb-4 flex gap-2 flex-wrap items-center">
-              {["all", "new", "contacted", "registered"].map(f => (
+              {["all", "new", "contacted", "registered", "incomplete"].map(f => (
                 <button
                   key={f}
-                  onClick={() => { setPartialFilter(f); fetchPartialTutors(f); }}
+                  aria-pressed={partialFilter === f}
+                  onClick={() => { setPartialFilter(f); refreshPartialForms(f); }}
                   className={`rounded-xl px-4 py-1.5 text-xs font-bold capitalize transition cursor-pointer ${
                     partialFilter === f
                       ? "bg-indigo-600 text-white shadow"
                       : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
                   }`}
                 >
-                  {f === "all" ? "All" : f}
+                  {f === "all" ? "All submitted" : f === "incomplete" ? `Incomplete (${partialDrafts.length})` : f}
                 </button>
               ))}
-              {partialSearch.trim() && !partialLoading && (
+              {partialSearch.trim() && !partialLoading && partialFilter !== "incomplete" && (
                 <span className="ml-auto text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {filteredPartialRecords.length} of {partialRecords.length} match
                 </span>
               )}
             </div>
 
-            {partialLoading ? (
+            {partialFilter === "incomplete" ? (
+              <PartialDrafts
+                records={partialDrafts}
+                search={partialSearch}
+                loading={partialDraftsLoading}
+                onDelete={deletePartialDraft}
+              />
+            ) : partialLoading ? (
               <div className="py-16 text-center">
                 <RefreshCw className="mx-auto h-8 w-8 text-indigo-400 animate-spin mb-3" />
                 <p className="text-sm text-slate-400">Loading partial forms…</p>
