@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { API_BASE } from "../config";
+import { draftOf, forgetForm, isBlank, keepForm, newDraftId, readSavedForm, sendDraft } from "../utils/partialDraft";
 import { LocationField } from "../components/LocationPicker";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
@@ -155,11 +156,22 @@ function BenefitList() {
 export default function PartialTutorForm() {
   const selectedCity = localStorage.getItem("userLocation") === "Mumbai" ? "Mumbai" : "Bangalore";
 
-  // The tutor sign-in page passes ?phone=9876543210 when that number had no account
-  const [form, setForm] = useState(() => {
-    const phone = new URLSearchParams(window.location.search).get("phone") || "";
-    return /^\d{10}$/.test(phone) ? { ...initialForm, whatsapp: phone } : initialForm;
+  const [start] = useState(() => {
+    // The tutor sign-in page passes ?phone=9876543210 when that number had no account
+    const param = new URLSearchParams(window.location.search).get("phone") || "";
+    const phone = /^\d{10}$/.test(param) ? param : "";
+    const saved = readSavedForm();
+    // Answers kept under another number are somebody else's, not this person's
+    const theirs = saved && (!phone || !saved.form.whatsapp || saved.form.whatsapp === phone) ? saved : null;
+    return {
+      draftId: theirs?.draftId || newDraftId(),
+      form: { ...initialForm, ...theirs?.form, consent: false, ...(phone && { whatsapp: phone }) },
+      pending: theirs?.pending || null,
+      restored: Boolean(theirs),
+    };
   });
+  const [form, setForm] = useState(start.form);
+  const [restored, setRestored] = useState(start.restored);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -176,6 +188,63 @@ export default function PartialTutorForm() {
     Boolean(form.occupation),
     form.location?.latitude != null && form.location?.houseDetails?.trim().length >= 3,
   ].filter(Boolean).length;
+
+  // ─── Unfinished form ──────────────────────────────────────────────────────
+  // Every answer is saved a moment after it is given, so a tutor who leaves at any
+  // point still shows in the admin's Partial Forms → Incomplete list.
+  const [pendingLocation, setPendingLocation] = useState(start.pending); // chosen on the map, not saved yet
+  const draftId = useRef(start.draftId);
+  const latest = useRef(null);
+  latest.current = draftOf(form, pendingLocation);
+  const lastSent = useRef(start.restored ? JSON.stringify(latest.current) : "");
+  const sending = useRef(Promise.resolve());
+  // Set while submitting and after, so a late save can't bring back the draft the server just removed
+  const closed = useRef(false);
+
+  const saveDraft = (options) => {
+    const draft = latest.current;
+    const text = JSON.stringify(draft);
+    if (closed.current || text === lastSent.current || (isBlank(draft) && !lastSent.current)) return;
+    lastSent.current = text;
+    sending.current = sendDraft(draftId.current, draft, options).then((ok) => {
+      if (!ok && lastSent.current === text) lastSent.current = ""; // try again with the next answer
+    });
+  };
+  const saveDraftRef = useRef(saveDraft);
+  saveDraftRef.current = saveDraft;
+
+  useEffect(() => {
+    if (closed.current) return undefined;
+    if (isBlank(draftOf({ ...form, consent: false }, pendingLocation))) forgetForm();
+    else keepForm(draftId.current, form, pendingLocation);
+    const timer = setTimeout(() => saveDraftRef.current(), 1000);
+    return () => clearTimeout(timer);
+  }, [form, pendingLocation]);
+
+  useEffect(() => {
+    const leaving = () => saveDraftRef.current({ keepalive: true });
+    const onHide = () => { if (document.visibilityState === "hidden") leaving(); };
+    document.addEventListener("visibilitychange", onHide);
+    // iPhones don't always send visibilitychange when a tab is closed
+    window.addEventListener("pagehide", leaving);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", leaving);
+      leaving(); // moved to another page of the website
+    };
+  }, []);
+
+  const startAfresh = () => {
+    forgetForm();
+    draftId.current = newDraftId();
+    lastSent.current = "";
+    closed.current = false;
+    setPendingLocation(null);
+    setRestored(false);
+    setErrors({});
+    setServerError("");
+    setForm(initialForm);
+  };
 
   const setField = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -198,7 +267,10 @@ export default function PartialTutorForm() {
 
     setSubmitting(true);
     setServerError("");
+    closed.current = true;
     try {
+      // Let a save that is already on its way land first (3 seconds at most)
+      await Promise.race([sending.current, new Promise((resolve) => setTimeout(resolve, 3000))]);
       const { data } = await axios.post(`${API_BASE}/partial-tutors`, {
         name: form.name.trim(),
         whatsapp: form.whatsapp,
@@ -206,11 +278,15 @@ export default function PartialTutorForm() {
         occupation: form.occupation,
         location: form.location,
         consent: form.consent,
+        draftId: draftId.current,
       });
+      forgetForm();
+      setRestored(false);
       setTutorCode(data?.tutorCode || "");
       setDone(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
+      closed.current = false; // not accepted: keep saving while they fix it
       if (err.response?.status === 409 && err.response.data?.code === "TUTOR_EXISTS") {
         setExistsInfo(err.response.data);
         return;
@@ -298,7 +374,7 @@ export default function PartialTutorForm() {
                 <button
                   type="button"
                   onClick={() => {
-                    setForm(initialForm);
+                    startAfresh();
                     setTutorCode("");
                     setDone(false);
                   }}
@@ -362,7 +438,9 @@ export default function PartialTutorForm() {
                     <h2 style={DISPLAY_FONT} className="text-2xl font-semibold text-slate-900 dark:text-white">
                       Your details
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">All fields are required.</p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      All fields are required. We save your answers as you go, so our team can help you finish.
+                    </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-white/5 dark:text-slate-300 dark:ring-1 dark:ring-white/10">
                     {completed} of 5
@@ -375,6 +453,19 @@ export default function PartialTutorForm() {
                   />
                 </div>
               </div>
+
+              {restored && (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-blue-100 bg-blue-50/70 px-5 py-3 text-sm dark:border-blue-500/20 dark:bg-blue-500/10 sm:px-8">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">Your earlier answers are still here.</span>
+                  <button
+                    type="button"
+                    onClick={startAfresh}
+                    className="font-bold text-blue-700 underline-offset-2 hover:underline dark:text-blue-300"
+                  >
+                    Start again
+                  </button>
+                </div>
+              )}
 
               <div className="space-y-7 px-5 py-6 sm:px-8 sm:py-8">
                 <div>
@@ -489,6 +580,7 @@ export default function PartialTutorForm() {
                       emptyText="Pin your area on the map"
                       value={form.location}
                       onChange={handleLocation}
+                      onProgress={setPendingLocation}
                     />
                   </div>
                 </div>

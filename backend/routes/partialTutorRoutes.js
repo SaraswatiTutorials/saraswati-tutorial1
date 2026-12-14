@@ -1,8 +1,11 @@
 import express from "express";
 import mongoose from "mongoose";
 import PartialTutor, { PARTIAL_TUTOR_STATUSES } from "../models/PartialTutor.js";
+import PartialTutorDraft from "../models/PartialTutorDraft.js";
+import Tutor from "../models/Tutor.js";
 import { verifyToken } from "../middleware/authMiddleware.js";
 import { validatePartialTutor } from "../utils/partialTutorValidation.js";
+import { cleanPartialDraft, incompleteForms } from "../utils/partialTutorDraft.js";
 import { assignPartialTutorCode } from "../utils/tutorCodes.js";
 import { listOdooTutorCodes } from "../utils/odooService.js";
 import { findExistingTutor, tutorExistsBody } from "../utils/tutorExists.js";
@@ -38,11 +41,90 @@ router.post("/", async (req, res) => {
       console.error("[PartialTutor] Tutor ID not given:", codeErr.message);
     }
 
+    // They finished, so the half-filled copies go: this form's, and any other
+    // started with the same number
+    try {
+      const { draftId } = cleanPartialDraft(req.body);
+      await PartialTutorDraft.deleteMany({ $or: [...(draftId ? [{ draftId }] : []), { whatsapp: value.whatsapp }] });
+    } catch (draftErr) {
+      console.error("[PartialTutorDraft] Not cleared after submit:", draftErr.message);
+    }
+
     return res.status(201).json({
       success: true, message: "Thank you! Our team will call you soon.", id: record._id, tutorCode,
     });
   } catch (err) {
     console.error("[PartialTutor] Save error:", err);
+    return res.status(500).json({ success: false, message: "Server error." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/partial-tutors/draft
+// Sent by the form while it is being filled in. Public endpoint — no auth
+// required, so the answer never carries anything that was saved.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/draft", async (req, res) => {
+  try {
+    const { draftId, value, empty, error } = cleanPartialDraft(req.body);
+    if (error) return res.status(400).json({ success: false, message: error });
+
+    // Cleared everything again: nothing left to keep
+    if (empty) {
+      await PartialTutorDraft.deleteOne({ draftId });
+      return res.json({ success: true });
+    }
+
+    const save = (upsert) => PartialTutorDraft.updateOne({ draftId }, { $set: value }, { upsert });
+    try {
+      await save(true);
+    } catch (saveErr) {
+      // Two first saves at the same moment: the other one made the draft
+      if (saveErr?.code !== 11000) throw saveErr;
+      await save(false);
+    }
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("[PartialTutorDraft] Save error:", err.message);
+    return res.status(500).json({ success: false, message: "Server error." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/partial-tutors/drafts  (Admin only)
+// Forms that were started but not submitted: one row per person, newest first.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/drafts", verifyToken(["admin"]), async (req, res) => {
+  try {
+    const account = { tutorCode: 1, phone: 1, whatsapp: 1, createdAt: 1 };
+    const [drafts, tutors, partials] = await Promise.all([
+      PartialTutorDraft.find().sort({ updatedAt: -1 }).lean(),
+      Tutor.find({}, account).lean(),
+      PartialTutor.find({}, account).lean(),
+    ]);
+    const records = incompleteForms(drafts, [...tutors, ...partials]);
+    return res.json({ success: true, total: records.length, records });
+  } catch (err) {
+    console.error("[PartialTutorDraft] Fetch error:", err);
+    return res.status(500).json({ success: false, message: "Server error." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DELETE /api/partial-tutors/drafts/:id  (Admin only)
+// The list shows one row per person, so their other drafts go with it.
+// ─────────────────────────────────────────────────────────────────────────────
+router.delete("/drafts/:id", verifyToken(["admin"]), async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid id." });
+    }
+    const draft = await PartialTutorDraft.findByIdAndDelete(req.params.id);
+    if (!draft) return res.status(404).json({ success: false, message: "Not found." });
+    if (/^\d{10}$/.test(draft.whatsapp || "")) await PartialTutorDraft.deleteMany({ whatsapp: draft.whatsapp });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("[PartialTutorDraft] Delete error:", err);
     return res.status(500).json({ success: false, message: "Server error." });
   }
 });

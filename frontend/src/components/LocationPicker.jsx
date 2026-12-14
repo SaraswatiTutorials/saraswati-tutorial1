@@ -21,6 +21,8 @@ export function LocationField({
   biasCity = "",
   error = "",
   onChange,
+  // Optional: told what is chosen while the map is open, before "Save location"
+  onProgress,
   emptyText = "Add your area on the map",
   // Parent enquiry form: the pin must be the student's HOME (not the office
   // the form is filled from), so the picker asks first and says so throughout.
@@ -75,6 +77,7 @@ export function LocationField({
           biasCity={biasCity || value?.city || ""}
           initial={value}
           onClose={() => setOpen(false)}
+          onProgress={onProgress}
           onSave={(location) => {
             onChange(location);
             setOpen(false);
@@ -92,7 +95,7 @@ export function LocationField({
  * the map moves and drops when it stops, and the address underneath is read
  * for you. Tapping the map moves it there too.
  */
-export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, homeMode = false }) {
+export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, onProgress, homeMode = false }) {
   const mapEl = useRef(null);
   const mapRef = useRef(null);
   const searchRef = useRef(null);
@@ -132,6 +135,15 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, h
   // "gps" when the pin came from the device's location, so we can remind them
   // that it must be the home, not wherever they are filling the form from
   const [pinSource, setPinSource] = useState("");
+
+  // Only what the person did themselves: `pinSource` is empty until they move the
+  // map, search or use their location, so the map's starting point never counts.
+  useEffect(() => {
+    if (!onProgress || (!pinSource && houseDetails === (initial?.houseDetails || ""))) return;
+    const chosen = pinSource ? place : null;
+    onProgress({ ...chosen, houseDetails: houseDetails.trim(), fullAddress: composeAddress(chosen, houseDetails) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place, houseDetails, pinSource]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
