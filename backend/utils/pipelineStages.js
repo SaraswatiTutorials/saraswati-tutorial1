@@ -984,7 +984,7 @@ const nameList = (rows) => {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "";
 };
 
-export async function sendTopThree(lead, { dryRun = false, force = false } = {}) {
+export async function sendTopThree(lead, { dryRun = false, force = false, source = "panel 2 top three button" } = {}) {
   const stage = "top3";
   const requirementId = lead?.requirementId || "";
   if (!requirementId) return blocked(stage, "This enquiry has no requirement ID.");
@@ -1084,7 +1084,7 @@ export async function sendTopThree(lead, { dryRun = false, force = false } = {})
     sent: result?.sent === true,
     failureReason: error || result?.failureReason || "",
     outcome: result?.sent ? "sent_to_parent" : "send_failed",
-    source: "panel 2 top three button",
+    source,
     preparedAt: new Date(),
   });
 
