@@ -20,7 +20,7 @@
  * belong to, and uses the same test enquiry.
  */
 import crypto from "node:crypto";
-import { classOrdinal } from "./classOrdinal.js";
+import { buildReconfirmation } from "./reconfirmMessage.js";
 
 export const TEST_REQUIREMENT = "TEST-SENDS";
 
@@ -29,12 +29,11 @@ export const SAMPLE = {
   area: "Koramangala", city: "Bangalore", pincode: "560034",
   timing: "5 PM – 7 PM", daysPerWeek: "5 days", hoursPerDay: "1 hour", fees: 6500, plan: "Elite Mentor Plan",
 };
-const SAMPLE_SESSIONS = "Five (5) Days a week, 1 Hr each"; // the Sessions line of the re-confirmation
 
 /** In the order the pipeline sends them; `step` is the Panel 2 step. */
 export const TEST_MESSAGES = [
   { key: "reconfirm", step: 1, label: "Re-confirmation", to: "parent",
-    replies: "Tap Yes,Correct or Change some details: the automatic reply comes back. No tutors are invited for a test." },
+    replies: "Reply YES, or tap Yes,Correct or Change some details: the answer shows under Replies below. No tutors are invited for a test." },
   { key: "invite", step: 3, label: "Tutor invite", to: "tutor",
     replies: "The reply buttons work, but a test invite is not tracked." },
   { key: "top3", step: 4, label: "Top 3 tutor options", to: "parent",
@@ -121,22 +120,14 @@ export async function testSend(key, input = {}, deps) {
   if (key === "reconfirm") {
     const testLead = await d.testLead();
     if (!testLead?.odooLeadId) {
-      return blocked("No test enquiry with an Odoo lead was found, and this template reads its details from one. Mark a test enquiry isDemoRecord, or set TEST_ODOO_LEAD_ID.");
+      return blocked("No test enquiry with an Odoo lead was found, and this template is logged on one. Mark a test enquiry isDemoRecord, or set TEST_ODOO_LEAD_ID.");
     }
     msg = {
       templateName: d.reconfirmTemplate,
       resId: Number(testLead.odooLeadId),
-      // Same nine variables as pipelineStages.reconfirmRequirement
-      templateVars: {
-        "{{1}}": parentName, "{{2}}": `${classOrdinal(SAMPLE.classGrade)} ${SAMPLE.curriculum}`, "{{6}}": SAMPLE.timing,
-        "{{7}}": SAMPLE_SESSIONS, "{{8}}": SAMPLE.plan, "{{9}}": String(SAMPLE.fees),
-      },
-      messageBody: `Hello *${parentName},*\n\nAs discussed over the call, here are your requirement details:\n\n` +
-        `• Grade(s): *${classOrdinal(SAMPLE.classGrade)} ${SAMPLE.curriculum}*\n• Subject(s): *${SAMPLE.subjects.join(", ")}*\n\n` +
-        `• Location: *${SAMPLE.area}, ${SAMPLE.city}*\n• Class Timing: *${SAMPLE.timing}*\n` +
-        `• Sessions: *${SAMPLE_SESSIONS}*\n• Plan: *${SAMPLE.plan}*\n\n` +
-        `• Monthly Fees: ₹${SAMPLE.fees}\n\nKindly Re-confirm the details:`,
-      note: `Subject, location and tutor gender in the real template come from the test enquiry ${testLead.requirementId}'s Odoo lead (#${testLead.odooLeadId}).`,
+      // The same message as the real one, for the sample student
+      ...buildReconfirmation({ ...lead, daysPerWeek: 5, hoursPerDay: 1, classTimingSlot: SAMPLE.timing, planType: "elite", preferredGender: "Female" }),
+      note: `The details are sample ones. It is logged in Odoo on the test enquiry ${testLead.requirementId}'s lead (#${testLead.odooLeadId}).`,
       after: (r) => d.insert("parent_reconfirmations", {
         requirementId: TEST_REQUIREMENT, leadId: String(testLead._id), phone, templateName: d.reconfirmTemplate,
         sent: r.success === true, messageId: r.messageId || null, failureReason: r.failureReason || "",

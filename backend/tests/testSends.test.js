@@ -65,9 +65,13 @@ test("re-confirmation: the test enquiry's Odoo lead, and a row marked isTest", a
   assert.equal(w.log.sent[0].resId, 962);
   assert.equal(w.log.sent[0].phoneNumber, "9811111111");
   assert.equal(w.log.sent[0].forceTemplate, true);
-  // {{1}} is the parent's name: "Hello *Test Parent,*"
-  assert.equal(w.log.sent[0].templateVars["{{1}}"], "Test Parent");
-  assert.match(w.log.sent[0].messageBody, /^Hello \*Test Parent,\*/);
+  // The same ten values as a real one (reconfirmMessage.js), for the sample student
+  const vars = w.log.sent[0].templateVars;
+  assert.equal(Object.keys(vars).length, 10);
+  assert.equal(vars["{{1}}"], "Test Parent");
+  assert.equal(vars["{{7}}"], "Five (5) Days a week, 1 Hr each");
+  assert.equal(vars["{{10}}"], "Aarav");
+  assert.match(w.log.sent[0].messageBody, /^Hi \*Mr\.\/Ms\. Test Parent!\*/);
   const row = w.log.inserts[0];
   assert.equal(row.coll, "parent_reconfirmations");
   assert.equal(row.doc.requirementId, "TEST-SENDS");

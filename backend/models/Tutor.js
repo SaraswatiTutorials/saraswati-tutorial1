@@ -69,6 +69,8 @@ const tutorSchema = new mongoose.Schema(
       default: "pending",
     },
     adminComment: { type: String, default: "" },
+    // Set when they were approved because a student of theirs enrolled (utils/tutorApproval.js)
+    autoApprovedAt: { type: Date, default: null },
 
     // Availability & operational status
     availabilityStatus: {

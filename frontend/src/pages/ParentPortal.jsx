@@ -17,6 +17,7 @@ import {
   ArrowRight,
   Sparkles,
   Camera,
+  IndianRupee,
 } from "lucide-react";
 import PortalShell, { headerIconButton } from "../components/portal/PortalShell";
 import PortalLogin from "../components/portal/PortalLogin";
@@ -26,6 +27,7 @@ import {
   monthName,
   StatTile,
   ProgressRing,
+  ProgressBar,
   StatusPill,
   ClassHistory,
   EmptyState,
@@ -331,6 +333,55 @@ export default function ParentPortal() {
   );
 }
 
+// A month's tuition fee is payable only once all its classes are done (the server
+// works it out: backend/utils/packageCycle.js). We don't record payments, so the
+// card says when a fee is payable, never that it is unpaid.
+function TuitionFeeCard({ fee }) {
+  if (!fee?.current && !fee?.payable) return null;
+  const { current, payable } = fee;
+  const inProgress = current && current.left > 0 ? current : null;
+  return (
+    <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="tuition-fee-heading">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
+          <IndianRupee className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h3 id="tuition-fee-heading" className="text-lg font-bold text-slate-900 dark:text-white">Tuition fee</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Each month&apos;s fee is payable only after all classes of that month are completed.
+          </p>
+        </div>
+      </div>
+
+      {payable && (
+        <div className="mt-4 flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/40">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+          <div>
+            <p className="font-semibold text-emerald-800 dark:text-emerald-200">Month {payable.month} fee is now payable</p>
+            <p className="mt-0.5 text-emerald-700 dark:text-emerald-300">
+              All {payable.total} classes are completed{payable.completedOn && ` (last class ${formatDay(payable.completedOn)})`}. Already paid? There is nothing more to do.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {inProgress && (
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+            <span className="font-semibold text-slate-800 dark:text-slate-100">Month {inProgress.month} fee: not payable yet</span>
+            <span className="shrink-0 text-slate-500 dark:text-slate-400">{inProgress.done} of {inProgress.total} classes done</span>
+          </div>
+          <ProgressBar done={inProgress.done} total={inProgress.total} />
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Payable once the remaining {inProgress.left} {inProgress.left === 1 ? "class is" : "classes are"} completed.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function TuitionView({ item, photoBusy, onPhoto }) {
   const { card, logs } = item;
   const currentCycle = card.currentPackageCycle || 1;
@@ -433,6 +484,8 @@ function TuitionView({ item, photoBusy, onPhoto }) {
         <StatTile label="Remaining" value={card.remainingClasses} tone="indigo" icon={Target} hint={`of ${card.totalClasses} classes`} />
         <StatTile label="Hours taught" value={formatHours(hoursThisMonth) || "0 hrs"} icon={Hourglass} hint="this month" />
       </section>
+
+      <TuitionFeeCard fee={card.tuitionFee} />
 
       <ParentAssignments assignments={item.assignments || []} />
 

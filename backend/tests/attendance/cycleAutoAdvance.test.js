@@ -14,7 +14,7 @@ let whatsappSent = [];
 const matches = (doc, q) =>
   Object.entries(q).every(([key, cond]) => {
     if (key === "$or") return cond.some((sub) => matches(doc, sub));
-    const value = doc[key];
+    const value = key.split(".").reduce((v, part) => v?.[part], doc);
     if (cond && typeof cond === "object" && !Array.isArray(cond)) {
       if ("$exists" in cond) return cond.$exists ? value !== undefined : value === undefined;
       if ("$nin" in cond) return !cond.$nin.includes(value);
@@ -40,6 +40,7 @@ class FakeAttendance {
   static find(q) { return new Query(logs.filter((l) => matches(l, q)), false); }
   static findOne(q) { return new Query(logs.filter((l) => matches(l, q)), true); }
   static async exists(q) { return logs.some((l) => matches(l, q)) ? { _id: 1 } : null; }
+  static async aggregate() { return []; }
   static async countDocuments(q) { return logs.filter((l) => matches(l, q)).length; }
   static async findById(id) { return logs.find((l) => l._id === id) || null; }
   static async findByIdAndDelete(id) { logs = logs.filter((l) => l._id !== id); }
@@ -147,6 +148,25 @@ async function adminLog(method, logId, body = {}) {
   return res;
 }
 
+async function adminAlerts() {
+  const { default: router } = await import(modulePath("routes/attendanceRoutes.js"));
+  const layer = router.stack.find((l) => l.route?.path === "/admin-alerts");
+  let payload;
+  await layer.route.stack.at(-1).handle({}, { status() { return this; }, json(data) { payload = data; } });
+  return payload.alerts;
+}
+
+test("the admin is told a fee is payable only when a whole month is done", async () => {
+  const month = (over) => ({ cycle: 1, totalClasses: 12, completedClasses: 12, completedAt: new Date(), ...over });
+  makeLead({ _id: "done", requirementId: "REQ-1", packageHistory: [month()] });
+  makeLead({ _id: "nearly", completedClasses: 11 });
+  makeLead({ _id: "short", packageHistory: [month({ completedClasses: 8 })] });
+  makeLead({ _id: "old", packageHistory: [month({ completedAt: new Date(Date.now() - 60 * 86400000) })] });
+  const alerts = await adminAlerts();
+  assert.deepEqual(alerts.map((a) => a.id), ["payment-done-month-1"]);
+  assert.match(alerts[0].message, /REQ-1.*completed all 12 classes of Month 1.*now payable/);
+});
+
 let scheduler;
 async function runRenewalReminderCheck() {
   scheduler ??= await import(modulePath("utils/reminderScheduler.js"));
@@ -190,7 +210,11 @@ describe("Cycle ends when all classes are done", () => {
     await runRenewalReminderCheck();
 
     assert.equal(whatsappSent.length, 1);
-    assert.match(whatsappSent[0].messageBody, /has been completed \(12\/12 classes completed\)/);
+    assert.match(whatsappSent[0].messageBody, /All 12 classes of Month 1 for Student are complete \(12\/12\)/);
+    assert.match(whatsappSent[0].messageBody, /tuition fee for Month 1 is now payable/);
+    // Never without a template name: that would go out as the tuition-job invite
+    assert.equal(whatsappSent[0].templateName, "parent_tuition_fee_due");
+    assert.deepEqual(Object.values(whatsappSent[0].templateVars), ["Parent", "Student", "1", "12"]);
     assert.equal(lead.packageHistory[0].renewalReminderPending, false);
   });
 

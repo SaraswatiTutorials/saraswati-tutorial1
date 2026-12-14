@@ -36,6 +36,7 @@ function world({ messages = [], issues = [], feedback = [] } = {}) {
     updateIssue: async (id, status, note) => { const f = issues.find((x) => x._id === id); f.status = status; if (note !== undefined) f.adminNote = note; },
     answeredFeedback: async () => feedback,
     whoIs: async (phone) => (phone === "9811111111" ? { name: "Asha", who: "tutor" } : null),
+    undelivered: async (before) => { const r = rows.filter((x) => x.kind === "bounce" && x.status === "open" && x.at < before); return { count: r.length, newest: r }; },
     watches: async () => w.watches || [],
     counts: async ({ from, to }) => ({ open: rows.filter((r) => isOpen(r) && (!from || r.at >= from) && (!to || r.at < to)).length }), list: async () => ({ rows, total: rows.length, page: 0, pages: 1 }),
   };
@@ -184,6 +185,17 @@ test("the list is shown by day, today unless another is chosen", async () => {
   const today = await listEscalations({}, w.deps);
   assert.deepEqual([today.counts.open, today.otherDays], [1, 1]);
   assert.deepEqual([(await listEscalations({ period: "2026-12-06" }, w.deps)).counts.open, (await listEscalations({ period: "all" }, w.deps)).otherDays], [1, 0]);
+});
+
+test("an unsolved bounce from another day still counts in the menu badge and the bar on every page", async () => {
+  const w = world({ messages: [msg(10, "bounced", 1, { at: ago(30) }), msg(11, "bounced", 2, { at: new Date(NOW - 5 * 60000).toISOString() })] });
+  await syncEscalations(w.deps);
+  const r = await listEscalations({}, w.deps);
+  assert.equal(r.openAll, 2);
+  assert.deepEqual([r.undelivered.count, r.undelivered.newest[0].template], [1, "tutor_broadcast_v7"], "one still being sent again is not shouted about yet");
+  await updateEscalation(w.rows[0]._id, { status: "working" }, w.deps);
+  const after = await listEscalations({}, w.deps);
+  assert.deepEqual([after.undelivered.count, after.openAll], [0, 2], "picked up: the bar goes, the item stays open");
 });
 
 test("today starts at midnight in India", () => {

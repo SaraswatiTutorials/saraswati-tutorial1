@@ -54,6 +54,28 @@ export function cycleFilterFor(cycle) {
     : { packageCycle: cycle };
 }
 
+/**
+ * The parent's rule: a month's tuition fee is payable only once every class of that
+ * month is marked Done. `cycles` is computeCycleBreakdown()'s list.
+ *   current   the month in progress: { month, total, done, left }
+ *   payable   the month just completed, or null. A month that was closed with classes
+ *             still left (the rule before 8 Dec 2026) is not payable.
+ * Whether a fee was paid is not recorded anywhere, so this says "payable", never "unpaid".
+ */
+export function tuitionFeeStatus(cycles, currentCycle = 1) {
+  const monthOf = (number) => {
+    const cycle = cycles.find((c) => c.cycleNumber === number);
+    if (!cycle || !(cycle.totalScheduled > 0)) return null;
+    const total = cycle.totalScheduled;
+    const done = Math.min(cycle.completedCount || 0, total);
+    const dates = (cycle.logs || []).filter((l) => l.status === "Done").map((l) => l.date).sort();
+    return { month: number, total, done, left: total - done, completedOn: done >= total ? dates.at(-1) || "" : "" };
+  };
+  const current = monthOf(currentCycle);
+  const last = monthOf(currentCycle - 1);
+  return { current, payable: [current, last].find((m) => m && m.left === 0) || null };
+}
+
 // Cycle a new class goes into. A class dated before the current cycle began belongs to the
 // earlier cycle whose month (first class date → one month later) covers its date, while that
 // cycle still has classes left: a cycle closed by date under the old rule, or one an admin
