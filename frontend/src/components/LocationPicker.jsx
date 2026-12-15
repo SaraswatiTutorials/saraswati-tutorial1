@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Home, LocateFixed, Loader2, MapPin, Search, X } from "lucide-react";
+import { devicePosition, isRough, roughly, zoomFor } from "../utils/devicePosition";
 import { onGoogleMapsFailed } from "../utils/googleMaps";
 import { createPickerMap, ready } from "./map/googleMap";
 import { addressAt, locatePlace, searchPlaces } from "./map/placeLookup";
@@ -9,6 +10,8 @@ const CITY_CENTERS = {
   Bangalore: { lat: 12.9716, lng: 77.5946 },
   Mumbai: { lat: 19.076, lng: 72.8777 },
 };
+
+const isPincode = (text) => /^[1-9]\d{5}$/.test(text);
 
 function composeAddress(place, houseDetails) {
   return [houseDetails.trim(), place?.placeLabel, place?.pincode].filter(Boolean).join(", ");
@@ -155,6 +158,11 @@ export function LocationPickerSheet({
   // "gps" when the pin came from the device's location, so we can remind them
   // that it must be the home, not wherever they are filling the form from
   const [pinSource, setPinSource] = useState("");
+  // How far off the device's location may be, in metres
+  const [gpsAccuracy, setGpsAccuracy] = useState(0);
+  // The pincode being corrected by the person (Google's can be the next area's), else null
+  const [pincodeText, setPincodeText] = useState(null);
+  const [pincodeError, setPincodeError] = useState("");
   // Typed by the person when Google could not give the address
   const [typed, setTyped] = useState(
     !hadPin && initial?.placeLabel
@@ -267,20 +275,23 @@ export function LocationPickerSheet({
 
   // Flies the map so the centre pin sits on this point, without looking the
   // address up again (the caller already has it, or asks for it itself).
-  const movePin = (latitude, longitude) => {
-    viewRef.current = { lat: latitude, lng: longitude, zoom: Math.max(viewRef.current.zoom, 17) };
+  const movePin = (latitude, longitude, zoom) => {
+    const now = mapRef.current?.view().zoom ?? viewRef.current.zoom;
+    viewRef.current = { lat: latitude, lng: longitude, zoom: zoom ?? Math.max(now, 17) };
     if (!mapRef.current) return; // still loading: it opens here
     skipNextMove.current = true;
-    mapRef.current.goTo(latitude, longitude);
+    mapRef.current.goTo(latitude, longitude, viewRef.current.zoom);
   };
 
-  const reverseGeocode = async (latitude, longitude, { recenter = false } = {}) => {
+  const reverseGeocode = async (latitude, longitude, { recenter = false, zoom } = {}) => {
     const id = ++requestId.current;
+    setPincodeText(null);
+    setPincodeError("");
     setResolving(true);
     setSearchError("");
     setTypedError("");
     setResults([]);
-    if (recenter) movePin(latitude, longitude);
+    if (recenter) movePin(latitude, longitude, zoom);
     try {
       const found = await addressAt(latitude, longitude);
       if (id !== requestId.current) return;
@@ -296,25 +307,26 @@ export function LocationPickerSheet({
   };
   reverseRef.current = reverseGeocode;
 
-  const useCurrentLocation = () => {
+  const useCurrentLocation = async () => {
     if (!navigator.geolocation) {
       setPermissionBlocked(true);
       return;
     }
     setLocating(true);
     setPermissionBlocked(false);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocating(false);
-        setPinSource("gps");
-        reverseGeocode(position.coords.latitude, position.coords.longitude, { recenter: true });
-      },
-      () => {
-        setLocating(false);
-        setPermissionBlocked(true);
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
-    );
+    const id = requestId.current;
+    try {
+      const { latitude, longitude, accuracy } = await devicePosition();
+      // It can take some seconds: a spot the person chose meanwhile is not taken away
+      if (id !== requestId.current) return;
+      setPinSource("gps");
+      setGpsAccuracy(accuracy);
+      reverseGeocode(latitude, longitude, { recenter: true, zoom: isRough(accuracy) ? zoomFor(accuracy) : undefined });
+    } catch {
+      if (id === requestId.current) setPermissionBlocked(true);
+    } finally {
+      setLocating(false);
+    }
   };
 
   const chooseResult = async (row) => {
@@ -362,8 +374,12 @@ export function LocationPickerSheet({
       );
       return;
     }
-    if (typing && (typed.area.trim().length < 3 || !/^[1-9]\d{5}$/.test(typed.pincode))) {
+    if (typing && (typed.area.trim().length < 3 || !isPincode(typed.pincode))) {
       setTypedError("Enter your area and the 6-digit pincode");
+      return;
+    }
+    if (!typing && pincodeText !== null && !isPincode(pincodeText)) {
+      setPincodeError("Enter the 6-digit pincode");
       return;
     }
     if (houseDetails.trim().length < 3) {
@@ -594,19 +610,50 @@ export function LocationPickerSheet({
                   <p className="text-[15px] font-black leading-snug text-slate-900">
                     {place?.placeLabel || "Move the map to choose the spot"}
                   </p>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-500">
-                    {place
-                      ? [place.city, place.pincode && `PIN ${place.pincode}`].filter(Boolean).join(" · ") || "Selected on the map"
-                      : "Search above, or drag the map under the pin"}
-                  </p>
+                  {pincodeText === null ? (
+                    <p className="mt-0.5 text-xs font-semibold text-slate-500">
+                      {place
+                        ? [place.city, place.pincode && `PIN ${place.pincode}`].filter(Boolean).join(" · ") || "Selected on the map"
+                        : "Search above, or drag the map under the pin"}
+                      {place && (
+                        <button
+                          type="button"
+                          onClick={() => setPincodeText(place.pincode || "")}
+                          className="ml-2 py-1 font-bold text-emerald-700 underline underline-offset-2 hover:text-emerald-600"
+                        >
+                          {place.pincode ? "Change pincode" : "Add pincode"}
+                        </button>
+                      )}
+                    </p>
+                  ) : (
+                    <div className="mt-1.5">
+                      <input
+                        autoFocus
+                        value={pincodeText}
+                        onChange={(event) => {
+                          const next = event.target.value.replace(/\D/g, "").slice(0, 6);
+                          setPincodeText(next);
+                          setPincodeError("");
+                          if (isPincode(next)) setPlace((prev) => ({ ...prev, pincode: next }));
+                        }}
+                        inputMode="numeric"
+                        placeholder="Pincode"
+                        aria-label="Pincode"
+                        className="h-10 w-32 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15"
+                      />
+                      {pincodeError && <p className="mt-1 text-xs font-bold text-red-600">{pincodeError}</p>}
+                    </div>
+                  )}
                 </>
               )}
             </div>
           </div>
 
-          {homeMode && pinSource === "gps" && !resolving && !mapFailed && (
+          {pinSource === "gps" && !resolving && !mapFailed && (homeMode || isRough(gpsAccuracy)) && (
             <p className="lp-fade-in rounded-2xl bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-800">
-              This is where you are right now. If you are not at home, move the pin to your home.
+              {isRough(gpsAccuracy)
+                ? `Your device could only find you to within ${roughly(gpsAccuracy)}, so this spot and its pincode may be wrong. Search for your ${homeMode ? "home" : "area"} above, or move the map to it.`
+                : "This is where you are right now. If you are not at home, move the pin to your home."}
             </p>
           )}
 

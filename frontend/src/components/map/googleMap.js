@@ -51,7 +51,7 @@ export function createPickerMap(element, { lat, lng, zoom, onMoveStart, onTouch,
   });
   return {
     view,
-    goTo: (toLat, toLng) => map.moveCamera({ center: { lat: toLat, lng: toLng }, zoom: Math.max(view().zoom, 17) }),
+    goTo: (toLat, toLng, toZoom) => map.moveCamera({ center: { lat: toLat, lng: toLng }, zoom: toZoom }),
     destroy: () => {
       maps.event.clearInstanceListeners(map);
       element.replaceChildren();
