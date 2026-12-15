@@ -49,6 +49,26 @@ export const locatePlace = ({ prediction }) =>
     return { latitude: place.location.lat(), longitude: place.location.lng() };
   }, "Could not open that place. Try another one.");
 
+/**
+ * Where an address typed by hand is: the area, looked for inside its pincode. It is the middle of
+ * the area at best, so the person still moves the pin to the house.
+ */
+export async function locateTyped(area, pincode) {
+  const message = "We could not find that. Check the area and pincode, or move the map instead.";
+  const at = await ask(async (maps) => {
+    const { results } = await new maps.Geocoder().geocode({
+      address: area,
+      region: "IN",
+      componentRestrictions: { country: "IN", postalCode: pincode },
+    });
+    // A pincode that does not exist gives the middle of the country
+    const row = results.find((result) => !result.types?.includes("country"));
+    return row ? { latitude: row.geometry.location.lat(), longitude: row.geometry.location.lng() } : null;
+  }, message).catch(() => null);
+  if (!at) throw new Error(message);
+  return at;
+}
+
 /** The address at a pin. */
 export const addressAt = (latitude, longitude) =>
   ask(async (maps) => {

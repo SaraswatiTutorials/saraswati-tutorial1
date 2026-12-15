@@ -10,7 +10,6 @@ export async function ready() {
 
 const OPTIONS = {
   disableDefaultUI: true,
-  zoomControl: true,
   clickableIcons: false, // a tap on a shop moves the pin there, not opens the shop
   gestureHandling: "greedy", // one finger moves the map: the pin is placed by moving it
   isFractionalZoomEnabled: false,
@@ -23,14 +22,174 @@ function viewOf(map, otherwise) {
   return { lat: center?.lat() ?? otherwise.lat, lng: center?.lng() ?? otherwise.lng, zoom: map.getZoom() ?? otherwise.zoom };
 }
 
+// The blue dot where the device is, with a circle as wide as the device is unsure
+function hereMark(map, { latitude, longitude, accuracy }) {
+  const center = { lat: latitude, lng: longitude };
+  const circle = new maps.Circle({
+    map, center, radius: accuracy, clickable: false,
+    fillColor: "#4285f4", fillOpacity: 0.15, strokeColor: "#4285f4", strokeOpacity: 0.4, strokeWeight: 1,
+  });
+  const dot = document.createElement("div");
+  dot.className = "lp-here";
+  const overlay = new maps.OverlayView();
+  overlay.onAdd = () => { overlay.getPanes().overlayLayer.appendChild(dot); };
+  overlay.draw = () => {
+    const at = overlay.getProjection().fromLatLngToDivPixel(new maps.LatLng(center));
+    dot.style.left = `${at.x}px`;
+    dot.style.top = `${at.y}px`;
+  };
+  overlay.onRemove = () => dot.remove();
+  overlay.setMap(map);
+  return () => {
+    circle.setMap(null);
+    overlay.setMap(null);
+  };
+}
+
+const MIN_ZOOM = 4;
+const MAX_ZOOM = 21;
+const DOUBLE_TAP_MS = 280;
+
+/**
+ * Zooming that leaves the pin where it is. Google zooms around the fingers or the mouse, which
+ * slides the map away under a pin fixed in the middle. So two fingers, the wheel and a touchpad
+ * are taken here, before Google sees them, and zoom around the middle. One finger is Google's.
+ * @param {HTMLElement} frame  an element around Google's own
+ */
+function zoomOnPin(frame, map) {
+  const fingers = new Map();
+  let first = null; // when the first finger came down, and the middle of the map then
+  let pinch = null; // { middle, zoom, spread }: from the second finger until all are lifted
+  let pinchedAt = 0;
+  let target = null; // the zoom a wheel or a button is on its way to
+  let frameId = 0;
+
+  const middleNow = () => {
+    const center = map.getCenter();
+    return center ? { lat: center.lat(), lng: center.lng() } : null;
+  };
+  const within = (zoom) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+  const zoomNow = () => map.getZoom() ?? MIN_ZOOM;
+  const take = (event) => {
+    event.stopPropagation();
+    if (event.cancelable) event.preventDefault();
+  };
+  const stop = () => {
+    cancelAnimationFrame(frameId);
+    target = null;
+  };
+
+  // Runs softly to a zoom, around the middle
+  const glideTo = (zoom) => {
+    const running = target != null;
+    target = within(zoom);
+    if (running) return;
+    const middle = middleNow();
+    const step = () => {
+      const left = target - zoomNow();
+      const last = Math.abs(left) < 0.02;
+      map.moveCamera({ center: middle, zoom: last ? target : zoomNow() + left * 0.3 });
+      if (last) target = null;
+      else frameId = requestAnimationFrame(step);
+    };
+    step();
+  };
+
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+  };
+  const followFingers = () => {
+    if (!pinch || fingers.size < 2) return;
+    map.moveCamera({ center: pinch.middle, zoom: within(pinch.zoom + Math.log2(spread() / pinch.spread)) });
+  };
+
+  const onDown = (event) => {
+    if (event.pointerType !== "touch") return;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (fingers.size === 1) {
+      stop();
+      pinch = null;
+      first = { time: Date.now(), middle: middleNow() };
+      return;
+    }
+    take(event);
+    // Fingers never land together: the little the first one slid before the second is undone
+    const middle = pinch?.middle || (Date.now() - first.time < 300 ? first.middle : middleNow());
+    pinch = { middle, zoom: zoomNow(), spread: spread() };
+  };
+  const onMove = (event) => {
+    if (!fingers.has(event.pointerId)) return;
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (!pinch) return;
+    take(event);
+    cancelAnimationFrame(frameId);
+    frameId = requestAnimationFrame(followFingers);
+  };
+  const onUp = (event) => {
+    if (!fingers.delete(event.pointerId) || !pinch) return;
+    if (fingers.size >= 2) {
+      pinch = { ...pinch, zoom: zoomNow(), spread: spread() };
+      return;
+    }
+    // The finger still down does nothing more: it would drag the map away from the pin
+    if (fingers.size) return;
+    const { middle } = pinch;
+    pinch = null;
+    pinchedAt = Date.now();
+    cancelAnimationFrame(frameId);
+    frameId = requestAnimationFrame(() => map.moveCamera({ center: middle, zoom: zoomNow() }));
+  };
+  const onTouch = (event) => {
+    if (pinch || event.touches.length > 1) take(event);
+  };
+  const onWheel = (event) => {
+    take(event);
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 100 : 1);
+    // A touchpad pinch comes as a wheel with Ctrl, in hundredths of a natural logarithm
+    const levels = -pixels * (event.ctrlKey ? Math.LOG2E / 100 : 1 / 120);
+    if (levels) glideTo((target ?? zoomNow()) + Math.max(-1, Math.min(1, levels)));
+  };
+
+  frame.style.touchAction = "none";
+  const early = { capture: true, passive: false };
+  frame.addEventListener("pointerdown", onDown, early);
+  frame.addEventListener("pointermove", onMove, early);
+  frame.addEventListener("pointerup", onUp, early);
+  frame.addEventListener("pointercancel", onUp, early);
+  frame.addEventListener("touchstart", onTouch, early);
+  frame.addEventListener("touchmove", onTouch, early);
+  frame.addEventListener("wheel", onWheel, early);
+  return { glideTo, stop, zoomNow, justPinched: () => Boolean(pinch) || Date.now() - pinchedAt < 400 };
+}
+
 /**
  * The location picker's map. The pin is fixed in the middle and the map moves under it.
- * @param {{ lat: number, lng: number, zoom: number, onMoveStart: Function, onTouch: Function, onSettle: Function }} options
+ * @param {{ lat: number, lng: number, zoom: number, dark: boolean, satellite: boolean, onMoveStart: Function,
+ *   onTouch: Function, onSettle: Function }} options  `dark` is Google's own dark map.
  *   onTouch: the person moved it (a drag or a tap). onSettle(lat, lng, moved): it stopped there;
  *   `moved` is false when it is still the same spot.
  */
-export function createPickerMap(element, { lat, lng, zoom, onMoveStart, onTouch, onSettle }) {
-  const map = new maps.Map(element, { ...OPTIONS, center: { lat, lng }, zoom });
+export function createPickerMap(element, { lat, lng, zoom, dark, satellite, onMoveStart, onTouch, onSettle }) {
+  const typeFor = (on) => (on ? "hybrid" : "roadmap");
+  const inner = document.createElement("div");
+  inner.style.cssText = "width:100%;height:100%";
+  element.appendChild(inner);
+  const map = new maps.Map(inner, {
+    ...OPTIONS,
+    isFractionalZoomEnabled: true, // follows the fingers evenly
+    scrollwheel: false, // these two are zoomOnPin's
+    disableDoubleClickZoom: true,
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    center: { lat, lng },
+    zoom,
+    colorScheme: dark ? "DARK" : "LIGHT",
+    backgroundColor: dark ? "#1b2a3d" : "#f2f3f5",
+    mapTypeId: typeFor(satellite),
+  });
+  let removeHere = null;
+  const zooming = zoomOnPin(element, map);
   let last = { lat, lng, zoom };
   const view = () => viewOf(map, last);
   const moved = () => {
@@ -38,10 +197,24 @@ export function createPickerMap(element, { lat, lng, zoom, onMoveStart, onTouch,
     return Math.abs(now.lat - last.lat) > MOVED_DEGREES || Math.abs(now.lng - last.lng) > MOVED_DEGREES;
   };
   map.addListener("center_changed", () => { if (moved()) onMoveStart(); });
-  map.addListener("dragstart", onTouch);
-  map.addListener("click", (event) => {
+  map.addListener("dragstart", () => {
+    zooming.stop();
     onTouch();
-    map.panTo(event.latLng);
+  });
+  // One tap puts the pin there. It waits a moment, because two taps zoom in and leave the pin
+  let tap = null;
+  map.addListener("click", (event) => {
+    clearTimeout(tap);
+    if (zooming.justPinched()) return;
+    tap = setTimeout(() => {
+      zooming.stop();
+      onTouch();
+      map.panTo(event.latLng);
+    }, DOUBLE_TAP_MS);
+  });
+  map.addListener("dblclick", () => {
+    clearTimeout(tap);
+    zooming.glideTo(Math.round(zooming.zoomNow()) + 1);
   });
   // Zooming in on the same spot keeps the address, so it is not looked up (and paid for) again
   map.addListener("idle", () => {
@@ -51,8 +224,21 @@ export function createPickerMap(element, { lat, lng, zoom, onMoveStart, onTouch,
   });
   return {
     view,
-    goTo: (toLat, toLng) => map.moveCamera({ center: { lat: toLat, lng: toLng }, zoom: Math.max(view().zoom, 17) }),
+    goTo: (toLat, toLng, toZoom) => {
+      clearTimeout(tap);
+      zooming.stop();
+      map.moveCamera({ center: { lat: toLat, lng: toLng }, zoom: toZoom });
+    },
+    zoomBy: (steps) => zooming.glideTo(Math.round(zooming.zoomNow()) + steps),
+    setSatellite: (on) => map.setMapTypeId(typeFor(on)),
+    showHere: (position) => {
+      removeHere?.();
+      removeHere = hereMark(map, position);
+    },
     destroy: () => {
+      clearTimeout(tap);
+      zooming.stop();
+      removeHere?.();
       maps.event.clearInstanceListeners(map);
       element.replaceChildren();
     },
@@ -97,6 +283,7 @@ function placeAt(x, y, zoom) {
 export function createDrawingMap(element, { lat, lng, zoom, mode, paint, onHover, onLeave }) {
   const map = new maps.Map(element, {
     ...OPTIONS,
+    zoomControl: true,
     center: { lat, lng },
     zoom,
     backgroundColor: mode === "dark" ? "#262626" : "#f2efe9",

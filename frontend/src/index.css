@@ -49,7 +49,7 @@ html, body {
 .lp-fade-in  { animation: lpFadeIn 0.2s ease-out both; }
 .lp-sheet-in { animation: lpSheetIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .lp-shimmer {
-  background: linear-gradient(90deg, #eef2f6 0%, #f8fafc 50%, #eef2f6 100%);
+  background: linear-gradient(90deg, var(--lp-soft) 0%, var(--lp-line) 50%, var(--lp-soft) 100%);
   background-size: 400px 100%;
   animation: lpShimmer 1.1s linear infinite;
 }
@@ -57,24 +57,135 @@ html, body {
   .lp-fade-in, .lp-sheet-in, .lp-shimmer { animation: none; }
 }
 
-.location-pin-icon {
+/* Location picker colours: the ones Google Maps uses, light and dark */
+.lp {
+  --lp-surface: #ffffff;
+  --lp-soft: #f1f3f4;
+  --lp-map: #f2f3f5;
+  --lp-text: #202124;
+  --lp-muted: #5f6368;
+  --lp-line: #dadce0;
+  --lp-accent: #1a73e8;
+  --lp-on-accent: #ffffff;
+  --lp-accent-soft: #e8f0fe;
+  --lp-error: #d93025;
+  --lp-warn: #fef7e0;
+  --lp-warn-text: #7a4100;
+  color-scheme: light;
+}
+.dark .lp {
+  --lp-surface: #202124;
+  --lp-soft: #303134;
+  --lp-map: #1b2a3d;
+  --lp-text: #e8eaed;
+  --lp-muted: #a6abb1;
+  --lp-line: #4a4d51;
+  --lp-accent: #8ab4f8;
+  --lp-on-accent: #202124;
+  --lp-accent-soft: #303c50;
+  --lp-error: #f28b82;
+  --lp-warn: #40351b;
+  --lp-warn-text: #fdd663;
+  color-scheme: dark;
+}
+.lp :is(button, input):focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 1px;
+}
+.lp .lp-search:focus-visible { outline: none; }
+.lp-fab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--lp-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: background-color 0.15s, transform 0.1s;
+}
+.lp-fab:hover, .lp-zoom:hover { background: var(--lp-soft); }
+.lp-fab:active { transform: scale(0.95); }
+.lp-zoom {
+  display: flex;
+  height: 42px;
+  width: 42px;
+  align-items: center;
+  justify-content: center;
+}
+.lp-button, .lp-button-quiet {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: filter 0.15s, background-color 0.15s;
+}
+.lp-button-small { min-height: 40px; gap: 8px; font-size: 14px; }
+.lp-button { background: var(--lp-accent); color: var(--lp-on-accent); }
+.lp-button:hover { filter: brightness(1.08); }
+.lp-button:disabled { opacity: 0.6; }
+.lp-button-quiet { border: 1px solid var(--lp-line); color: var(--lp-accent); }
+.lp-button-quiet:hover { background: var(--lp-accent-soft); }
+.lp-input {
+  height: 48px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--lp-line);
+  border-radius: 12px;
   background: transparent;
-  border: none;
+  padding: 0 14px;
+  font-size: 16px; /* smaller makes an iPhone zoom the page in */
+  color: var(--lp-text);
+}
+.lp-input[aria-invalid="true"] { border-color: var(--lp-error); }
+.lp-input::placeholder { color: var(--lp-muted); }
+.lp-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  text-align: left;
+}
+.lp-row:hover { background: var(--lp-soft); }
+.lp-row-icon {
+  display: flex;
+  height: 40px;
+  width: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
 }
 
-.location-pin-hint {
-  background: #ffffff;
-  color: #0f172a;
-  border: none;
-  border-radius: 10px;
-  padding: 6px 10px;
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+/* The blue dot where the device is (components/map/googleMap.js) */
+.lp-here {
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  margin: -9px 0 0 -9px;
+  border: 2.5px solid #ffffff;
+  border-radius: 9999px;
+  background: #4285f4;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
-
-.location-pin-hint::before {
-  border-top-color: #ffffff;
+.lp-here::after {
+  content: "";
+  position: absolute;
+  inset: -2.5px;
+  border-radius: 9999px;
+  background: #4285f4;
+  animation: lpPulse 2s ease-out infinite;
+  z-index: -1;
+}
+@keyframes lpPulse {
+  from { opacity: 0.45; transform: scale(1); }
+  to   { opacity: 0; transform: scale(2.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-here::after { animation: none; opacity: 0; }
 }
 
 @keyframes fadeIn {

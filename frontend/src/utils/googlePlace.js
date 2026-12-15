@@ -25,21 +25,24 @@ export function placeFromGoogle(results, latitude, longitude) {
     (row) => Array.isArray(row?.address_components) && !row.types?.includes("plus_code"),
   );
   if (!rows.length) return null;
-  // The nearest result that has it: a road, for example, often has no pincode
-  const find = (types) => {
+  const find = (types, among = rows) => {
     for (const type of types) {
-      for (const row of rows) {
+      for (const row of among) {
         const part = row.address_components.find((component) => component.types?.includes(type));
         if (part?.long_name) return part.long_name;
       }
     }
     return "";
   };
+  // Google lists the shops, stops and buildings near the pin first, and those can carry the next
+  // area's name or pincode. The areas the pin is inside of are in the list too, and are asked first.
+  const around = (types) => rows.filter((row) => row.types?.some((type) => types.includes(type)));
+  const inside = (types) => find(types, around(types)) || find(types);
 
   const city = canonicalCity(find(CITY_TYPES));
-  const area = find(AREA_TYPES);
+  const area = inside(AREA_TYPES);
   const state = find(["administrative_area_level_1"]);
-  const pincode = find(["postal_code"]).replace(/\s+/g, "");
+  const pincode = inside(["postal_code"]).replace(/\s+/g, "");
   const parts = [];
   for (const part of [area, city, state]) {
     if (part && !parts.some((seen) => seen.toLowerCase() === part.toLowerCase())) parts.push(part);
