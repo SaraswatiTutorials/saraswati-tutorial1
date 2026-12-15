@@ -37,6 +37,7 @@ import {
   parseAddress,
 } from "./matchingEngine.js";
 import { roadDistancesKm } from "./roadDistance.js";
+import { withRoadDistanceNow } from "./offerDistance.js";
 import {
   sendWhatsAppToTutor,
   buildBroadcastMessage,
@@ -568,13 +569,13 @@ export async function shortlistTutors(lead, {
       };
     });
 
-  // By road where it can be had (openrouteservice), else the straight line.
+  // By road where it can be had (utils/roadDistance.js), else the straight line.
   // Worked out before the radius is applied, so "within 8 km" means by road.
   const roadDistance = await applyRoadDistances(params, rows, radiusKm);
-  for (const r of rows) {
-    r.reason = [computeMatchReason(params, r.doc, r._score), occupationNote(r.occupation)]
+  const reasonFor = (r, distanceKm) =>
+    [computeMatchReason(params, r.doc, { ...r._score, distanceKm }), occupationNote(r.occupation)]
       .filter(Boolean).join(" • ");
-  }
+  for (const r of rows) r.reason = reasonFor(r, r.distanceKm);
 
   const scored = rows
     // Too far to teach this family, so out — before anything else is weighed.
@@ -614,7 +615,7 @@ export async function shortlistTutors(lead, {
     score: t.score,
     matchPercentage: t.matchPercentage,
     distanceKm: t.distanceKm,
-    // "road" (openrouteservice) or "straight" (the line between the two pins)
+    // "road" or "straight" (the line between the two pins)
     ...(t.distanceSource ? { distanceSource: t.distanceSource, straightKm: t.straightKm } : {}),
     experience: t.experience,
     occupation: t.occupation,
@@ -650,15 +651,27 @@ export async function shortlistTutors(lead, {
   if (dryRun) return { ...plan, saved: false, note: "Dry run — no shortlist was saved." };
   if (!tutors.length) return { ...plan, saved: false, note: "No tutor matched, so nothing was saved." };
 
+  // Google's road distances choose and order the tutors but may not be saved: those rows keep
+  // the straight line. Each tutor's pin is kept, so the road distance can be asked for again
+  // when the parent is told (utils/offerDistance.js).
+  const savedTutors = tutors.map((t, i) => {
+    const row = top[i];
+    const pin = hasPin(row.doc) ? { pin: { lat: Number(row.doc.latitude), lng: Number(row.doc.longitude) } } : {};
+    if (row.distanceSource !== "road") return { ...t, ...pin };
+    return { ...t, ...pin, distanceKm: row.straightKm, distanceSource: "straight", reason: reasonFor(row, row.straightKm) };
+  });
+  const distanceMode = top.some((t) => t.distanceSource === "road") ? "google" : distanceModeOf(tutors);
+
   await db().collection("tutor_shortlists").insertOne({
     requirementId,
     leadId: String(lead._id),
-    tutors,
+    tutors: savedTutors,
     tutorCount: tutors.length,
     partialCount,
     candidatesConsidered: candidates.length,
     radiusKm,
-    distanceMode: distanceModeOf(tutors),
+    // "google": chosen and ordered by Google's road distance, saved as the straight line
+    distanceMode,
     source,
     matchedAt: new Date(),
   });
@@ -682,7 +695,7 @@ export async function applyRoadDistances(params, rows, radiusKm, options = {}) {
     if (r.distanceKm != null) { r.straightKm = r.distanceKm; r.distanceSource = "straight"; }
   }
   const near = rows.filter((r) => r.distanceKm != null && r.distanceKm <= radiusKm + ROAD_PREFILTER_SLACK_KM);
-  const summary = { used: 0, asked: near.length, fromCache: 0, requests: 0, failed: false, reason: "" };
+  const summary = { used: 0, asked: near.length, requests: 0, failed: false, reason: "" };
   if (!near.length) return summary;
 
   let result;
@@ -708,7 +721,6 @@ export async function applyRoadDistances(params, rows, radiusKm, options = {}) {
   return {
     ...summary,
     enabled: result.enabled,
-    fromCache: result.fromCache,
     requests: result.requests,
     failed: result.failed,
     reason: result.reason,
@@ -1045,6 +1057,9 @@ export async function sendTopThree(lead, { dryRun = false, force = false, source
     photo: t.photo || photos.get(t.tutorCode) || "",
   }));
 
+  // What the parent is told: by road, asked for now. `offered` is what gets saved.
+  const shown = await withRoadDistanceNow(lead, offered.map((t, i) => ({ ...t, pin: top[i].pin })));
+
   const plan = {
     stage,
     ok: true,
@@ -1053,7 +1068,7 @@ export async function sendTopThree(lead, { dryRun = false, force = false, source
     interestedCount: ranked.length,
     offeredCount: offered.length,
     photoCards: SEND_PHOTO_CARDS,
-    tutors: offered.map((t, i) => ({ choice: i + 1, ...t, photo: t.photo ? "(on file)" : "" })),
+    tutors: shown.map((t, i) => ({ choice: i + 1, ...t, photo: t.photo ? "(on file)" : "" })),
     // Partial tutors among them, and when they were sent full verification (step 4)
     fullVerification: fullVerification.map(({ name, registered, sentAt }) => ({ name, registered, sentAt })),
   };
@@ -1063,8 +1078,8 @@ export async function sendTopThree(lead, { dryRun = false, force = false, source
   let result = null;
   let error = "";
   try {
-    if (SEND_PHOTO_CARDS) cards = await sendTutorCards(lead, offered);
-    result = await sendTutorOptions(lead, offered);
+    if (SEND_PHOTO_CARDS) cards = await sendTutorCards(lead, shown);
+    result = await sendTutorOptions(lead, shown);
   } catch (err) {
     error = err.message;
   }

@@ -1078,7 +1078,9 @@ export default function ParentEnquiryForm() {
         newErrors.email = "Please enter a valid email address";
       }
 
-      if (form.latitude == null || form.longitude == null) {
+      // A typed area and pincode stand in for the pin only when the map could not load
+      const typedAddress = form.placeLabel && /^\d{6}$/.test(form.pincode || "");
+      if ((form.latitude == null || form.longitude == null) && !typedAddress) {
         newErrors.address = "Select your location on the map";
       } else if (!form.houseDetails || form.houseDetails.trim().length < 3) {
         newErrors.address = "Enter house, flat, or building details";
@@ -1580,6 +1582,7 @@ export default function ParentEnquiryForm() {
                       error={errors.address}
                       emptyText="Add the student's home location"
                       homeMode
+                      typedWithoutMap
                       value={{
                         latitude: form.latitude,
                         longitude: form.longitude,

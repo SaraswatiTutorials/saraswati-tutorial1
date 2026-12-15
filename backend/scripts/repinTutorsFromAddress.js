@@ -40,7 +40,7 @@ dotenv.config({ quiet: true });
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
 const PHOTON = "https://photon.komoot.io";
-// Same identity the site's location picker (routes/geoRoutes.js) sends
+// Both services ask callers to say who they are
 const USER_AGENT = "SaraswatiTutorial/1.0 (location picker; contact: support@saraswatitutorial.com)";
 // Bangalore: west, south, east, north
 const BOX = { w: 77.35, s: 12.75, e: 77.9, n: 13.25 };

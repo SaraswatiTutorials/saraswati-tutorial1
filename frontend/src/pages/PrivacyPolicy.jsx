@@ -105,6 +105,28 @@ export default function PrivacyPolicy() {
             platforms. Saraswati Tutorials is not responsible for third-party
             policies.
           </p>
+          <p className="mt-3 leading-7 text-slate-700 dark:text-slate-300">
+            The maps in our forms may use Google Maps. When you use them, your
+            searches and map position are handled by Google under the{" "}
+            <a
+              href="https://maps.google.com/help/terms_maps/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Google Maps Terms of Service
+            </a>{" "}
+            and the{" "}
+            <a
+              href="https://policies.google.com/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Google Privacy Policy
+            </a>
+            .
+          </p>
         </section>
 
         <section className="mb-7">

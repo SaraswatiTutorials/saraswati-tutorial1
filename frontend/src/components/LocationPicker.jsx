@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { Home, LocateFixed, Loader2, MapPin, Search, X } from "lucide-react";
-import { API_BASE } from "../config";
+import { onGoogleMapsFailed } from "../utils/googleMaps";
+import { createPickerMap, ready } from "./map/googleMap";
+import { addressAt, locatePlace, searchPlaces } from "./map/placeLookup";
 
 const CITY_CENTERS = {
   Bangalore: { lat: 12.9716, lng: 77.5946 },
@@ -27,9 +27,12 @@ export function LocationField({
   // Parent enquiry form: the pin must be the student's HOME (not the office
   // the form is filled from), so the picker asks first and says so throughout.
   homeMode = false,
+  // Parent enquiry form: when the map cannot load, a typed area and pincode
+  // are enough, without a pin, so the enquiry is not lost.
+  typedWithoutMap = false,
 }) {
   const [open, setOpen] = useState(false);
-  const hasPin = value?.latitude != null && value?.longitude != null && value?.placeLabel;
+  const hasPin = Boolean(value?.placeLabel);
 
   return (
     <div>
@@ -74,6 +77,7 @@ export function LocationField({
       {open && (
         <LocationPickerSheet
           homeMode={homeMode}
+          typedWithoutMap={typedWithoutMap}
           biasCity={biasCity || value?.city || ""}
           initial={value}
           onClose={() => setOpen(false)}
@@ -94,8 +98,15 @@ export function LocationField({
  * middle of the map — you move the map under the pin, the pin lifts while
  * the map moves and drops when it stops, and the address underneath is read
  * for you. Tapping the map moves it there too.
+ *
+ * The map, the search and the address all come from Google (utils/googleMaps.js).
+ * Where Google has no answer, the person types the area and pincode: with the
+ * pin when there is one, and without it only where the form allows that
+ * (typedWithoutMap).
  */
-export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, onProgress, homeMode = false }) {
+export function LocationPickerSheet({
+  biasCity = "", initial, onClose, onSave, onProgress, homeMode = false, typedWithoutMap = false,
+}) {
   const mapEl = useRef(null);
   const mapRef = useRef(null);
   const searchRef = useRef(null);
@@ -107,6 +118,15 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
 
   const start = CITY_CENTERS[biasCity] || CITY_CENTERS.Bangalore;
   const hadPin = initial?.latitude != null && initial?.longitude != null;
+  const [mapReady, setMapReady] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Where the map is, or should open
+  const viewRef = useRef(
+    hadPin
+      ? { lat: Number(initial.latitude), lng: Number(initial.longitude), zoom: 17 }
+      : { lat: start.lat, lng: start.lng, zoom: 12 }
+  );
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -135,6 +155,13 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
   // "gps" when the pin came from the device's location, so we can remind them
   // that it must be the home, not wherever they are filling the form from
   const [pinSource, setPinSource] = useState("");
+  // Typed by the person when Google could not give the address
+  const [typed, setTyped] = useState(
+    !hadPin && initial?.placeLabel
+      ? { area: initial.area || "", pincode: initial.pincode || "" }
+      : { area: "", pincode: "" }
+  );
+  const [typedError, setTypedError] = useState("");
 
   // Only what the person did themselves: `pinSource` is empty until they move the
   // map, search or use their location, so the map's starting point never counts.
@@ -154,44 +181,59 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
   }, []);
 
   useEffect(() => {
-    const center = hadPin ? [Number(initial.latitude), Number(initial.longitude)] : [start.lat, start.lng];
-    const map = L.map(mapEl.current, { zoomControl: false, zoomSnap: 0.5 }).setView(center, hadPin ? 17 : 12);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    }).addTo(map);
+    let closed = false;
+    const host = document.createElement("div");
+    host.style.cssText = "width:100%;height:100%";
+    mapEl.current.appendChild(host);
 
-    map.on("movestart", () => setMoving(true));
-    map.on("dragstart", () => {
-      skipNextMove.current = false;
-      setPinSource("map");
-    });
-    map.on("moveend", () => {
-      setMoving(false);
-      if (skipNextMove.current) {
-        skipNextMove.current = false;
-        return;
-      }
-      const c = map.getCenter();
-      reverseRef.current?.(c.lat, c.lng);
-    });
-    map.on("click", (event) => {
-      setPinSource("map");
-      skipNextMove.current = false;
-      map.panTo(event.latlng, { animate: true, duration: 0.5 });
-    });
-
-    mapRef.current = map;
-    const timer = setTimeout(() => map.invalidateSize(), 200);
-    return () => {
-      clearTimeout(timer);
-      map.remove();
-      mapRef.current = null;
+    const open = async () => {
+      await ready();
+      if (closed) return;
+      mapRef.current = createPickerMap(host, {
+        ...viewRef.current,
+        onMoveStart: () => setMoving(true),
+        onTouch: () => {
+          skipNextMove.current = false;
+          setPinSource("map");
+        },
+        onSettle: (latitude, longitude, moved) => {
+          setMoving(false);
+          viewRef.current = mapRef.current?.view() || viewRef.current;
+          if (!moved) return;
+          if (skipNextMove.current) {
+            skipNextMove.current = false;
+            return;
+          }
+          reverseRef.current?.(latitude, longitude);
+        },
+      });
+      setMapReady(true);
     };
-    // The map is created once per open. Later moves go through movePin.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    open().catch((error) => {
+      console.error("[Map]", error?.message || error);
+      if (!closed) setMapFailed(true);
+    });
+
+    return () => {
+      closed = true;
+      setMapReady(false);
+      setMoving(false);
+      if (mapRef.current) viewRef.current = mapRef.current.view();
+      mapRef.current?.destroy();
+      mapRef.current = null;
+      host.remove();
+    };
+    // One map per open (and per "Try again"). Later moves go through movePin.
+  }, [attempt]);
+
+  useEffect(
+    () =>
+      onGoogleMapsFailed(() => {
+        setMapFailed(true);
+        setMoving(false);
+      }),
+    []
+  );
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -206,18 +248,14 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
       setSearching(true);
       setSearchError("");
       try {
-        const params = new URLSearchParams({ q: trimmed });
-        if (biasCity) params.set("city", biasCity);
-        const response = await fetch(`${API_BASE}/geo/search?${params.toString()}`, { signal: controller.signal });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Search failed");
-        setResults(data.results || []);
+        const rows = await searchPlaces(trimmed, biasCity);
+        if (!controller.signal.aborted) setResults(rows);
       } catch (error) {
-        if (error.name === "AbortError") return;
+        if (controller.signal.aborted) return;
         setSearchError(error.message || "Search failed");
         setResults([]);
       } finally {
-        setSearching(false);
+        if (!controller.signal.aborted) setSearching(false);
       }
     }, 450);
 
@@ -230,29 +268,28 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
   // Flies the map so the centre pin sits on this point, without looking the
   // address up again (the caller already has it, or asks for it itself).
   const movePin = (latitude, longitude) => {
-    const map = mapRef.current;
-    if (!map) return;
+    viewRef.current = { lat: latitude, lng: longitude, zoom: Math.max(viewRef.current.zoom, 17) };
+    if (!mapRef.current) return; // still loading: it opens here
     skipNextMove.current = true;
-    map.flyTo([latitude, longitude], Math.max(map.getZoom(), 17), { duration: 0.8 });
+    mapRef.current.goTo(latitude, longitude);
   };
 
   const reverseGeocode = async (latitude, longitude, { recenter = false } = {}) => {
     const id = ++requestId.current;
     setResolving(true);
     setSearchError("");
+    setTypedError("");
     setResults([]);
     if (recenter) movePin(latitude, longitude);
     try {
-      const params = new URLSearchParams({ lat: String(latitude), lon: String(longitude) });
-      const response = await fetch(`${API_BASE}/geo/reverse?${params.toString()}`);
-      const data = await response.json();
+      const found = await addressAt(latitude, longitude);
       if (id !== requestId.current) return;
-      if (!response.ok) throw new Error(data.message || "Could not read that location");
       // The pin stays where it was put; only the words come from the lookup.
-      setPlace({ ...data, latitude, longitude });
-    } catch (error) {
+      setPlace(found);
+    } catch {
       if (id !== requestId.current) return;
-      setSearchError(error.message || "Could not read that location");
+      // The pin is known, its address is not: the person types it
+      setPlace({ latitude, longitude, area: "", city: "", state: "", pincode: "", placeLabel: "" });
     } finally {
       if (id === requestId.current) setResolving(false);
     }
@@ -280,27 +317,64 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
     );
   };
 
-  const chooseResult = (result) => {
-    setPinSource("search");
+  const chooseResult = async (row) => {
+    const id = ++requestId.current;
     setQuery("");
     setResults([]);
-    setPlace(result);
-    movePin(result.latitude, result.longitude);
+    setSearchError("");
+    setResolving(true);
+    try {
+      const found = await locatePlace(row);
+      if (id !== requestId.current) return;
+      setPinSource("search");
+      reverseGeocode(found.latitude, found.longitude, { recenter: true });
+    } catch (error) {
+      if (id !== requestId.current) return;
+      setSearchError(error.message);
+      setResolving(false);
+    }
+  };
+
+  const hasSpot = place?.latitude != null && place?.longitude != null;
+  const typing = !resolving && !moving && !place?.placeLabel && (hasSpot || (mapFailed && typedWithoutMap));
+
+  // What will be saved: the pin with its address, or with the one typed
+  const chosenPlace = () => {
+    if (!typing) return place;
+    const area = typed.area.trim();
+    return {
+      latitude: place?.latitude ?? null,
+      longitude: place?.longitude ?? null,
+      area,
+      city: biasCity,
+      state: "",
+      pincode: typed.pincode,
+      placeLabel: [area, hasSpot && biasCity].filter(Boolean).join(", "),
+    };
   };
 
   const save = () => {
-    if (!place?.latitude || !place?.longitude) {
-      setSearchError("Search your area or move the map to put the pin on it");
+    if (!hasSpot && !typing) {
+      setSearchError(
+        mapFailed
+          ? "Try the map again, or use your current location"
+          : "Search your area or move the map to put the pin on it"
+      );
+      return;
+    }
+    if (typing && (typed.area.trim().length < 3 || !/^[1-9]\d{5}$/.test(typed.pincode))) {
+      setTypedError("Enter your area and the 6-digit pincode");
       return;
     }
     if (houseDetails.trim().length < 3) {
       setHouseError("Enter house, flat, or building details");
       return;
     }
+    const chosen = chosenPlace();
     onSave({
-      ...place,
+      ...chosen,
       houseDetails: houseDetails.trim(),
-      fullAddress: composeAddress(place, houseDetails),
+      fullAddress: composeAddress(chosen, houseDetails),
     });
   };
 
@@ -326,16 +400,46 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
             <h2 className="truncate text-base font-black text-slate-900">
               {homeMode ? "Student's home location" : "Select your location"}
             </h2>
-            <p className="truncate text-xs font-semibold text-slate-500">Move the map to put the pin on the exact spot</p>
+            <p className="truncate text-xs font-semibold text-slate-500">
+              {mapFailed ? "Tell us where it is" : "Move the map to put the pin on the exact spot"}
+            </p>
           </div>
         </div>
 
         {/* Map */}
         <div className="relative z-0 min-h-[260px] flex-1">
-          <div ref={mapEl} className="location-map-canvas absolute inset-0" />
+          {/* Google's name and credits sit at its bottom edge and must stay readable, so the
+              map stops where the sheet below begins */}
+          <div ref={mapEl} className="absolute inset-x-0 bottom-5 top-0 bg-slate-100" />
+          {mapFailed ? (
+            <div className="absolute inset-0 z-[500] flex flex-col items-center justify-center gap-3 bg-slate-100 px-6 pb-10 text-center">
+              <p className="text-sm font-bold text-slate-700">The map could not be loaded</p>
+              <p className="max-w-xs text-xs font-medium text-slate-500">
+                {typedWithoutMap
+                  ? "You can still go on: type your area and pincode below."
+                  : "Check your connection and try again, or use your current location."}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setMapFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+                className="rounded-full bg-white px-4 py-2 text-sm font-black text-emerald-700 shadow transition hover:bg-slate-50"
+              >
+                Try again
+              </button>
+            </div>
+          ) : !mapReady ? (
+            <div className="absolute inset-0 z-[500] flex items-center justify-center bg-slate-100 text-sm font-semibold text-slate-500">
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" /> Loading the map…
+              </span>
+            </div>
+          ) : null}
 
           {/* Floating search */}
-          <div className="absolute left-3 right-3 top-3 z-[650]">
+          <div className={`absolute left-3 right-3 top-3 z-[650] ${mapFailed ? "hidden" : ""}`}>
             <div className="relative">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-emerald-600" />
               <input
@@ -366,7 +470,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
                 {searchError && <p className="px-4 py-3 text-sm font-semibold text-red-600">{searchError}</p>}
                 {results.map((result) => (
                   <button
-                    key={`${result.latitude}-${result.longitude}-${result.displayName}`}
+                    key={result.key}
                     type="button"
                     onClick={() => chooseResult(result)}
                     className="flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-50"
@@ -375,8 +479,8 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
                       <MapPin className="h-4 w-4 text-slate-600" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-slate-900">{result.placeLabel || result.displayName}</span>
-                      <span className="mt-0.5 block truncate text-xs text-slate-500">{result.displayName}</span>
+                      <span className="block truncate text-sm font-bold text-slate-900">{result.title}</span>
+                      <span className="mt-0.5 block truncate text-xs text-slate-500">{result.subtitle}</span>
                     </span>
                   </button>
                 ))}
@@ -396,7 +500,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
           </div>
 
           {/* Centre pin: lifts while the map moves, drops when it stops */}
-          <div className="pointer-events-none absolute left-1/2 top-1/2 z-[600]">
+          <div className={`pointer-events-none absolute left-1/2 top-[calc(50%-10px)] z-[600] ${mapFailed ? "hidden" : ""}`}>
             <span
               className="absolute left-0 top-0 h-2.5 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-900/25 blur-[1px] transition-all duration-200"
               style={{ transform: `translate(-50%, -50%) scale(${lifted ? 0.6 : 1})`, opacity: lifted ? 0.5 : 1 }}
@@ -421,7 +525,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
               type="button"
               onClick={useCurrentLocation}
               disabled={locating}
-              className="absolute bottom-4 left-3 z-[650] inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 py-3 text-sm font-black text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.22)] transition hover:bg-slate-50 active:scale-95 disabled:opacity-70"
+              className="absolute bottom-14 left-3 z-[650] inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 py-3 text-sm font-black text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.22)] transition hover:bg-slate-50 active:scale-95 disabled:opacity-70"
             >
               {locating ? <Loader2 className="h-4 w-4 animate-spin text-emerald-600" /> : <LocateFixed className="h-4 w-4 text-emerald-600" />}
               I'm at home, use my location
@@ -431,7 +535,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
               type="button"
               onClick={useCurrentLocation}
               disabled={locating}
-              className="absolute bottom-[104px] right-[10px] z-[650] flex h-11 w-11 items-center justify-center rounded-full bg-white text-emerald-600 shadow-[0_8px_24px_rgba(15,23,42,0.22)] transition hover:bg-slate-50 active:scale-95 disabled:opacity-70"
+              className="absolute bottom-[144px] right-[10px] z-[650] flex h-11 w-11 items-center justify-center rounded-full bg-white text-emerald-600 shadow-[0_8px_24px_rgba(15,23,42,0.22)] transition hover:bg-slate-50 active:scale-95 disabled:opacity-70"
               aria-label="Use current location"
               title="Use current location"
             >
@@ -454,6 +558,37 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
                   <div className="lp-shimmer h-4 w-3/4 rounded-full" />
                   <div className="lp-shimmer h-3 w-1/2 rounded-full" />
                 </div>
+              ) : typing ? (
+                <div className="lp-fade-in">
+                  <p className="text-xs font-semibold text-slate-500">
+                    {hasSpot ? "Your pin is set. We could not read its address, so please type it:" : "Where do you live?"}
+                  </p>
+                  <div className="mt-2 grid grid-cols-[1fr_7.5rem] gap-2">
+                    <input
+                      value={typed.area}
+                      onChange={(event) => {
+                        setTyped((prev) => ({ ...prev, area: event.target.value }));
+                        setTypedError("");
+                      }}
+                      maxLength={100}
+                      placeholder="Area, e.g. Marathahalli"
+                      aria-label="Area"
+                      className="h-11 w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15"
+                    />
+                    <input
+                      value={typed.pincode}
+                      onChange={(event) => {
+                        setTyped((prev) => ({ ...prev, pincode: event.target.value.replace(/\D/g, "").slice(0, 6) }));
+                        setTypedError("");
+                      }}
+                      inputMode="numeric"
+                      placeholder="Pincode"
+                      aria-label="Pincode"
+                      className="h-11 w-full min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/15"
+                    />
+                  </div>
+                  {typedError && <p className="mt-1 text-xs font-bold text-red-600">{typedError}</p>}
+                </div>
               ) : (
                 <>
                   <p className="text-[15px] font-black leading-snug text-slate-900">
@@ -469,7 +604,7 @@ export function LocationPickerSheet({ biasCity = "", initial, onClose, onSave, o
             </div>
           </div>
 
-          {homeMode && pinSource === "gps" && !resolving && (
+          {homeMode && pinSource === "gps" && !resolving && !mapFailed && (
             <p className="lp-fade-in rounded-2xl bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-800">
               This is where you are right now. If you are not at home, move the pin to your home.
             </p>

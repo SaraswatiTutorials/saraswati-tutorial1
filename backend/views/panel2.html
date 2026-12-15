@@ -1295,14 +1295,15 @@ const leftFor = (mins) => {
 };
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 const idOf = (b) => b.requirementId || (b.parentName + "|" + b.createdAt);
-// By road unless marked: "≈" is the straight line between the two map pins,
-// used when road distance couldn't be had (older shortlists have no mark).
+// By road unless marked: "≈" is the straight line between the two map pins, used when
+// road distance couldn't be had or is Google's, which may not be saved.
 const km = (d, source) => (d == null ? "—"
   : source === "straight"
-    ? '<span title="Straight line between the two map pins (road distance was not available)">≈ ' + esc(d) + " km</span>"
+    ? '<span title="Straight line between the two map pins; by road it is longer">≈ ' + esc(d) + " km</span>"
     : esc(d) + " km");
 const distanceNote = (mode) => ({
   road: "Distances by road",
+  google: "Chosen by Google road distance; ≈ is the straight line, because Google's distances can't be saved",
   mixed: "By road; ≈ is a straight line where road distance wasn't available",
   straight: "≈ Straight-line distances (road distance not available)",
 }[mode] || "");
@@ -2633,7 +2634,7 @@ function previewBody(stage, j) {
   }
   if (stage === "shortlist") {
     const rd = j.roadDistance || {};
-    const distanceLine = j.distanceMode === "road" ? "By road" + (rd.fromCache ? " (" + rd.fromCache + " remembered from before)" : "")
+    const distanceLine = j.distanceMode === "road" ? "By road (Google)"
       : j.distanceMode === "mixed" ? "By road, some straight line (≈)" + (rd.reason ? ": " + rd.reason : "")
       : j.distanceMode === "straight" ? "Straight line (≈)" + (rd.reason ? ": " + rd.reason : "")
       : "";
