@@ -7,7 +7,7 @@ import MumbaiPage from "./pages/MumbaiPage";
 import ParentOnboarding from "./pages/ParentOnboarding";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import { NoIndex, SiteDefaults } from "./components/seo/Seo";
-import { SEO_PATHS } from "./seo/routes";
+import { RESOURCE_PATHS, SEO_PATHS } from "./seo/routes";
 import { APP_SHELL_CLASS } from "./appShell";
 
 
@@ -71,11 +71,16 @@ const ParentPortal = lazyPage(() => import("./pages/ParentPortal"));
 const ParentDashboardPreview = lazyPage(() => import("./pages/ParentDashboardPreview"));
 // Subject, class, board, area and About pages (content in seo/content.js)
 const SeoPage = lazyPage(() => import("./pages/SeoPage"));
+// Resources menu (content in seo/resources.js)
+const StudyTips = lazyPage(() => import("./pages/StudyTips"));
+const ExamPreparation = lazyPage(() => import("./pages/ExamPreparation"));
+const RESOURCE_COMPONENTS = { "/study-tips": StudyTips, "/exam-preparation": ExamPreparation };
 
 // Pages that arrive prerendered (scripts/prerender.mjs): main.jsx downloads their code
 // before React starts, so the prerendered HTML is swapped for an identical page.
 export function preloadRoute(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
+  if (RESOURCE_PATHS.includes(path)) return RESOURCE_COMPONENTS[path].preload();
   return SEO_PATHS.includes(path) ? SeoPage.preload() : Promise.resolve();
 }
 
@@ -153,6 +158,11 @@ export default function App() {
           {SEO_PATHS.map((path) => (
             <Route key={path} path={path} element={<SeoPage />} />
           ))}
+
+          {RESOURCE_PATHS.map((path) => {
+            const ResourcePage = RESOURCE_COMPONENTS[path];
+            return <Route key={path} path={path} element={<ResourcePage />} />;
+          })}
 
           <Route path="/blogs" element={<BlogPage />} />
           <Route path="/blogs/:slug" element={<BlogDetail />} />

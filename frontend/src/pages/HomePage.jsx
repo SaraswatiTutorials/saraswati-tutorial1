@@ -54,6 +54,7 @@ import { Input } from "../components/ui/input";
 import { Badge } from "../components/ui/badge";
 import { Avatar, AvatarFallback } from "../components/ui/avatar";
 import BrandLogo from "../components/BrandLogo";
+import { ResourcesDropdown, ResourcesMobileMenu } from "../components/resources/ResourcesMenu";
 
 
 
@@ -231,66 +232,6 @@ function LocationSelector({ activeCity }) {
               </button>
             );
           })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ResourcesDropdown({ activeSection }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // (No window while the page is prerendered at build time.)
-  const isResourcesActive =
-    activeSection === "faqs" || (typeof window !== "undefined" && window.location.pathname.startsWith("/blogs"));
-
-  return (
-    <div ref={dropdownRef} className="relative inline-block z-30 select-none">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-1 py-1.5 transition duration-300 whitespace-nowrap shrink-0 font-bold cursor-pointer relative ${
-          isResourcesActive ? "text-blue-600 font-extrabold" : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
-        }`}
-      >
-        <span>Resources</span>
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${isOpen ? "rotate-180" : ""} ${isResourcesActive ? "text-blue-600" : "text-slate-500 dark:text-slate-400"}`} />
-        {isResourcesActive && (
-          <motion.div
-            layoutId="navUnderline"
-            className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-600 rounded-full"
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-          />
-        )}
-      </button>
-
-      {isOpen && (
-        <div className="absolute left-0 mt-1.5 w-32 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 shadow-xl py-1.5 text-slate-700 dark:text-slate-200 animate-slideFade">
-          <a
-            href="#faqs"
-            onClick={() => setIsOpen(false)}
-            className="block w-full text-left px-4 py-2 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition duration-150"
-          >
-            FAQ
-          </a>
-          <Link
-            to="/blogs"
-            onClick={() => setIsOpen(false)}
-            className="block w-full text-left px-4 py-2 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition duration-150"
-          >
-            Blog
-          </Link>
         </div>
       )}
     </div>
@@ -570,7 +511,6 @@ export default function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mobileResourcesOpen, setMobileResourcesOpen] = useState(false);
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [tutors, setTutors] = useState([]);
   const [selectedTutor, setSelectedTutor] = useState(null);
@@ -1096,7 +1036,17 @@ export default function HomePage() {
                 </a>
               );
             })}
-            <ResourcesDropdown activeSection={activeSection} />
+            <ResourcesDropdown
+              faqHref="#faqs"
+              active={activeSection === "faqs"}
+              underline={
+                <motion.div
+                  layoutId="navUnderline"
+                  className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-600 rounded-full"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                />
+              }
+            />
           </nav>
 
           <div className="hidden items-center gap-2 xl:gap-3 xl:flex shrink-0">
@@ -1160,22 +1110,7 @@ export default function HomePage() {
                 <a href="#boards" onClick={() => setMenuOpen(false)} className="py-2">Boards</a>
                 <a href="#areas" onClick={() => setMenuOpen(false)} className="py-2">Areas We Serve</a>
                 
-                <div className="flex flex-col">
-                  <button 
-                    type="button"
-                    onClick={() => setMobileResourcesOpen(!mobileResourcesOpen)}
-                    className="flex items-center justify-between py-2 text-left font-bold text-slate-800 dark:text-slate-100"
-                  >
-                    <span>Resources</span>
-                    <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${mobileResourcesOpen ? "rotate-180" : ""}`} />
-                  </button>
-                  {mobileResourcesOpen && (
-                    <div className="pl-4 flex flex-col gap-2 border-l border-slate-100 dark:border-slate-700 my-1 animate-slideFade">
-                      <a href="#faqs" onClick={() => { setMenuOpen(false); setMobileResourcesOpen(false); }} className="py-1.5 text-slate-600 font-bold text-sm">FAQ</a>
-                      <Link to="/blogs" onClick={() => { setMenuOpen(false); setMobileResourcesOpen(false); }} className="py-1.5 text-slate-600 font-bold text-sm">Blog</Link>
-                    </div>
-                  )}
-                </div>
+                <ResourcesMobileMenu faqHref="#faqs" onPick={() => setMenuOpen(false)} />
 
                 <MotionLink
                   to="/parent-enquiry"

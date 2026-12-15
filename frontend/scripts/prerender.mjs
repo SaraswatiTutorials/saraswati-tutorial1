@@ -1,7 +1,7 @@
 // Runs after `vite build` and the SSR build of src/entry-server.jsx (see the "build"
 // script in package.json). It writes:
 //   dist/home.html            the home page, prerendered (served at / by vercel.json)
-//   dist/<page>.html          each tuition, area and About page, prerendered
+//   dist/<page>.html          each tuition, area, About and Resources page, prerendered
 //   dist/app.html             the plain app shell for every other route and for the
 //                             mumbai. and tnc. subdomains (unchanged behaviour)
 //   dist/sitemap.xml          every public page, with blog posts from the live API
@@ -18,7 +18,7 @@ const dist = path.join(root, "dist");
 const serverDir = path.join(root, "dist-ssr");
 
 const server = await import(pathToFileURL(path.join(serverDir, "entry-server.js")).href);
-const { render, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
+const { render, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
 
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
 const SEO_START = "<!-- seo:start";
@@ -58,7 +58,7 @@ function checkPage(pagePath, html) {
 // 1. The plain shell for client-rendered routes, then the prerendered pages
 await fs.writeFile(path.join(dist, "app.html"), template);
 
-const pages = ["/", ...SEO_PATHS];
+const pages = ["/", ...SEO_PATHS, ...RESOURCE_PATHS];
 for (const pagePath of pages) {
   const { html, head } = render(pagePath);
   const page = (template.slice(0, seoStart) + head + template.slice(seoEnd + SEO_END.length))
@@ -74,7 +74,7 @@ console.log(`prerender: ${pages.length} pages written`);
 
 // 2. sitemap.xml: prerendered pages, other public pages, and blog posts
 const xml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: CONTENT_UPDATED }));
+const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: RESOURCE_PATHS.includes(pagePath) ? RESOURCES_UPDATED : CONTENT_UPDATED }));
 for (const pagePath of ["/parent-enquiry", "/tutor-verification", "/blogs", "/testimonials", "/terms-conditions", "/privacy-policy", "/disclaimer"]) {
   entries.push({ loc: urlOf(pagePath) });
 }
@@ -134,6 +134,11 @@ ${byKind("subject", "class", "board", "mode").map(linkLine).join("\n")}
 
 ${byKind("area").map(linkLine).join("\n")}
 
+## Resources for students and parents
+
+${RESOURCE_PATHS.map((pagePath) => linkLine(RESOURCE_PAGES[pagePath])).join("\n")}
+- [Educational Blogs](${SITE_URL}/blogs): articles for parents and students
+
 ## About and contact
 
 ${byKind("about", "hub").map(linkLine).join("\n")}
@@ -142,7 +147,6 @@ ${byKind("about", "hub").map(linkLine).join("\n")}
 
 ## Optional
 
-- [Blog](${SITE_URL}/blogs): articles for parents and students
 - [Terms & Conditions](${SITE_URL}/terms-conditions)
 - [Privacy Policy](${SITE_URL}/privacy-policy)
 - [Disclaimer](${SITE_URL}/disclaimer)

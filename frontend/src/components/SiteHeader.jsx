@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, ChevronDown, Check, Calendar, User, Menu, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import BrandLogo from "./BrandLogo";
+import { ResourcesDropdown, ResourcesMobileMenu } from "./resources/ResourcesMenu";
 import { trackEvent } from "../utils/analytics";
 
 const MotionLink = motion(Link);
@@ -106,58 +107,10 @@ function LocationSelector({ activeCity }) {
   );
 }
 
-function ResourcesDropdown({ homePath }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  return (
-    <div ref={dropdownRef} className="relative inline-block z-30 select-none">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1 py-1.5 transition duration-300 whitespace-nowrap shrink-0 font-bold cursor-pointer relative text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
-      >
-        <span>Resources</span>
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${isOpen ? "rotate-180" : ""} text-slate-500 dark:text-slate-400`} />
-      </button>
-
-      {isOpen && (
-        <div className="absolute left-0 mt-1.5 w-32 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 shadow-xl py-1.5 text-slate-700 dark:text-slate-200 animate-slideFade">
-          <a
-            href={`${homePath}#faqs`}
-            onClick={() => setIsOpen(false)}
-            className="block w-full text-left px-4 py-2 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition duration-150"
-          >
-            FAQ
-          </a>
-          <Link
-            to="/blogs"
-            onClick={() => setIsOpen(false)}
-            className="block w-full text-left px-4 py-2 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition duration-150"
-          >
-            Blog
-          </Link>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // audience: "parent" (default) shows the Book Demo button; "tutor" hides it
 export default function SiteHeader({ city = "Bangalore", sticky = true, audience = "parent" }) {
   const showBookDemo = audience !== "tutor";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mobileResourcesOpen, setMobileResourcesOpen] = useState(false);
   const homePath = getHomePath(city);
   const sectionLinks = getSectionLinks(city);
 
@@ -204,7 +157,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
               {link.label}
             </a>
           ))}
-          <ResourcesDropdown homePath={homePath} />
+          <ResourcesDropdown faqHref={`${homePath}#faqs`} />
         </nav>
 
         <div className="hidden items-center gap-2 2xl:gap-3 xl:flex shrink-0">
@@ -269,22 +222,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
                 </a>
               ))}
 
-              <div className="flex flex-col">
-                <button
-                  type="button"
-                  onClick={() => setMobileResourcesOpen(!mobileResourcesOpen)}
-                  className="flex items-center justify-between py-2 text-left font-bold text-slate-800 dark:text-slate-100"
-                >
-                  <span>Resources</span>
-                  <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${mobileResourcesOpen ? "rotate-180" : ""}`} />
-                </button>
-                {mobileResourcesOpen && (
-                  <div className="pl-4 flex flex-col gap-2 border-l border-slate-100 dark:border-slate-700 my-1 animate-slideFade">
-                    <a href={`${homePath}#faqs`} onClick={() => { setMenuOpen(false); setMobileResourcesOpen(false); }} className="py-1.5 text-slate-600 dark:text-slate-400 font-bold text-sm">FAQ</a>
-                    <Link to="/blogs" onClick={() => { setMenuOpen(false); setMobileResourcesOpen(false); }} className="py-1.5 text-slate-600 dark:text-slate-400 font-bold text-sm">Blog</Link>
-                  </div>
-                )}
-              </div>
+              <ResourcesMobileMenu faqHref={`${homePath}#faqs`} onPick={() => setMenuOpen(false)} />
 
               {showBookDemo && (
               <MotionLink
