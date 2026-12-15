@@ -32,6 +32,29 @@ test("the area falls back to a smaller or looser name; nothing is said twice", (
   assert.equal(placeFromGoogle(row(part("Bengaluru Urban", "administrative_area_level_3")), 1, 2).city, "Bangalore");
 });
 
+test("the pincode and area the pin is inside of, not those of a shop or bus stop near it", () => {
+  const city = part("Bengaluru", "locality", "political");
+  const layout = part("Chikku Lakshmaiah Layout", "sublocality_level_2", "sublocality", "political");
+  const adugodi = part("Adugodi", "sublocality_level_1", "sublocality", "political");
+  // As Google answers beside a mall in Koramangala: three pincodes around one pin
+  const mall = placeFromGoogle([
+    { types: ["establishment", "transit_station"], formatted_address: "Bus stop", address_components: [part("Tavarekere", "neighborhood"), adugodi, city, part("560030", "postal_code")] },
+    { types: ["street_address"], formatted_address: "Hosur Rd", address_components: [layout, adugodi, city, part("560029", "postal_code")] },
+    { types: ["political", "sublocality", "sublocality_level_2"], formatted_address: "Layout", address_components: [layout, adugodi, city] },
+    { types: ["postal_code"], formatted_address: "Bengaluru 560095", address_components: [part("560095", "postal_code"), city] },
+  ], 1, 2);
+  assert.equal(mall.pincode, "560095");
+  assert.equal(mall.area, "Adugodi");
+  // As at Howrah station: one address in the list says "Rishra", another town
+  const howrah = part("Howrah", "locality", "political");
+  const station = part("Howrah Railway Station", "sublocality_level_2", "sublocality", "political");
+  const rail = placeFromGoogle([
+    { types: ["street_address"], formatted_address: "x", address_components: [station, part("Rishra", "sublocality_level_1", "sublocality", "political"), howrah, part("711101", "postal_code")] },
+    { types: ["political", "sublocality", "sublocality_level_2"], formatted_address: "y", address_components: [station, howrah, part("711101", "postal_code")] },
+  ], 1, 2);
+  assert.equal(rail.area, "Howrah Railway Station");
+});
+
 test("no address there: null, also when there is only a plus code", () => {
   assert.equal(placeFromGoogle([], 1, 2), null);
   assert.equal(placeFromGoogle(undefined, 1, 2), null);
