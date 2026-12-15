@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "@fontsource/kalam/latin-400.css";
+@import "@fontsource/kalam/latin-700.css";
+@import "@fontsource/kalam/devanagari-400.css";
+@import "./styles/desk.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

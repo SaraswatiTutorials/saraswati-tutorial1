@@ -1,379 +1,246 @@
-import { useEffect, useMemo, useState } from "react";
-import ThemeToggle from "../components/ThemeToggle";
-import { Link } from "react-router-dom";
-import {
-  Search,
-  CalendarDays,
-  User,
-  ArrowRight,
-  BookOpen,
-  Tag,
-} from "lucide-react";
-
-import { API_BASE } from "../config";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import Seo from "../components/seo/Seo";
+import Doodle from "../components/resources/Doodle";
+import { DeskCover, DeskHero, DeskPage, DeskTabs, Photo } from "../components/resources/Desk";
+import { PHOTOS } from "../components/resources/photos";
+import { API_BASE } from "../config";
+import { BLOG_TOPICS, blogPath, formatBlogDate, getExcerpt, readMinutes, stripHtml, topicOf } from "../utils/blog";
 
-const fallbackCategories = [
-  "All",
-  "Study Tips",
-  "Mathematics",
-  "Science",
-  "Languages",
-  "Exams",
-  "Parenting",
-  "Tutoring",
+// Resources > Educational Blogs. Articles are written in the blog editor (/admin/blogs)
+// and listed here like the index page of a school notebook.
+const PAGE_SIZE = 12;
+
+const SCATTER = [
+  { name: "specs", style: { width: 118, left: "43%", bottom: 22, transform: "rotate(-9deg)", opacity: 0.6 } },
+  { name: "leaf", style: { width: 66, right: "2%", top: 120, transform: "rotate(16deg)", opacity: 0.55 } },
 ];
 
-function stripHtml(html = "") {
-  return html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-}
+const TOPIC_TEXT = {
+  tutors: "What to ask and what to check",
+  exams: "CBSE, Class 10 and Class 12",
+  habits: "Focus, confidence and weak subjects",
+  parents: "Deciding on home or online tuition",
+};
 
-function getReadTime(content = "") {
-  const words = stripHtml(content).split(" ").filter(Boolean).length;
-  const minutes = Math.max(1, Math.ceil(words / 200));
-  return `${minutes} min read`;
-}
-
-function formatDate(dateString) {
-  if (!dateString) return "Recently published";
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return "Recently published";
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function getExcerpt(content = "", length = 180) {
-  const text = stripHtml(content);
-  if (text.length <= length) return text;
-  return `${text.slice(0, length).trim()}...`;
-}
-
-function getCategory(blog) {
-  if (blog?.category) return blog.category;
-
-  const title = `${blog?.title || ""} ${stripHtml(blog?.content || "")}`.toLowerCase();
-
-  if (
-    title.includes("math") ||
-    title.includes("algebra") ||
-    title.includes("geometry")
-  ) {
-    return "Mathematics";
-  }
-
-  if (
-    title.includes("science") ||
-    title.includes("physics") ||
-    title.includes("chemistry") ||
-    title.includes("biology")
-  ) {
-    return "Science";
-  }
-
-  if (
-    title.includes("english") ||
-    title.includes("language") ||
-    title.includes("grammar")
-  ) {
-    return "Languages";
-  }
-
-  if (
-    title.includes("exam") ||
-    title.includes("board") ||
-    title.includes("neet") ||
-    title.includes("jee")
-  ) {
-    return "Exams";
-  }
-
-  if (title.includes("parent")) return "Parenting";
-  if (title.includes("tutor") || title.includes("teaching")) return "Tutoring";
-
-  return "Study Tips";
-}
-
-function BlogMeta({ blog }) {
+function LatestSpread({ blogs }) {
+  const [first, ...others] = blogs;
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-slate-500">
-      <div className="flex items-center gap-1.5">
-        <User className="h-4 w-4" />
-        <span>{blog.author || "Admin"}</span>
+    <section aria-label="Latest articles" className="desk-sheet desk-spread">
+      <article className="flex flex-col">
+        <p className="desk-hand text-[22px] leading-tight" style={{ color: "var(--red)" }}>Newest</p>
+        <h2 className="mt-3 text-[26px] font-extrabold leading-[1.18] tracking-tight sm:text-[33px]">
+          <Link to={blogPath(first)} className="decoration-[3px] underline-offset-[6px] hover:underline" style={{ textDecorationColor: "var(--red)" }}>{first.title}</Link>
+        </h2>
+        <p className="mt-4 text-[16.5px] leading-relaxed" style={{ color: "var(--ink-2)" }}>{getExcerpt(first.content, 230)}</p>
+        <p className="mt-4 text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{formatBlogDate(first.createdAt)}, {readMinutes(first.content)} min read</p>
+        <Link to={blogPath(first)} className="desk-button mt-7 self-start">Read the article</Link>
+      </article>
+      <div>
+        <p className="desk-hand text-[22px] leading-tight" style={{ color: "var(--red)" }}>Also new</p>
+        <ul className="mt-2">
+          {others.map((blog) => (
+            <li key={blog._id} className="border-b py-5 last:border-0 last:pb-0" style={{ borderColor: "var(--rule)" }}>
+              <h3 className="text-[18.5px] font-bold leading-snug">
+                <Link to={blogPath(blog)} className="decoration-2 underline-offset-4 hover:underline" style={{ textDecorationColor: "var(--red)" }}>{blog.title}</Link>
+              </h3>
+              <p className="mt-1.5 text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{topicOf(blog).label}, {readMinutes(blog.content)} min read</p>
+            </li>
+          ))}
+        </ul>
       </div>
+    </section>
+  );
+}
 
-      <div className="flex items-center gap-1.5">
-        <CalendarDays className="h-4 w-4" />
-        <span>{formatDate(blog.createdAt)}</span>
-      </div>
-
-      <div className="flex items-center gap-1.5">
-        <BookOpen className="h-4 w-4" />
-        <span>{getReadTime(blog.content)}</span>
-      </div>
-
-      <div className="flex items-center gap-1.5">
-        <Tag className="h-4 w-4" />
-        <span>{getCategory(blog)}</span>
-      </div>
+function Topics({ counts, topic, onPick }) {
+  return (
+    <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-9 lg:grid-cols-4 lg:gap-x-7">
+      {BLOG_TOPICS.map((item, index) => {
+        const photo = PHOTOS[`topic-${item.id}`];
+        return (
+          <button key={item.id} type="button" className="desk-topic" aria-pressed={topic === item.id} onClick={() => onPick(topic === item.id ? "" : item.id)}>
+            <span className="desk-photo block !pb-[10px]" style={{ transform: `rotate(${[-1.4, 1.1, -0.8, 1.5][index]}deg)` }}>
+              <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" decoding="async" />
+            </span>
+            <span className="mt-5 block text-[18px] font-extrabold tracking-tight sm:text-[20px]"><strong>{item.label}</strong></span>
+            <span className="mt-2 block text-[14.5px] leading-snug" style={{ color: "var(--ink-2)" }}>{TOPIC_TEXT[item.id]}</span>
+            <span className="mt-1 block text-[14px] font-bold" style={{ color: "var(--pen)" }}>{counts[item.id] || 0} articles</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-function BlogCard({ blog, compact = false }) {
+function IndexPage({ blogs, total, limit, onMore }) {
+  const shown = blogs.slice(0, limit);
   return (
-    <article className="group overflow-hidden rounded-3xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 transition hover:-translate-y-1 hover:shadow-md dark:hover:shadow-slate-900/50">
-      <Link to={`/blogs/${blog.slug || blog._id}`} className="block">
-        {blog.image ? (
-          <div className={compact ? "h-52 overflow-hidden" : "h-64 overflow-hidden"}>
-            <img
-              src={blog.image}
-              alt={blog.title}
-              loading="lazy"
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-            />
+    <>
+      <div className="desk-sheet mt-6 rounded-sm">
+        <p className="desk-hand border-b px-5 py-3 text-center text-[27px] font-bold leading-snug" style={{ borderColor: "var(--rule)" }}>Index</p>
+        {shown.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <p className="text-[19px] font-bold">No article matches that</p>
+            <p className="mt-2" style={{ color: "var(--ink-2)" }}>Try a shorter word, or choose All topics.</p>
           </div>
         ) : (
-          <div className={compact ? "h-52 bg-slate-100 dark:bg-slate-800" : "h-64 bg-slate-100 dark:bg-slate-800"} />
+          <table className="desk-index">
+            <thead>
+              <tr>
+                <th scope="col" className="w-[72px] whitespace-nowrap">S. No.</th>
+                <th scope="col">Title</th>
+                <th scope="col" className="w-[170px]">Topic</th>
+                <th scope="col" className="w-[128px]">Date</th>
+                <th scope="col" className="w-[92px]">Read</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((blog, index) => (
+                <tr key={blog._id}>
+                  <td className="is-no desk-hand !text-[20px]" style={{ color: "var(--pen)" }}>{index + 1}</td>
+                  <td className="is-title">
+                    <Link to={blogPath(blog)}>{blog.title}</Link>
+                    <span className="is-meta">{topicOf(blog).label}, {formatBlogDate(blog.createdAt)}, {readMinutes(blog.content)} min</span>
+                  </td>
+                  <td className="is-wide">{topicOf(blog).label}</td>
+                  <td className="is-wide whitespace-nowrap tabular-nums">{formatBlogDate(blog.createdAt)}</td>
+                  <td className="is-wide whitespace-nowrap tabular-nums">{readMinutes(blog.content)} min</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-[15px] font-semibold" style={{ color: "var(--ink-2)" }} aria-live="polite">Showing {shown.length} of {blogs.length}{blogs.length < total ? ` (${total} in all)` : ""}</p>
+        {shown.length < blogs.length && <button type="button" className="desk-button is-quiet" onClick={onMore}>Turn the page</button>}
+      </div>
+    </>
+  );
+}
 
-        <div className="p-6">
-          <span className="inline-flex rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-300">
-            {getCategory(blog)}
-          </span>
-
-          <h2
-            className={
-              compact
-                ? "mt-4 text-xl font-bold text-slate-900 dark:text-white group-hover:underline"
-                : "mt-4 text-2xl font-bold text-slate-900 dark:text-white group-hover:underline"
-            }
-          >
-            {blog.title}
-          </h2>
-
-          <p className="mt-3 leading-7 text-slate-600 dark:text-slate-400">
-            {getExcerpt(blog.content, compact ? 120 : 170)}
-          </p>
-
-          <BlogMeta blog={blog} />
-
-          <div className="mt-5 inline-flex items-center gap-2 font-medium text-slate-900 dark:text-white">
-            Read article
-            <ArrowRight className="h-4 w-4" />
-          </div>
+function Waiting() {
+  return (
+    <div className="desk-sheet desk-spread" role="status">
+      {[0, 1].map((side) => (
+        <div key={side}>
+          {[70, 100, 92, 60].map((width, index) => <div key={index} className="mb-5 h-5 animate-pulse rounded" style={{ width: `${width}%`, background: "var(--rule)" }} />)}
         </div>
-      </Link>
-    </article>
+      ))}
+      <span className="sr-only">Loading articles</span>
+    </div>
   );
 }
 
 export default function BlogPage() {
   const [blogs, setBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState("loading");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [params, setParams] = useSearchParams();
+  const topic = BLOG_TOPICS.some((item) => item.id === params.get("topic")) ? params.get("topic") : "";
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setStatus("loading");
     fetch(`${API_BASE}/blogs`)
-      .then((res) => res.json())
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
       .then((data) => {
         setBlogs(Array.isArray(data) ? data : []);
-        setLoading(false);
+        setStatus("ready");
       })
-      .catch((err) => {
-        console.error("Blog fetch error:", err);
-        setLoading(false);
+      .catch((error) => {
+        console.error("Blog fetch error:", error);
+        setStatus("failed");
       });
   }, []);
+  useEffect(load, [load]);
 
-  const categories = useMemo(() => {
-    const fromBlogs = blogs.map(getCategory);
-    return ["All", ...new Set([...fallbackCategories.slice(1), ...fromBlogs])];
-  }, [blogs]);
+  const pickTopic = (id, jump = false) => {
+    setParams(id ? { topic: id } : {}, { replace: true, preventScrollReset: true });
+    setLimit(PAGE_SIZE);
+    if (jump) document.getElementById("index")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
 
-  const filteredBlogs = useMemo(() => {
-    return blogs.filter((blog) => {
-      const q = query.toLowerCase();
-
-      const matchesQuery =
-        (blog.title || "").toLowerCase().includes(q) ||
-        stripHtml(blog.content || "").toLowerCase().includes(q) ||
-        (blog.author || "").toLowerCase().includes(q);
-
-      const matchesCategory =
-        category === "All" || getCategory(blog) === category;
-
-      return matchesQuery && matchesCategory;
-    });
-  }, [blogs, query, category]);
-
-  const featuredBlog = filteredBlogs[0];
-  const restBlogs = filteredBlogs.slice(1);
+  const counts = useMemo(() => blogs.reduce((all, blog) => ({ ...all, [topicOf(blog).id]: (all[topicOf(blog).id] || 0) + 1 }), {}), [blogs]);
+  const searchable = useMemo(() => blogs.map((blog) => ({ blog, text: `${blog.title} ${blog.author || ""} ${stripHtml(blog.content)}`.toLowerCase() })), [blogs]);
+  const found = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return searchable.filter(({ blog, text }) => (!topic || topicOf(blog).id === topic) && words.every((word) => text.includes(word))).map(({ blog }) => blog);
+  }, [searchable, query, topic]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
+    <DeskPage>
       <Seo
-        title="Tuition Blog for Parents & Students | Saraswati Tutorials"
-        description="Study tips, exam preparation advice and guidance on choosing a home tutor in Bangalore, from the Saraswati Tutorials team."
+        title="Educational Blogs for Parents & Students | Saraswati Tutorials"
+        description="Articles on choosing a home tutor, study habits, board exams and learning at home, written for parents and students by the Saraswati Tutorials team."
         path="/blogs"
       />
-      <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between px-4 sm:px-6 py-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Blog &amp; Insights</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Study tips, exam strategy, tutoring guidance, and parent resources
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <Link
-              to="/"
-              className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <section className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="mx-auto max-w-7xl px-6 py-10">
-          <div className="grid gap-4 md:grid-cols-[1.2fr_220px]">
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search blog posts..."
-                className="h-12 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white pl-11 pr-4 outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
-
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="h-12 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white px-4 outline-none"
-            >
-              {categories.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <main className="mx-auto max-w-7xl px-6 py-10">
-        {loading ? (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 p-8 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 text-slate-600 dark:text-slate-400">
-            Loading blogs...
-          </div>
-        ) : filteredBlogs.length === 0 ? (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 p-8 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">No blogs found</h2>
-            <p className="mt-2 text-slate-600 dark:text-slate-400">
-              Try a different search term or category.
-            </p>
-          </div>
-        ) : (
+      <DeskHero
+        page="Blogs"
+        title={<>Educational blogs for <span className="desk-mark">parents and students</span></>}
+        scatter={SCATTER}
+        actions={
           <>
-            {featuredBlog && (
-              <section className="mb-12">
-                <div className="mb-5 flex items-center gap-2">
-                  <span className="rounded-full bg-slate-900 dark:bg-white px-3 py-1 text-xs font-semibold text-white dark:text-slate-900">
-                    Featured
-                  </span>
-                  <span className="text-sm text-slate-500 dark:text-slate-400">
-                    Latest highlighted article
-                  </span>
-                </div>
-
-                <article className="overflow-hidden rounded-[32px] bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800">
-                  <div className="grid gap-0 lg:grid-cols-2">
-                    <Link to={`/blogs/${featuredBlog.slug || featuredBlog._id}`} className="block">
-                      {featuredBlog.image ? (
-                        <img
-                          src={featuredBlog.image}
-                          alt={featuredBlog.title}
-                          loading="lazy"
-                          className="h-full min-h-[320px] w-full object-cover"
-                        />
-                      ) : (
-                        <div className="min-h-[320px] bg-slate-100 dark:bg-slate-800" />
-                      )}
-                    </Link>
-
-                    <div className="p-8 md:p-10">
-                      <span className="inline-flex rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-300">
-                        {getCategory(featuredBlog)}
-                      </span>
-
-                      <Link to={`/blogs/${featuredBlog.slug || featuredBlog._id}`}>
-                        <h2 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 dark:text-white md:text-4xl hover:underline">
-                          {featuredBlog.title}
-                        </h2>
-                      </Link>
-
-                      <p className="mt-5 text-base leading-8 text-slate-600 dark:text-slate-400">
-                        {getExcerpt(featuredBlog.content, 260)}
-                      </p>
-
-                      <BlogMeta blog={featuredBlog} />
-
-                      <Link
-                        to={`/blogs/${featuredBlog.slug || featuredBlog._id}`}
-                        className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-slate-900 dark:bg-white px-5 py-3 font-medium text-white dark:text-slate-900"
-                      >
-                        Read full article
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              </section>
-            )}
-
-            <section>
-              <div className="mb-6 flex items-center justify-between">
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-                  Latest Articles
-                </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {filteredBlogs.length} post{filteredBlogs.length > 1 ? "s" : ""}
-                </p>
-              </div>
-
-              <div className="grid gap-8 lg:grid-cols-2">
-                {(restBlogs.length > 0 ? restBlogs : [featuredBlog]).map((blog) => (
-                  <BlogCard key={blog._id} blog={blog} compact />
-                ))}
-              </div>
-            </section>
-
-            <section className="mt-14 rounded-[32px] bg-slate-900 p-8 text-white md:p-10">
-              <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
-                <div>
-                  <h3 className="text-2xl font-bold">Stay updated with learning insights</h3>
-                  <p className="mt-2 max-w-2xl text-slate-300">
-                    Explore expert guidance on academics, exam preparation, tutoring, and better learning outcomes for students and parents.
-                  </p>
-                </div>
-
-                <Link
-                  to="/parent-enquiry"
-                  className="inline-flex rounded-2xl bg-white px-5 py-3 font-medium text-slate-900"
-                >
-                  Book Demo
-                </Link>
-              </div>
-            </section>
+            <a href="#index" className="desk-button">Open the index</a>
+            <Link to="/study-tips" className="desk-button is-quiet">Study tips</Link>
           </>
+        }
+        photos={
+          <>
+            <Photo name="library" caption="A quiet hour with a book" captionSide="left" tilt={-1.6} taped priority className="lg:ml-2 lg:max-w-[430px]" />
+            <Photo name="reading-together" caption="Reading together" tilt={4} className="!absolute -bottom-8 right-0 hidden w-[230px] lg:block" sizes="230px" />
+            <Doodle name="books" className="absolute -bottom-7 right-2 w-28 lg:hidden" />
+          </>
+        }
+      >
+        <p>How to choose a tutor, how to build a study habit, how to get through a board year. Short reads, {blogs.length ? `${blogs.length} of them so far` : "in plain language"}.</p>
+      </DeskHero>
+      <DeskTabs current="/blogs" />
+
+      <div className="desk-wrap py-14 lg:py-20">
+        {status === "loading" && <Waiting />}
+        {status === "failed" && (
+          <div className="desk-sheet rounded-md px-6 py-14 text-center" role="alert">
+            <h2 className="text-[23px] font-extrabold">The articles did not load</h2>
+            <p className="mt-2" style={{ color: "var(--ink-2)" }}>Check your internet connection and try once more.</p>
+            <button type="button" className="desk-button mt-6" onClick={load}>Try again</button>
+          </div>
         )}
-      </main>
-    </div>
+        {status === "ready" && blogs.length === 0 && <p className="text-[19px] font-bold">New articles are being written. Please come back soon.</p>}
+        {status === "ready" && blogs.length > 0 && <LatestSpread blogs={blogs.slice(0, 4)} />}
+      </div>
+
+      {blogs.length > 0 && (
+        <>
+          <section className="desk-section is-desk">
+            <div className="desk-wrap">
+              <h2>Choose a topic</h2>
+              <Topics counts={counts} topic={topic} onPick={(id) => pickTopic(id, Boolean(id))} />
+            </div>
+          </section>
+          <section id="index" className="desk-section scroll-mt-16">
+            <div className="desk-wrap">
+              <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <h2>All articles</h2>
+                <div className="desk-field">
+                  <label htmlFor="blog-search">Search the articles</label>
+                  <input id="blog-search" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setLimit(PAGE_SIZE); }} placeholder="Physics, exam stress, Class 10" />
+                </div>
+              </div>
+              <div className="desk-choice mt-7" role="group" aria-label="Topic">
+                <button type="button" aria-pressed={!topic} onClick={() => pickTopic("")}>All topics</button>
+                {BLOG_TOPICS.map((item) => <button key={item.id} type="button" aria-pressed={topic === item.id} onClick={() => pickTopic(item.id)}>{item.label}</button>)}
+              </div>
+              <IndexPage blogs={found} total={blogs.length} limit={limit} onMore={() => setLimit((value) => value + PAGE_SIZE)} />
+            </div>
+          </section>
+        </>
+      )}
+      <DeskCover title="Looking for a tutor?" text="Tell us the class, board and subjects. We suggest tutors near you or online, and arrange a demo class first." />
+    </DeskPage>
   );
 }

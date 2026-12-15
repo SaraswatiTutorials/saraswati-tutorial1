@@ -27,6 +27,10 @@ export const SEO_PATHS = [
   "/home-tuition-yelahanka",
 ];
 
+// Pages of the Resources menu that are prerendered too (content in ./resources.js).
+// Educational Blogs is at /blogs and loads its articles from the API.
+export const RESOURCE_PATHS = ["/study-tips", "/exam-preparation"];
+
 // Links shown in the site footer
 export const FOOTER_SERVICE_LINKS = [
   { path: "/maths-home-tuition-bangalore", label: "Maths Home Tuition" },
