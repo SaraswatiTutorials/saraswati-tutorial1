@@ -17,6 +17,7 @@
 
 import mongoose from "mongoose";
 import { sendTutorCards } from "./tutorOptionsMessage.js";
+import { withRoadDistanceNow } from "./offerDistance.js";
 import { whatsappNumberOf } from "./tutorNumbers.js";
 
 export const WAIT_HOURS = Number(process.env.TOP3_WAIT_HOURS || 7);
@@ -133,6 +134,9 @@ export async function sweepTopThree({ send } = {}) {
       photo: t.photo || photos.get(t.tutorCode) || "",
     }));
 
+    // What the parent is told: by road, asked for now. `offered` is what gets saved.
+    const shown = await withRoadDistanceNow(item.lead, offered.map((t, i) => ({ ...t, pin: top[i].pin })));
+
     let result = null;
     let error = "";
     let cards = null;
@@ -140,12 +144,12 @@ export async function sweepTopThree({ send } = {}) {
       // The option cards go first, so the parent can see who they are choosing
       // between before the message that asks them to choose.
       if (SEND_PHOTO_CARDS) {
-        cards = await sendTutorCards(item.lead, offered);
+        cards = await sendTutorCards(item.lead, shown);
         console.log(
           `[Top3] ${item.requirementId}: ${cards.sent} of ${offered.length} option cards sent`
         );
       }
-      result = await send(item.lead, offered);
+      result = await send(item.lead, shown);
     } catch (err) {
       error = err.message;
       console.error(`[Top3] ${item.requirementId} failed:`, err.message);

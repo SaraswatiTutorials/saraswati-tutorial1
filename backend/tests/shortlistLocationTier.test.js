@@ -48,7 +48,7 @@ before(async () => {
   mock.module(modulePath("utils/roadDistance.js"), {
     namedExports: {
       roadDistancesKm: async (origin, points) => ({
-        km: points.map(() => null), enabled: false, asked: 0, fromCache: 0, requests: 0, failed: false, reason: "off in tests",
+        km: points.map(() => null), enabled: false, asked: 0, requests: 0, failed: false, reason: "off in tests",
       }),
     },
   });

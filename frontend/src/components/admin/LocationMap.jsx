@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { AlertTriangle, Crosshair, GraduationCap, MapPin, RefreshCw, Users } from "lucide-react";
 import { API_BASE } from "../../config";
 import { useTheme } from "../../context/ThemeContext";
+import { onGoogleMapsFailed } from "../../utils/googleMaps";
+import { createDrawingMap, ready } from "../map/googleMap";
 
 // Panel 1 → Insights → Location map. Where parents and tutors are, and what stage or
 // status each is at. Data: GET /api/location-map (backend/utils/locationMap.js).
@@ -28,15 +28,7 @@ const TUTOR_KINDS = [
 ];
 const NEAR_KM = 3; // "no approved tutor within 3 km"
 const DOT_HIT = 9; // px
-const DEFAULT_CENTER = [12.9716, 77.5946]; // Bengaluru
-// Base maps in the style of Google Maps, with no key needed: Esri's World Street Map, and
-// its dark grey map in dark mode. (Real Google Maps needs a paid Google Maps API key;
-// CARTO's maps now need an account.)
-const BASE_MAPS = {
-  light: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-  dark: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-};
-const BASE_MAP_CREDIT = "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
+const DEFAULT_VIEW = { lat: 12.9716, lng: 77.5946, zoom: 11 }; // Bengaluru
 const AREA_ROWS = 12;
 
 const kindLabel = (k) => TUTOR_KINDS.find((t) => t.key === k)?.label || k;
@@ -65,7 +57,7 @@ function coreBounds(points) {
   };
   const lats = points.map((p) => p.lat);
   const lngs = points.map((p) => p.lng);
-  return L.latLngBounds([pick(lats, 0.03), pick(lngs, 0.03)], [pick(lats, 0.97), pick(lngs, 0.97)]);
+  return { south: pick(lats, 0.03), west: pick(lngs, 0.03), north: pick(lats, 0.97), east: pick(lngs, 0.97) };
 }
 
 // ---- Heatmap: every person adds a soft (Gaussian) spot and overlapping spots add up,
@@ -258,45 +250,19 @@ function drawClusters(ctx, bubbles, colors) {
   ctx.restore();
 }
 
-// A Leaflet layer that is one canvas, redrawn after every pan and zoom
-const CanvasLayer = L.Layer.extend({
-  initialize(draw) {
-    this._drawFn = draw;
-  },
-  onAdd(map) {
-    this._map = map;
-    this._canvas = L.DomUtil.create("canvas", "leaflet-zoom-hide");
-    this._canvas.style.pointerEvents = "none";
-    map.getPanes().overlayPane.appendChild(this._canvas);
-    map.on("moveend zoomend resize viewreset", this.redraw, this);
-    this.redraw();
-  },
-  onRemove(map) {
-    L.DomUtil.remove(this._canvas);
-    map.off("moveend zoomend resize viewreset", this.redraw, this);
-  },
-  setDraw(draw) {
-    this._drawFn = draw;
-    this.redraw();
-    return this;
-  },
-  redraw() {
-    if (!this._map) return;
-    const map = this._map;
-    const size = map.getSize();
-    const dpr = window.devicePixelRatio || 1;
-    const c = this._canvas;
-    L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
-    c.width = Math.round(size.x * dpr);
-    c.height = Math.round(size.y * dpr);
-    c.style.width = `${size.x}px`;
-    c.style.height = `${size.y}px`;
-    const ctx = c.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size.x, size.y);
-    this._drawFn?.(ctx, map, size, dpr);
-  },
-});
+/** Clears the canvas to the size of the map and draws on it. */
+function paintOn(canvas, map, draw) {
+  const size = map.getSize();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(size.x * dpr);
+  canvas.height = Math.round(size.y * dpr);
+  canvas.style.width = `${size.x}px`;
+  canvas.style.height = `${size.y}px`;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size.x, size.y);
+  draw?.(ctx, map, size);
+}
 
 function Tile({ icon: Icon, label, value, sub, tone }) {
   return (
@@ -354,10 +320,14 @@ export default function LocationMap({ phases = [] }) {
 
   const mapEl = useRef(null);
   const mapRef = useRef(null);
-  const layerRef = useRef(null);
-  const tilesRef = useRef(null);
+  const paintRef = useRef(null);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const fittedRef = useRef(false);
   const liveRef = useRef({});
+  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState("");
+  useEffect(() => onGoogleMapsFailed((err) => setMapError(err.message)), []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -425,52 +395,66 @@ export default function LocationMap({ phases = [] }) {
     return [...rows.values()].sort((a, b) => b.parents - a.parents || b.tutors - a.tutors || a.name.localeCompare(b.name));
   }, [visibleParents, visibleTutors, farFromTutor]);
 
-  // Map: made once
-  useEffect(() => {
-    if (!mapEl.current || mapRef.current) return undefined;
-    const map = L.map(mapEl.current, { zoomSnap: 0.5, scrollWheelZoom: true }).setView(DEFAULT_CENTER, 11);
-    tilesRef.current = L.tileLayer(BASE_MAPS[document.documentElement.classList.contains("dark") ? "dark" : "light"], {
-      attribution: BASE_MAP_CREDIT,
-      maxZoom: 19,
-    }).addTo(map);
-    const layer = new CanvasLayer(null).addTo(map);
-    mapRef.current = map;
-    layerRef.current = layer;
-
-    // Hover: the nearest mark (dots) or everyone around the pointer (heatmap)
-    const onMove = (e) => {
-      const { parents: ps, tutors: ts, view: v, bubbles } = liveRef.current;
-      const at = e.containerPoint;
-      if (v === "clusters") {
-        const b = (bubbles || []).find((x) => Math.hypot(x.x - at.x, x.y - at.y) <= x.r + 2);
-        setHover(b ? { x: at.x, y: at.y, view: v, cell: b.cell } : null);
-        return;
-      }
-      const reach = v === "dots" ? DOT_HIT : heatRadiusPx(map);
-      const near = (rows, who) => rows
-        .map((p) => ({ p, who, d: map.latLngToContainerPoint([p.lat, p.lng]).distanceTo(at) }))
-        .filter((x) => x.d <= reach);
-      const hits = [...near(ps || [], "parent"), ...near(ts || [], "tutor")].sort((a, b) => a.d - b.d);
-      if (!hits.length) { setHover(null); return; }
-      const metresPerPx = 40075016.686 * Math.cos((e.latlng.lat * Math.PI) / 180) / 2 ** (map.getZoom() + 8);
-      setHover({ x: at.x, y: at.y, hits, view: v, km: (reach * metresPerPx) / 1000 });
-    };
-    map.on("mousemove", onMove);
-    map.on("mouseout movestart zoomstart", () => setHover(null));
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      layerRef.current = null;
-    };
+  // Hover: the nearest mark (dots) or everyone around the pointer (heatmap)
+  const onHover = useCallback((at, lat) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const { parents: ps, tutors: ts, view: v, bubbles } = liveRef.current;
+    if (v === "clusters") {
+      const b = (bubbles || []).find((x) => Math.hypot(x.x - at.x, x.y - at.y) <= x.r + 2);
+      setHover(b ? { x: at.x, y: at.y, view: v, cell: b.cell } : null);
+      return;
+    }
+    const reach = v === "dots" ? DOT_HIT : heatRadiusPx(map);
+    const near = (rows, who) => rows
+      .map((p) => {
+        const pt = map.latLngToContainerPoint([p.lat, p.lng]);
+        return { p, who, d: Math.hypot(pt.x - at.x, pt.y - at.y) };
+      })
+      .filter((x) => x.d <= reach);
+    const hits = [...near(ps || [], "parent"), ...near(ts || [], "tutor")].sort((a, b) => a.d - b.d);
+    if (!hits.length) { setHover(null); return; }
+    const metresPerPx = 40075016.686 * Math.cos((lat * Math.PI) / 180) / 2 ** (map.getZoom() + 8);
+    setHover({ x: at.x, y: at.y, hits, view: v, km: (reach * metresPerPx) / 1000 });
   }, []);
+
+  // The map: made once
+  useEffect(() => {
+    let closed = false;
+    const host = document.createElement("div");
+    host.style.cssText = "width:100%;height:100%";
+    mapEl.current.appendChild(host);
+    const open = async () => {
+      await ready();
+      if (closed) return;
+      const map = createDrawingMap(host, {
+        ...DEFAULT_VIEW,
+        mode: modeRef.current,
+        paint: (canvas) => paintOn(canvas, map, paintRef.current),
+        onHover,
+        onLeave: () => setHover(null),
+      });
+      mapRef.current = map;
+      map.start();
+      setMapReady(true);
+    };
+    open().catch((err) => {
+      if (!closed) setMapError(err?.message || "Google Maps could not be loaded");
+    });
+    return () => {
+      closed = true;
+      fittedRef.current = false;
+      setMapReady(false);
+      mapRef.current?.destroy();
+      mapRef.current = null;
+      host.remove();
+    };
+  }, [onHover]);
 
   // Redraw whenever what is shown changes
   useEffect(() => {
     liveRef.current = { parents: visibleParents, tutors: visibleTutors, view, bubbles: [] };
-    const layer = layerRef.current;
-    if (!layer) return;
-    layer.setDraw((ctx, map, size) => {
+    paintRef.current = (ctx, map, size) => {
       if (view === "clusters") {
         const bubbles = clusterBubbles(map, size, visibleParents, visibleTutors);
         liveRef.current.bubbles = bubbles;
@@ -491,24 +475,25 @@ export default function LocationMap({ phases = [] }) {
         drawDots(ctx, map, visibleTutors, colors.tutor, colors.surface, "square");
         drawDots(ctx, map, visibleParents, colors.parent, colors.surface, "circle");
       }
-    });
+    };
+    mapRef.current?.redraw();
     setHover(null);
   }, [visibleParents, visibleTutors, view, heatOf, colors, mode]);
 
   useEffect(() => {
-    tilesRef.current?.setUrl(BASE_MAPS[mode]);
+    mapRef.current?.setMode(mode);
   }, [mode]);
 
   const fitAll = useCallback(() => {
     const bounds = coreBounds([...(data?.parents || []), ...(data?.tutors || [])]);
-    if (bounds && mapRef.current) mapRef.current.fitBounds(bounds, { padding: [24, 24] });
+    if (bounds) mapRef.current?.fit(bounds);
   }, [data]);
   useEffect(() => {
-    if (data && !fittedRef.current) {
+    if (data && mapReady && !fittedRef.current) {
       fittedRef.current = true;
       fitAll();
     }
-  }, [data, fitAll]);
+  }, [data, mapReady, fitAll]);
 
   const t = data?.totals;
   const parentsExact = parents.filter((p) => !p.approx).length;
@@ -633,11 +618,15 @@ export default function LocationMap({ phases = [] }) {
         </button>
       </div>
 
-      <div className="location-heatmap relative overflow-hidden rounded-2xl ring-1 ring-slate-200/70 dark:ring-slate-800">
-        <div ref={mapEl} className="h-[560px] w-full" />
-        {loading && !data ? (
-          <div className="absolute inset-0 z-[500] flex items-center justify-center bg-white/60 text-sm font-medium text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
-            Loading the map…
+      <div className="relative overflow-hidden rounded-2xl ring-1 ring-slate-200/70 dark:ring-slate-800">
+        <div ref={mapEl} className="h-[560px] w-full bg-slate-100 dark:bg-neutral-800" />
+        {mapError || (loading && !data) || !mapReady ? (
+          <div
+            className={`absolute inset-0 z-[500] flex items-center justify-center px-6 text-center text-sm font-medium text-slate-600 dark:text-slate-300 ${
+              mapError ? "bg-slate-100 dark:bg-slate-900" : "bg-white/60 dark:bg-slate-950/60"
+            }`}
+          >
+            {mapError ? `Google Maps is not available: ${mapError}. The table below still works.` : "Loading the map…"}
           </div>
         ) : null}
         {hover ? <HoverCard hover={hover} colors={colors} phaseOf={phaseOf} /> : null}
@@ -698,7 +687,8 @@ function Legend({ view, heatOf, colors, showParents, showTutors }) {
   const ramp = (stops) => `linear-gradient(90deg, ${stops.join(", ")})`;
   const parentMark = <span className="h-3 w-3 rounded-full" style={{ background: colors.parent }} aria-hidden="true" />;
   const tutorMark = <span className="h-3 w-3 rounded-[3px]" style={{ background: colors.tutor }} aria-hidden="true" />;
-  const box = "pointer-events-none absolute bottom-3 left-3 z-[500] rounded-xl bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md ring-1 ring-slate-200 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700";
+  // Above the corner: Google's name is there and has to stay visible
+  const box = "pointer-events-none absolute bottom-10 left-3 z-[500] rounded-xl bg-white/95 px-3 py-2 text-xs text-slate-700 shadow-md ring-1 ring-slate-200 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700";
   if (view === "clusters") {
     return (
       <div className={box}>

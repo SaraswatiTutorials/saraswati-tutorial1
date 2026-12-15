@@ -1,8 +1,9 @@
 // The Panel 2 shortlist uses road distance where it has it. Tutors and partial
 // sign-ups are in-memory fakes, road distance is a fake; nothing reaches
-// MongoDB, Odoo, WhatsApp, openrouteservice or the network. Dry runs only.
+// MongoDB, Odoo, WhatsApp, Google or the network.
 import { test, mock, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import mongoose from "mongoose";
 
 const modulePath = (rel) => new URL(`../${rel}`, import.meta.url).href;
 
@@ -42,7 +43,7 @@ before(async () => {
         if (roadAnswer) return roadAnswer(points);
         return {
           km: points.map((p) => roadKm[p.lat.toFixed(4)] ?? null),
-          enabled: true, asked: points.length, fromCache: 0, requests: 1, failed: false, reason: "",
+          enabled: true, asked: points.length, requests: 1, failed: false, reason: "",
         };
       },
     },
@@ -117,7 +118,7 @@ test("Panel 2 is told it is by road", async () => {
 });
 
 test("service down or no key: everyone keeps the straight line, marked as such", async () => {
-  roadAnswer = (points) => ({ km: points.map(() => null), enabled: true, asked: points.length, fromCache: 0, requests: 1, failed: true, reason: "openrouteservice answered 429: Quota exceeded" });
+  roadAnswer = (points) => ({ km: points.map(() => null), enabled: true, asked: points.length, requests: 1, failed: true, reason: "Google Routes answered 429: Quota exceeded" });
   const plan = await shortlist();
   const t1 = plan.tutors.find((t) => t.name === "Tutor 1");
   assert.ok(t1, "back to the straight line, tutor 1 is in again");
@@ -133,4 +134,34 @@ test("if the road distance code throws, the shortlist still works", async () => 
   assert.ok(plan.ok);
   assert.equal(plan.distanceMode, "straight");
   assert.equal(plan.roadDistance.reason, "boom");
+});
+
+test("Google's road distance chooses and orders the tutors, but the straight line is what is saved", async () => {
+  tutors.push(tutor("5", 2));
+  const byRoad = { ...roadKm, [(12.9352 + 2 * 0.009).toFixed(4)]: 9.1 };
+  roadAnswer = (points) => ({
+    km: points.map((p) => byRoad[p.lat.toFixed(4)] ?? null), 
+    enabled: true, asked: points.length, requests: 1, failed: false, reason: "",
+  });
+  const saved = [];
+  Object.defineProperty(mongoose.connection, "db", {
+    configurable: true, value: { collection: (name) => ({ insertOne: async (doc) => saved.push([name, doc]) }) },
+  });
+  try {
+    const { shortlistTutors } = await import(modulePath("utils/pipelineStages.js"));
+    const run = await shortlistTutors(LEAD, { includePartial: false, radiusKm: 10 });
+    const near = (rows) => rows.filter((t) => t.distanceKm != null);
+    assert.deepEqual(near(run.tutors).map((t) => [t.name, t.distanceKm]), [["Tutor 2", 7.3], ["Tutor 5", 9.1]]); // shown once
+    assert.equal(saved.length, 1);
+    const [collection, doc] = saved[0];
+    assert.equal(collection, "tutor_shortlists");
+    assert.equal(doc.distanceMode, "google");
+    const rows = near(doc.tutors);
+    assert.deepEqual(rows.map((t) => [t.name, t.rank, Math.round(t.distanceKm), t.distanceSource]),
+      [["Tutor 2", 1, 6, "straight"], ["Tutor 5", 2, 2, "straight"]]); // Google's order, our own distance
+    assert.deepEqual(rows[0].pin, { lat: tutors[1].latitude, lng: tutors[1].longitude });
+    assert.ok(!/7\.3|9\.1/.test(JSON.stringify(doc)), "no Google distance anywhere in what is saved");
+  } finally {
+    delete mongoose.connection.db;
+  }
 });
