@@ -116,6 +116,8 @@ const SUBJECT_PAGES = {
 const BOARD_PAGES = {
   "CBSE Board": "/cbse-tuition-bangalore",
   "ICSE Board": "/icse-tuition-bangalore",
+  "IGCSE Board": "/igcse-tuition-bangalore",
+  "IB Board": "/ib-tuition-bangalore",
   "Karnataka State Board": "/karnataka-state-board-tuition-bangalore",
 };
 const CLASS_PAGES = {

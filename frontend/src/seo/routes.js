@@ -29,7 +29,10 @@ export const SEO_PATHS = [
 export const BOARD_PATHS = [
   "/cbse-tuition-bangalore",
   "/icse-tuition-bangalore",
+  "/igcse-tuition-bangalore",
+  "/ib-tuition-bangalore",
   "/karnataka-state-board-tuition-bangalore",
+  "/nios-tuition-bangalore",
 ];
 
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
@@ -45,7 +48,10 @@ export const FOOTER_SERVICE_LINKS = [
   { path: "/class-12-tuition-bangalore", label: "Class 12 Tuition" },
   { path: "/cbse-tuition-bangalore", label: "CBSE Tuition" },
   { path: "/icse-tuition-bangalore", label: "ICSE Tuition" },
+  { path: "/igcse-tuition-bangalore", label: "IGCSE Tuition" },
+  { path: "/ib-tuition-bangalore", label: "IB Tuition" },
   { path: "/karnataka-state-board-tuition-bangalore", label: "SSLC and PUC Tuition" },
+  { path: "/nios-tuition-bangalore", label: "NIOS Tuition" },
   { path: "/online-tuition-bangalore", label: "Online Tuition" },
 ];
 

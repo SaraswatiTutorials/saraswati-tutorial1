@@ -75,7 +75,10 @@ const SeoPage = lazyPage(() => import("./pages/SeoPage"));
 const BOARD_COMPONENTS = {
   "/cbse-tuition-bangalore": lazyPage(() => import("./pages/boards/CbsePage")),
   "/icse-tuition-bangalore": lazyPage(() => import("./pages/boards/IcsePage")),
+  "/igcse-tuition-bangalore": lazyPage(() => import("./pages/boards/IgcsePage")),
+  "/ib-tuition-bangalore": lazyPage(() => import("./pages/boards/IbPage")),
   "/karnataka-state-board-tuition-bangalore": lazyPage(() => import("./pages/boards/KarnatakaPage")),
+  "/nios-tuition-bangalore": lazyPage(() => import("./pages/boards/NiosPage")),
 };
 // Resources menu (content in seo/resources.js)
 const StudyTips = lazyPage(() => import("./pages/StudyTips"));

@@ -28,7 +28,7 @@ function pageSchema(page) {
         path: page.path,
         serviceType: page.service.serviceType,
         audience: page.service.audience,
-        feeFrom: feeFrom("3", page.service.board),
+        feeFrom: feeFrom(page.id === "nios" ? "10" : "3", page.service.board),
       }),
       image: `${SITE_URL}${photoOf(page.photo.name).src}`,
     },

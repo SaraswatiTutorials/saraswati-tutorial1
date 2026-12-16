@@ -12,7 +12,10 @@ import StudyTips from "./pages/StudyTips";
 import ExamPreparation from "./pages/ExamPreparation";
 import CbsePage from "./pages/boards/CbsePage";
 import IcsePage from "./pages/boards/IcsePage";
+import IgcsePage from "./pages/boards/IgcsePage";
+import IbPage from "./pages/boards/IbPage";
 import KarnatakaPage from "./pages/boards/KarnatakaPage";
+import NiosPage from "./pages/boards/NiosPage";
 import { SiteDefaults } from "./components/seo/Seo";
 import { CONTENT_UPDATED, FEES, SEO_PAGE_LIST } from "./seo/content";
 import { BOARDS_UPDATED, BOARD_PAGE_LIST } from "./seo/boards";
@@ -30,7 +33,10 @@ const PAGES = {
   "/exam-preparation": ExamPreparation,
   "/cbse-tuition-bangalore": CbsePage,
   "/icse-tuition-bangalore": IcsePage,
+  "/igcse-tuition-bangalore": IgcsePage,
+  "/ib-tuition-bangalore": IbPage,
   "/karnataka-state-board-tuition-bangalore": KarnatakaPage,
+  "/nios-tuition-bangalore": NiosPage,
 };
 const unbuilt = BOARD_PATHS.filter((path) => !PAGES[path]);
 if (unbuilt.length) throw new Error(`entry-server.jsx has no page for ${unbuilt.join(", ")}`);
@@ -39,7 +45,10 @@ if (unbuilt.length) throw new Error(`entry-server.jsx has no page for ${unbuilt.
 export const PAGE_SOURCES = {
   "/cbse-tuition-bangalore": "src/pages/boards/CbsePage.jsx",
   "/icse-tuition-bangalore": "src/pages/boards/IcsePage.jsx",
+  "/igcse-tuition-bangalore": "src/pages/boards/IgcsePage.jsx",
+  "/ib-tuition-bangalore": "src/pages/boards/IbPage.jsx",
   "/karnataka-state-board-tuition-bangalore": "src/pages/boards/KarnatakaPage.jsx",
+  "/nios-tuition-bangalore": "src/pages/boards/NiosPage.jsx",
 };
 
 // Returns the page's HTML and its <head> tags (title, meta, canonical, JSON-LD).
