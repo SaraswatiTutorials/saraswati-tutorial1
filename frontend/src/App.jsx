@@ -7,7 +7,7 @@ import MumbaiPage from "./pages/MumbaiPage";
 import ParentOnboarding from "./pages/ParentOnboarding";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import { NoIndex, SiteDefaults } from "./components/seo/Seo";
-import { RESOURCE_PATHS, SEO_PATHS } from "./seo/routes";
+import { BOARD_PATHS, RESOURCE_PATHS, SEO_PATHS } from "./seo/routes";
 import { APP_SHELL_CLASS } from "./appShell";
 
 
@@ -69,8 +69,14 @@ const TeacherLogin = lazyPage(() => import("./pages/TeacherLogin"));
 const TeacherDashboard = lazyPage(() => import("./pages/TeacherDashboard"));
 const ParentPortal = lazyPage(() => import("./pages/ParentPortal"));
 const ParentDashboardPreview = lazyPage(() => import("./pages/ParentDashboardPreview"));
-// Subject, class, board, area and About pages (content in seo/content.js)
+// Subject, class, area and About pages (content in seo/content.js)
 const SeoPage = lazyPage(() => import("./pages/SeoPage"));
+// Boards menu (content in seo/boards.js). Each board has its own page design.
+const BOARD_COMPONENTS = {
+  "/cbse-tuition-bangalore": lazyPage(() => import("./pages/boards/CbsePage")),
+  "/icse-tuition-bangalore": lazyPage(() => import("./pages/boards/IcsePage")),
+  "/karnataka-state-board-tuition-bangalore": lazyPage(() => import("./pages/boards/KarnatakaPage")),
+};
 // Resources menu (content in seo/resources.js)
 const StudyTips = lazyPage(() => import("./pages/StudyTips"));
 const ExamPreparation = lazyPage(() => import("./pages/ExamPreparation"));
@@ -81,6 +87,7 @@ const RESOURCE_COMPONENTS = { "/study-tips": StudyTips, "/exam-preparation": Exa
 export function preloadRoute(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (RESOURCE_PATHS.includes(path)) return RESOURCE_COMPONENTS[path].preload();
+  if (BOARD_PATHS.includes(path)) return BOARD_COMPONENTS[path].preload();
   return SEO_PATHS.includes(path) ? SeoPage.preload() : Promise.resolve();
 }
 
@@ -158,6 +165,11 @@ export default function App() {
           {SEO_PATHS.map((path) => (
             <Route key={path} path={path} element={<SeoPage />} />
           ))}
+
+          {BOARD_PATHS.map((path) => {
+            const Board = BOARD_COMPONENTS[path];
+            return <Route key={path} path={path} element={<Board />} />;
+          })}
 
           {RESOURCE_PATHS.map((path) => {
             const ResourcePage = RESOURCE_COMPONENTS[path];

@@ -5,6 +5,7 @@ import { MapPin, ChevronDown, Check, Calendar, User, Menu, X } from "lucide-reac
 import ThemeToggle from "./ThemeToggle";
 import BrandLogo from "./BrandLogo";
 import { ResourcesDropdown, ResourcesMobileMenu } from "./resources/ResourcesMenu";
+import { BoardsDropdown, BoardsMobileMenu } from "./boards/BoardsMenu";
 import { trackEvent } from "../utils/analytics";
 
 const MotionLink = motion(Link);
@@ -148,7 +149,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
 
         {/* Desktop Navigation */}
         <nav className="hidden items-center gap-2 2xl:gap-5 text-xs xl:text-[13px] 2xl:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
-          {sectionLinks.map((link) => (
+          {sectionLinks.map((link) => link.id === "boards" && city !== "Mumbai" ? <BoardsDropdown key={link.id} /> : (
             <a
               key={link.id}
               href={`${homePath}#${link.id}`}
@@ -216,7 +217,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
                 <span className="text-xs font-black uppercase text-slate-400">Select City:</span>
                 <LocationSelector activeCity={city} />
               </div>
-              {sectionLinks.map((link) => (
+              {sectionLinks.map((link) => link.id === "boards" && city !== "Mumbai" ? <BoardsMobileMenu key={link.id} onPick={() => setMenuOpen(false)} /> : (
                 <a key={link.id} href={`${homePath}#${link.id}`} onClick={() => setMenuOpen(false)} className="py-2">
                   {link.mobileLabel || link.label}
                 </a>

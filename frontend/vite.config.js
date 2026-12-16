@@ -10,6 +10,10 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  build: {
+    // Which files each page needs; scripts/prerender.mjs reads this and then deletes it
+    manifest: true,
+  },
   server: {
     port: 5173,
   },

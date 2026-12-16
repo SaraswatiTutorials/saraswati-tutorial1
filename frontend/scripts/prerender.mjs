@@ -1,7 +1,7 @@
 // Runs after `vite build` and the SSR build of src/entry-server.jsx (see the "build"
 // script in package.json). It writes:
 //   dist/home.html            the home page, prerendered (served at / by vercel.json)
-//   dist/<page>.html          each tuition, area, About and Resources page, prerendered
+//   dist/<page>.html          each tuition, board, area, About and Resources page, prerendered
 //   dist/app.html             the plain app shell for every other route and for the
 //                             mumbai. and tnc. subdomains (unchanged behaviour)
 //   dist/sitemap.xml          every public page, with blog posts from the live API
@@ -18,7 +18,7 @@ const dist = path.join(root, "dist");
 const serverDir = path.join(root, "dist-ssr");
 
 const server = await import(pathToFileURL(path.join(serverDir, "entry-server.js")).href);
-const { render, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
+const { render, PAGE_SOURCES, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
 
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
 const SEO_START = "<!-- seo:start";
@@ -28,6 +28,20 @@ const seoStart = template.indexOf(SEO_START);
 const seoEnd = template.indexOf(SEO_END);
 if (seoStart < 0 || seoEnd < seoStart || !template.includes(ROOT)) {
   throw new Error("dist/index.html is missing the seo:start / seo:end markers or the empty #root div");
+}
+
+// The board pages have their own stylesheets. The app loads them with the page's code, so the
+// prerendered HTML has to link them itself, or it would show without its design at first.
+const manifestDir = path.join(dist, ".vite");
+const manifest = JSON.parse(await fs.readFile(path.join(manifestDir, "manifest.json"), "utf8"));
+await fs.rm(manifestDir, { recursive: true, force: true });
+const entry = Object.values(manifest).find((chunk) => chunk.isEntry);
+function stylesOf(pagePath) {
+  if (!PAGE_SOURCES[pagePath]) return "";
+  const chunk = manifest[PAGE_SOURCES[pagePath]];
+  const files = (chunk?.css || []).filter((file) => !entry.css?.includes(file));
+  if (!files.length) throw new Error(`No stylesheet found for ${pagePath}`);
+  return files.map((file) => `\n    <link rel="stylesheet" crossorigin href="/${file}">`).join("");
 }
 
 const urlOf = (pagePath) => (pagePath === "/" ? `${SITE_URL}/` : `${SITE_URL}${pagePath}`);
@@ -58,10 +72,12 @@ function checkPage(pagePath, html) {
 // 1. The plain shell for client-rendered routes, then the prerendered pages
 await fs.writeFile(path.join(dist, "app.html"), template);
 
-const pages = ["/", ...SEO_PATHS, ...RESOURCE_PATHS];
+const pages = ["/", ...SEO_PATHS, ...BOARD_PATHS, ...RESOURCE_PATHS];
 for (const pagePath of pages) {
   const { html, head } = render(pagePath);
   const page = (template.slice(0, seoStart) + head + template.slice(seoEnd + SEO_END.length))
+    // After index.css, in the order the app adds them
+    .replace("</head>", () => `${stylesOf(pagePath)}\n  </head>`)
     // A function, so "$" in the page text is never read as a replacement pattern
     .replace(ROOT, () => `<div id="root">${html}</div>`);
   checkPage(pagePath, page);
@@ -74,7 +90,11 @@ console.log(`prerender: ${pages.length} pages written`);
 
 // 2. sitemap.xml: prerendered pages, other public pages, and blog posts
 const xml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: RESOURCE_PATHS.includes(pagePath) ? RESOURCES_UPDATED : CONTENT_UPDATED }));
+const lastmodOf = (pagePath) => {
+  if (RESOURCE_PATHS.includes(pagePath)) return RESOURCES_UPDATED;
+  return BOARD_PATHS.includes(pagePath) ? BOARDS_UPDATED : CONTENT_UPDATED;
+};
+const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: lastmodOf(pagePath) }));
 for (const pagePath of ["/parent-enquiry", "/tutor-verification", "/blogs", "/testimonials", "/terms-conditions", "/privacy-policy", "/disclaimer"]) {
   entries.push({ loc: urlOf(pagePath) });
 }
@@ -106,7 +126,7 @@ console.log(`prerender: sitemap.xml with ${entries.length} URLs (${blogs.length}
 
 // 3. llms.txt (https://llmstxt.org): who we are and where the facts live
 const byKind = (...kinds) => SEO_PAGE_LIST.filter((page) => kinds.includes(page.kind));
-const linkLine = (page) => `- [${page.h1}](${urlOf(page.path)}): ${plainText(page.description)}`;
+const linkLine = (page) => `- [${page.heading || page.h1}](${urlOf(page.path)}): ${plainText(page.description)}`;
 const llms = `# ${SITE_NAME}
 
 > ${SITE_NAME} arranges verified private tutors for one-to-one home tuition and online tuition in Bangalore (Bengaluru) and Mumbai, for ${OFFER.classes.toLowerCase()} across ${OFFER.boards.join(", ")}.
@@ -128,7 +148,7 @@ Key facts:
 
 ## Tuition services in Bangalore
 
-${byKind("subject", "class", "board", "mode").map(linkLine).join("\n")}
+${[...byKind("subject", "class"), ...BOARD_PAGE_LIST, ...byKind("mode")].map(linkLine).join("\n")}
 
 ## Areas served in Bangalore
 
