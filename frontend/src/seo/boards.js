@@ -5,7 +5,10 @@
 // Where the exam facts come from (checked on 16 December 2026):
 //   CBSE       Class 10 sample papers for 2026-27, cbseacademic.nic.in
 //   ICSE       CISCE's 2027 specimen Mathematics paper (T27 511)
+//   IGCSE      Cambridge syllabus 0580 for 2025 to 2027
 //   Karnataka  SSLC paper pattern 2026-27, and the pass marks announced in October 2025
+//   NIOS       evaluation page and examination bye-laws, nios.ac.in
+//   IB         published Diploma Programme rules (six subjects, 45 points, 24 to pass)
 // Check them again when the next year's sample papers come out (usually July to October).
 // Fees come from the fee engine, so they always match the Plans section.
 import { feeFrom, rupees } from "./fees.js";
@@ -151,6 +154,129 @@ const ICSE = {
   service: { serviceType: "ICSE and ISC home tuition", audience: "ICSE and ISC students in Classes 1 to 12", board: "ICSE" },
 };
 
+// ─── IGCSE ───────────────────────────────────────────────────────────────────
+
+const igcse = stage("IGCSE");
+const IGCSE = {
+  id: "igcse",
+  path: "/igcse-tuition-bangalore",
+  name: "IGCSE",
+  linkLabel: "IGCSE Tuition",
+  title: "IGCSE Home Tuition in Bangalore | Cambridge Tutors, Grades 1–12",
+  description: `IGCSE tutors in Bangalore for Maths, sciences and English: Core and Extended, past papers, AS & A Level, at home or online. Grade 10 from ${fee("10", "IGCSE")} a month.`,
+  h1: ["IGCSE", "home tuition in Bangalore"],
+  intro: "IGCSE papers ask students to explain, work without a calculator and use what they know. We find tutors who have taught the Cambridge syllabus, for one-to-one classes at your home or online.",
+  photo: { name: "board-igcse" },
+  about: {
+    title: "What IGCSE is",
+    text: [
+      "IGCSE is a school-leaving exam for students aged 14 to 16, taken in Grade 10. This page is about the Cambridge version, which many Bangalore schools follow. After it come AS and A Levels, the IB Diploma, or Classes 11 and 12 in an Indian board.",
+      "Students choose from more than 70 subjects, in any combination their school offers. Exams come at the end of the course, and depending on the subject they can include written, oral, coursework and practical parts.",
+      "Results are grades from A* to G, not a total out of 500. Schools in India can enter students in March as well as in June and November.",
+    ],
+    photo: { name: "board-igcse-2", caption: "Notes after school" },
+  },
+  paper: {
+    title: "How the IGCSE Maths exam is set",
+    lead: "This is Cambridge syllabus 0580 for 2025 to 2027, at Extended level.",
+    subject: "Mathematics 0580, Extended",
+    klass: "Cambridge IGCSE",
+    time: "4 hours, in two papers",
+    marks: "200",
+    instructions: ["Extended papers give grades A* to E.", "Core papers are shorter and give grades C to G.", "The school enters each student for one level."],
+    sections: [
+      { name: "Paper 2", what: "2 hours, without a calculator. Structured and unstructured questions.", sum: "100 marks, 50%", note: "Fractions and surds by hand, daily." },
+      { name: "Paper 4", what: "2 hours, with a scientific calculator. Structured and unstructured questions.", sum: "100 marks, 50%", note: "Write the working, not only the answer." },
+    ],
+    after: "Core students take Paper 1 and Paper 3 instead. Each is 1 hour 30 minutes long and carries 80 marks.",
+    source: { label: "Cambridge IGCSE Mathematics 0580", href: "https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-igcse-mathematics-0580/" },
+  },
+  pairs: [
+    ["One Maths paper does not allow a calculator.", "Starts each class with five sums done by hand."],
+    ["Core or Extended has to be chosen before the exam.", "Marks one paper of each kind, and tells you plainly which level fits now."],
+    ["“State”, “describe” and “explain” need different answers.", "Teaches what each word asks for, then marks with the real mark scheme."],
+    ["Science includes practical skills.", "Goes through past practical questions: tables, graphs, errors and fair tests."],
+  ],
+  stages: [
+    igcse("Grades 1 to 5", "3", "Cambridge Primary English, Maths and Science."),
+    igcse("Grades 6 to 8", "6", "Lower Secondary, and the bridge to IGCSE topics."),
+    igcse("Grades 9 and 10", "9", "IGCSE Core or Extended, subject by subject, with past papers."),
+    igcse("Grades 11 and 12", "11", "AS and A Level subjects, taught by a subject tutor."),
+  ],
+  subjects: `Tutors are available for [Maths](${MATHS}) (Core, Extended and Additional), [Physics](${PHYSICS}), [Chemistry](${CHEMISTRY}), [Biology](${BIOLOGY}), [English](${ENGLISH}), Economics, Business Studies, Computer Science, French and Hindi. Send us the syllabus code from the school, such as 0580 or 0625, and we look for a tutor who has taught it.`,
+  dates: { exams: [], lines: [["March series", "for schools in India"], ["June series", "May and June"], ["November series", "October and November"]] },
+  faqs: [
+    { q: "How do I choose the best IGCSE tutor in Bangalore?", a: "Ask for the syllabus code the tutor has taught, and whether they mark with Cambridge mark schemes. In the demo class, let your child attempt one past-paper question and watch how the tutor corrects it. We send up to three profiles of tutors who teach the syllabus your school follows." },
+    { q: "How much does IGCSE tuition cost in Bangalore?", a: `IGCSE home tuition starts from ${fee("10", "IGCSE")} a month for Grade 10, and online classes from ${fee("10", "IGCSE", true)} a month. AS and A Level starts from ${fee("11", "IGCSE")} a month at home. For the same plan, IGCSE costs about 25% more than CBSE or ICSE.` },
+    { q: "Should my child take Core or Extended Maths?", a: "Extended gives grades A* to E, and Core gives grades C to G. Students who plan to take Maths, Physics or Economics later usually need Extended. A tutor can mark one paper of each kind and tell you which level fits at present." },
+    { q: "Can my child move to CBSE or ISC after IGCSE?", a: "Yes, many students join Class 11 in an Indian board after IGCSE. The March exam series is meant for this, because results come in time for admission. Expect some catching up in Maths and Science, as chapters are in a different order." },
+    { q: "Do you have online IGCSE tutors?", a: "Yes. Online classes are one-to-one, and they are often the easier way to get a tutor for a less common subject or for A Level. They cost about 30% less than home tuition." },
+  ],
+  service: { serviceType: "IGCSE home tuition", audience: "IGCSE, AS and A Level students", board: "IGCSE" },
+};
+
+// ─── IB ──────────────────────────────────────────────────────────────────────
+
+const ibStage = stage("IB");
+const IB = {
+  id: "ib",
+  path: "/ib-tuition-bangalore",
+  name: "IB",
+  linkLabel: "IB Tuition",
+  title: "IB Home Tuition in Bangalore | IB Diploma, MYP & PYP Tutors",
+  description: `IB tutors in Bangalore for the Diploma (HL and SL), MYP and PYP: Maths AA and AI, sciences, Economics and English. Diploma from ${fee("11", "IB")} a month.`,
+  h1: ["IB", "home tuition in Bangalore"],
+  intro: "The IB asks for six subjects, long essays and deep answers at the same time. We find tutors who have taught your child's exact course, such as Maths AA HL or Physics SL, at home or online.",
+  photo: { name: "board-ib" },
+  about: {
+    title: "What the IB is",
+    text: [
+      "The International Baccalaureate has three school programmes. The Primary Years Programme is for ages 3 to 12, the Middle Years Programme for ages 11 to 16, and the Diploma Programme for the last two years of school.",
+      "Diploma students take six subjects, three or four of them at Higher Level and the rest at Standard Level. They also write an Extended Essay of up to 4,000 words, study Theory of Knowledge, and complete Creativity, Activity and Service.",
+      "Each subject is marked from 1 to 7. The essay and Theory of Knowledge can add three points, so the highest score is 45. A student needs at least 24 points, along with some other conditions, to get the diploma.",
+    ],
+    photo: { name: "board-ib-2", caption: "Getting the draft done early" },
+  },
+  paper: {
+    title: "How IB Maths is marked",
+    lead: "This is Mathematics: Analysis and Approaches at Standard Level, a common Diploma choice.",
+    subject: "Mathematics AA, Standard Level",
+    klass: "IB Diploma",
+    time: "3 hours, in two papers",
+    marks: "1 to 7",
+    instructions: ["Both papers have short questions and long questions.", "Higher Level students also write a third paper.", "The exploration is written during the course, not in the exam hall."],
+    sections: [
+      { name: "Paper 1", what: "90 minutes, without a calculator", sum: "40%", note: "Trigonometry and calculus by hand." },
+      { name: "Paper 2", what: "90 minutes, with a graphic calculator", sum: "40%", note: "Learn the calculator early." },
+      { name: "Exploration", what: "A written project on a topic the student chooses", sum: "20%", note: "Pick the topic before the exam rush." },
+    ],
+    after: "Mathematics: Applications and Interpretation is the other course. It uses a calculator throughout and leans more on statistics and modelling.",
+    source: { label: "IB website", href: "https://www.ibo.org/programmes/diploma-programme/" },
+  },
+  pairs: [
+    ["Six subjects run together for two years.", "Gives Higher Level subjects the longer classes, and protects one free evening."],
+    ["Essays and internal assessments have fixed deadlines.", "Makes a calendar with draft dates. The tutor guides, and the writing stays your child's own."],
+    ["Questions ask “why”, not only “how much”.", "Asks your child to explain the idea aloud before solving."],
+    ["Maths has one paper with a calculator and one without.", "Practises both ways from the first month."],
+  ],
+  stages: [
+    ibStage("PYP, Grades 1 to 5", "3", "Reading, number sense and help with the unit of inquiry."),
+    ibStage("MYP 1 to 3, Grades 6 to 8", "6", "Subject basics, and writing that answers the criteria."),
+    ibStage("MYP 4 and 5, Grades 9 and 10", "9", "Extended Maths, the sciences and the personal project."),
+    ibStage("Diploma, Grades 11 and 12", "11", "One tutor for each HL or SL subject, with past papers."),
+  ],
+  subjects: `Tutors are available for [Maths](${MATHS}) (AA and AI, SL and HL), [Physics](${PHYSICS}), [Chemistry](${CHEMISTRY}), [Biology](${BIOLOGY}), Economics, Business Management, Computer Science, [English](${ENGLISH}), French, German and Hindi. Please tell us the level as well as the subject, because HL and SL are taught differently.`,
+  dates: { exams: [], lines: [["May session", "used by most schools"], ["November session", "ask your school"]] },
+  faqs: [
+    { q: "How do I choose the best IB tutor in Bangalore?", a: "Ask which IB courses and levels the tutor has taught, and for how long. IB Maths AA HL and CBSE Class 12 Maths are different subjects, so general Class 12 experience is not enough. Use the demo class to see if the tutor asks “why” and knows the mark scheme." },
+    { q: "How much does IB tuition cost in Bangalore?", a: `IB home tuition starts from ${fee("11", "IB")} a month for Grade 11 and ${fee("12", "IB")} for Grade 12. MYP Grade 10 starts from ${fee("10", "IB")}. Online classes cost about 30% less. For the same plan, IB costs about 40% more than CBSE or ICSE.` },
+    { q: "Can a tutor write my child's IA or Extended Essay?", a: "No. A tutor can explain the criteria, discuss the topic and point out what is weak in a draft. The work has to be the student's own, and the IB takes this seriously." },
+    { q: "What is the difference between HL and SL?", a: "Higher Level covers more content and has about 240 teaching hours, against about 150 for Standard Level. Universities often ask for certain subjects at HL, so check the course your child wants before choosing." },
+    { q: "Do you have tutors for MYP and PYP?", a: `Yes. MYP students usually ask for Maths, Science and English. PYP home tuition starts from ${fee("3", "IB")} a month.` },
+  ],
+  service: { serviceType: "IB home tuition", audience: "IB Diploma, MYP and PYP students", board: "IB" },
+};
+
 // ─── Karnataka State Board ───────────────────────────────────────────────────
 
 const state = stage("State Board");
@@ -215,9 +341,57 @@ const KARNATAKA = {
   service: { serviceType: "SSLC and PUC home tuition", audience: "Karnataka State Board students in Classes 1 to 12", board: "State Board" },
 };
 
+// ─── NIOS ────────────────────────────────────────────────────────────────────
+
+const nios = stage("NIOS");
+const NIOS = {
+  id: "nios",
+  path: "/nios-tuition-bangalore",
+  name: "NIOS",
+  linkLabel: "NIOS Tuition",
+  title: "NIOS Home Tuition in Bangalore | Class 10 & 12 Open Schooling",
+  description: `NIOS tutors in Bangalore for Class 10 and 12: subject choice, assignments and exam practice at your child's pace, at home or online. From ${fee("10", "NIOS")} a month.`,
+  h1: ["NIOS", "home tuition in Bangalore"],
+  intro: "NIOS is for students who need a timetable of their own: sport, music, health, a job, or a fresh start after a hard year. Our tutor becomes the regular class they do not have, at home or online.",
+  photo: { name: "board-nios" },
+  about: {
+    title: "What NIOS is",
+    text: [
+      "The National Institute of Open Schooling is a national board for Class 10 (Secondary) and Class 12 (Senior Secondary), like CBSE and CISCE. Students study from home with NIOS books and write the same kind of public exam.",
+      "To get the certificate, a student passes five subjects, with at least one and not more than two languages. The pass mark is 33%. In Class 12, subjects with practicals need 33% in theory and in the practical separately.",
+      "A student who passed some subjects in another board can bring the marks of up to two of them to NIOS, and write only the rest.",
+    ],
+    photo: { name: "board-nios-2", caption: "School is wherever you sit down" },
+  },
+  chances: {
+    title: "Nine chances in five years",
+    source: { label: "NIOS rules for evaluation", href: "https://nios.ac.in/departmentsunits/evaluation.aspx" },
+  },
+  pairs: [
+    ["Nobody takes attendance.", "Fixes three or five class days a week, and keeps a log you can see in the Parents Portal."],
+    ["Tutor Marked Assignments have last dates.", "Puts the dates on the calendar and checks each answer before it goes in."],
+    ["You choose the subjects and the exam session.", "Suggests two or three subjects for the first exam, not all five."],
+    ["The books are written for self-study.", "Teaches the hard lessons, and leaves the easy ones for your child to read alone."],
+  ],
+  stages: [
+    nios("Secondary (Class 10)", "10", "Five subjects, taken together or in parts."),
+    nios("Senior Secondary (Class 12)", "12", "Science, Commerce or Arts subjects, with practicals."),
+  ],
+  subjects: `Tutors are available for [Maths](${MATHS}), Science and Technology, Social Science, [English](${ENGLISH}), Hindi, Kannada, Economics, Business Studies and Accountancy. For Class 12 we also arrange [Physics](${PHYSICS}), [Chemistry](${CHEMISTRY}) and [Biology](${BIOLOGY}).`,
+  dates: { exams: [], lines: [["First public exam", "April and May"], ["Second public exam", "October and November"], ["On Demand exam", "when the student is ready"]] },
+  faqs: [
+    { q: "How do I choose the best NIOS tutor in Bangalore?", a: "Pick a tutor who is patient and organised, because NIOS students have no daily school. Ask how they will split the five subjects over the year and who will track the assignments. We send up to three profiles and arrange a demo class first." },
+    { q: "Is a NIOS certificate accepted by colleges?", a: "NIOS is a national board, and its Class 10 and Class 12 certificates are used for further study across India. Some courses have their own subject rules, so check the college or entrance exam your child has in mind before choosing subjects." },
+    { q: "Can my child join NIOS after failing Class 10 or 12 in another board?", a: "Yes, this is a common reason to join. Up to two subjects passed in the old board can be transferred, so the student needs to pass only the remaining three from NIOS." },
+    { q: "How much does NIOS tuition cost?", a: `NIOS home tuition starts from ${fee("10", "NIOS")} a month for Class 10 and ${fee("12", "NIOS")} for Class 12. Online classes start from ${fee("10", "NIOS", true)} a month. This is our tuition fee. NIOS charges its own admission and exam fees.` },
+    { q: "Is NIOS good for a child who plays sport or performs?", a: "It can be. Classes can be planned around training and travel, and exams can be spread out. It does need discipline at home, which is where a regular tutor helps." },
+  ],
+  service: { serviceType: "NIOS home tuition", audience: "NIOS Secondary and Senior Secondary students", board: "NIOS" },
+};
+
 // ─── Shared by the pages, the prerender and the link cards ───────────────────
 
-export const BOARD_PAGE_LIST = [CBSE, ICSE, KARNATAKA].map((board) => ({
+export const BOARD_PAGE_LIST = [CBSE, ICSE, IGCSE, IB, KARNATAKA, NIOS].map((board) => ({
   ...board,
   kind: "board",
   heading: board.h1.join(" "),

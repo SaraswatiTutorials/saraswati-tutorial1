@@ -3,5 +3,5 @@
 import { NavDropdown, NavMobileMenu } from "../resources/NavMenu";
 import { BOARD_LINKS } from "./links";
 
-export const BoardsDropdown = (props) => <NavDropdown id="boards-menu" label="Boards" links={BOARD_LINKS} {...props} />;
+export const BoardsDropdown = (props) => <NavDropdown id="boards-menu" label="Boards" links={BOARD_LINKS} wide {...props} />;
 export const BoardsMobileMenu = ({ onPick }) => <NavMobileMenu label="Boards" links={BOARD_LINKS} onPick={onPick} />;

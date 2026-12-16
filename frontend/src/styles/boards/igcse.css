@@ -1,0 +1,192 @@
+/* IGCSE page: an optical answer sheet. Pink form ink, black timing marks, pencil-filled bubbles. */
+@import "@fontsource-variable/archivo/standard.css";
+
+.omr { --paper: #fffdfd; --ink: #1c1a1d; --soft: #57505a; --form: #b42a5a; --line: #e9a9bf; --tint: #fdeff3; --tint-2: #f9d9e3; --lead: #2d2f35; --lead-2: #6a6d76; --mark: #16151a; background: var(--paper); }
+.dark .omr { --paper: #161316; --ink: #f3eef1; --soft: #bcb0b8; --form: #f79ab9; --line: #6b3b4d; --tint: #24191f; --tint-2: #3a222c; --lead: #e9e6ec; --lead-2: #a29da8; --mark: #efeaee; }
+.omr main { color: var(--ink); font-family: "Archivo Variable", Arial, sans-serif; font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.omr main p { text-wrap: pretty; }
+.omr-link { color: var(--form); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.omr-link:hover { color: var(--ink); }
+.omr main :is(a, button, summary):focus-visible, .omr-quiz label:has(:focus-visible) { outline: 3px solid var(--form); outline-offset: 3px; }
+.omr-button { display: inline-flex; align-items: center; min-height: 54px; padding: 0 26px; background: var(--mark); color: var(--paper); font-size: 17px; font-weight: 700; font-stretch: 108%; transition: background-color 0.2s, color 0.2s; }
+.omr-button:hover { background: var(--form); }
+.omr-pencil { font-family: "Kalam", cursive; font-size: 19px; line-height: 1.4; color: var(--lead); }
+
+/* ── The sheet: timing marks run down the left edge ── */
+.omr-sheet { position: relative; width: min(1280px, 100%); margin: -118px auto 0; padding: 118px 18px 70px 34px; }
+.omr-sheet::before { content: ""; position: absolute; left: 10px; top: 130px; bottom: 60px; width: 12px; background: repeating-linear-gradient(var(--mark) 0 7px, transparent 7px 24px); }
+
+/* ── A bubble, and a bubble filled with a soft pencil ── */
+.omr-dot { --size: 26px; position: relative; display: inline-grid; place-items: center; flex: none; width: var(--size); height: var(--size); border: 1.5px solid var(--form); border-radius: 50%; color: var(--form); font-size: calc(var(--size) * 0.44); line-height: 1; font-weight: 600; font-style: normal; }
+.omr-dot::after { content: ""; position: absolute; inset: -2px -1px -1px -2px; border-radius: 48% 52% 49% 51%; background: repeating-linear-gradient(-42deg, var(--lead) 0 2.4px, var(--lead-2) 2.4px 3.2px); opacity: 0; transform: scale(0.35) rotate(-40deg); transition: transform 0.25s ease-out, opacity 0.15s; }
+:is(.omr-dot.is-filled, [open] > summary .omr-dot)::after { opacity: 1; transform: none; }
+
+/* ── Top of the sheet ── */
+.omr-hero { display: grid; gap: 40px; padding-block: 34px 20px; }
+.omr h1 { font-size: clamp(42px, 6.1vw, 88px); line-height: 0.98; font-weight: 500; font-stretch: 88%; letter-spacing: -0.025em; text-wrap: balance; }
+.omr h1 strong { display: block; font-weight: 900; font-stretch: 125%; letter-spacing: -0.035em; }
+.omr-hero-text > p { max-width: 32em; margin-top: 24px; font-size: 19px; color: var(--soft); }
+.omr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 26px; margin-top: 30px; }
+.omr-hero-side { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+.omr-word { display: grid; grid-template-columns: repeat(5, auto); align-content: start; border: 1.5px solid var(--form); }
+.omr-word > div { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 5px 8px; }
+.omr-word > div + div { border-left: 1px solid var(--line); }
+.omr-word > div:nth-child(even) { background: var(--tint); }
+.omr-word b { align-self: stretch; margin: 0 -5px 8px; border-bottom: 1.5px solid var(--form); background: var(--paper); font-family: "Kalam", cursive; font-size: 30px; line-height: 46px; text-align: center; color: var(--lead); }
+.omr-word .omr-dot { --size: 18px; border-width: 1px; font-size: 9.5px; }
+.omr-word .is-filled::after { animation: omr-fill 0.45s ease-out var(--wait) both; }
+@keyframes omr-fill { from { opacity: 0; transform: scale(0.2) rotate(-70deg); } 30% { opacity: 1; } }
+.omr-hero-photo { position: relative; min-height: 100%; }
+.omr-hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 51% 40%; }
+
+/* ── Numbered sections ── */
+.omr-section { padding-top: 92px; }
+.omr-section > h2 { display: flex; align-items: stretch; background: var(--tint-2); font-size: clamp(22px, 3vw, 34px); line-height: 1.2; font-weight: 750; font-stretch: 108%; letter-spacing: -0.015em; text-wrap: balance; }
+.omr-section > h2 span { display: grid; place-items: center; flex: none; width: 1.95em; margin-right: 0.65em; background: var(--mark); color: var(--paper); }
+.omr-section > h2 { padding-block: 0.28em; min-height: 1.95em; align-items: center; }
+.omr-section > h2 span { align-self: stretch; margin-block: -0.28em; }
+.omr-lead { max-width: 47em; margin-top: 26px; color: var(--soft); }
+.omr-after { max-width: 47em; margin-top: 24px; color: var(--soft); }
+.omr-fine { font-size: 15px; line-height: 1.5; color: var(--soft); }
+.omr-cells { display: grid; border: 1.5px solid var(--form); border-top: 0; }
+.omr-cells > p { padding: 24px 22px 26px; border-bottom: 1px solid var(--line); }
+.omr-cell-photo img { width: 100%; height: 100%; min-height: 240px; object-fit: cover; }
+
+/* ── The two Maths papers and the grades ── */
+.omr-papers { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 30px; border: 1.5px solid var(--form); }
+.omr-papers > div { padding: 24px 22px 26px; }
+.omr-papers > div + div { border-top: 1px solid var(--line); }
+.omr-papers h3 { font-size: 19px; font-weight: 750; }
+.omr-papers .omr-big { margin: 2px 0 10px; font-size: 44px; line-height: 1.1; font-weight: 850; font-stretch: 116%; letter-spacing: -0.03em; color: var(--form); font-variant-numeric: tabular-nums; }
+.omr-papers .omr-pencil { margin-top: 14px; }
+.omr-range { background: var(--tint); }
+.omr-range > div { margin-top: 18px; }
+.omr-grades { display: flex; gap: 6px; margin: 8px 0 6px; }
+.omr-grades .omr-dot { --size: 32px; }
+
+/* ── Core or Extended ── */
+.omr-quiz { display: grid; grid-template-columns: minmax(0, 1fr); border: 1.5px solid var(--form); border-top: 0; }
+.omr-quiz fieldset { min-width: 0; padding: 20px 22px 22px; border-bottom: 1px solid var(--line); }
+.omr-quiz legend { float: left; width: 100%; margin-bottom: 14px; display: grid; grid-template-columns: 26px minmax(0, 1fr); font-size: 18px; line-height: 1.4; font-weight: 600; }
+.omr-quiz legend b { color: var(--form); }
+.omr-quiz legend + div { clear: both; display: flex; flex-wrap: wrap; gap: 8px 26px; padding-left: 26px; }
+.omr-quiz label { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.omr-quiz input { position: absolute; width: 26px; height: 26px; opacity: 0; cursor: pointer; }
+.omr-quiz label .omr-dot { --size: 30px; }
+@media (hover: hover) { .omr-quiz label:hover .omr-dot { background: var(--tint-2); } }
+.omr-result { padding: 28px 22px 30px; background: var(--tint); }
+.omr-result h3 { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.08; font-weight: 850; font-stretch: 112%; letter-spacing: -0.025em; text-wrap: balance; }
+.omr-result h3 + p { margin-top: 12px; min-height: 5.2em; }
+.omr-result .omr-grades { margin: 18px 0 22px; }
+
+/* ── Mark scheme ── */
+.omr-scheme { width: 100%; margin-top: 30px; border-collapse: collapse; border: 1.5px solid var(--form); }
+.omr-scheme :is(th, td) { padding: 18px 22px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.omr-scheme thead th { padding-block: 10px; background: var(--tint); font-size: 15px; font-weight: 650; color: var(--form); }
+.omr-scheme tbody th { width: 38%; font-weight: 700; }
+.omr-scheme td:last-child { width: 92px; font-size: 21px; font-weight: 800; font-stretch: 112%; text-align: center; color: var(--form); }
+.omr-scheme thead th:last-child { text-align: center; }
+
+/* ── Fees ── */
+.omr-fees { margin-top: 30px; border: 1.5px solid var(--form); }
+.omr-fees li { display: grid; gap: 16px; padding: 22px; }
+.omr-fees li + li { border-top: 1px solid var(--line); }
+.omr-fees li:nth-child(even) { background: var(--tint); }
+.omr-fees h3 { font-size: 20px; font-weight: 750; }
+.omr-fees h3 + p { color: var(--soft); }
+.omr-boxes { display: inline-flex; align-items: center; }
+.omr-boxes > span { display: inline-flex; }
+.omr-boxes > span + span::before { content: "to"; align-self: center; margin-inline: 8px; font-size: 15px; color: var(--soft); }
+.omr-boxes i { display: grid; place-items: center; width: 30px; height: 38px; margin-left: -1.5px; border: 1.5px solid var(--form); background: var(--paper); font-family: "Kalam", cursive; font-style: normal; font-size: 23px; line-height: 1; padding-top: 4px; color: var(--lead); }
+.omr-fees dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.omr-fees dt { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.omr-fees dt .omr-dot { --size: 18px; }
+.omr-fees dd { margin-top: 2px; color: var(--soft); }
+.omr-fees dd b { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ── Subject codes and exam months ── */
+.omr-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 30px; border: solid var(--line); border-width: 1px 0 0 1px; }
+.omr-codes li { padding: 18px 14px 16px; border: solid var(--line); border-width: 0 1px 1px 0; }
+.omr-codes b { display: block; margin-top: 10px; font-weight: 650; line-height: 1.3; }
+.omr-year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); justify-items: center; padding-block: 34px; border: 1.5px solid var(--form); border-top: 0; }
+.omr-year > span { display: grid; justify-items: center; gap: 8px; font-size: clamp(12px, 1.5vw, 17px); color: var(--soft); }
+.omr-year > .is-on { font-weight: 750; color: var(--ink); }
+.omr-year .omr-dot { --size: clamp(20px, 4.6vw, 54px); }
+.omr-series { display: grid; border: 1.5px solid var(--form); border-top: 0; }
+.omr-series > div { padding: 16px 22px; }
+.omr-series > div + div { border-top: 1px solid var(--line); }
+.omr-series dt { font-size: 20px; font-weight: 750; }
+.omr-series dd { color: var(--soft); }
+
+/* ── Questions ── */
+.omr-faqs details { border-bottom: 1px solid var(--line); }
+.omr-faqs summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 20px 4px; cursor: pointer; list-style: none; }
+.omr-faqs summary::-webkit-details-marker { display: none; }
+.omr-faqs summary .omr-dot { --size: 32px; }
+.omr-faqs h3 { font-size: 19px; line-height: 1.4; font-weight: 650; }
+.omr-faqs summary:hover h3 { color: var(--form); }
+.omr-faqs details > p { max-width: 46em; padding: 0 0 26px 54px; color: var(--soft); }
+
+/* ── End of the sheet ── */
+.omr-end { display: grid; gap: 40px; margin-top: 100px; padding: 44px 24px 46px; background: var(--mark); color: var(--paper); }
+.omr-end h2 { font-size: clamp(36px, 5vw, 66px); line-height: 1; font-weight: 900; font-stretch: 116%; letter-spacing: -0.035em; text-wrap: balance; }
+.omr-end p { max-width: 34em; margin: 18px 0 26px; }
+.omr-end .omr-button { background: var(--paper); color: var(--mark); }
+.omr-end .omr-button:hover { background: #f9d9e3; color: #16151a; }
+.omr-end nav { --form: #f7a8c2; --lead: #fff; --lead-2: #cfcad2; }
+.dark .omr-end nav { --form: #b42a5a; --lead: #2d2f35; --lead-2: #6a6d76; }
+.omr-end nav p { margin: 0 0 14px; font-size: 19px; font-weight: 650; }
+.omr-end nav a { display: flex; align-items: center; gap: 14px; min-height: 46px; font-weight: 600; }
+.omr-end nav .omr-dot { --size: 28px; }
+@media (hover: hover) { .omr-end nav a:hover .omr-dot::after { opacity: 1; transform: none; } .omr-end nav a:hover { text-decoration: underline; text-underline-offset: 5px; } }
+.omr-areas { padding-top: 34px; font-size: 16px; color: var(--soft); }
+
+@media (max-width: 639px) {
+  .omr-grades { gap: 4px; }
+  .omr-grades .omr-dot { --size: min(32px, (100vw - 120px) / 8); }
+  .omr-quiz legend + div { gap: 8px 16px; padding-left: 0; }
+  .omr-quiz label { gap: 7px; }
+  .omr-scheme thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .omr-scheme, .omr-scheme tbody { display: block; }
+  .omr-scheme tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; padding: 20px; border-bottom: 1px solid var(--line); }
+  .omr-scheme :is(th, td) { padding: 0; border: 0; }
+  .omr-scheme tbody th { width: auto; }
+  .omr-scheme td:nth-child(2) { grid-row: 2; grid-column: 1 / -1; color: var(--soft); }
+  .omr-scheme td:last-child { width: auto; }
+}
+@media (min-width: 640px) {
+  .omr-codes { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .omr-series { grid-template-columns: repeat(3, 1fr); }
+  .omr-series > div + div { border-top: 0; border-left: 1px solid var(--line); }
+}
+@media (min-width: 900px) {
+  .omr-sheet { padding: 118px 48px 90px 92px; }
+  .omr-sheet::before { left: 28px; top: 150px; bottom: 80px; width: 30px; background: repeating-linear-gradient(var(--mark) 0 10px, transparent 10px 34px); }
+  .omr-hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 56px; align-items: stretch; padding-block: 40px 30px; }
+  .omr-hero-text { align-self: center; padding-block: 30px; }
+  .omr-hero-side { gap: 16px; }
+  .omr-word > div { padding-inline: 7px; gap: 4px; }
+  .omr-word b { margin-inline: -7px; }
+  .omr-word .omr-dot { --size: 19px; }
+  .omr-section { padding-top: 120px; }
+  .omr-section > h2 { font-size: 34px; }
+  .omr-cells { grid-template-columns: 1fr 1fr; }
+  .omr-cells > p { padding: 30px 34px 32px; }
+  .omr-cells > p:nth-child(odd) { border-right: 1px solid var(--line); }
+  .omr-cells > p:nth-child(3) { border-bottom: 0; }
+  .omr-papers { grid-template-columns: 1fr 1fr 1.25fr; }
+  .omr-papers > div { padding: 30px 32px 34px; }
+  .omr-papers > div + div { border-top: 0; border-left: 1px solid var(--line); }
+  .omr-papers .omr-big { font-size: 52px; white-space: nowrap; }
+  .omr-quiz { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .omr-quiz fieldset { padding: 24px 34px 26px; }
+  .omr-quiz fieldset:last-child { border-bottom: 0; }
+  .omr-result { padding: 40px 36px; border-left: 1px solid var(--line); }
+  .omr-fees li { grid-template-columns: auto minmax(0, 1fr) 400px; gap: 36px; align-items: center; padding: 24px 30px; }
+  .omr-codes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .omr-codes li { padding: 26px 20px 22px; }
+  .omr-codes .omr-boxes i { width: 36px; height: 46px; font-size: 28px; }
+  .omr-end { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 80px; padding: 70px 64px 74px; }
+}
+@media (min-width: 900px) and (max-width: 1120px) { .omr-hero { grid-template-columns: minmax(0, 1fr) 420px; gap: 36px; } .omr-papers { grid-template-columns: 1fr 1fr; } .omr-range { grid-column: 1 / -1; border-left: 0 !important; border-top: 1px solid var(--line) !important; } .omr-fees li { grid-template-columns: auto minmax(0, 1fr); } .omr-fees dl { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .omr-dot::after { transition: none; } .omr-word .is-filled::after { animation: none; } }

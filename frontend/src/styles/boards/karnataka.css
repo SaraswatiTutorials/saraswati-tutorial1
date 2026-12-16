@@ -200,7 +200,7 @@
   .ks-dates dl div { padding: 20px 28px 16px; }
   .ks-ask .ks-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
   .ks-next { padding-block: 110px 80px; }
-  .ks-next nav ul { grid-template-columns: repeat(2, minmax(0, 300px)) auto; justify-content: start; }
+  .ks-next nav ul { grid-template-columns: repeat(5, 1fr) auto; }
   .ks-next nav ul::before { display: none; }
   .ks-next nav li { position: relative; }
   .ks-next nav li:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 9px; width: 100%; height: 6px; background: #ffcb0a; }
