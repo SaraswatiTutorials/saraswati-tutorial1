@@ -1,4 +1,5 @@
-// Content of the subject, class, board, online, area, hub and About pages.
+// Content of the subject, class, online, area, hub and About pages (the board pages are
+// in ./boards.js).
 // Rendered by pages/SeoPage.jsx, prerendered to static HTML at build time
 // (scripts/prerender.mjs) and summarised in /llms.txt and /sitemap.xml.
 //
@@ -7,7 +8,8 @@
 // no invented numbers, schools, reviews or promises. In paragraphs, [text](/path)
 // becomes a link.
 import { feeFrom, rupees } from "./fees.js";
-import { SEO_PATHS } from "./routes.js";
+import { BOARD_PAGES } from "./boards.js";
+import { BOARD_PATHS, SEO_PATHS } from "./routes.js";
 
 export const CONTENT_UPDATED = "2026-12-10";
 
@@ -365,7 +367,7 @@ const subjectPages = [
   },
 ];
 
-// Class, board and online pages ----------------------------------------------------
+// Class and online pages ----------------------------------------------------
 
 const classBoardPages = [
   {
@@ -491,115 +493,6 @@ const classBoardPages = [
     related: ["/physics-home-tuition-bangalore", "/chemistry-home-tuition-bangalore", "/class-10-tuition-bangalore", "/online-tuition-bangalore"],
     crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Class 12 Tuition", path: "/class-12-tuition-bangalore" }],
     service: { serviceType: "Class 12 home tuition", audience: "Class 12 students", feeClass: "12" },
-  },
-  {
-    path: "/cbse-tuition-bangalore",
-    kind: "board",
-    linkLabel: "CBSE Tuition",
-    title: "CBSE Home Tuition in Bangalore | Class 1–12 CBSE Tutors",
-    description: `CBSE home tutors in Bangalore for Classes 1–12: NCERT-based teaching, board exam practice and regular tests, at home or online. From ${FEES.primary} a month.`,
-    eyebrow: "Board-wise tuition",
-    h1: "CBSE Home Tuition in Bangalore",
-    intro: [
-      "CBSE is the board most of our Bangalore families follow: about two in three students in the enquiries we receive study in CBSE schools. CBSE tutors on our panel teach from the NCERT textbooks your child uses at school, and prepare them for the board exams in Class 10 and Class 12.",
-    ],
-    glance: [
-      { label: "Classes", value: "1 to 12" },
-      { label: "Textbooks", value: "NCERT and NCERT Exemplar" },
-      ...glanceFees(FEES.primary),
-      MODE_FACT,
-    ],
-    sections: [
-      {
-        heading: "How CBSE tutors teach",
-        paragraphs: [
-          "Teaching follows the NCERT textbook chapter by chapter, because CBSE board questions are built around it. Once a concept is clear, students practise in-text and end-of-chapter questions, then exemplar problems, then board-pattern questions. These include the competency-based, case-based and assertion–reason questions that now make up a growing share of CBSE papers.",
-        ],
-      },
-      {
-        heading: "CBSE subjects",
-        paragraphs: [
-          "The subjects parents ask for most are [Mathematics](/maths-home-tuition-bangalore), Science, [English](/english-tuition-bangalore), Kannada, [Physics](/physics-home-tuition-bangalore), Social Science, Hindi and [Chemistry](/chemistry-home-tuition-bangalore). For Classes 11 and 12 we also arrange tutors for [Biology](/biology-home-tuition-bangalore), Accountancy, Business Studies, Economics and Computer Science.",
-        ],
-      },
-      {
-        heading: "CBSE board years",
-        paragraphs: [
-          "For [Class 10](/class-10-tuition-bangalore) and [Class 12](/class-12-tuition-bangalore), the tutor plans the year so the syllabus finishes with time to spare for sample papers, previous years' papers and pre-board practice. Internal assessment, practicals and project work are planned for too, so they don't eat into revision.",
-        ],
-      },
-      PLANS_SECTION,
-    ],
-    faqs: [
-      {
-        q: "Do CBSE tutors follow the NCERT textbooks?",
-        a: "Yes. CBSE board questions are based on NCERT, so tutors teach from the NCERT textbook first, then add exemplar problems and board-pattern practice.",
-      },
-      {
-        q: "Do you have CBSE tutors for primary classes?",
-        a: `Yes. Classes 1 to 5 are among the most common requests we get. Home tuition for Classes 1 to 5 starts from ${FEES.primary} a month.`,
-      },
-      {
-        q: "Is CBSE tuition priced differently from ICSE?",
-        a: "No. CBSE, ICSE and State Board tuition cost the same for the same class, plan and schedule. IGCSE and IB cost more.",
-      },
-    ],
-    related: ["/icse-tuition-bangalore", "/class-10-tuition-bangalore", "/maths-home-tuition-bangalore", "/areas-we-serve"],
-    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "CBSE Tuition", path: "/cbse-tuition-bangalore" }],
-    service: { serviceType: "CBSE home tuition", audience: "CBSE students in Classes 1 to 12", feeClass: "3" },
-  },
-  {
-    path: "/icse-tuition-bangalore",
-    kind: "board",
-    linkLabel: "ICSE Tuition",
-    title: "ICSE & ISC Home Tuition in Bangalore | Saraswati Tutorials",
-    description: `ICSE and ISC home tutors in Bangalore for Classes 1–12: the detailed CISCE syllabus, science papers and English Literature. From ${FEES.primary} a month.`,
-    eyebrow: "Board-wise tuition",
-    h1: "ICSE and ISC Home Tuition in Bangalore",
-    intro: [
-      "ICSE (up to Class 10) and ISC (Classes 11 and 12) are known for a detailed syllabus, long answers and a strong focus on English. ICSE is the second most common board among our Bangalore families, after CBSE. Our ICSE tutors know the CISCE pattern and teach one-to-one at home or online.",
-    ],
-    glance: [
-      { label: "Classes", value: "1 to 10 (ICSE), 11 and 12 (ISC)" },
-      { label: "Exam body", value: "CISCE" },
-      ...glanceFees(FEES.primary),
-      MODE_FACT,
-    ],
-    sections: [
-      {
-        heading: "What makes ICSE different, and how tutors handle it",
-        list: [
-          "Separate science papers from Class 9: [Physics](/physics-home-tuition-bangalore), [Chemistry](/chemistry-home-tuition-bangalore) and [Biology](/biology-home-tuition-bangalore) are each taught with their own depth and practice.",
-          "Two English papers: English Language (composition, letters, comprehension, grammar) and Literature (prescribed prose, poetry and drama). [English tuition](/english-tuition-bangalore) covers both.",
-          "Detailed answers: students practise writing complete, well-structured answers, not one-line responses.",
-          "Internal assessment: most subjects include project work, and tutors help plan it so it doesn't collide with exam preparation.",
-        ],
-      },
-      {
-        heading: "ICSE and ISC subjects",
-        paragraphs: [
-          "Tutors are available for [Mathematics](/maths-home-tuition-bangalore), Physics, Chemistry, Biology, English, Hindi, Kannada, History and Civics, Geography, and Computer Applications, and for ISC Science and Commerce subjects in Classes 11 and 12.",
-        ],
-      },
-      PLANS_SECTION,
-    ],
-    faqs: [
-      {
-        q: "Is ICSE tuition more expensive than CBSE tuition?",
-        a: `No. ICSE, ISC and CBSE tuition cost the same for the same class, plan and schedule. For example, Class 10 home tuition starts from ${FEES.class10} a month on either board.`,
-      },
-      {
-        q: "Do you have ISC tutors for Class 11 and 12?",
-        a: "Yes, for ISC Science (Physics, Chemistry, Maths, Biology, Computer Science) and Commerce (Accounts, Commerce, Economics).",
-      },
-      {
-        q: "Can a tutor help with ICSE project work?",
-        a: "Tutors can guide your child on the subject content and planning of their projects. The work itself should be your child's own, as the school requires.",
-      },
-    ],
-    related: ["/cbse-tuition-bangalore", "/english-tuition-bangalore", "/class-10-tuition-bangalore", "/physics-home-tuition-bangalore"],
-    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "ICSE Tuition", path: "/icse-tuition-bangalore" }],
-    service: { serviceType: "ICSE and ISC home tuition", audience: "ICSE and ISC students in Classes 1 to 12", feeClass: "3" },
   },
   {
     path: "/online-tuition-bangalore",
@@ -1010,7 +903,7 @@ const areaPages = [
 // Hubs and About ----------------------------------------------------------------------
 
 const AREA_PATHS = areaPages.map((page) => page.path);
-const CLASS_BOARD_PATHS = classBoardPages.map((page) => page.path);
+const CLASS_BOARD_PATHS = [...classBoardPages.map((page) => page.path), ...BOARD_PATHS];
 
 const hubPages = [
   {
@@ -1154,4 +1047,5 @@ if (missing.length || extra.length) {
   throw new Error(`seo/routes.js and seo/content.js disagree. Missing content: ${missing.join(", ") || "none"}; missing route: ${extra.join(", ") || "none"}`);
 }
 
-export const linkLabel = (path) => SEO_PAGES[path]?.linkLabel || path;
+// Every page a link card can point to
+export const LINK_PAGES = { ...SEO_PAGES, ...BOARD_PAGES };

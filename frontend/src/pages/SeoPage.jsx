@@ -4,7 +4,7 @@ import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import Seo from "../components/seo/Seo";
 import RichText from "../components/seo/RichText";
-import { CONTENT_UPDATED, SEO_PAGES } from "../seo/content";
+import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
 import { feeFrom } from "../seo/fees";
 import { CONTACT, absoluteUrl, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
@@ -75,7 +75,7 @@ function LinkCards({ paths }) {
   return (
     <ul className="mt-6 grid gap-4 sm:grid-cols-2">
       {paths.map((path) => {
-        const target = SEO_PAGES[path];
+        const target = LINK_PAGES[path];
         if (!target) return null;
         return (
           <li key={path}>

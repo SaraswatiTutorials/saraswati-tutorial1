@@ -55,10 +55,20 @@ import { Badge } from "../components/ui/badge";
 import { Avatar, AvatarFallback } from "../components/ui/avatar";
 import BrandLogo from "../components/BrandLogo";
 import { ResourcesDropdown, ResourcesMobileMenu } from "../components/resources/ResourcesMenu";
+import { BoardsDropdown, BoardsMobileMenu } from "../components/boards/BoardsMenu";
 
 
 
 const MotionLink = motion(Link);
+
+// The line under the menu item of the section being read
+const NAV_UNDERLINE = (
+  <motion.div
+    layoutId="navUnderline"
+    className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-600 rounded-full"
+    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+  />
+);
 
 // "10623" → "10,623" for the hero parents count
 const formatCount = (n) => n.toLocaleString("en-IN");
@@ -106,6 +116,7 @@ const SUBJECT_PAGES = {
 const BOARD_PAGES = {
   "CBSE Board": "/cbse-tuition-bangalore",
   "ICSE Board": "/icse-tuition-bangalore",
+  "Karnataka State Board": "/karnataka-state-board-tuition-bangalore",
 };
 const CLASS_PAGES = {
   "Class 10 Home Tuition": "/class-10-tuition-bangalore",
@@ -1017,6 +1028,7 @@ export default function HomePage() {
               { href: "#areas", label: "Areas", id: "areas" },
             ].map((link) => {
               const isActive = activeSection === link.id;
+              if (link.id === "boards") return <BoardsDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               return (
                 <a
                   key={link.id}
@@ -1026,26 +1038,14 @@ export default function HomePage() {
                   }`}
                 >
                   {link.label}
-                  {isActive && (
-                    <motion.div
-                      layoutId="navUnderline"
-                      className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-600 rounded-full"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
+                  {isActive && NAV_UNDERLINE}
                 </a>
               );
             })}
             <ResourcesDropdown
               faqHref="#faqs"
               active={activeSection === "faqs"}
-              underline={
-                <motion.div
-                  layoutId="navUnderline"
-                  className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-600 rounded-full"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                />
-              }
+              underline={NAV_UNDERLINE}
             />
           </nav>
 
@@ -1107,7 +1107,7 @@ export default function HomePage() {
                 <a href="#why-choose" onClick={() => setMenuOpen(false)} className="py-2">Why Us</a>
                 <a href="#plans" onClick={() => setMenuOpen(false)} className="py-2">Plans</a>
                 <a href="#subjects" onClick={() => setMenuOpen(false)} className="py-2">Subjects</a>
-                <a href="#boards" onClick={() => setMenuOpen(false)} className="py-2">Boards</a>
+                <BoardsMobileMenu onPick={() => setMenuOpen(false)} />
                 <a href="#areas" onClick={() => setMenuOpen(false)} className="py-2">Areas We Serve</a>
                 
                 <ResourcesMobileMenu faqHref="#faqs" onPick={() => setMenuOpen(false)} />

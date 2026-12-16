@@ -10,17 +10,37 @@ import HomePage from "./pages/HomePage";
 import SeoPage from "./pages/SeoPage";
 import StudyTips from "./pages/StudyTips";
 import ExamPreparation from "./pages/ExamPreparation";
+import CbsePage from "./pages/boards/CbsePage";
+import IcsePage from "./pages/boards/IcsePage";
+import KarnatakaPage from "./pages/boards/KarnatakaPage";
 import { SiteDefaults } from "./components/seo/Seo";
 import { CONTENT_UPDATED, FEES, SEO_PAGE_LIST } from "./seo/content";
+import { BOARDS_UPDATED, BOARD_PAGE_LIST } from "./seo/boards";
 import { RESOURCE_PAGES, RESOURCES_UPDATED } from "./seo/resources";
-import { RESOURCE_PATHS, SEO_PATHS } from "./seo/routes";
+import { BOARD_PATHS, RESOURCE_PATHS, SEO_PATHS } from "./seo/routes";
 import { CONTACT, OFFER, SITE_NAME, SITE_URL } from "./seo/site";
 import { plainText } from "./components/seo/RichText";
 import { LIVE_API_BASE } from "./config";
 
-export { CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
+export { BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
 
-const PAGES = { "/": HomePage, "/study-tips": StudyTips, "/exam-preparation": ExamPreparation };
+const PAGES = {
+  "/": HomePage,
+  "/study-tips": StudyTips,
+  "/exam-preparation": ExamPreparation,
+  "/cbse-tuition-bangalore": CbsePage,
+  "/icse-tuition-bangalore": IcsePage,
+  "/karnataka-state-board-tuition-bangalore": KarnatakaPage,
+};
+const unbuilt = BOARD_PATHS.filter((path) => !PAGES[path]);
+if (unbuilt.length) throw new Error(`entry-server.jsx has no page for ${unbuilt.join(", ")}`);
+
+// Pages with their own stylesheet, which Vite splits from index.css (see scripts/prerender.mjs)
+export const PAGE_SOURCES = {
+  "/cbse-tuition-bangalore": "src/pages/boards/CbsePage.jsx",
+  "/icse-tuition-bangalore": "src/pages/boards/IcsePage.jsx",
+  "/karnataka-state-board-tuition-bangalore": "src/pages/boards/KarnatakaPage.jsx",
+};
 
 // Returns the page's HTML and its <head> tags (title, meta, canonical, JSON-LD).
 export function render(path) {
