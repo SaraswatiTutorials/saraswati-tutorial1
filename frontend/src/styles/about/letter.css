@@ -1,0 +1,217 @@
+/* About Saraswati Tutorials: a writing desk. Letter paper with a letterhead, a dictionary
+   page, postcards from Bangalore (auto-rickshaw green and yellow) and Mumbai (kaali-peeli
+   black and yellow), rubber stamps, a visiting card and air-mail envelopes.
+   In dark mode the desk goes dark and the paper stays paper, a little dimmer, like paper
+   under a lamp. --text is for words on the desk, --ink for words on paper. */
+@import "@fontsource-variable/fraunces/standard.css";
+@import "@fontsource-variable/fraunces/standard-italic.css";
+@import "@fontsource/kalam/latin-400.css";
+@import "@fontsource/kalam/devanagari-400.css";
+@import "@fontsource-variable/anek-kannada/standard.css";
+
+.ab {
+  --desk: #ede7d9;
+  --desk-2: #e4ddcc;
+  --text: #1d2238;
+  --text-soft: #555a6c;
+  --desk-line: #d5ccb6;
+  --paper: #fffdf7;
+  --paper-2: #fbf7ec;
+  --ink: #1d2238;
+  --ink-soft: #5a5e6e;
+  --rule: #e3dac6;
+  --pen: #24479e;
+  --pen-hover: #1a3884;
+  --on-pen: #ffffff;
+  --wax: #b2352b;
+  --stamp-blue: #2b4fa8;
+  --stamp-red: #b2352b;
+  --focus: #24479e;
+  --shadow: 0 1px 2px rgba(46, 34, 12, 0.08), 0 26px 40px -24px rgba(46, 34, 12, 0.5);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 1.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: var(--desk);
+}
+.dark .ab {
+  --desk: #14161c;
+  --desk-2: #191c24;
+  --text: #efe9dc;
+  --text-soft: #b9b3a5;
+  --desk-line: #2e313b;
+  --paper: #ece5d3;
+  --paper-2: #e4dcc8;
+  --rule: #d2c8b0;
+  --pen: #a9bfff;
+  --pen-hover: #c5d3ff;
+  --on-pen: #111a33;
+  --wax: #ff9b8f;
+  --stamp-blue: #9fb7ff;
+  --stamp-red: #ff9b8f;
+  --focus: #a9bfff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 26px 40px -22px rgba(0, 0, 0, 0.85);
+}
+.ab main { color: var(--text); font-family: "Fraunces Variable", Georgia, serif; font-size: 18px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.ab main p { text-wrap: pretty; }
+.ab-wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+.ab-narrow { width: min(820px, 100% - 40px); }
+.ab main h2 { font-size: clamp(34px, 4.6vw, 54px); line-height: 1.06; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+.ab-center { text-align: center; }
+.ab-sub { max-width: 38em; margin-top: 12px; font-size: 19px; color: var(--text-soft); }
+.ab-link { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--wax); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.ab-link:hover { text-decoration-thickness: 3px; }
+.ab-post .ab-link { text-decoration-color: #a1352d; }
+.ab main :is(a, button, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.ab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 30px; }
+.ab-button { display: inline-flex; align-items: center; min-height: 54px; padding: 0 28px; border-radius: 999px; background: var(--pen); color: var(--on-pen); font-size: 17.5px; font-weight: 600; box-shadow: 0 12px 22px -14px rgba(36, 71, 158, 0.9); transition: background-color 0.2s, transform 0.2s; }
+.ab-button:hover { background: var(--pen-hover); transform: translateY(-2px); }
+.ab-plain { font-weight: 600; text-decoration: underline; text-decoration-color: var(--wax); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.ab-plain:hover { text-decoration-thickness: 3px; }
+
+/* ── The desk: hero, a print of the photo, and rubber stamps ── */
+.ab-hero { margin-top: -118px; padding: 158px 0 64px; background: radial-gradient(70% 60% at 78% 30%, rgba(255, 246, 214, 0.9), transparent 70%), var(--desk); }
+.dark .ab-hero { background: radial-gradient(60% 55% at 76% 30%, rgba(255, 214, 140, 0.09), transparent 70%), var(--desk); }
+.ab-hero-grid { display: grid; gap: 52px; align-items: center; }
+.ab-eyebrow { font-size: 15px; font-weight: 650; letter-spacing: 0.16em; text-transform: uppercase; color: var(--wax); }
+.ab h1 { margin-top: 14px; font-size: clamp(48px, 7vw, 92px); line-height: 0.96; font-weight: 640; letter-spacing: -0.035em; text-wrap: balance; }
+.ab h1 span { display: block; margin-bottom: 6px; font-size: 0.42em; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: var(--pen); }
+.ab-lead { max-width: 30em; margin-top: 22px; font-size: 21px; line-height: 1.55; color: var(--text-soft); }
+.ab-print { position: relative; justify-self: center; width: min(500px, 100%); padding: 14px 14px 0; background: #fffefa; box-shadow: var(--shadow); transform: rotate(1.8deg); }
+.ab-print img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.ab-print figcaption { padding: 12px 4px 16px; font-family: "Kalam", cursive; font-size: 21px; line-height: 1.3; color: #3b3f4e; }
+.ab-tape { position: absolute; z-index: 1; left: 50%; top: -15px; width: 128px; height: 32px; margin-left: -64px; background: rgba(233, 190, 92, 0.55); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 16% 8%, 100% 0, 96% 92%, 92% 100%, 88% 90%, 84% 100%, 0 100%); }
+.ab-stamps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; margin-top: 64px; }
+.ab-stamps li { --stamp: var(--stamp-blue); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 118px; padding: 14px 10px 12px; border: 3px solid var(--stamp); border-radius: 7px; outline: 1.5px solid var(--stamp); outline-offset: 4px; color: var(--stamp); text-align: center; transform: rotate(var(--turn)); -webkit-mask-image: var(--grain); mask-image: var(--grain); -webkit-mask-size: 140px; mask-size: 140px; }
+.ab-stamps li:nth-child(even) { --stamp: var(--stamp-red); }
+.ab-stamps b { font-size: clamp(32px, 3.8vw, 46px); line-height: 1; font-weight: 750; letter-spacing: -0.03em; }
+.ab-stamps span { max-width: 14em; margin-top: 8px; font-size: 13px; line-height: 1.3; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+@media (min-width: 960px) {
+  .ab-hero-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 70px; }
+  .ab-stamps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+}
+
+/* ── A letter on our letterhead, with a photo tucked under it ── */
+.ab-letter-wrap { padding: 88px 0 96px; }
+.ab-letter-grid { display: grid; justify-items: center; gap: 28px; margin-top: 40px; }
+.ab-tucked { width: min(300px, 70%); padding: 10px 10px 34px; background: #fffefa; box-shadow: var(--shadow); transform: rotate(-3.5deg); }
+.ab-tucked img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.ab-letter { position: relative; z-index: 1; width: min(720px, 100%); padding: 40px 24px 46px; background: repeating-linear-gradient(90deg, rgba(60, 40, 0, 0.018) 0 1px, transparent 1px 5px), var(--paper); color: var(--ink); font-size: 19px; line-height: 1.75; box-shadow: var(--shadow); }
+.ab-letterhead { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 6px 16px; align-items: center; margin-bottom: 34px; padding-bottom: 18px; border-bottom: 2px solid var(--ink); }
+.ab-letterhead::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; border-bottom: 1px solid var(--ink); }
+.ab-letterhead img { width: 56px; height: 56px; border-radius: 12px; object-fit: contain; }
+.ab-firm { font-size: 25px; line-height: 1.1; font-weight: 700; letter-spacing: -0.015em; }
+.ab-motto { font-size: 17px; line-height: 1.3; font-style: italic; color: #a1352d; }
+.ab-address { grid-column: 1 / -1; margin-top: 6px; font-size: 13px; line-height: 1.6; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.ab-greeting { font-size: 23px; font-style: italic; }
+.ab-letter p + p { margin-top: 0.85em; }
+.ab-greeting + p::first-letter { float: left; margin: 7px 10px 0 0; font-size: 70px; line-height: 0.8; font-weight: 700; color: #a1352d; }
+.ab-letter .ab-signoff { margin-top: 1.6em; font-style: italic; }
+.ab-letter .ab-sign { margin-top: 2px; font-family: "Kalam", cursive; font-size: 34px; line-height: 1.2; color: #24479e; transform: rotate(-2.5deg); transform-origin: left; }
+.ab-letter .ab-place { margin-top: 2px; font-size: 15px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+@media (min-width: 640px) { .ab-letter { padding: 54px 60px 60px; } }
+@media (min-width: 960px) {
+  .ab-letter-grid { grid-template-columns: 270px minmax(0, 720px); justify-content: center; align-items: start; gap: 0; }
+  .ab-tucked { width: 300px; margin: 150px -40px 0 0; transform: rotate(-5deg); }
+  .ab-address { grid-column: 3; margin: 0; text-align: right; }
+  .ab-letterhead { grid-template-columns: 56px minmax(0, 1fr) auto; }
+}
+
+/* ── A dictionary page, with guide words and a thumb index ── */
+.ab-dict-wrap { padding: 88px 0; background: var(--desk-2); }
+.ab-dict { position: relative; margin-top: 36px; padding: 24px 22px 28px; border-radius: 2px 8px 8px 2px; background: var(--paper-2); color: var(--ink); box-shadow: var(--shadow); }
+.ab-dict::after { content: "S"; position: absolute; top: 46px; right: -16px; display: grid; place-items: center; width: 30px; height: 60px; border-radius: 0 8px 8px 0; background: #1d2238; color: #fbf7ec; font-size: 20px; font-weight: 700; }
+.ab-guide { display: flex; justify-content: space-between; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1.5px solid var(--ink); font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.ab-entry { break-inside: avoid; padding: 4px 0 24px; }
+.ab-entry dt { line-height: 1.3; }
+.ab-entry dfn { font-size: 32px; font-style: normal; font-weight: 750; letter-spacing: -0.02em; }
+.ab-say { font-style: italic; color: var(--ink-soft); white-space: nowrap; }
+.ab-entry dt i { color: #a1352d; }
+.ab-entry dd { margin-top: 10px; font-size: 18px; line-height: 1.65; }
+.ab-entry dd b { margin-right: 8px; font-weight: 800; }
+@media (min-width: 760px) {
+  .ab-dict { padding: 30px 44px 34px; }
+  .ab-dict dl { columns: 2; column-gap: 60px; column-rule: 1px solid var(--rule); }
+}
+
+/* ── Postcards from the two cities ── */
+.ab-posts-wrap { padding: 92px 0; }
+.ab-posts { display: grid; gap: 44px; margin-top: 40px; }
+.ab-post { --stamp-bg: #1d7a43; --stamp-ink: #ffd21f; padding: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); transform: rotate(-0.8deg); }
+.ab-post.is-mumbai { --stamp-bg: #1c1c1c; --stamp-ink: #ffd21f; transform: rotate(1deg); }
+.ab-post figure { position: relative; }
+.ab-post figure img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.ab-post figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px 12px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)); color: #fff; font-size: 17px; font-style: italic; }
+.ab-post-back { display: grid; gap: 22px; padding: 22px 10px 10px; }
+.ab-post h3 { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.ab-post h3 span { display: block; margin-top: 2px; font-size: 24px; font-weight: 500; color: #a1352d; }
+.ab-post [lang="kn"] { font-family: "Anek Kannada Variable", "Noto Sans Kannada", "Nirmala UI", sans-serif; }
+.ab-post [lang="mr"] { font-family: "Kalam", "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
+.ab-post-message p { margin-top: 12px; font-size: 17.5px; line-height: 1.65; }
+.ab-post-links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.ab-post-address { position: relative; padding-top: 104px; }
+.ab-post-address p { display: grid; padding: 9px 0 8px; border-bottom: 1px solid var(--rule); font-size: 17px; overflow-wrap: anywhere; }
+.ab-post-address p small { font-size: 12.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+/* The stamp: a dotted border the colour of the card makes the perforated edge */
+.ab-post-stamp { position: absolute; top: 0; right: 0; padding: 5px; border: 6px dotted var(--paper); background: #fffdf6; outline: 1px solid rgba(0, 0, 0, 0.06); transform: rotate(3deg); }
+.ab-post-stamp span { display: grid; place-items: center; width: 74px; height: 80px; background: var(--stamp-bg); color: var(--stamp-ink); text-align: center; }
+.ab-post-stamp b { font-size: 25px; line-height: 1; font-weight: 800; letter-spacing: 0.04em; }
+.ab-post-stamp small { margin-top: -12px; font-size: 14px; font-weight: 600; color: var(--stamp-ink); }
+.ab-postmark { position: absolute; top: 14px; right: 74px; width: 170px; height: auto; fill: none; stroke: rgba(29, 34, 56, 0.55); stroke-width: 2; transform: rotate(-10deg); pointer-events: none; }
+.ab-postmark text { fill: rgba(29, 34, 56, 0.62); stroke: none; font-family: "Fraunces Variable", Georgia, serif; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; }
+.ab-postmark .ab-postmark-code { font-size: 15px; letter-spacing: 1px; }
+@media (min-width: 640px) { .ab-post-back { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .ab-post-message { padding-right: 22px; border-right: 1px solid var(--rule); } }
+@media (min-width: 1040px) { .ab-posts { grid-template-columns: 1fr 1fr; gap: 36px; } .ab-post-back { grid-template-columns: 1fr; } .ab-post-message { padding-right: 0; border-right: 0; } }
+
+/* ── The visiting card, which turns over ── */
+.ab-card-wrap { padding: 92px 0; background: var(--desk-2); }
+.ab-card-grid { display: grid; gap: 52px; align-items: center; }
+.ab-facts { margin-top: 30px; border-bottom: 1px solid var(--desk-line); }
+.ab-facts div { display: grid; gap: 2px 20px; padding: 15px 0; border-top: 1px solid var(--desk-line); }
+.ab-facts dt { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wax); }
+.ab-facts dd { font-size: 18px; line-height: 1.55; }
+.ab-vcard-stage { display: grid; justify-items: center; gap: 22px; perspective: 1600px; }
+.ab-vcard { position: relative; width: min(460px, 100%); aspect-ratio: 1.75; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ab-vcard.is-turned { transform: rotateY(180deg); }
+.ab-vcard > div { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 24px 26px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.18), 0 30px 40px -22px rgba(10, 20, 50, 0.65); }
+.ab-vcard-front { justify-content: space-between; background: radial-gradient(120% 90% at 0 0, rgba(255, 255, 255, 0.08), transparent 60%), repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px), #16234a; color: #f1dfb2; }
+.ab-vcard-front img { width: 58px; height: 58px; padding: 4px; border-radius: 14px; background: #fff; object-fit: contain; }
+.ab-vcard-front .ab-vcard-name { font-size: clamp(26px, 3.4vw, 32px); line-height: 1.1; font-weight: 650; letter-spacing: -0.015em; }
+.ab-vcard-motto { font-size: 18px; font-style: italic; color: #d6bd80; }
+.ab-vcard-line { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #c9b27b; }
+.ab-vcard-back { justify-content: center; gap: 2px; transform: rotateY(180deg); background: #fbf7ec; color: #1d2238; font-size: 16.5px; line-height: 1.45; }
+.ab-vcard-back .ab-vcard-name { margin-top: 8px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #a1352d; }
+.ab-vcard-back .ab-vcard-name:first-child { margin-top: 0; }
+.ab-vcard-back a { font-weight: 600; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: rgba(161, 53, 45, 0.5); text-underline-offset: 3px; }
+.ab-turn { min-height: 46px; padding: 0 20px; border: 1.5px solid var(--text); border-radius: 999px; color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+.ab-turn:hover { background: var(--text); color: var(--desk); }
+@media (max-width: 420px) { .ab-vcard > div { padding: 18px 18px; } .ab-vcard-back { font-size: 15px; } }
+@media (min-width: 960px) { .ab-card-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 80px; } .ab-facts div { grid-template-columns: 130px minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ab-vcard { transition: none; } }
+
+/* ── Questions ── */
+.ab-faq { padding: 92px 0 60px; }
+.ab-faqs { margin-top: 30px; border-bottom: 1px solid var(--desk-line); }
+.ab-faqs details { border-top: 1px solid var(--desk-line); }
+.ab-faqs summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; cursor: pointer; list-style: none; }
+.ab-faqs summary::-webkit-details-marker { display: none; }
+.ab-faqs summary::after { content: "+"; flex: none; font-size: 32px; line-height: 1; color: var(--wax); transition: transform 0.2s; }
+.ab-faqs details[open] summary::after { transform: rotate(45deg); }
+.ab-faqs h3 { font-size: 21px; line-height: 1.35; font-weight: 650; }
+.ab-faqs details p { max-width: 44em; padding-bottom: 24px; color: var(--text-soft); }
+
+/* ── Envelopes for the pages to read next (air-mail border) ── */
+.ab-next { padding: 60px 0 40px; }
+.ab-next ul { display: grid; gap: 26px; margin-top: 30px; }
+.ab-envelope { position: relative; display: flex; flex-direction: column; min-height: 210px; padding: 26px 136px 28px 26px; border: 9px solid transparent; border-image: repeating-linear-gradient(-45deg, #b2352b 0 11px, #fdf8ec 11px 20px, #24479e 20px 31px, #fdf8ec 31px 40px) 9; background: #f6eedb; color: #1d2238; box-shadow: var(--shadow); transition: transform 0.25s; }
+.ab-envelope::before { content: ""; position: absolute; inset: 0 0 auto; height: 58%; background: linear-gradient(rgba(120, 90, 30, 0.09), rgba(120, 90, 30, 0.02)); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.ab-envelope img { position: absolute; top: 18px; right: 18px; width: 96px; height: 72px; padding: 4px; border: 5px dotted #f6eedb; background: #fffdf6; object-fit: cover; box-sizing: content-box; transform: rotate(4deg); }
+.ab-envelope-to { position: relative; font-family: "Kalam", cursive; font-size: 19px; color: #a1352d; }
+.ab-envelope strong { position: relative; margin-top: auto; font-size: clamp(26px, 3vw, 32px); line-height: 1.15; font-weight: 650; letter-spacing: -0.02em; }
+.ab-envelope > span:last-child { position: relative; margin-top: 6px; color: #5a5e6e; }
+.ab-envelope:hover { transform: translateY(-4px) rotate(-0.5deg); }
+.ab-envelope:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+@media (max-width: 479px) { .ab-envelope { padding: 110px 20px 24px; } }
+@media (min-width: 860px) { .ab-next ul { grid-template-columns: 1fr 1fr; } }
+
+/* ── Closing ── */
+.ab-close { padding: 70px 0 100px; text-align: center; }
+.ab-close p { max-width: 34em; margin: 14px auto 0; font-size: 19px; color: var(--text-soft); }
+.ab-close .ab-actions { justify-content: center; }

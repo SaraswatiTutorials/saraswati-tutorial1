@@ -2,7 +2,6 @@
 // main bundle can register the routes without loading the page content.
 // content.js throws at build time if the two lists ever disagree.
 export const SEO_PATHS = [
-  "/about-us",
   "/tuition-services",
   "/areas-we-serve",
   "/maths-home-tuition-bangalore",
@@ -35,9 +34,8 @@ export const BOARD_PATHS = [
   "/nios-tuition-bangalore",
 ];
 
-// Pages of the About Us menu with their own design (content in ./about.js). About Saraswati
-// Tutorials (/about-us) is still one of the pages above, in ./content.js.
-export const ABOUT_PATHS = ["/our-approach", "/why-choose-us"];
+// Pages of the About Us menu (content in ./about.js), each with its own design
+export const ABOUT_PATHS = ["/about-us", "/our-approach", "/why-choose-us"];
 
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
 // Educational Blogs is at /blogs and loads its articles from the API.

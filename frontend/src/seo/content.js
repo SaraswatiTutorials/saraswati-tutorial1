@@ -1,5 +1,5 @@
-// Content of the subject, class, online, area, hub and About pages (the board pages are
-// in ./boards.js).
+// Content of the subject, class, online, area and hub pages (the board pages are in
+// ./boards.js, the About Us pages in ./about.js).
 // Rendered by pages/SeoPage.jsx, prerendered to static HTML at build time
 // (scripts/prerender.mjs) and summarised in /llms.txt and /sitemap.xml.
 //
@@ -979,60 +979,6 @@ const hubPages = [
     faqs: [],
     related: ["/tuition-services", "/online-tuition-bangalore", "/about-us"],
     crumbs: [HOME_CRUMB, AREAS_CRUMB],
-    service: null,
-  },
-  {
-    path: "/about-us",
-    kind: "about",
-    linkLabel: "About Saraswati Tutorials",
-    title: "About Saraswati Tutorials | Home Tuition in Bangalore",
-    description: "About Saraswati Tutorials, a home and online tuition service in Bangalore and Mumbai: how we find and verify tutors, our plans, and how to contact us.",
-    eyebrow: "About us",
-    h1: "About Saraswati Tutorials",
-    intro: [
-      "Saraswati Tutorials (“Beyond Tuition”) is a tuition service that matches school and college students with private tutors for one-to-one classes, at home or online. We work in Bangalore, where most of our families and tutors are, and in Mumbai.",
-      "We are not a coaching centre with batches. Each student has their own tutor, chosen for the student's class, board, subjects, location and timings, and for the preferences parents tell us about.",
-    ],
-    glance: [
-      { label: "Cities", value: "Bangalore and Mumbai" },
-      { label: "Classes", value: "1 to 12 and degree courses" },
-      { label: "Boards", value: "CBSE, ICSE / ISC, IGCSE, IB, State Board, NIOS" },
-      { label: "Contact", value: "+91 89044 57689 · support@saraswatitutorial.com" },
-    ],
-    sections: [
-      {
-        heading: "What we do",
-        paragraphs: [
-          "Parents tell us what their child needs. We find tutors who teach that subject and board and can reach the family's home (or teach online), share the shortlisted tutors' profiles, and arrange a demo class. Once classes begin, we stay involved: attendance and topics are logged, tests are set according to the plan, and we arrange a replacement if a tutor isn't the right fit.",
-        ],
-        links: ["/tuition-services", "/areas-we-serve"],
-      },
-      {
-        heading: "How we choose tutors",
-        list: [
-          "Tutors apply through our [tutor verification form](/tutor-verification) with their qualifications, subjects, boards, the areas they can travel to and their teaching experience.",
-          "Each profile is reviewed before a tutor is offered to parents. Depending on the plan, tutors are background-verified with a government ID and education certificates.",
-          "Tutors sign a tutor agreement with Saraswati Tutorials before their first class with a student.",
-          "After the demo class, we ask parents for feedback on the tutor before regular classes are confirmed.",
-        ],
-      },
-      PLANS_SECTION,
-      {
-        heading: "Support for parents and students",
-        paragraphs: [
-          "Parents get access to the Parents Portal, which shows class dates, the topics covered and an attendance log for every class. If a class is missed with 24 hours' notice, the team helps arrange a replacement class. Questions go to our support team by phone, WhatsApp or email.",
-        ],
-      },
-      {
-        heading: "Contact Saraswati Tutorials",
-        paragraphs: [
-          "Phone and WhatsApp: +91 89044 57689 and +91 90411 57689. Email: support@saraswatitutorial.com. To request a tutor, fill in the [parent enquiry form](/parent-enquiry). To join our panel, use the [tutor verification form](/tutor-verification). Our [Terms & Conditions](/terms-conditions), [Privacy Policy](/privacy-policy) and [Disclaimer](/disclaimer) explain how the service works.",
-        ],
-      },
-    ],
-    faqs: [],
-    related: ["/tuition-services", "/areas-we-serve", "/online-tuition-bangalore"],
-    crumbs: [HOME_CRUMB, { name: "About Us", path: "/about-us" }],
     service: null,
   },
 ];
