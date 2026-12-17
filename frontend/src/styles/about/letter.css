@@ -1,6 +1,7 @@
 /* About Saraswati Tutorials: a writing desk. Letter paper with a letterhead, a dictionary
-   page, postcards from Bangalore (auto-rickshaw green and yellow) and Mumbai (kaali-peeli
-   black and yellow), rubber stamps, a visiting card and air-mail envelopes.
+   page, a folded map of the areas we serve, postcards from Bangalore (auto-rickshaw green
+   and yellow) and Mumbai (kaali-peeli black and yellow), rubber stamps, a visiting card and
+   air-mail envelopes.
    In dark mode the desk goes dark and the paper stays paper, a little dimmer, like paper
    under a lamp. --text is for words on the desk, --ink for words on paper. */
 @import "@fontsource-variable/fraunces/standard.css";
@@ -77,6 +78,31 @@
 .ab-print { position: relative; justify-self: center; width: min(500px, 100%); padding: 14px 14px 0; background: #fffefa; box-shadow: var(--shadow); transform: rotate(1.8deg); }
 .ab-print img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
 .ab-print figcaption { padding: 12px 4px 16px; font-family: "Kalam", cursive; font-size: 21px; line-height: 1.3; color: #3b3f4e; }
+/* Two prints and a note: the big print on top, the small one and the note overlapping it */
+.ab-collage { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); align-items: start; gap: 0 22px; justify-self: center; width: min(540px, 100%); }
+.ab-collage .ab-print { grid-column: 1 / -1; justify-self: end; width: 88%; }
+/* The small print covers the big one's lower left, so its caption sits on the right */
+.ab-collage .ab-print:not(.is-small) figcaption { padding-left: 42%; }
+.ab-collage .ab-print.is-small { z-index: 2; grid-column: 1; justify-self: start; width: 100%; margin-top: -64px; padding: 10px 10px 0; transform: rotate(-4.5deg); }
+.ab-print.is-small img { aspect-ratio: 4 / 5; }
+.ab-print.is-small figcaption { padding: 8px 2px 12px; font-size: 18px; line-height: 1.25; }
+/* A page torn from a ruled notebook, in blue ink */
+.ab-note { position: relative; grid-column: 2; align-self: center; margin-top: 28px; padding: 26px 16px 18px 36px; background: linear-gradient(90deg, transparent 24px, rgba(178, 53, 43, 0.5) 24px 25.5px, transparent 25.5px), repeating-linear-gradient(transparent 0 29px, rgba(36, 71, 158, 0.18) 29px 30px) 0 23px, #fffdf5; color: #24479e; font-family: "Kalam", cursive; box-shadow: var(--shadow); transform: rotate(2.5deg); }
+.ab-note p { font-size: 25px; line-height: 30px; text-wrap: balance; }
+.ab-note .ab-note-sign { margin-top: 6px; font-size: 19px; line-height: 1.3; color: #a1352d; }
+.ab-note .ab-note-sign::before { content: "\2014\00a0"; }
+.ab-note .ab-tape { top: -14px; width: 96px; margin-left: -48px; transform: rotate(4deg); }
+@media (max-width: 480px) {
+  /* On phones the small print and the note sit under the big print, side by side */
+  .ab-collage { gap: 0 14px; }
+  .ab-collage .ab-print:not(.is-small) { justify-self: center; width: 96%; }
+  .ab-collage .ab-print:not(.is-small) figcaption { padding-left: 4px; }
+  .ab-collage .ab-print.is-small { margin-top: 18px; padding: 7px 7px 0; }
+  .ab-print.is-small figcaption { font-size: 15px; }
+  .ab-note { margin-top: 20px; padding: 22px 10px 14px 34px; }
+  .ab-note p { font-size: 21px; }
+  .ab-note .ab-note-sign { font-size: 16px; }
+}
 .ab-tape { position: absolute; z-index: 1; left: 50%; top: -15px; width: 128px; height: 32px; margin-left: -64px; background: rgba(233, 190, 92, 0.55); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 16% 8%, 100% 0, 96% 92%, 92% 100%, 88% 90%, 84% 100%, 0 100%); }
 .ab-stamps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; margin-top: 64px; }
 .ab-stamps li { --stamp: var(--stamp-blue); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 118px; padding: 14px 10px 12px; border: 3px solid var(--stamp); border-radius: 7px; outline: 1.5px solid var(--stamp); outline-offset: 4px; color: var(--stamp); text-align: center; transform: rotate(var(--turn)); -webkit-mask-image: var(--grain); mask-image: var(--grain); -webkit-mask-size: 140px; mask-size: 140px; }
@@ -142,8 +168,8 @@
 .ab-post-back { display: grid; gap: 22px; padding: 22px 10px 10px; }
 .ab-post h3 { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
 .ab-post h3 span { display: block; margin-top: 2px; font-size: 24px; font-weight: 500; color: #a1352d; }
-.ab-post [lang="kn"] { font-family: "Anek Kannada Variable", "Noto Sans Kannada", "Nirmala UI", sans-serif; }
-.ab-post [lang="mr"] { font-family: "Kalam", "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
+.ab main [lang="kn"] { font-family: "Anek Kannada Variable", "Noto Sans Kannada", "Nirmala UI", sans-serif; }
+.ab main [lang="mr"] { font-family: "Kalam", "Noto Sans Devanagari", "Nirmala UI", sans-serif; }
 .ab-post-message p { margin-top: 12px; font-size: 17.5px; line-height: 1.65; }
 .ab-post-links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .ab-post-address { position: relative; padding-top: 104px; }
@@ -159,6 +185,180 @@
 .ab-postmark .ab-postmark-code { font-size: 15px; letter-spacing: 1px; }
 @media (min-width: 640px) { .ab-post-back { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .ab-post-message { padding-right: 22px; border-right: 1px solid var(--rule); } }
 @media (min-width: 1040px) { .ab-posts { grid-template-columns: 1fr 1fr; gap: 36px; } .ab-post-back { grid-template-columns: 1fr; } .ab-post-message { padding-right: 0; border-right: 0; } }
+
+/* ── The map of the areas we serve: a folded paper map for each city. The map is printed
+   paper, so its colours stay the same in dark mode, like the postcards. ── */
+.ab-map { margin-top: 40px; }
+.ab-map + .ab-posts { margin-top: 72px; }
+.ab-map-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; }
+.ab-map-tabs { display: flex; flex-wrap: wrap; gap: 14px; }
+.ab-map-tab { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 20px 6px 7px; border: 1.5px dashed var(--desk-line); border-radius: 8px; color: var(--text); text-align: left; cursor: pointer; transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s, border-color 0.2s; }
+.ab-map-tab b { display: grid; place-items: center; width: 54px; height: 44px; border-radius: 4px; background: #1d7a43; color: #ffd21f; font-size: 17px; font-weight: 800; letter-spacing: 0.05em; }
+.ab-map-tab.is-mumbai b { background: #1c1c1c; }
+.ab-map-tab span { display: grid; font-size: 20px; line-height: 1.15; font-weight: 650; }
+.ab-map-tab small { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-soft); }
+.ab-map-tab:hover { border-color: var(--text-soft); }
+.ab-map-tab[aria-selected="true"] { border: 1.5px solid transparent; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); transform: rotate(-1.2deg); }
+.ab-map-tab[aria-selected="true"] small { color: #a1352d; }
+.ab-locate { display: grid; justify-items: start; gap: 6px; }
+.ab-locate p { font-size: 13.5px; line-height: 1.4; color: var(--text-soft); }
+.ab-turn:disabled { opacity: 0.6; cursor: progress; }
+.ab-map-status { max-width: 46em; margin-top: 16px; font-size: 17px; line-height: 1.55; font-style: italic; color: var(--text-soft); }
+.ab-map-status:empty { margin-top: 0; }
+.ab-map-body { display: grid; gap: 34px; margin-top: 22px; }
+
+/* The sheet, with fold lines */
+.ab-map-sheet { padding: 14px 14px 12px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); transform: rotate(-0.4deg); }
+.ab-map-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 4px 6px 12px; border-bottom: 2px solid var(--ink); }
+.ab-map-title { font-size: 28px; line-height: 1.05; font-weight: 700; letter-spacing: -0.015em; }
+.ab-map-title span { font-size: 21px; font-weight: 500; color: #a1352d; }
+.ab-map-sub { font-size: 12px; line-height: 1.45; font-weight: 700; letter-spacing: 0.12em; text-align: right; text-transform: uppercase; color: var(--ink-soft); }
+.ab-map-frame { position: relative; margin-top: 10px; aspect-ratio: 600 / 640; overflow: hidden; }
+.ab-map-frame > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ab-map-frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 32%, rgba(70, 50, 10, 0.06) 33.3%, rgba(255, 255, 255, 0.4) 33.4%, transparent 34.8%), linear-gradient(90deg, transparent 65.3%, rgba(70, 50, 10, 0.06) 66.6%, rgba(255, 255, 255, 0.4) 66.7%, transparent 68.1%), linear-gradient(transparent 48.8%, rgba(70, 50, 10, 0.06) 50%, rgba(255, 255, 255, 0.4) 50.1%, transparent 51.3%); }
+.ab-map-pins { position: absolute; inset: 0; }
+
+/* The drawing */
+.ab-land { fill: #f8f3e5; stroke: #3c4a5a; stroke-width: 1.2; stroke-linejoin: round; }
+rect.ab-land { stroke: none; }
+.ab-sea { fill: #d3e4e9; }
+.ab-wave { fill: none; stroke: #9cbfca; stroke-width: 1.1; stroke-linecap: round; opacity: 0.6; }
+.ab-shore { fill: none; stroke-linejoin: round; }
+.ab-shore.is-line { stroke: #8db3c0; stroke-width: 10; }
+.ab-shore.is-water { stroke: #d3e4e9; stroke-width: 7.6; }
+.ab-shore.is-line.is-far { stroke-width: 20; }
+.ab-shore.is-water.is-far { stroke-width: 17.6; }
+.ab-park { fill: #dfe9cc; stroke: #9fb282; stroke-width: 1; }
+.ab-tree { fill: #8ea86b; opacity: 0.55; }
+.ab-lake { fill: #c4dce4; stroke: #6f98a8; stroke-width: 1.1; }
+.ab-road-edge, .ab-road, .ab-ringroad-edge, .ab-ringroad, .ab-rail-edge, .ab-rail, .ab-bridge-edge, .ab-bridge, .ab-route { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ab-road-edge { stroke: #bdae8f; stroke-width: 4.2; }
+.ab-road { stroke: #fffdf6; stroke-width: 2.2; }
+.ab-ringroad-edge { stroke: #a2803f; stroke-width: 6.6; }
+.ab-ringroad { stroke: #f2cf74; stroke-width: 4; }
+.ab-rail-edge { stroke: #353a48; stroke-width: 3.4; }
+.ab-rail { stroke: #fbf7ec; stroke-width: 1.5; stroke-dasharray: 6 6; stroke-linecap: butt; }
+.ab-bridge-edge { stroke: #7d7462; stroke-width: 5; }
+.ab-bridge { stroke: #fdfaf2; stroke-width: 2.6; }
+.ab-landmark path { fill: #fffdf6; stroke: #1d2238; stroke-width: 1.4; stroke-linejoin: round; }
+.ab-map-note { font-family: "Kalam", cursive; font-size: 15px; fill: #3c4256; paint-order: stroke; stroke: #f8f3e5; stroke-width: 4; stroke-linejoin: round; }
+.ab-map-note.is-sea { font-family: "Fraunces Variable", Georgia, serif; font-size: 17px; font-style: italic; letter-spacing: 0.22em; fill: #4d7d8e; stroke: none; }
+.ab-map-note.is-park { fill: #56713a; stroke: #dfe9cc; }
+.ab-map-note.is-road { font-family: "Fraunces Variable", Georgia, serif; font-size: 9.5px; font-weight: 700; letter-spacing: 0.2em; fill: #7a5d22; }
+.ab-compass circle { fill: rgba(255, 253, 246, 0.85); stroke: #1d2238; stroke-width: 1.2; }
+.ab-compass .is-thin { fill: none; stroke-width: 0.6; }
+.ab-compass path { fill: #fffdf6; stroke: #1d2238; stroke-width: 1; stroke-linejoin: round; }
+.ab-compass .is-dark { fill: #1d2238; }
+.ab-compass text { font-family: "Fraunces Variable", Georgia, serif; font-size: 13px; font-weight: 700; fill: #1d2238; }
+
+/* The 8 km circle, and the dotted way from "you" to the nearest area */
+.ab-map-live { pointer-events: none; }
+.ab-ring circle { fill: rgba(36, 71, 158, 0.07); stroke: #24479e; stroke-width: 1.8; stroke-dasharray: 7 6; transform-box: fill-box; transform-origin: center; animation: ab-ring-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ab-ring text { font-family: "Kalam", cursive; font-size: 18px; fill: #24479e; paint-order: stroke; stroke: #f8f3e5; stroke-width: 4.5; stroke-linejoin: round; animation: ab-fade-in 0.4s 0.25s both; }
+.ab-route { stroke: #24479e; stroke-width: 2.4; stroke-dasharray: 0.5 7; animation: ab-march 0.9s linear infinite; }
+@keyframes ab-ring-in { from { transform: scale(0.35); opacity: 0; } }
+@keyframes ab-fade-in { from { opacity: 0; } }
+@keyframes ab-march { to { stroke-dashoffset: -7.5; } }
+
+/* Pins. Each name is placed next to its pin: r(ight), l(eft), t(op) or b(ottom). */
+.ab-pin { position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none; color: #1d2238; cursor: pointer; transition: opacity 0.25s; }
+.ab-pin::before { content: ""; position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; }
+.ab-pin i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e16a5e, #b2352b 58%, #8b2118); box-shadow: 0 0 0 2px #fffdf6, 1px 2px 3px rgba(40, 20, 0, 0.45); transition: transform 0.2s; }
+.ab-pin.is-busy i { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.ab-pin.is-busy i::after { content: ""; position: absolute; inset: -6px; border: 1.5px solid rgba(178, 53, 43, 0.6); border-radius: 50%; }
+.ab-pin.is-also i { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 2px solid #1d2238; background: #fffdf6; box-shadow: 0 0 0 1.5px #fffdf6, 1px 1px 2px rgba(40, 20, 0, 0.3); }
+.ab-pin span { position: absolute; top: 0; white-space: nowrap; font-family: "Fraunces Variable", Georgia, serif; font-size: 14px; line-height: 1; font-weight: 600; color: #1d2238; text-shadow: 0 0 2px #f8f3e5, 0 0 2px #f8f3e5, 0 0 3px #f8f3e5, 0 0 6px #f8f3e5; }
+.ab-pin.is-busy span { font-weight: 760; }
+.ab-pin.is-also span { font-style: italic; font-weight: 500; color: #33384a; }
+.ab-pin.is-r span { left: 12px; transform: translateY(-50%); }
+.ab-pin.is-l span { right: 12px; transform: translateY(-50%); }
+.ab-pin.is-t span { left: 0; transform: translate(-50%, calc(-100% - 11px)); }
+.ab-pin.is-b span { left: 0; transform: translate(-50%, 11px); }
+.ab-pin.is-busy.is-r span { left: 16px; }
+.ab-pin.is-busy.is-l span { right: 16px; }
+.ab-pin.is-busy.is-t span { transform: translate(-50%, calc(-100% - 15px)); }
+.ab-pin:hover i { transform: scale(1.25); }
+.ab-pin:hover span { text-decoration: underline; text-decoration-color: rgba(161, 53, 45, 0.6); text-underline-offset: 3px; }
+.ab-map-frame.has-focus .ab-pin { opacity: 0.35; }
+.ab-map-frame.has-focus .ab-pin:is(.is-on, .is-near) { opacity: 1; }
+.ab-pin.is-on { z-index: 2; }
+.ab-pin.is-on i { background: radial-gradient(circle at 35% 30%, #7394e6, #24479e 58%, #142d6e); transform: scale(1.3); }
+.ab-pin.is-on i::after { border-color: rgba(36, 71, 158, 0.6); }
+.ab-pin.is-on span { padding: 4px 7px; border-radius: 3px; background: #fffdf6; font-weight: 760; text-shadow: none; box-shadow: 0 1px 3px rgba(40, 20, 0, 0.3); }
+.ab-me { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.ab-me i { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #2f6fe4; box-shadow: 0 0 0 3px #fff, 0 2px 6px rgba(0, 0, 0, 0.35); }
+.ab-me i::after { content: ""; position: absolute; inset: -3px; border: 3px solid #2f6fe4; border-radius: 50%; animation: ab-pulse 1.8s ease-out infinite; }
+.ab-me b { position: absolute; left: 14px; top: 0; transform: translateY(-50%); font-family: "Kalam", cursive; font-size: 19px; line-height: 1; font-weight: 400; color: #24479e; text-shadow: 0 0 2px #f8f3e5, 0 0 3px #f8f3e5, 0 0 6px #f8f3e5; }
+@keyframes ab-pulse { to { transform: scale(2.6); opacity: 0; } }
+
+/* The other city, and the scale */
+.ab-map-other { position: absolute; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 13px 6px 8px; border: 1.5px solid #1d2238; border-radius: 999px; background: rgba(255, 253, 246, 0.94); color: #1d2238; font-size: 14.5px; line-height: 1.1; font-weight: 700; text-align: left; cursor: pointer; box-shadow: 0 2px 6px rgba(40, 20, 0, 0.15); transition: transform 0.2s; }
+.ab-map-other.is-tl { left: 2.5%; top: 2.5%; }
+.ab-map-other.is-br { right: 2.5%; bottom: 2.5%; }
+.ab-map-other svg { flex: none; width: 22px; height: 22px; fill: none; stroke: #a1352d; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ab-map-other small { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5a5e6e; }
+.ab-map-other:hover { transform: translateY(-2px); }
+.ab-scale { position: absolute; left: 3%; bottom: 3%; display: flex; align-items: center; gap: 7px; width: 100%; pointer-events: none; }
+.ab-scale.is-sea { top: 66%; bottom: auto; }
+.ab-scale span { flex: none; height: 7px; border: 1.2px solid #1d2238; background: linear-gradient(90deg, #1d2238 0 20%, #fffdf6 20% 40%, #1d2238 40% 60%, #fffdf6 60% 80%, #1d2238 80%); }
+.ab-scale small { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #1d2238; text-shadow: 0 0 3px #f8f3e5, 0 0 3px #f8f3e5; }
+
+/* The key under the map */
+.ab-map-key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; padding: 11px 6px 2px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink-soft); }
+.ab-map-key li { display: flex; align-items: center; gap: 8px; }
+.ab-map-key i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #b2352b; }
+.ab-map-key .is-busy { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px rgba(178, 53, 43, 0.6); }
+.ab-map-key .is-also { width: 11px; height: 11px; border: 2px solid #1d2238; background: #fffdf6; }
+.ab-map-key .is-ring { width: 16px; height: 16px; border: 1.6px dashed #24479e; background: rgba(36, 71, 158, 0.08); }
+.ab-map-key .is-rail { width: 24px; height: 5px; border-radius: 0; border: 1px solid #353a48; background: repeating-linear-gradient(90deg, #353a48 0 5px, #fbf7ec 5px 10px); }
+
+/* The card next to the map */
+.ab-map-card { position: relative; padding: 34px 26px 26px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); transform: rotate(0.6deg); }
+.ab-mc-kicker { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #a1352d; }
+.ab-map-card h3 { margin-top: 6px; font-size: clamp(28px, 3vw, 34px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.ab-mc-text { margin-top: 12px; font-size: 16.5px; line-height: 1.6; }
+.ab-mc-near { margin-top: 10px; }
+.ab-mc-near li { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; font-size: 16.5px; }
+.ab-mc-near li::after { content: ""; order: 1; flex: 1; min-width: 20px; border-bottom: 2px dotted var(--rule); }
+.ab-mc-near button { order: 0; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: rgba(161, 53, 45, 0.45); text-underline-offset: 4px; cursor: pointer; }
+.ab-mc-near button:hover { text-decoration-color: #a1352d; text-decoration-thickness: 2px; }
+.ab-mc-near span { order: 2; font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; }
+.ab-mc-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 18px; font-size: 16.5px; }
+.ab-mc-small { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.ab-mc-index { margin-top: 24px; padding-top: 18px; border-top: 1.5px solid var(--ink); }
+.ab-mc-index > div + div { margin-top: 14px; }
+.ab-mc-index h4 { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+.ab-mc-index ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ab-chip { min-height: 36px; padding: 0 13px; border: 1.5px solid var(--rule); border-radius: 999px; background: rgba(255, 255, 255, 0.55); color: var(--ink); font-size: 14.5px; font-weight: 600; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+.ab-chip:hover { border-color: #1d2238; }
+.ab-chip[aria-pressed="true"] { border-color: #24479e; background: #24479e; color: #fff; }
+.ab-map-card .ab-link { text-decoration-color: #a1352d; }
+.ab-map-sheet :is(a, button):focus-visible, .ab-map-card :is(a, button):focus-visible { outline-color: #24479e; }
+@media (max-width: 560px) {
+  .ab-map-sheet { padding: 8px 8px 10px; transform: none; }
+  .ab-map-title { font-size: 22px; }
+  .ab-map-title span { font-size: 17px; }
+  .ab-map-sub { font-size: 10.5px; }
+  .ab-map-sub span { display: none; }
+  .ab-map-tabs { flex-wrap: nowrap; width: 100%; gap: 10px; }
+  .ab-map-tab { flex: 1; min-width: 0; gap: 9px; min-height: 54px; padding: 5px 10px 5px 5px; }
+  .ab-map-tab b { width: 44px; height: 38px; font-size: 15px; }
+  .ab-map-tab span { font-size: 17px; }
+  .ab-map-tab small { font-size: 10.5px; }
+  /* Names of the "also" areas only when chosen: the card lists them all */
+  .ab-pin.is-also:not(.is-on) span { display: none; }
+  .ab-pin span { font-size: 11.5px; }
+  .ab-pin.is-r span { left: 10px; }
+  .ab-pin.is-l span { right: 10px; }
+  .ab-map-note.is-minor { display: none; }
+  .ab-map-other { gap: 5px; padding: 4px 9px 4px 5px; font-size: 12px; }
+  .ab-map-other svg { width: 16px; height: 16px; }
+  .ab-map-other small { font-size: 9.5px; }
+  .ab-scale small { font-size: 10.5px; }
+  .ab-map-card { padding: 30px 18px 22px; transform: none; }
+}
+@media (min-width: 1000px) { .ab-map-body { grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 44px; align-items: start; } }
+@media (prefers-reduced-motion: reduce) { .ab-ring circle, .ab-ring text, .ab-route, .ab-me i::after { animation: none; } }
 
 /* ── The visiting card, which turns over ── */
 .ab-card-wrap { padding: 92px 0; background: var(--desk-2); }

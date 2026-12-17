@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AboutPhoto, AboutShell, BookLink, CallLink, Faqs, TextLink, WhatsAppLink, otherPages } from "../../components/about/shared";
+import AreaMap from "../../components/about/AreaMap";
 import { ABOUT_PAGES, NUMBERS } from "../../seo/about";
 import { CONTACT, OFFER } from "../../seo/site";
 import "../../styles/about/letter.css";
 
-// About Saraswati Tutorials: a writing desk. A letter to parents on our letterhead, a
-// dictionary page for our name, postcards from Bangalore and Mumbai, rubber stamps for the
-// numbers, a visiting card that turns over, and envelopes for the pages to read next.
+// About Saraswati Tutorials: a writing desk. Two prints and a note in the hero, rubber
+// stamps for the numbers, a letter to parents on our letterhead, a dictionary page for our
+// name, a folded map of the areas we serve, postcards from Bangalore and Mumbai, a visiting
+// card that turns over, and envelopes for the pages to read next.
 
 const page = ABOUT_PAGES["/about-us"];
 const TURNS = ["-2deg", "1.5deg", "-1deg", "2.2deg"];
@@ -25,11 +27,23 @@ function Hero() {
             <a href="#letter" className="ab-plain">Read our letter to parents</a>
           </div>
         </div>
-        <figure className="ab-print">
-          <i className="ab-tape" aria-hidden="true" />
-          <AboutPhoto name={page.photo.name} priority sizes="(min-width: 960px) 500px, 92vw" />
-          <figcaption>{page.photo.caption}</figcaption>
-        </figure>
+        {/* Two prints and a note, laid on the desk */}
+        <div className="ab-collage">
+          <figure className="ab-print">
+            <i className="ab-tape" aria-hidden="true" />
+            <AboutPhoto name={page.photo.name} priority sizes="(min-width: 960px) 480px, 82vw" />
+            <figcaption>{page.photo.caption}</figcaption>
+          </figure>
+          <figure className="ab-print is-small">
+            <AboutPhoto name={page.photo2.name} sizes="(min-width: 960px) 250px, 46vw" />
+            <figcaption>{page.photo2.caption}</figcaption>
+          </figure>
+          <div className="ab-note">
+            <i className="ab-tape" aria-hidden="true" />
+            <p>{page.note.text}</p>
+            <p className="ab-note-sign">{page.note.sign}</p>
+          </div>
+        </div>
       </div>
       <ul className="ab-wrap ab-stamps" aria-label="Saraswati Tutorials in numbers">
         {NUMBERS.map((item, index) => (
@@ -119,7 +133,8 @@ function Postcards() {
     <section className="ab-posts-wrap" aria-labelledby="ab-posts-title">
       <div className="ab-wrap">
         <h2 id="ab-posts-title">Where we teach</h2>
-        <p className="ab-sub">Two cities, one way of working.</p>
+        <p className="ab-sub">Two cities, one way of working. Find your area on our map, then write to either city.</p>
+        <AreaMap />
         <div className="ab-posts">
           {page.cities.map((city) => (
             <article key={city.id} className={`ab-post is-${city.id}`}>

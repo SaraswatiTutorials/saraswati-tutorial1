@@ -2,7 +2,8 @@ import { useId, useRef, useState } from "react";
 
 // One choice out of a row of buttons, with its panel. Arrow keys move between the buttons.
 // Every panel stays in the page, so search engines and AI tools can read them all.
-// Used by the ICSE page and Why Choose Us.
+// Used by the ICSE page, Why Choose Us and the map on About Saraswati Tutorials.
+// pick(index) chooses from code, for example after "Find me" on the map.
 export function usePicker(count, start = 0) {
   const [picked, setPicked] = useState(start);
   const buttons = useRef([]);
@@ -17,6 +18,7 @@ export function usePicker(count, start = 0) {
   };
   return {
     picked,
+    pick: setPicked,
     list: { role: "tablist", onKeyDown },
     tab: (index) => ({
       ref: (node) => { buttons.current[index] = node; },
