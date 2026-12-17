@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Mail, MessageCircl
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import Seo from "../components/seo/Seo";
-import RichText from "../components/seo/RichText";
+import RichText, { plainText } from "../components/seo/RichText";
 import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
 import { feeFrom } from "../seo/fees";
 import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema } from "../seo/site";
@@ -33,7 +33,7 @@ function pageSchema(page) {
       })
     );
   }
-  if (page.faqs.length) schema.push(faqSchema(page.faqs));
+  if (page.faqs.length) schema.push(faqSchema(page.faqs.map((faq) => ({ q: faq.q, a: plainText(faq.a) }))));
   return schema;
 }
 
@@ -86,6 +86,39 @@ function LinkCards({ paths }) {
   );
 }
 
+// table: { head, rows }. The first cell of each row is its heading. Tables with four
+// columns become a list on phones, so nothing is cut off.
+function Table({ table, label }) {
+  const { head, rows } = table;
+  const wide = head.length > 3;
+  return (
+    <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:border-slate-700/60 dark:bg-slate-900/60">
+      <table className="w-full border-collapse text-left text-[14px] sm:text-[15px]" aria-label={label}>
+        <thead className={wide ? "max-sm:sr-only" : ""}>
+          <tr className="bg-slate-50 dark:bg-slate-800/60">
+            {head.map((name, index) => name
+              ? <th key={index} scope="col" className="px-3 py-3 font-black sm:px-4 max-sm:first:pl-4 text-slate-900 dark:text-white">{name}</th>
+              : <td key={index} />)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, ...cells]) => (
+            <tr key={name} className={`border-t border-slate-200/80 dark:border-slate-700/60 ${wide ? "max-sm:block max-sm:px-4 max-sm:py-4" : ""}`}>
+              <th scope="row" className={`py-3.5 pl-4 pr-3 align-top font-bold text-slate-900 dark:text-white ${wide ? "max-sm:block max-sm:p-0" : ""}`}>{name}</th>
+              {cells.map((cell, index) => (
+                <td key={index} className={`px-3 py-3.5 align-top text-slate-600 sm:px-4 dark:text-slate-300 ${wide ? "max-sm:mt-2 max-sm:flex max-sm:justify-between max-sm:gap-6 max-sm:p-0 max-sm:text-right" : "whitespace-nowrap"}`}>
+                  {wide && <span className="shrink-0 text-left font-semibold text-slate-500 dark:text-slate-400 sm:hidden">{head[index + 1]}</span>}
+                  <span>{cell}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ContentSection({ section }) {
   return (
     <section className="rounded-[1.5rem] border border-white/60 bg-white/40 p-6 shadow-sm backdrop-blur-md dark:border-slate-700/60 dark:bg-slate-900/30 dark:shadow-none sm:rounded-[2rem] sm:p-8">
@@ -105,6 +138,7 @@ function ContentSection({ section }) {
           ))}
         </ul>
       )}
+      {section.table && <Table table={section.table} label={section.heading} />}
       {section.links && <LinkCards paths={section.links} />}
     </section>
   );
@@ -245,7 +279,7 @@ export default function SeoPage() {
                 <LinkCards paths={page.related} />
               </section>
             )}
-            <p className="text-xs font-semibold text-slate-400">Last updated {formatDate(CONTENT_UPDATED)}</p>
+            <p className="text-xs font-semibold text-slate-400">Last updated {formatDate(page.updated || CONTENT_UPDATED)}</p>
           </div>
           <AtAGlance page={page} />
         </div>

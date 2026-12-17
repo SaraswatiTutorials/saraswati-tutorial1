@@ -1,4 +1,4 @@
-// Building blocks shared by the Resources pages: page frame, hero, taped photo, the
+// Building blocks shared by the Resources pages and the Boards comparison: page frame, hero, taped photo, the
 // pencil that draws the margin line, questions and the closing notebook cover.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -21,8 +21,10 @@ function useCity() {
   return city;
 }
 
-export function DeskPage({ children }) {
-  const city = useCity();
+// city: for pages about one city, whichever site they are opened on
+export function DeskPage({ children, city: fixedCity }) {
+  const siteCity = useCity();
+  const city = fixedCity || siteCity;
   return (
     <div className="desk-site min-h-screen bg-white dark:bg-[#141b27]">
       <SiteHeader city={city} />

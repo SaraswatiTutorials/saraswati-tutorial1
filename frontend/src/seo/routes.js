@@ -24,7 +24,9 @@ export const SEO_PATHS = [
   "/home-tuition-yelahanka",
 ];
 
-// Pages of the Boards menu (content in ./boards.js)
+// Pages of the Boards menu (content in ./boards.js): one for each board, and the page
+// that compares them.
+export const BOARDS_HUB_PATH = "/boards";
 export const BOARD_PATHS = [
   "/cbse-tuition-bangalore",
   "/icse-tuition-bangalore",
@@ -54,6 +56,7 @@ export const FOOTER_SERVICE_LINKS = [
   { path: "/ib-tuition-bangalore", label: "IB Tuition" },
   { path: "/karnataka-state-board-tuition-bangalore", label: "SSLC and PUC Tuition" },
   { path: "/nios-tuition-bangalore", label: "NIOS Tuition" },
+  { path: "/boards", label: "Boards Compared" },
   { path: "/online-tuition-bangalore", label: "Online Tuition" },
 ];
 

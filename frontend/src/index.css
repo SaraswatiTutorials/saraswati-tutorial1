@@ -3,6 +3,7 @@
 @import "@fontsource/kalam/latin-700.css";
 @import "@fontsource/kalam/devanagari-400.css";
 @import "./styles/desk.css";
+@import "./styles/boards.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

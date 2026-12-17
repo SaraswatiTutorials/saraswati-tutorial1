@@ -7,12 +7,26 @@ export const readMinutes = (content = "") => Math.max(1, Math.ceil(stripHtml(con
 export function formatBlogDate(value, month = "short") {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month, year: "numeric" });
+  // Always Indian time, so the prerendered page and the browser show the same day
+  return date.toLocaleDateString("en-IN", { day: "numeric", month, year: "numeric", timeZone: "Asia/Kolkata" });
 }
 
 export function getExcerpt(content = "", length = 180) {
   const text = stripHtml(content);
   return text.length <= length ? text : `${text.slice(0, length).replace(/\s+\S*$/, "")}...`;
+}
+
+// For lists. Prerendered pages carry a short version of each post (see listItem) without
+// its full text.
+export const minutesOf = (blog) => blog.minutes || readMinutes(blog.content);
+export const excerptOf = (blog) => blog.excerpt || getExcerpt(blog.content, 230);
+export const listItem = ({ _id, slug, title, author, createdAt, content }) => ({ _id, slug, title, author, createdAt, minutes: readMinutes(content), excerpt: getExcerpt(content, 230) });
+
+// Three posts to read after this one, from the same topic first
+export function readNext(blog, allBlogs) {
+  const others = allBlogs.filter((item) => item.slug !== blog.slug);
+  const same = others.filter((item) => topicOf(item) === topicOf(blog));
+  return [...same, ...others.filter((item) => !same.includes(item))].slice(0, 3);
 }
 
 export const blogPath = (blog) => `/blogs/${blog.slug || blog._id}`;

@@ -5,11 +5,19 @@ import Doodle from "../components/resources/Doodle";
 import { DeskCover, DeskHero, DeskPage, DeskTabs, Photo } from "../components/resources/Desk";
 import { PHOTOS } from "../components/resources/photos";
 import { API_BASE } from "../config";
-import { BLOG_TOPICS, blogPath, formatBlogDate, getExcerpt, readMinutes, stripHtml, topicOf } from "../utils/blog";
+import { BLOG_TOPICS, blogPath, excerptOf, formatBlogDate, minutesOf, stripHtml, topicOf } from "../utils/blog";
+import { pageData } from "../utils/pageData";
+import { absoluteUrl, breadcrumbSchema, organizationSchema } from "../seo/site";
 
 // Resources > Educational Blogs. Articles are written in the blog editor (/admin/blogs)
 // and listed here like the index page of a school notebook.
 const PAGE_SIZE = 12;
+
+const SCHEMA = [
+  organizationSchema(),
+  breadcrumbSchema([{ name: "Home", path: "/" }, { name: "Educational Blogs", path: "/blogs" }]),
+  { "@context": "https://schema.org", "@type": "Blog", "@id": `${absoluteUrl("/blogs")}#blog`, name: "Saraswati Tutorials Educational Blogs", url: absoluteUrl("/blogs"), inLanguage: "en-IN", publisher: { "@id": `${absoluteUrl("/")}#organization` } },
+];
 
 const SCATTER = [
   { name: "specs", style: { width: 118, left: "43%", bottom: 22, transform: "rotate(-9deg)", opacity: 0.6 } },
@@ -32,8 +40,8 @@ function LatestSpread({ blogs }) {
         <h2 className="mt-3 text-[26px] font-extrabold leading-[1.18] tracking-tight sm:text-[33px]">
           <Link to={blogPath(first)} className="decoration-[3px] underline-offset-[6px] hover:underline" style={{ textDecorationColor: "var(--red)" }}>{first.title}</Link>
         </h2>
-        <p className="mt-4 text-[16.5px] leading-relaxed" style={{ color: "var(--ink-2)" }}>{getExcerpt(first.content, 230)}</p>
-        <p className="mt-4 text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{formatBlogDate(first.createdAt)}, {readMinutes(first.content)} min read</p>
+        <p className="mt-4 text-[16.5px] leading-relaxed" style={{ color: "var(--ink-2)" }}>{excerptOf(first)}</p>
+        <p className="mt-4 text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{formatBlogDate(first.createdAt)}, {minutesOf(first)} min read</p>
         <Link to={blogPath(first)} className="desk-button mt-7 self-start">Read the article</Link>
       </article>
       <div>
@@ -44,7 +52,7 @@ function LatestSpread({ blogs }) {
               <h3 className="text-[18.5px] font-bold leading-snug">
                 <Link to={blogPath(blog)} className="decoration-2 underline-offset-4 hover:underline" style={{ textDecorationColor: "var(--red)" }}>{blog.title}</Link>
               </h3>
-              <p className="mt-1.5 text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{topicOf(blog).label}, {readMinutes(blog.content)} min read</p>
+              <p className="mt-1.5 text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{topicOf(blog).label}, {minutesOf(blog)} min read</p>
             </li>
           ))}
         </ul>
@@ -73,13 +81,14 @@ function Topics({ counts, topic, onPick }) {
   );
 }
 
+// Rows past the limit are in the page but hidden, so search engines find every article
 function IndexPage({ blogs, total, limit, onMore }) {
-  const shown = blogs.slice(0, limit);
+  const shown = Math.min(blogs.length, limit);
   return (
     <>
       <div className="desk-sheet mt-6 rounded-sm">
         <p className="desk-hand border-b px-5 py-3 text-center text-[27px] font-bold leading-snug" style={{ borderColor: "var(--rule)" }}>Index</p>
-        {shown.length === 0 ? (
+        {shown === 0 ? (
           <div className="px-6 py-14 text-center">
             <p className="text-[19px] font-bold">No article matches that</p>
             <p className="mt-2" style={{ color: "var(--ink-2)" }}>Try a shorter word, or choose All topics.</p>
@@ -96,16 +105,16 @@ function IndexPage({ blogs, total, limit, onMore }) {
               </tr>
             </thead>
             <tbody>
-              {shown.map((blog, index) => (
-                <tr key={blog._id}>
+              {blogs.map((blog, index) => (
+                <tr key={blog._id} hidden={index >= limit}>
                   <td className="is-no desk-hand !text-[20px]" style={{ color: "var(--pen)" }}>{index + 1}</td>
                   <td className="is-title">
                     <Link to={blogPath(blog)}>{blog.title}</Link>
-                    <span className="is-meta">{topicOf(blog).label}, {formatBlogDate(blog.createdAt)}, {readMinutes(blog.content)} min</span>
+                    <span className="is-meta">{topicOf(blog).label}, {formatBlogDate(blog.createdAt)}, {minutesOf(blog)} min</span>
                   </td>
                   <td className="is-wide">{topicOf(blog).label}</td>
                   <td className="is-wide whitespace-nowrap tabular-nums">{formatBlogDate(blog.createdAt)}</td>
-                  <td className="is-wide whitespace-nowrap tabular-nums">{readMinutes(blog.content)} min</td>
+                  <td className="is-wide whitespace-nowrap tabular-nums">{minutesOf(blog)} min</td>
                 </tr>
               ))}
             </tbody>
@@ -113,8 +122,8 @@ function IndexPage({ blogs, total, limit, onMore }) {
         )}
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-[15px] font-semibold" style={{ color: "var(--ink-2)" }} aria-live="polite">Showing {shown.length} of {blogs.length}{blogs.length < total ? ` (${total} in all)` : ""}</p>
-        {shown.length < blogs.length && <button type="button" className="desk-button is-quiet" onClick={onMore}>Turn the page</button>}
+        <p className="text-[15px] font-semibold" style={{ color: "var(--ink-2)" }} aria-live="polite">Showing {shown} of {blogs.length}{blogs.length < total ? ` (${total} in all)` : ""}</p>
+        {shown < blogs.length && <button type="button" className="desk-button is-quiet" onClick={onMore}>Turn the page</button>}
       </div>
     </>
   );
@@ -134,15 +143,16 @@ function Waiting() {
 }
 
 export default function BlogPage() {
-  const [blogs, setBlogs] = useState([]);
-  const [status, setStatus] = useState("loading");
+  const [blogs, setBlogs] = useState(() => pageData("/blogs")?.blogs || []);
+  const [status, setStatus] = useState(blogs.length ? "ready" : "loading");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [params, setParams] = useSearchParams();
   const topic = BLOG_TOPICS.some((item) => item.id === params.get("topic")) ? params.get("topic") : "";
 
   const load = useCallback(() => {
-    setStatus("loading");
+    // Articles already on screen stay there while the newest list loads
+    setStatus((now) => (now === "ready" ? now : "loading"));
     fetch(`${API_BASE}/blogs`)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -154,7 +164,7 @@ export default function BlogPage() {
       })
       .catch((error) => {
         console.error("Blog fetch error:", error);
-        setStatus("failed");
+        setStatus((now) => (now === "ready" ? now : "failed"));
       });
   }, []);
   useEffect(load, [load]);
@@ -166,7 +176,7 @@ export default function BlogPage() {
   };
 
   const counts = useMemo(() => blogs.reduce((all, blog) => ({ ...all, [topicOf(blog).id]: (all[topicOf(blog).id] || 0) + 1 }), {}), [blogs]);
-  const searchable = useMemo(() => blogs.map((blog) => ({ blog, text: `${blog.title} ${blog.author || ""} ${stripHtml(blog.content)}`.toLowerCase() })), [blogs]);
+  const searchable = useMemo(() => blogs.map((blog) => ({ blog, text: `${blog.title} ${blog.author || ""} ${blog.content ? stripHtml(blog.content) : blog.excerpt}`.toLowerCase() })), [blogs]);
   const found = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return searchable.filter(({ blog, text }) => (!topic || topicOf(blog).id === topic) && words.every((word) => text.includes(word))).map(({ blog }) => blog);
@@ -178,6 +188,7 @@ export default function BlogPage() {
         title="Educational Blogs for Parents & Students | Saraswati Tutorials"
         description="Articles on choosing a home tutor, study habits, board exams and learning at home, written for parents and students by the Saraswati Tutorials team."
         path="/blogs"
+        schema={SCHEMA}
       />
       <DeskHero
         page="Blogs"
