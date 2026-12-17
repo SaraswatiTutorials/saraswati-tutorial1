@@ -8,9 +8,9 @@
 // no invented numbers, schools, reviews or promises. In paragraphs, [text](/path)
 // becomes a link.
 import { feeFrom, rupees } from "./fees.js";
-import { BOARD_PAGES } from "./boards.js";
+import { BOARD_PAGES, BOARDS_HUB } from "./boards.js";
 import { ABOUT_PAGES } from "./about.js";
-import { BOARD_PATHS, SEO_PATHS } from "./routes.js";
+import { BOARD_PATHS, BOARDS_HUB_PATH, SEO_PATHS } from "./routes.js";
 
 export const CONTENT_UPDATED = "2026-12-10";
 
@@ -29,6 +29,17 @@ export const FEES = {
   class10IB: from("10", "IB"),
   class10IGCSE: from("10", "IGCSE"),
 };
+
+// Fee tables: the lowest monthly fee in each group of classes
+const CLASS_GROUPS = [
+  ["Classes 1 to 5", ["1", "2", "3", "4", "5"]],
+  ["Classes 6 to 8", ["6", "7", "8"]],
+  ["Classes 9 and 10", ["9", "10"]],
+  ["Classes 11 and 12", ["11", "12"]],
+];
+const lowest = (grades, curriculum, online) => rupees(Math.min(...grades.map((grade) => feeFrom(grade, curriculum, online))));
+const fromFee = (...group) => `from\u00a0${lowest(...group)}`;
+const FEE_NOTE = "These are the lowest monthly fees for one student. Your own fee depends on the plan, 3 or 5 days a week, and 1, 1.5 or 2 hours a class. The [Plans section](/#plans) shows the exact figure.";
 
 const HOME_CRUMB = { name: "Home", path: "/" };
 const SERVICES_CRUMB = { name: "Tuition Services", path: "/tuition-services" };
@@ -499,10 +510,11 @@ const classBoardPages = [
     path: "/online-tuition-bangalore",
     kind: "mode",
     linkLabel: "Online Tuition",
-    title: "Online Tuition Classes in Bangalore | One-to-One Tutors",
-    description: `Live one-to-one online tuition with Bangalore tutors for Classes 1–12 and all boards, about 30% cheaper than home tuition. Class 10 from ${FEES.class10Online} a month.`,
+    updated: "2026-12-16",
+    title: "Best Online Tuition in Bangalore | One-to-One Live Classes",
+    description: `How to choose the best online tuition in Bangalore, with fees by class and board. Live one-to-one classes for Classes 1–12. Class 10 from ${FEES.class10Online} a month.`,
     eyebrow: "Online tuition",
-    h1: "Online Tuition Classes in Bangalore",
+    h1: "One-to-One Online Tuition in Bangalore",
     intro: [
       "Online tuition at Saraswati Tutorials is live and one-to-one: the same tutor teaches your child every class, on a video call, at a time you agree on. Online tutors come from the same panel as home tutors and are chosen the same way, for your child's class, board and subjects.",
     ],
@@ -513,6 +525,26 @@ const classBoardPages = [
       { label: "Class 12 from", value: `${FEES.class12Online} a month online (${FEES.class12} at home)` },
     ],
     sections: [
+      {
+        heading: "How to choose the best online tuition in Bangalore",
+        paragraphs: ["Ask these six questions before you join any online class, ours or anyone else's:"],
+        list: [
+          "How many students are in the class? With one student, the tutor can stop the moment something is unclear.",
+          "Will the same tutor come every time? A tutor who taught last week's chapter knows where your child got stuck.",
+          "Has the tutor taught this board? An [IB](/ib-tuition-bangalore) or [IGCSE](/igcse-tuition-bangalore) paper is set very differently from a [CBSE](/cbse-tuition-bangalore) or [ICSE](/icse-tuition-bangalore) paper.",
+          "Is there a demo class? Watch whether your child talks and solves, or only listens.",
+          "Can you see a record? You should know which classes happened and which topics were covered.",
+          "Is the monthly fee clear, with the days and hours written down?",
+        ],
+      },
+      {
+        heading: "Online tuition fees by class and board",
+        paragraphs: [FEE_NOTE],
+        table: {
+          head: ["Class", "CBSE, ICSE or State Board", "IGCSE", "IB"],
+          rows: CLASS_GROUPS.map(([name, grades]) => [name, ...["CBSE", "IGCSE", "IB"].map((board) => fromFee(grades, board, true))]),
+        },
+      },
       {
         heading: "When online tuition makes sense",
         list: [
@@ -533,6 +565,14 @@ const classBoardPages = [
     ],
     faqs: [
       {
+        q: "Which is the best online tuition in Bangalore?",
+        a: "The best online tuition is the one where your child gets a tutor who knows the board, teaches one-to-one and keeps the same timing every week. No official body ranks online tuition, so compare two or three options with a demo class. At Saraswati Tutorials you see up to three tutor profiles and take a demo class before you confirm.",
+      },
+      {
+        q: "How much does online tuition cost in Bangalore?",
+        a: `With Saraswati Tutorials, one-to-one online tuition starts from ${lowest(["1", "2", "3", "4", "5"], "CBSE", true)} a month for Classes 1 to 5, ${FEES.class10Online} for Class 10 and ${FEES.class12Online} for Class 12 (CBSE, ICSE or State Board). IGCSE and IB cost more.`,
+      },
+      {
         q: "Is online tuition cheaper than home tuition?",
         a: `Yes. For the same plan and schedule, online classes cost about 30% less. For example, Class 10 starts from ${FEES.class10Online} a month online, against ${FEES.class10} at home.`,
       },
@@ -545,7 +585,7 @@ const classBoardPages = [
         a: "A laptop or tablet with a camera and microphone, a stable internet connection and a quiet place to sit. A notebook kept only for tuition makes revision easier.",
       },
     ],
-    related: ["/class-10-tuition-bangalore", "/class-12-tuition-bangalore", "/maths-home-tuition-bangalore", "/areas-we-serve"],
+    related: ["/tuition-services", "/boards", "/class-10-tuition-bangalore", "/class-12-tuition-bangalore"],
     crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Online Tuition", path: "/online-tuition-bangalore" }],
     service: { serviceType: "Online tuition", audience: "Students in Classes 1 to 12 and degree courses", feeClass: "3", online: true },
   },
@@ -904,19 +944,20 @@ const areaPages = [
 // Hubs and About ----------------------------------------------------------------------
 
 const AREA_PATHS = areaPages.map((page) => page.path);
-const CLASS_BOARD_PATHS = [...classBoardPages.map((page) => page.path), ...BOARD_PATHS];
+const CLASS_BOARD_PATHS = [...classBoardPages.map((page) => page.path), ...BOARD_PATHS, BOARDS_HUB_PATH];
 
 const hubPages = [
   {
     path: "/tuition-services",
     kind: "hub",
     linkLabel: "All Tuition Services",
-    title: "Tuition Services in Bangalore: Subjects, Classes & Boards",
-    description: `Saraswati Tutorials tuition services in Bangalore: subjects, Classes 1–12 and degree courses, every board, at home or online. From ${FEES.primary} a month.`,
+    updated: "2026-12-16",
+    title: "Best Tuition in Bangalore | Home & Online Tutors, Fees",
+    description: `Choosing the best tuition in Bangalore: home tutor, online class or coaching centre compared, with monthly fees by class. One-to-one from ${FEES.class10Online} online for Class 10.`,
     eyebrow: "Tuition services",
-    h1: "Home Tuition Services in Bangalore",
+    h1: "Tuition in Bangalore for Every Class and Board",
     intro: [
-      "Saraswati Tutorials arranges one-to-one tutors for school and college students in Bangalore, at home or online. Use this page to find the subject, class or board you need. Each page explains what the tutor covers, how classes run, and what they cost.",
+      "Saraswati Tutorials arranges one-to-one tutors for school and college students in Bangalore, at home or online. This page helps you choose between a home tutor, an online class and a coaching centre, shows our fees, and links to every subject, class and board we teach.",
     ],
     glance: [
       { label: "Classes", value: "1 to 12 and degree courses" },
@@ -925,12 +966,42 @@ const hubPages = [
       SCHEDULE_FACT,
     ],
     sections: [
+      {
+        heading: "How to choose the best tuition in Bangalore",
+        list: [
+          "Start with the board and the class. A tutor who has taught [your child's board](/boards) knows how its papers are set and marked.",
+          "Look at the distance. In Bangalore traffic, a tutor who lives close by is more likely to be on time through the year.",
+          "Take a demo class. Your child should do most of the writing, and the tutor should find out what is weak before teaching.",
+          "Ask who keeps track. You should be able to see which classes happened and what was taught.",
+          "Compare the fee for the same number of hours. A low monthly fee for three short classes may cost more per hour than it looks.",
+        ],
+      },
+      {
+        heading: "Home tutor, online class or coaching centre?",
+        paragraphs: ["All three can work. The right one depends on your child, your area and the time you have. We arrange the first two; we do not run a coaching centre."],
+        table: {
+          head: ["", "Home tutor", "Online class", "Coaching centre"],
+          rows: [
+            ["Students", "One", "One", "A batch"],
+            ["Timing", "Agreed with you", "Agreed with you", "Fixed by the centre"],
+            ["Who travels", "The tutor", "Nobody", "Your child"],
+            ["Speed of teaching", "Your child's", "Your child's", "The batch's"],
+            ["Suits", "Younger children, and students who need someone beside them", "Late hours, far-off areas and rare subjects", "Students who like a group and keep up easily"],
+          ],
+        },
+      },
+      {
+        heading: "Tuition fees in Bangalore by class",
+        paragraphs: [`${FEE_NOTE} The table is for CBSE, ICSE, State Board and NIOS. IGCSE and IB cost more, and their fees are on the [IGCSE](/igcse-tuition-bangalore) and [IB](/ib-tuition-bangalore) pages.`],
+        table: {
+          head: ["Class", "Home tuition", "Online tuition"],
+          rows: [...CLASS_GROUPS, ["Degree courses", ["Degree Courses"]]].map(([name, grades]) => [name, fromFee(grades, "CBSE", false), fromFee(grades, "CBSE", true)]),
+        },
+      },
       { heading: "Subjects", paragraphs: ["Tutors are available for school and college subjects, from maths and the sciences to languages, commerce and computer science. The most requested have their own pages:"], links: ALL_SUBJECTS },
       {
         heading: "Classes and boards",
-        paragraphs: [
-          `We cover every class from 1 to 12 and degree courses. Home tuition starts from ${FEES.primary} a month for Classes 1 to 5, ${FEES.class6} for Class 6, ${FEES.class10} for Class 10, ${FEES.class12} for Class 12 and ${FEES.degree} for degree courses (CBSE, ICSE or State Board). IGCSE and IB cost more, and online classes about 30% less.`,
-        ],
+        paragraphs: ["We cover every class from 1 to 12 and degree courses. Each board has its own page with the pattern of its exam paper, dates and fees."],
         links: CLASS_BOARD_PATHS,
       },
       {
@@ -942,10 +1013,27 @@ const hubPages = [
       PLANS_SECTION,
       HOW_IT_WORKS,
     ],
-    faqs: [],
-    related: ["/areas-we-serve", "/about-us", "/online-tuition-bangalore"],
+    faqs: [
+      {
+        q: "Which is the best tuition in Bangalore?",
+        a: "There is no official ranking of tuition in Bangalore. The best one for your child is a tutor who knows the board, lives close enough to be regular, and explains in a way your child understands. Take a demo class with two or three and compare. Saraswati Tutorials sends up to three tutor profiles and arranges the demo class.",
+      },
+      {
+        q: "How much does home tuition cost in Bangalore?",
+        a: `With Saraswati Tutorials, one-to-one home tuition starts from ${FEES.primary} a month for Classes 1 to 5, ${FEES.class10} for Class 10 and ${FEES.class12} for Class 12 (CBSE, ICSE or State Board). Online classes cost about 30% less.`,
+      },
+      {
+        q: "Is home tuition better than coaching classes?",
+        a: "Home tuition is better when a child is shy about asking, has gaps from earlier classes, or cannot spend time on travel. A coaching class can suit a student who enjoys a group and already keeps up in school.",
+      },
+      {
+        q: "Do you have home tutors near me?",
+        a: "We match tutors by the distance to your home, across Bangalore. Our busiest areas are Marathahalli, Whitefield, Bellandur and Sarjapur Road. If no tutor can reach you, we offer one-to-one online classes. See [all areas](/areas-we-serve).",
+      },
+    ],
+    related: ["/online-tuition-bangalore", "/areas-we-serve", "/boards", "/about-us"],
     crumbs: [HOME_CRUMB, SERVICES_CRUMB],
-    service: null,
+    service: { serviceType: "Home tuition and online tuition", audience: "Students in Classes 1 to 12 and degree courses", feeClass: "3" },
   },
   {
     path: "/areas-we-serve",
@@ -995,4 +1083,4 @@ if (missing.length || extra.length) {
 }
 
 // Every page a link card can point to
-export const LINK_PAGES = { ...SEO_PAGES, ...BOARD_PAGES, ...ABOUT_PAGES };
+export const LINK_PAGES = { ...SEO_PAGES, ...BOARD_PAGES, [BOARDS_HUB_PATH]: BOARDS_HUB, ...ABOUT_PAGES };

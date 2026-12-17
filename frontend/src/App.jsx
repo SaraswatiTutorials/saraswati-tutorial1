@@ -7,7 +7,7 @@ import MumbaiPage from "./pages/MumbaiPage";
 import ParentOnboarding from "./pages/ParentOnboarding";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import { NoIndex, SiteDefaults } from "./components/seo/Seo";
-import { ABOUT_PATHS, BOARD_PATHS, RESOURCE_PATHS, SEO_PATHS } from "./seo/routes";
+import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { APP_SHELL_CLASS } from "./appShell";
 
 
@@ -80,6 +80,7 @@ const BOARD_COMPONENTS = {
   "/karnataka-state-board-tuition-bangalore": lazyPage(() => import("./pages/boards/KarnatakaPage")),
   "/nios-tuition-bangalore": lazyPage(() => import("./pages/boards/NiosPage")),
 };
+const BoardsCompare = lazyPage(() => import("./pages/BoardsCompare"));
 // Resources menu (content in seo/resources.js)
 const StudyTips = lazyPage(() => import("./pages/StudyTips"));
 const ExamPreparation = lazyPage(() => import("./pages/ExamPreparation"));
@@ -90,6 +91,8 @@ const ABOUT_COMPONENTS = {
   "/our-approach": lazyPage(() => import("./pages/about/OurApproachPage")),
   "/why-choose-us": lazyPage(() => import("./pages/about/WhyChooseUsPage")),
 };
+// Tutors menu (content in seo/tutors.js): one plain layout for all three pages
+const TutorPage = lazyPage(() => import("./pages/TutorPage"));
 
 // Pages that arrive prerendered (scripts/prerender.mjs): main.jsx downloads their code
 // before React starts, so the prerendered HTML is swapped for an identical page.
@@ -97,7 +100,11 @@ export function preloadRoute(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (RESOURCE_PATHS.includes(path)) return RESOURCE_COMPONENTS[path].preload();
   if (ABOUT_PATHS.includes(path)) return ABOUT_COMPONENTS[path].preload();
+  if (TUTOR_PATHS.includes(path)) return TutorPage.preload();
+  if (path === BOARDS_HUB_PATH) return BoardsCompare.preload();
   if (BOARD_PATHS.includes(path)) return BOARD_COMPONENTS[path].preload();
+  if (path === "/blogs") return BlogPage.preload();
+  if (path.startsWith("/blogs/")) return BlogDetail.preload();
   return SEO_PATHS.includes(path) ? SeoPage.preload() : Promise.resolve();
 }
 
@@ -176,6 +183,7 @@ export default function App() {
             <Route key={path} path={path} element={<SeoPage />} />
           ))}
 
+          <Route path={BOARDS_HUB_PATH} element={<BoardsCompare />} />
           {BOARD_PATHS.map((path) => {
             const Board = BOARD_COMPONENTS[path];
             return <Route key={path} path={path} element={<Board />} />;
@@ -190,6 +198,7 @@ export default function App() {
             const AboutPage = ABOUT_COMPONENTS[path];
             return <Route key={path} path={path} element={<AboutPage />} />;
           })}
+          {TUTOR_PATHS.map((path) => <Route key={path} path={path} element={<TutorPage />} />)}
 
           <Route path="/blogs" element={<BlogPage />} />
           <Route path="/blogs/:slug" element={<BlogDetail />} />

@@ -301,6 +301,7 @@
 .desk-index td { padding: 15px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; font-size: 15px; }
 .desk-index td + td, .desk-index th + th { border-left: 1px solid var(--rule); }
 .desk-index tr { position: relative; }
+.desk-index tr[hidden] { display: none !important; }
 .desk-index tbody tr:hover { background: color-mix(in srgb, var(--marker) 34%, transparent); }
 .desk-index a { font-size: 16.5px; font-weight: 700; line-height: 1.4; color: var(--ink); }
 .desk-index a::after { content: ""; position: absolute; inset: 0; }
@@ -351,6 +352,7 @@
 /* ── Resources menu in the site header ── */
 .desk-menu { background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -18px rgba(23, 34, 59, 0.38); }
 .desk-menu-item { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 12px 10px 10px; border-radius: 12px; transition: background-color 0.18s; }
+.desk-menu-item.is-plain { grid-template-columns: minmax(0, 1fr); padding: 10px 14px; }
 .desk-menu-item:focus-visible, .desk-menu-item[aria-current="page"] { background: var(--desk); }
 @media (hover: hover) { .desk-menu-item:hover { background: var(--desk); } }
 .desk-menu-item img { display: block; width: 84px; height: 63px; border: 4px solid #fff; border-radius: 2px; object-fit: cover; box-shadow: 0 1px 2px rgba(23, 34, 59, 0.25), 0 6px 12px -6px rgba(23, 34, 59, 0.45); transform: rotate(var(--tilt, -2deg)); transition: transform 0.25s; }

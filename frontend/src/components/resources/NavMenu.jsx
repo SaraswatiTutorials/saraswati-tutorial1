@@ -1,5 +1,5 @@
-// A menu with photos in the site header: a dropdown on wide screens, a folding list in
-// the mobile menu. Used for Boards and Resources.
+// A menu in the site header, with a photo for each page or without: a dropdown on wide
+// screens, a folding list in the mobile menu. Used for Boards, Resources, About Us and Tutors.
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
@@ -13,11 +13,11 @@ function Items({ links, onPick }) {
       key={link.to}
       to={link.to}
       onClick={onPick}
-      className="desk-menu-item"
+      className={`desk-menu-item${link.photo ? "" : " is-plain"}`}
       style={{ "--tilt": index % 2 ? "1.8deg" : "-2deg" }}
       aria-current={onPage(pathname, link.to) ? "page" : undefined}
     >
-      <img src={link.photo} alt="" width="84" height="63" loading="lazy" />
+      {link.photo && <img src={link.photo} alt="" width="84" height="63" loading="lazy" />}
       <span>
         <strong>{link.title}</strong>
         <small>{link.text}</small>

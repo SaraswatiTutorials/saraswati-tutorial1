@@ -1,14 +1,17 @@
 // Runs after `vite build` and the SSR build of src/entry-server.jsx (see the "build"
 // script in package.json). It writes:
 //   dist/home.html            the home page, prerendered (served at / by vercel.json)
-//   dist/<page>.html          each tuition, board, area, About and Resources page, prerendered
+//   dist/<page>.html          each tuition, board, area, About Us, Tutors and Resources page, prerendered
+//   dist/blogs.html           the blog list, and dist/blogs/<slug>.html each article, with
+//                             the text the live API had at build time
 //   dist/app.html             the plain app shell for every other route and for the
 //                             mumbai. and tnc. subdomains (unchanged behaviour)
 //   dist/sitemap.xml          every public page, with blog posts from the live API
 //   dist/llms.txt             a plain-text summary for AI assistants
 // and checks each prerendered page: one <h1>, one canonical URL, a title, a meta
 // description and valid JSON-LD. Any failure stops the build, so a broken page is
-// never deployed (Vercel keeps the previous deployment).
+// never deployed (Vercel keeps the previous deployment). Blog pages are the exception:
+// if the API or an article has a problem, that page loads in the browser as before.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,7 +21,7 @@ const dist = path.join(root, "dist");
 const serverDir = path.join(root, "dist-ssr");
 
 const server = await import(pathToFileURL(path.join(serverDir, "entry-server.js")).href);
-const { render, PAGE_SOURCES, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
+const { render, PAGE_SOURCES, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, listItem, readNext, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
 
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
 const SEO_START = "<!-- seo:start";
@@ -72,47 +75,85 @@ function checkPage(pagePath, html) {
 // 1. The plain shell for client-rendered routes, then the prerendered pages
 await fs.writeFile(path.join(dist, "app.html"), template);
 
-const pages = ["/", ...SEO_PATHS, ...BOARD_PATHS, ...RESOURCE_PATHS, ...ABOUT_PATHS];
-for (const pagePath of pages) {
-  const { html, head } = render(pagePath);
+async function writePage(pagePath, data = null) {
+  const { html, head } = render(pagePath, data);
+  // "<" is escaped, so nothing in an article can close the script tag
+  const script = data ? `\n  <script>window.__PAGE_DATA__ = ${JSON.stringify(data).replace(/</g, "\\u003c")}</script>` : "";
   const page = (template.slice(0, seoStart) + head + template.slice(seoEnd + SEO_END.length))
+    // A function, so "$" in the page text is never read as a replacement pattern
     // After index.css, in the order the app adds them
     .replace("</head>", () => `${stylesOf(pagePath)}\n  </head>`)
-    // A function, so "$" in the page text is never read as a replacement pattern
-    .replace(ROOT, () => `<div id="root">${html}</div>`);
+    .replace(ROOT, () => `<div id="root">${html}</div>${script}`);
   checkPage(pagePath, page);
   await fs.writeFile(fileOf(pagePath), page);
 }
+
+const BOARD_MENU_PATHS = [BOARDS_HUB_PATH, ...BOARD_PATHS];
+const pages = ["/", ...SEO_PATHS, ...BOARD_MENU_PATHS, ...RESOURCE_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS];
+for (const pagePath of pages) await writePage(pagePath);
 // "/" is served from home.html on the main domain and app.html on the subdomains
 // (vercel.json), so there must be no index.html for the CDN to pick first.
 await fs.rm(path.join(dist, "index.html"));
 console.log(`prerender: ${pages.length} pages written`);
 
-// 2. sitemap.xml: prerendered pages, other public pages, and blog posts
+// 2. The blog list and every article. The live server may be asleep, so it gets time.
+async function loadBlogs(tries = 3) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const response = await fetch(`${LIVE_API_BASE}/blogs`, { signal: AbortSignal.timeout(60000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const list = await response.json();
+      return (Array.isArray(list) ? list : []).filter((blog) => blog?.title && typeof blog.slug === "string" && blog.slug.trim());
+    } catch (error) {
+      if (attempt >= tries) {
+        console.warn(`prerender: blog posts left out (${error.message})`);
+        return [];
+      }
+    }
+  }
+}
+
+// A page has one <h1>, its title. Scripts would not run in the app, so they don't here.
+const articleHtml = (content = "") => String(content).replace(/<script\b[\s\S]*?(<\/script>|$)/gi, "").replace(/<(\/?)h1\b/gi, "<$1h2");
+
+const blogs = await loadBlogs();
+let articles = 0;
+if (blogs.length) {
+  const writeBlogPage = async (pagePath, data) => {
+    try {
+      await writePage(pagePath, { path: pagePath, ...data });
+      return 1;
+    } catch (error) {
+      console.warn(`prerender: ${pagePath} will load in the browser instead (${error.message})`);
+      return 0;
+    }
+  };
+  await fs.mkdir(path.join(dist, "blogs"), { recursive: true });
+  await writeBlogPage("/blogs", { blogs: blogs.map(listItem) });
+  for (const blog of blogs) {
+    if (!/^[a-z0-9-]+$/i.test(blog.slug)) continue;
+    articles += await writeBlogPage(`/blogs/${blog.slug}`, { blog: { ...blog, content: articleHtml(blog.content) }, more: readNext(blog, blogs).map(listItem) });
+  }
+}
+console.log(`prerender: ${articles} of ${blogs.length} articles written`);
+
+// 3. sitemap.xml: prerendered pages, other public pages, and blog posts
 const xml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const lastmodOf = (pagePath) => {
   if (RESOURCE_PATHS.includes(pagePath)) return RESOURCES_UPDATED;
+  if (BOARD_MENU_PATHS.includes(pagePath)) return BOARDS_UPDATED;
   if (ABOUT_PATHS.includes(pagePath)) return ABOUT_UPDATED;
-  return BOARD_PATHS.includes(pagePath) ? BOARDS_UPDATED : CONTENT_UPDATED;
+  if (TUTOR_PATHS.includes(pagePath)) return TUTORS_UPDATED;
+  return SEO_PAGE_LIST.find((page) => page.path === pagePath)?.updated || CONTENT_UPDATED;
 };
 const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: lastmodOf(pagePath) }));
 for (const pagePath of ["/parent-enquiry", "/tutor-verification", "/blogs", "/testimonials", "/terms-conditions", "/privacy-policy", "/disclaimer"]) {
   entries.push({ loc: urlOf(pagePath) });
 }
 
-let blogs = [];
-try {
-  const response = await fetch(`${LIVE_API_BASE}/blogs`, { signal: AbortSignal.timeout(20000) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const list = await response.json();
-  blogs = (Array.isArray(list) ? list : []).filter((blog) => blog && typeof blog.slug === "string" && blog.slug.trim());
-  for (const blog of blogs) {
-    const lastmod = String(blog.updatedAt || blog.createdAt || "").slice(0, 10);
-    entries.push({ loc: urlOf(`/blogs/${encodeURIComponent(blog.slug.trim())}`), lastmod: /^\d{4}-\d{2}-\d{2}$/.test(lastmod) ? lastmod : undefined });
-  }
-} catch (error) {
-  // The blog list is optional: the sitemap is still complete for every other page
-  console.warn(`prerender: blog posts left out of sitemap.xml (${error.message})`);
+for (const blog of blogs) {
+  const lastmod = String(blog.updatedAt || blog.createdAt || "").slice(0, 10);
+  entries.push({ loc: urlOf(`/blogs/${encodeURIComponent(blog.slug.trim())}`), lastmod: /^\d{4}-\d{2}-\d{2}$/.test(lastmod) ? lastmod : undefined });
 }
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -125,9 +166,10 @@ ${entries
 await fs.writeFile(path.join(dist, "sitemap.xml"), sitemap);
 console.log(`prerender: sitemap.xml with ${entries.length} URLs (${blogs.length} blog posts)`);
 
-// 3. llms.txt (https://llmstxt.org): who we are and where the facts live
+// 4. llms.txt (https://llmstxt.org): who we are and where the facts live
 const byKind = (...kinds) => SEO_PAGE_LIST.filter((page) => kinds.includes(page.kind));
-const linkLine = (page) => `- [${page.heading || page.h1}](${urlOf(page.path)}): ${plainText(page.description)}`;
+const linkLine = (page) => `- [${[page.h1].flat().join(" ")}](${urlOf(page.path)}): ${plainText(page.description)}`;
+const compareRows = COMPARE_ROWS.map((row) => `| ${[row.label, ...BOARD_PAGE_LIST.map((board) => row.values[board.id])].join(" | ")} |`);
 const llms = `# ${SITE_NAME}
 
 > ${SITE_NAME} arranges verified private tutors for one-to-one home tuition and online tuition in Bangalore (Bengaluru) and Mumbai, for ${OFFER.classes.toLowerCase()} across ${OFFER.boards.join(", ")}.
@@ -149,7 +191,18 @@ Key facts:
 
 ## Tuition services in Bangalore
 
-${[...byKind("subject", "class"), ...BOARD_PAGE_LIST, ...byKind("mode")].map(linkLine).join("\n")}
+${SEO_PAGE_LIST.filter((page) => page.path === "/tuition-services").map(linkLine).join("\n")}
+${byKind("mode", "class", "subject").map(linkLine).join("\n")}
+
+## School boards
+
+${[BOARDS_HUB, ...BOARD_PAGE_LIST].map(linkLine).join("\n")}
+
+| | ${BOARD_PAGE_LIST.map((board) => board.name).join(" | ")} |
+|${" --- |".repeat(BOARD_PAGE_LIST.length + 1)}
+${compareRows.join("\n")}
+
+(Fees are the lowest monthly fee for one Class 10 student.)
 
 ## Areas served in Bangalore
 
@@ -163,12 +216,17 @@ ${RESOURCE_PATHS.map((pagePath) => linkLine(RESOURCE_PAGES[pagePath])).join("\n"
 ## About and contact
 
 ${ABOUT_PAGE_LIST.map((page) => `- [${page.linkLabel}](${urlOf(page.path)}): ${plainText(page.description)}`).join("\n")}
-${byKind("hub").map(linkLine).join("\n")}
+${byKind("hub").filter((page) => page.path !== "/tuition-services").map(linkLine).join("\n")}
 - [Parent enquiry form](${SITE_URL}/parent-enquiry): request a tutor for a student
 - [Tutor verification](${SITE_URL}/tutor-verification): tutors apply to join the panel
 
+## For tutors
+
+${TUTOR_PAGE_LIST.map((page) => `- [${page.linkLabel}](${urlOf(page.path)}): ${plainText(page.description)}`).join("\n")}
+
 ## Optional
 
+${blogs.map((blog) => `- [${blog.title.trim()}](${urlOf(`/blogs/${blog.slug}`)})`).join("\n")}
 - [Terms & Conditions](${SITE_URL}/terms-conditions)
 - [Privacy Policy](${SITE_URL}/privacy-policy)
 - [Disclaimer](${SITE_URL}/disclaimer)

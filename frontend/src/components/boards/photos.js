@@ -1,6 +1,7 @@
 // Photos on the Boards pages, all of students and places in India.
 // All are free to use under the Unsplash licence, no credit needed. Where each one came
 // from (unsplash.com/photos/<id>):
+//   board-compare: FOLReFbwgLI, Dhule, Maharashtra
 //   board-cbse: M92wusZZ_qg, Yogendra Singh
 //   board-cbse-2: nFx5TuNxz64, Swastik Arora
 //   board-icse: if9LFoDcAd0, Greater Noida
@@ -17,6 +18,7 @@ const file = (name, width) => files[`../../assets/boards/${name}-${width}.webp`]
 const photo = (name, height, alt) => ({ src: file(name, 1280), srcSet: `${file(name, 640)} 640w, ${file(name, 1280)} 1280w`, width: 1280, height, alt });
 
 export const BOARD_PHOTOS = {
+  "board-compare": photo("board-compare", 960, "Two schoolboys raising their hands in a classroom"),
   "board-cbse": photo("board-cbse", 960, "Girls in school uniform listening in a full classroom"),
   "board-cbse-2": photo("board-cbse-2", 853, "Young students in blue uniforms sitting at their desks"),
   "board-icse": photo("board-icse", 960, "A girl reading a book between library shelves"),

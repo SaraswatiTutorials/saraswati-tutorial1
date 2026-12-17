@@ -57,6 +57,8 @@ import BrandLogo from "../components/BrandLogo";
 import { ResourcesDropdown, ResourcesMobileMenu } from "../components/resources/ResourcesMenu";
 import { BoardsDropdown, BoardsMobileMenu } from "../components/boards/BoardsMenu";
 import { AboutDropdown, AboutMobileMenu } from "../components/about/AboutMenu";
+import { TutorDropdown, TutorMobileMenu } from "../components/tutors/TutorMenu";
+import { BOARD_LINKS } from "../components/boards/links";
 
 
 
@@ -120,6 +122,7 @@ const BOARD_PAGES = {
   "IGCSE Board": "/igcse-tuition-bangalore",
   "IB Board": "/ib-tuition-bangalore",
   "Karnataka State Board": "/karnataka-state-board-tuition-bangalore",
+  "NIOS Board": "/nios-tuition-bangalore",
 };
 const CLASS_PAGES = {
   "Class 10 Home Tuition": "/class-10-tuition-bangalore",
@@ -728,7 +731,7 @@ export default function HomePage() {
     },
     {
       q: "Do you provide CBSE and ICSE tuition?",
-      a: "Yes. [CBSE](/cbse-tuition-bangalore) and [ICSE](/icse-tuition-bangalore) are the two boards most of our Bangalore families follow, and we have tutors for both from Class 1, including ISC for Classes 11 and 12. CBSE and ICSE tuition cost the same for the same class and plan. We also cover IGCSE, IB, the Karnataka State Board and NIOS."
+      a: "Yes. [CBSE](/cbse-tuition-bangalore) and [ICSE](/icse-tuition-bangalore) are the two boards most of our Bangalore families follow, and we have tutors for both from Class 1, including ISC for Classes 11 and 12. CBSE and ICSE tuition cost the same for the same class and plan. We also cover [IGCSE](/igcse-tuition-bangalore), [IB](/ib-tuition-bangalore), the [Karnataka State Board](/karnataka-state-board-tuition-bangalore) and [NIOS](/nios-tuition-bangalore)."
     },
     {
       q: "Are tutors available for Class 10 and Class 12?",
@@ -766,7 +769,7 @@ export default function HomePage() {
     // About our classes
     {
       q: "Which boards do your tutors cover?",
-      a: "Our tutors teach students from CBSE, ICSE / ISC, IGCSE, IB, the Karnataka State Board and NIOS, for Classes 1 to 12 and degree courses."
+      a: "Our tutors teach students from CBSE, ICSE / ISC, IGCSE, IB, the Karnataka State Board and NIOS, for Classes 1 to 12 and degree courses. You can [compare the six boards](/boards) side by side."
     },
     {
       q: "Do you provide tuition for Class 11 and 12 Science and Commerce?",
@@ -899,7 +902,8 @@ export default function HomePage() {
     { name: "ICSE Board", desc: "Rigorous focus on the detailed ICSE/ISC syllabus, enhancing conceptual depth in science and mathematics, literature understanding, and mock tests." },
     { name: "IGCSE Board", desc: "International curriculum support focusing on analytical skills, exam patterns, past paper practice, and concept application for Cambridge assessments." },
     { name: "IB Board", desc: "In-depth guidance for IB Diploma and MYP programmes, assisting with Internal Assessments (IAs), Extended Essays (EE), and advanced concept mastery." },
-    { name: "Karnataka State Board", desc: "Aligned syllabus support for SSLC and 2nd PUC exams, highlighting textbook exercises, board-pattern tests, and high-yield scoring topics." }
+    { name: "Karnataka State Board", desc: "Aligned syllabus support for SSLC and 2nd PUC exams, highlighting textbook exercises, board-pattern tests, and high-yield scoring topics." },
+    { name: "NIOS Board", desc: "Open schooling for Class 10 and Class 12: help with choosing subjects, assignments and public exams, planned at the student's own pace." }
   ];
 
   const classesList = [
@@ -1032,6 +1036,7 @@ export default function HomePage() {
             ].map((link) => {
               const isActive = activeSection === link.id;
               if (link.id === "boards") return <BoardsDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
+              if (link.id === "tutors") return <TutorDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               // About Us holds the Why Us section, as Why Choose Us
               if (link.id === "why-choose") return <AboutDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               return (
@@ -1108,7 +1113,7 @@ export default function HomePage() {
                   <LocationSelector activeCity="Bangalore" />
                 </div>
                 <a href="#home" onClick={() => setMenuOpen(false)} className="py-2">Home</a>
-                <a href="#tutors" onClick={() => setMenuOpen(false)} className="py-2">Tutors</a>
+                <TutorMobileMenu onPick={() => setMenuOpen(false)} />
                 <AboutMobileMenu onPick={() => setMenuOpen(false)} />
                 <a href="#plans" onClick={() => setMenuOpen(false)} className="py-2">Plans</a>
                 <a href="#subjects" onClick={() => setMenuOpen(false)} className="py-2">Subjects</a>
@@ -1742,24 +1747,32 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mt-12 grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-12 grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             {boards.map((board, idx) => (
               <div
                 key={idx}
-                className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-md transition hover:bg-white/10 hover:border-white/20 hover:scale-[1.02] duration-300"
+                className="relative rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-md transition hover:bg-white/10 hover:border-white/20 hover:scale-[1.02] duration-300"
               >
-                <div className="text-xs font-bold text-blue-400 uppercase tracking-widest">Syllabus</div>
-                <h3 className="mt-2 text-xl font-black text-white">
-                  {BOARD_PAGES[board.name] ? (
-                    <Link to={BOARD_PAGES[board.name]} className="hover:text-blue-300">{board.name}</Link>
-                  ) : (
-                    board.name
-                  )}
-                </h3>
-                <p className="mt-3 text-xs leading-relaxed text-slate-400">{board.desc}</p>
+                <div className="flex items-center gap-4">
+                  <img src={BOARD_LINKS.find((link) => link.to === BOARD_PAGES[board.name]).photo} alt="" width="192" height="144" loading="lazy" className="h-[66px] w-[88px] shrink-0 rounded-xl object-cover" />
+                  <div>
+                    <div className="text-xs font-bold text-blue-400 uppercase tracking-widest">Syllabus</div>
+                    <h3 className="mt-1 text-xl font-black leading-tight text-white">
+                      {/* The link covers the whole card */}
+                      <Link to={BOARD_PAGES[board.name]} className="hover:text-blue-300 after:absolute after:inset-0">{board.name}</Link>
+                    </h3>
+                  </div>
+                </div>
+                <p className="mt-4 text-sm leading-relaxed text-slate-300 dark:!text-slate-300">{board.desc}</p>
               </div>
             ))}
           </div>
+          <p className="mt-10 text-center">
+            <Link to="/boards" className="inline-flex items-center gap-2 font-bold text-blue-300 underline-offset-4 hover:underline">
+              Compare CBSE, ICSE, IGCSE, IB, State Board and NIOS
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </p>
         </div>
       </section>
 

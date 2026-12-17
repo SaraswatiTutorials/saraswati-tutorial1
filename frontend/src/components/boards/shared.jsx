@@ -1,4 +1,4 @@
-// What the board pages have in common: the site frame, search data, exam dates, photos
+// What the six board pages have in common: the site frame, search data, exam dates, photos
 // and links. Each page in pages/boards/ has its own layout and look on top of this.
 import { Link } from "react-router-dom";
 import SiteHeader from "../SiteHeader";
@@ -9,6 +9,7 @@ import { PHOTOS } from "../resources/photos";
 import { BOARD_PHOTOS } from "./photos";
 import { BOARD_LINKS } from "./links";
 import { EXAMS } from "../../seo/resources";
+import { BOARDS_HUB_PATH } from "../../seo/routes";
 import { feeFrom } from "../../seo/fees";
 import { CONTACT, SITE_URL, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema } from "../../seo/site";
 import { formatDay } from "../../utils/studyPlan";
@@ -78,8 +79,8 @@ export function examDates(page) {
   ];
 }
 
-// The other boards, and the page with every subject and class
-export const otherBoards = (id) => [...BOARD_LINKS.filter((link) => link.id !== id), { id: "all", to: "/tuition-services", title: "All tuition services", text: "Every subject, class and board" }];
+// The other five boards, and the page that compares them all
+export const otherBoards = (id) => [...BOARD_LINKS.filter((link) => link.id !== id), { id: "hub", to: BOARDS_HUB_PATH, title: "All six compared", text: "Exams, marks and fees side by side" }];
 
 const AREAS = [
   ["/home-tuition-whitefield", "Whitefield"],

@@ -7,6 +7,7 @@ import BrandLogo from "./BrandLogo";
 import { ResourcesDropdown, ResourcesMobileMenu } from "./resources/ResourcesMenu";
 import { BoardsDropdown, BoardsMobileMenu } from "./boards/BoardsMenu";
 import { AboutDropdown, AboutMobileMenu } from "./about/AboutMenu";
+import { TutorDropdown, TutorMobileMenu } from "./tutors/TutorMenu";
 import { trackEvent } from "../utils/analytics";
 
 const MotionLink = motion(Link);
@@ -33,9 +34,9 @@ function getHomePath(city) {
   return city === "Mumbai" && onLocalhost ? "/mumbai" : "/";
 }
 
-// On the Bangalore pages, Boards and About Us open menus (the Why Us section of the home
-// page is part of About Us). The Mumbai pages keep plain links.
-const MENUS = { boards: [BoardsDropdown, BoardsMobileMenu], "why-choose": [AboutDropdown, AboutMobileMenu] };
+// On the Bangalore pages, Tutors, Boards and About Us open menus (the Why Us section of the
+// home page is part of About Us). The Mumbai pages keep plain links.
+const MENUS = { tutors: [TutorDropdown, TutorMobileMenu], boards: [BoardsDropdown, BoardsMobileMenu], "why-choose": [AboutDropdown, AboutMobileMenu] };
 const menuFor = (link, city) => (city !== "Mumbai" ? MENUS[link.id] : null);
 
 function getSectionLinks(city) {
