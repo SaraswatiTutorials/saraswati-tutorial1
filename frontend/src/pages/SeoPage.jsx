@@ -6,11 +6,10 @@ import Seo from "../components/seo/Seo";
 import RichText from "../components/seo/RichText";
 import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
 import { feeFrom } from "../seo/fees";
-import { CONTACT, absoluteUrl, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema } from "../seo/site";
+import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
 
-// One page per subject, class, board, mode and Bangalore area, plus the hubs and
-// About page. All text comes from seo/content.js and is prerendered to static HTML
+// One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
 // at build time, so search engines and AI crawlers read it without running JavaScript.
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -33,15 +32,6 @@ function pageSchema(page) {
         feeFrom: feeFrom(page.service.feeClass, "CBSE", page.service.online),
       })
     );
-  }
-  if (page.kind === "about") {
-    schema.push({
-      "@context": "https://schema.org",
-      "@type": "AboutPage",
-      url: absoluteUrl(page.path),
-      name: page.title,
-      mainEntity: { "@id": `${absoluteUrl("/")}#organization` },
-    });
   }
   if (page.faqs.length) schema.push(faqSchema(page.faqs));
   return schema;

@@ -10,6 +10,7 @@ import HomePage from "./pages/HomePage";
 import SeoPage from "./pages/SeoPage";
 import StudyTips from "./pages/StudyTips";
 import ExamPreparation from "./pages/ExamPreparation";
+import AboutUsPage from "./pages/about/AboutUsPage";
 import OurApproachPage from "./pages/about/OurApproachPage";
 import WhyChooseUsPage from "./pages/about/WhyChooseUsPage";
 import CbsePage from "./pages/boards/CbsePage";
@@ -40,6 +41,7 @@ const PAGES = {
   "/ib-tuition-bangalore": IbPage,
   "/karnataka-state-board-tuition-bangalore": KarnatakaPage,
   "/nios-tuition-bangalore": NiosPage,
+  "/about-us": AboutUsPage,
   "/our-approach": OurApproachPage,
   "/why-choose-us": WhyChooseUsPage,
 };
@@ -54,6 +56,7 @@ export const PAGE_SOURCES = {
   "/ib-tuition-bangalore": "src/pages/boards/IbPage.jsx",
   "/karnataka-state-board-tuition-bangalore": "src/pages/boards/KarnatakaPage.jsx",
   "/nios-tuition-bangalore": "src/pages/boards/NiosPage.jsx",
+  "/about-us": "src/pages/about/AboutUsPage.jsx",
   "/our-approach": "src/pages/about/OurApproachPage.jsx",
   "/why-choose-us": "src/pages/about/WhyChooseUsPage.jsx",
 };

@@ -1,13 +1,16 @@
-// Content of two pages of the About Us menu: Our Approach and Why Choose Us. (About Saraswati
-// Tutorials is still in content.js.) Rendered by pages/about/ (each page has its own design)
-// and prerendered to static HTML at build time like the other public pages.
+// Content of the About Us menu: About Saraswati Tutorials, Our Approach and Why Choose Us.
+// Rendered by pages/about/ (each page has its own design) and prerendered to static HTML at
+// build time like the other public pages.
 //
 // Every fact here comes from the product or another page of the site:
 //   process       the parent enquiry form and HOW_IT_WORKS in content.js
 //   plans         data/plansConfig.js (the Plans section on the home page)
 //   demo, notice  data/tncConfig.js (Terms & Conditions)
+//   numbers       the home page (parents) and the Terms page (tutor panel)
+//   contact       seo/site.js, and SiteFooter.jsx for Mumbai
 // Keep them true: search engines and AI assistants quote these pages.
 import { feeFrom, rupees } from "./fees.js";
+import { CONTACT, OFFER } from "./site.js";
 import { TNC_CONFIG } from "../data/tncConfig.js";
 import { ABOUT_PATHS } from "./routes.js";
 
@@ -21,6 +24,114 @@ const EXTRA_DEMO = rupees(TNC_CONFIG.additionalDemoFeeRs);
 const CONFIRM_HOURS = TNC_CONFIG.tutorReservationHours;
 const MAKE_UP_HOURS = TNC_CONFIG.classCompensationNoticeHours;
 const FEE_FROM = rupees(feeFrom("3"));
+const PHONES = CONTACT.phones.map((phone) => phone.label);
+
+// Shown on the home page and the Terms page; change them there too
+export const NUMBERS = [
+  { value: "10,623+", label: "parents have trusted us" },
+  { value: "3,200+", label: "verified tutors on our panel" },
+  { value: String(OFFER.boards.length), label: "school boards taught" },
+  { value: "1 to 12", label: "school classes, and degree courses" },
+];
+
+// ─── About Saraswati Tutorials ───────────────────────────────────────────────
+
+const ABOUT_US = {
+  path: "/about-us",
+  linkLabel: "About Saraswati Tutorials",
+  title: "About Saraswati Tutorials | Home & Online Tuition in Bangalore",
+  description: "Saraswati Tutorials finds one private tutor for one child, for home or online tuition in Bangalore and Mumbai. Who we are, how we work and how to reach us.",
+  h1: "About Saraswati Tutorials",
+  intro: "We find one tutor for one child, for classes at home or online, in Bangalore and Mumbai. Then we stay involved, class after class.",
+  photo: { name: "about-home", caption: "One pencil, one notebook, one child." },
+  letter: {
+    greeting: "Dear parents,",
+    paragraphs: [
+      "You know your child better than anyone. You know which subject keeps them up at night, how they like things explained, and how many weeks are left before the exam. So that is where we start.",
+      "Tell us your child's class, board and subjects, your area, and the days and times that suit you. If you would like a tutor who speaks a particular language, who teaches in a certain style, or a male or female tutor, tell us that too. We look for tutors who teach that subject and board and can reach your home, or teach online, and send you up to three profiles.",
+      `Your child meets the tutor you pick in a demo class first. The first demo is free and lasts ${DEMO_HOURS}. Regular classes begin only when you are happy.`,
+      "After that, we stay with you. Every class is marked in the Parents Portal, with the topics covered. Tests come on the schedule of your plan. And if a tutor isn't the right fit, we arrange another.",
+      "That is what we mean by “Beyond Tuition”.",
+    ],
+    signoff: "With warm regards,",
+    signature: "Team Saraswati Tutorials",
+    place: "Bangalore and Mumbai",
+  },
+  // A dictionary page: the words in our name and our tagline
+  words: [
+    {
+      word: "Saraswati",
+      say: "sa·ras·wa·tee",
+      kind: "noun",
+      senses: [
+        "In Indian tradition, the goddess of knowledge, learning, music and the arts. In many homes, children place their books before her during Saraswati Puja.",
+        "A tuition service in Bangalore and Mumbai that carries her name.",
+      ],
+    },
+    {
+      word: "Beyond Tuition",
+      say: "bi·yond tyoo·ish·un",
+      kind: "our tagline",
+      senses: [
+        "The care that goes around a class, and not only the class itself: choosing the right tutor, a demo before anything is fixed, a record of every class for parents, and a new tutor when one isn't the right fit.",
+      ],
+    },
+    {
+      word: "one-to-one",
+      say: "wun·tuh·wun",
+      kind: "adjective",
+      senses: ["One student, one tutor, one pace. We are not a coaching centre, and there are no batches."],
+    },
+  ],
+  cities: [
+    {
+      id: "bangalore",
+      name: "Bangalore",
+      local: { lang: "kn", text: "ಬೆಂಗಳೂರು" },
+      code: "BLR",
+      photo: "about-bangalore",
+      caption: "Vidhana Soudha, Bengaluru",
+      text: "Where most of our families and tutors are. Our busiest areas are Marathahalli, Whitefield, Bellandur and Sarjapur Road, and we arrange tutors across the city, from Yelahanka to Electronic City. If no tutor can reach your home, we offer one-to-one online classes.",
+      links: [
+        { to: "/areas-we-serve", label: "All areas we serve" },
+        { to: "/tuition-services", label: "Tuition services" },
+      ],
+      phone: CONTACT.phones[0],
+      email: CONTACT.email,
+    },
+    {
+      id: "mumbai",
+      name: "Mumbai",
+      local: { lang: "mr", text: "मुंबई" },
+      code: "MUM",
+      photo: "about-mumbai",
+      caption: "Gateway of India, Mumbai",
+      text: "Families in Mumbai can ask for a home or online tutor in the same way, on our Mumbai site, with its own support team.",
+      links: [{ href: "https://mumbai.saraswatitutorial.com/", label: "Our Mumbai site" }],
+      phone: CONTACT.phones[1],
+      email: "services@saraswatitutorial.com",
+    },
+  ],
+  faqs: [
+    {
+      q: "What is Saraswati Tutorials?",
+      a: `Saraswati Tutorials is a tuition service that matches school and college students with private tutors for one-to-one classes, at home or online. It works in Bangalore and Mumbai, for ${OFFER.classes.toLowerCase()}, across ${OFFER.boards.join(", ")}.`,
+    },
+    {
+      q: "Is Saraswati Tutorials a coaching centre?",
+      a: "No. There are no batches. Each student has their own tutor, chosen for the student's class, board, subjects, location and timings, and classes happen at the student's home or online.",
+    },
+    {
+      q: "What does “Beyond Tuition” mean?",
+      a: "It is our tagline. A class is only part of the work: we choose the tutor with you, start with a demo class, log every class for parents in the Parents Portal, and arrange a new tutor if the first one isn't the right fit.",
+    },
+    {
+      q: "How do I contact Saraswati Tutorials?",
+      a: `Call or WhatsApp ${PHONES.join(" or ")}, or email ${CONTACT.email}. To request a tutor, fill in the [parent enquiry form](/parent-enquiry). Tutors who want to join use the [tutor verification form](/tutor-verification).`,
+    },
+  ],
+  crumbs: [HOME_CRUMB, ABOUT_CRUMB],
+};
 
 // ─── Our Approach ────────────────────────────────────────────────────────────
 
@@ -217,7 +328,7 @@ const WHY_CHOOSE_US = {
   crumbs: [HOME_CRUMB, ABOUT_CRUMB, { name: "Why Choose Us", path: "/why-choose-us" }],
 };
 
-export const ABOUT_PAGE_LIST = [OUR_APPROACH, WHY_CHOOSE_US];
+export const ABOUT_PAGE_LIST = [ABOUT_US, OUR_APPROACH, WHY_CHOOSE_US];
 export const ABOUT_PAGES = Object.fromEntries(ABOUT_PAGE_LIST.map((page) => [page.path, page]));
 
 // routes.js and this file must list the same pages

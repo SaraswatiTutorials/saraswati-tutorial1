@@ -162,8 +162,8 @@ ${RESOURCE_PATHS.map((pagePath) => linkLine(RESOURCE_PAGES[pagePath])).join("\n"
 
 ## About and contact
 
-${byKind("about", "hub").map(linkLine).join("\n")}
 ${ABOUT_PAGE_LIST.map((page) => `- [${page.linkLabel}](${urlOf(page.path)}): ${plainText(page.description)}`).join("\n")}
+${byKind("hub").map(linkLine).join("\n")}
 - [Parent enquiry form](${SITE_URL}/parent-enquiry): request a tutor for a student
 - [Tutor verification](${SITE_URL}/tutor-verification): tutors apply to join the panel
 

@@ -69,7 +69,7 @@ const TeacherLogin = lazyPage(() => import("./pages/TeacherLogin"));
 const TeacherDashboard = lazyPage(() => import("./pages/TeacherDashboard"));
 const ParentPortal = lazyPage(() => import("./pages/ParentPortal"));
 const ParentDashboardPreview = lazyPage(() => import("./pages/ParentDashboardPreview"));
-// Subject, class, area and About pages (content in seo/content.js)
+// Subject, class, area and hub pages (content in seo/content.js)
 const SeoPage = lazyPage(() => import("./pages/SeoPage"));
 // Boards menu (content in seo/boards.js). Each board has its own page design.
 const BOARD_COMPONENTS = {
@@ -86,6 +86,7 @@ const ExamPreparation = lazyPage(() => import("./pages/ExamPreparation"));
 const RESOURCE_COMPONENTS = { "/study-tips": StudyTips, "/exam-preparation": ExamPreparation };
 // About Us menu (content in seo/about.js). Each page has its own design.
 const ABOUT_COMPONENTS = {
+  "/about-us": lazyPage(() => import("./pages/about/AboutUsPage")),
   "/our-approach": lazyPage(() => import("./pages/about/OurApproachPage")),
   "/why-choose-us": lazyPage(() => import("./pages/about/WhyChooseUsPage")),
 };

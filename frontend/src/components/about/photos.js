@@ -2,6 +2,8 @@
 // needed. Where each one came from (unsplash.com/photos/<id>):
 //   about-home: 88jCpuCJAlw, Aron Thiwanka
 //   about-family: a-_1PPjnbUg, Vivek Kumar
+//   about-bangalore: HJrZwkwa1ww, Letian Zhang
+//   about-mumbai: J4Ui2ch3oRU, Parth Vyas
 //   approach-tailor: 6MdNzj3tqzU, Abhishek Shintre
 //   approach-tape (menu-approach): _E06YtwC1Jc, Ruslana Naida
 //   approach-tutor: 7kfZs8BGDVU, Sushmita Nag
@@ -18,6 +20,8 @@ const tall = (name, alt) => ({ src: file(name, 960), srcSet: `${file(name, 480)}
 export const ABOUT_PHOTOS = {
   "about-home": wide("about-home", 853, "A man writing at a table while a young girl leans on his shoulder to watch"),
   "about-family": tall("about-family", "A mother and her daughter laughing together on a sofa"),
+  "about-bangalore": wide("about-bangalore", 960, "Vidhana Soudha in Bengaluru, with two autorickshaws passing in front"),
+  "about-mumbai": wide("about-mumbai", 960, "The Gateway of India in Mumbai, reflected in rainwater"),
   "approach-tailor": tall("approach-tailor", "A tailor with a measuring tape round his neck, standing at his sewing machine"),
   "approach-tutor": tall("approach-tutor", "A young woman in glasses holding a tablet, standing by a lake"),
   "approach-online": wide("approach-online", 960, "A young woman at her desk at home, with a laptop open in front of her"),
