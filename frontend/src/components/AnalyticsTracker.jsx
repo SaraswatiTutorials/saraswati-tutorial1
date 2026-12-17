@@ -59,6 +59,9 @@ export default function AnalyticsTracker() {
     // 3b. Dynamically load Google Tag (gtag.js) - configured with Google Ads & GA4
     const ga4Id = import.meta.env.VITE_GA4_MEASUREMENT_ID || "G-JV6G65QVLJ";
     const adsId = import.meta.env.VITE_GOOGLE_ADS_ID || "AW-17166473673";
+    // A second GA4 property. It gets the same page views and events as the first one.
+    const ga4SecondId = import.meta.env.VITE_GA4_SECOND_MEASUREMENT_ID || "G-G1DBBL4HC2";
+    const ga4Ids = [ga4Id, ga4SecondId].filter((id, i, ids) => id && ids.indexOf(id) === i);
 
     if (import.meta.env.DEV) {
       if (!import.meta.env.VITE_GOOGLE_ADS_ID) {
@@ -81,9 +84,7 @@ export default function AnalyticsTracker() {
         }
         
         // Configure GA4 with send_page_view disabled to prevent duplicate page views on load
-        if (ga4Id) {
-          window.gtag("config", ga4Id, { send_page_view: false });
-        }
+        ga4Ids.forEach((id) => window.gtag("config", id, { send_page_view: false }));
 
         const f = document.getElementsByTagName("script")[0];
         const j = document.createElement("script");
@@ -105,19 +106,17 @@ export default function AnalyticsTracker() {
         }
 
         if (import.meta.env.DEV) {
-          console.log(`[Analytics Debug] Google tag configured with Ads: ${adsId} and GA4: ${ga4Id} (using script ID: ${mainTagId})`);
+          console.log(`[Analytics Debug] Google tag configured with Ads: ${adsId} and GA4: ${ga4Ids.join(", ")} (using script ID: ${mainTagId})`);
         }
       } else {
         // If window.gtag already exists, safely configure both
         if (adsId) {
           window.gtag("config", adsId);
         }
-        if (ga4Id) {
-          window.gtag("config", ga4Id, { send_page_view: false });
-        }
+        ga4Ids.forEach((id) => window.gtag("config", id, { send_page_view: false }));
 
         if (import.meta.env.DEV) {
-          console.log(`[Analytics Debug] Google tag already initialized. Re-configured Ads: ${adsId} and GA4: ${ga4Id}`);
+          console.log(`[Analytics Debug] Google tag already initialized. Re-configured Ads: ${adsId} and GA4: ${ga4Ids.join(", ")}`);
         }
       }
     }
