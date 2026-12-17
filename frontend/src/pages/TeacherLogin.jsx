@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight, BadgeCheck, Loader2 } from "lucide-react";
 import { API_BASE } from "../config";
+import { handOverPhone } from "../utils/partialDraft";
 import "@fontsource-variable/inter";
 import PortalLogin from "../components/portal/PortalLogin";
 
@@ -24,9 +25,9 @@ export default function TeacherLogin() {
 
   // The sign-up form gets the mobile number pre-filled when one was typed here
   const typedPhone = identifier.replace(/\D/g, "").slice(-10);
-  const signUpHref = /^\d{10}$/.test(typedPhone) && !/^tut/i.test(identifier.trim())
-    ? `/partial-verification?phone=${typedPhone}`
-    : "/partial-verification";
+  const signUpPhone = /^\d{10}$/.test(typedPhone) && !/^tut/i.test(identifier.trim()) ? typedPhone : "";
+  const signUpHref = "/partial-verification";
+  const handOver = () => handOverPhone(signUpPhone);
 
   // Already signed in: go straight to the dashboard (not after a sign-out or expired session)
   useEffect(() => {
@@ -90,7 +91,7 @@ export default function TeacherLogin() {
         <div className="space-y-2">
           <p>
             New tutor?{" "}
-            <a href={signUpHref} className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Sign up</a>
+            <a href={signUpHref} onClick={handOver} className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Sign up</a>
           </p>
           <p>
             Are you a parent?{" "}
@@ -130,6 +131,7 @@ export default function TeacherLogin() {
             <p className="mt-1">Check it and try again, or sign up as a new tutor. It takes about a minute.</p>
             <a
               href={signUpHref}
+              onClick={handOver}
               className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-amber-600 px-4 text-sm font-semibold text-white transition hover:bg-amber-700"
             >
               Sign up as a tutor <ArrowRight className="h-4 w-4" />
