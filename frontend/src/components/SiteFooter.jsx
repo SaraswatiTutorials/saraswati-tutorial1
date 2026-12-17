@@ -38,6 +38,8 @@ export default function SiteFooter({ city = "Bangalore", audience = "parent" }) 
                 <li><Link to="/parent-enquiry" className="hover:text-blue-600">Parent Enquiry</Link></li>
               )}
               <li><Link to="/tutor-verification" className="hover:text-blue-600">Become a Tutor</Link></li>
+              <li><Link to="/tutor-benefits" className="hover:text-blue-600">Tutor Benefits</Link></li>
+              <li><Link to="/tutor-faqs" className="hover:text-blue-600">Tutor FAQs</Link></li>
               <li><Link to="/tuition-services" className="hover:text-blue-600">Home Tuition Services</Link></li>
               <li><Link to="/online-tuition-bangalore" className="hover:text-blue-600">Online Tuition</Link></li>
               <li><Link to="/about-us" className="hover:text-blue-600">About Us</Link></li>

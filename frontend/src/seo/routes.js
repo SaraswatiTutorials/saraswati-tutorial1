@@ -39,6 +39,9 @@ export const BOARD_PATHS = [
 // Pages of the About Us menu (content in ./about.js), each with its own design
 export const ABOUT_PATHS = ["/about-us", "/our-approach", "/why-choose-us"];
 
+// Pages of the Tutors menu, for tutors who want to teach with us (content in ./tutors.js)
+export const TUTOR_PATHS = ["/become-a-tutor", "/tutor-benefits", "/tutor-faqs"];
+
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
 // Educational Blogs is at /blogs and loads its articles from the API.
 export const RESOURCE_PATHS = ["/study-tips", "/exam-preparation"];

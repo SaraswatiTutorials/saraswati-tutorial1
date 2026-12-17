@@ -1,7 +1,7 @@
 // Runs after `vite build` and the SSR build of src/entry-server.jsx (see the "build"
 // script in package.json). It writes:
 //   dist/home.html            the home page, prerendered (served at / by vercel.json)
-//   dist/<page>.html          each tuition, board, area, About Us and Resources page, prerendered
+//   dist/<page>.html          each tuition, board, area, About Us, Tutors and Resources page, prerendered
 //   dist/blogs.html           the blog list, and dist/blogs/<slug>.html each article, with
 //                             the text the live API had at build time
 //   dist/app.html             the plain app shell for every other route and for the
@@ -21,7 +21,7 @@ const dist = path.join(root, "dist");
 const serverDir = path.join(root, "dist-ssr");
 
 const server = await import(pathToFileURL(path.join(serverDir, "entry-server.js")).href);
-const { render, PAGE_SOURCES, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, listItem, readNext, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
+const { render, PAGE_SOURCES, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, listItem, readNext, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
 
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
 const SEO_START = "<!-- seo:start";
@@ -89,7 +89,7 @@ async function writePage(pagePath, data = null) {
 }
 
 const BOARD_MENU_PATHS = [BOARDS_HUB_PATH, ...BOARD_PATHS];
-const pages = ["/", ...SEO_PATHS, ...BOARD_MENU_PATHS, ...RESOURCE_PATHS, ...ABOUT_PATHS];
+const pages = ["/", ...SEO_PATHS, ...BOARD_MENU_PATHS, ...RESOURCE_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS];
 for (const pagePath of pages) await writePage(pagePath);
 // "/" is served from home.html on the main domain and app.html on the subdomains
 // (vercel.json), so there must be no index.html for the CDN to pick first.
@@ -143,6 +143,7 @@ const lastmodOf = (pagePath) => {
   if (RESOURCE_PATHS.includes(pagePath)) return RESOURCES_UPDATED;
   if (BOARD_MENU_PATHS.includes(pagePath)) return BOARDS_UPDATED;
   if (ABOUT_PATHS.includes(pagePath)) return ABOUT_UPDATED;
+  if (TUTOR_PATHS.includes(pagePath)) return TUTORS_UPDATED;
   return SEO_PAGE_LIST.find((page) => page.path === pagePath)?.updated || CONTENT_UPDATED;
 };
 const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: lastmodOf(pagePath) }));
@@ -218,6 +219,10 @@ ${ABOUT_PAGE_LIST.map((page) => `- [${page.linkLabel}](${urlOf(page.path)}): ${p
 ${byKind("hub").filter((page) => page.path !== "/tuition-services").map(linkLine).join("\n")}
 - [Parent enquiry form](${SITE_URL}/parent-enquiry): request a tutor for a student
 - [Tutor verification](${SITE_URL}/tutor-verification): tutors apply to join the panel
+
+## For tutors
+
+${TUTOR_PAGE_LIST.map((page) => `- [${page.linkLabel}](${urlOf(page.path)}): ${plainText(page.description)}`).join("\n")}
 
 ## Optional
 

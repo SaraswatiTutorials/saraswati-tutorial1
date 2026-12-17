@@ -57,6 +57,7 @@ import BrandLogo from "../components/BrandLogo";
 import { ResourcesDropdown, ResourcesMobileMenu } from "../components/resources/ResourcesMenu";
 import { BoardsDropdown, BoardsMobileMenu } from "../components/boards/BoardsMenu";
 import { AboutDropdown, AboutMobileMenu } from "../components/about/AboutMenu";
+import { TutorDropdown, TutorMobileMenu } from "../components/tutors/TutorMenu";
 import { BOARD_LINKS } from "../components/boards/links";
 
 
@@ -1035,6 +1036,7 @@ export default function HomePage() {
             ].map((link) => {
               const isActive = activeSection === link.id;
               if (link.id === "boards") return <BoardsDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
+              if (link.id === "tutors") return <TutorDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               // About Us holds the Why Us section, as Why Choose Us
               if (link.id === "why-choose") return <AboutDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               return (
@@ -1111,7 +1113,7 @@ export default function HomePage() {
                   <LocationSelector activeCity="Bangalore" />
                 </div>
                 <a href="#home" onClick={() => setMenuOpen(false)} className="py-2">Home</a>
-                <a href="#tutors" onClick={() => setMenuOpen(false)} className="py-2">Tutors</a>
+                <TutorMobileMenu onPick={() => setMenuOpen(false)} />
                 <AboutMobileMenu onPick={() => setMenuOpen(false)} />
                 <a href="#plans" onClick={() => setMenuOpen(false)} className="py-2">Plans</a>
                 <a href="#subjects" onClick={() => setMenuOpen(false)} className="py-2">Subjects</a>

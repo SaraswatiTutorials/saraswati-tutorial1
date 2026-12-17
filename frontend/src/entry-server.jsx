@@ -20,6 +20,7 @@ import BoardsCompare from "./pages/BoardsCompare";
 import AboutUsPage from "./pages/about/AboutUsPage";
 import OurApproachPage from "./pages/about/OurApproachPage";
 import WhyChooseUsPage from "./pages/about/WhyChooseUsPage";
+import TutorPage from "./pages/TutorPage";
 import BlogPage from "./pages/BlogPage";
 import BlogDetail from "./pages/BlogDetail";
 import { SiteDefaults } from "./components/seo/Seo";
@@ -27,14 +28,15 @@ import { CONTENT_UPDATED, FEES, SEO_PAGE_LIST } from "./seo/content";
 import { BOARDS_HUB, BOARDS_UPDATED, BOARD_PAGE_LIST, COMPARE_ROWS } from "./seo/boards";
 import { RESOURCE_PAGES, RESOURCES_UPDATED } from "./seo/resources";
 import { ABOUT_PAGE_LIST, ABOUT_UPDATED } from "./seo/about";
-import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, RESOURCE_PATHS, SEO_PATHS } from "./seo/routes";
+import { TUTOR_PAGE_LIST, TUTORS_UPDATED } from "./seo/tutors";
+import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { CONTACT, OFFER, SITE_NAME, SITE_URL } from "./seo/site";
 import { plainText } from "./components/seo/RichText";
 import { listItem, readNext } from "./utils/blog";
 import { setServerData } from "./utils/pageData";
 import { LIVE_API_BASE } from "./config";
 
-export { ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, listItem, readNext, CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
+export { TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, listItem, readNext, CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
 
 const PAGES = {
   "/": HomePage,
@@ -50,9 +52,10 @@ const PAGES = {
   "/about-us": AboutUsPage,
   "/our-approach": OurApproachPage,
   "/why-choose-us": WhyChooseUsPage,
+  ...Object.fromEntries(TUTOR_PATHS.map((path) => [path, TutorPage])),
   "/blogs": BlogPage,
 };
-const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS].filter((path) => !PAGES[path]);
+const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS].filter((path) => !PAGES[path]);
 if (unbuilt.length) throw new Error(`entry-server.jsx has no page for ${unbuilt.join(", ")}`);
 const pageFor = (path) => PAGES[path] || (path.startsWith("/blogs/") ? BlogDetail : SeoPage);
 
