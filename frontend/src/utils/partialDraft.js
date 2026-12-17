@@ -70,3 +70,29 @@ export async function sendDraft(draftId, draft, { keepalive = false } = {}) {
     return false;
   }
 }
+
+// The tutor sign-in page hands the number it was given to this form, when that number has
+// no account. It goes through this tab's sessionStorage, not the page address, so it never
+// reaches analytics or ad tools.
+const SIGN_UP_PHONE = "partialSignUpPhone";
+
+/** Called when "Sign up" is clicked: phone is 10 digits, or "" for none. */
+export function handOverPhone(phone) {
+  try {
+    if (phone) sessionStorage.setItem(SIGN_UP_PHONE, phone);
+    else sessionStorage.removeItem(SIGN_UP_PHONE);
+  } catch {
+    // The tutor types the number on the form instead
+  }
+}
+
+/** The number handed over, or "". */
+export function handedOverPhone() {
+  try {
+    return sessionStorage.getItem(SIGN_UP_PHONE) || "";
+  } catch {
+    return "";
+  }
+}
+
+export const forgetHandedOverPhone = () => handOverPhone("");

@@ -50,6 +50,7 @@ import FeeBreakdown from "../components/FeeBreakdown";
 import { LocationField } from "../components/LocationPicker";
 import { API_BASE } from "../config";
 import { trackEvent } from "../utils/analytics";
+import { metaEnquiryStep, metaLead } from "../utils/metaPixel";
 import DemoParentDashboard from "./DemoParentDashboard";
 import { ParentDashboardPopup } from "./ParentDashboardPreview";
 import { lockPageScroll } from "../utils/lockPageScroll";
@@ -1198,6 +1199,7 @@ export default function ParentEnquiryForm() {
 
     setMessage("");
     setRecheckForm(false);
+    metaEnquiryStep(step);
     const nextStepVal = step + 1;
     saveDraft(nextStepVal, form);
     setStep(nextStepVal);
@@ -1321,6 +1323,14 @@ export default function ParentEnquiryForm() {
 
       sessionStorage.setItem("enquiry_form_submitted", "true");
       trackEvent("form_submitted", form.planType, true);
+      metaLead({
+        enquiryId: data?._id,
+        quote: feeQuote,
+        plan: form.planType,
+        mode: form.preferredMode,
+        city: payload.city,
+        students: form.wards.length,
+      });
       localStorage.removeItem(DRAFT_KEY);
       setForm(initialForm);
       setStep(1);

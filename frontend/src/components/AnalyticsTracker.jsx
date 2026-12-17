@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { initAnalytics, trackPageChange, updatePageView, trackEvent } from "../utils/analytics";
+import { metaPageView } from "../utils/metaPixel";
 
 export default function AnalyticsTracker() {
   const location = useLocation();
@@ -197,6 +198,7 @@ export default function AnalyticsTracker() {
 
     // Log new page view
     trackPageChange(location.pathname);
+    metaPageView(location.pathname);
 
     // Funnel entries
     if (location.pathname === "/") {

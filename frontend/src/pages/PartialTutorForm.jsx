@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 
 import { API_BASE } from "../config";
-import { draftOf, forgetForm, isBlank, keepForm, newDraftId, readSavedForm, sendDraft } from "../utils/partialDraft";
+import { draftOf, forgetForm, forgetHandedOverPhone, handedOverPhone, isBlank, keepForm, newDraftId, readSavedForm, sendDraft } from "../utils/partialDraft";
+import { metaTutorFormStarted, metaTutorSignUp } from "../utils/metaPixel";
 import { LocationField } from "../components/LocationPicker";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
@@ -157,8 +158,9 @@ export default function PartialTutorForm() {
   const selectedCity = localStorage.getItem("userLocation") === "Mumbai" ? "Mumbai" : "Bangalore";
 
   const [start] = useState(() => {
-    // The tutor sign-in page passes ?phone=9876543210 when that number had no account
-    const param = new URLSearchParams(window.location.search).get("phone") || "";
+    // The tutor sign-in page hands over the number it was given when that number had no
+    // account (older links carry it as ?phone=9876543210)
+    const param = handedOverPhone() || new URLSearchParams(window.location.search).get("phone") || "";
     const phone = /^\d{10}$/.test(param) ? param : "";
     const saved = readSavedForm();
     // Answers kept under another number are somebody else's, not this person's
@@ -246,13 +248,18 @@ export default function PartialTutorForm() {
     setForm(initialForm);
   };
 
+  // Used once: a later visit to this page starts without it
+  useEffect(() => forgetHandedOverPhone(), []);
+
   const setField = (name, value) => {
+    metaTutorFormStarted();
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: "" }));
     setServerError("");
   };
 
   const handleLocation = (location) => {
+    metaTutorFormStarted();
     setForm((prev) => ({ ...prev, location: { ...location, houseDetails: location.houseDetails || "" } }));
     setErrors((prev) => ({ ...prev, location: "" }));
   };
@@ -280,6 +287,7 @@ export default function PartialTutorForm() {
         consent: form.consent,
         draftId: draftId.current,
       });
+      metaTutorSignUp({ city: selectedCity });
       forgetForm();
       setRestored(false);
       setTutorCode(data?.tutorCode || "");
