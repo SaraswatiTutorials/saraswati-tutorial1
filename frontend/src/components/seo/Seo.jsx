@@ -39,7 +39,7 @@ export default function Seo({ title, description, path, noindex = false, type = 
       <meta name="twitter:title" content={title} />
       {description && <meta name="twitter:description" content={description} />}
       {schema.map((item, index) => (
-        <script key={index} type="application/ld+json">{JSON.stringify(item)}</script>
+        <script key={index} type="application/ld+json">{JSON.stringify(item).replace(/</g, "\\u003c")}</script>
       ))}
     </Helmet>
   );

@@ -5,7 +5,8 @@ import Seo, { NoIndex } from "../components/seo/Seo";
 import Doodle from "../components/resources/Doodle";
 import { DeskCover, DeskPage, PencilTrail } from "../components/resources/Desk";
 import { SITE_NAME, absoluteUrl, breadcrumbSchema, organizationSchema } from "../seo/site";
-import { blogPath, coverUrl, formatBlogDate, readMinutes, stripHtml, topicOf } from "../utils/blog";
+import { blogPath, coverUrl, formatBlogDate, minutesOf, readNext, stripHtml, topicOf } from "../utils/blog";
+import { pageData } from "../utils/pageData";
 
 function articleSeo(blog, slug) {
   const path = `/blogs/${slug}`;
@@ -46,9 +47,9 @@ function articleSeo(blog, slug) {
   };
 }
 
-function Share({ title }) {
+function Share({ title, path }) {
   const [copied, setCopied] = useState(false);
-  const url = window.location.href;
+  const url = absoluteUrl(path);
   const links = [
     { label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}` },
     { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
@@ -85,14 +86,17 @@ function Message({ title, children }) {
 
 export default function BlogDetail() {
   const { slug } = useParams();
-  const [blog, setBlog] = useState(null);
-  const [allBlogs, setAllBlogs] = useState([]);
-  const [status, setStatus] = useState("loading");
+  const built = pageData(`/blogs/${slug}`);
+  const [blog, setBlog] = useState(built?.blog || null);
+  const [allBlogs, setAllBlogs] = useState(built?.more || []);
+  const [status, setStatus] = useState(built ? "ready" : "loading");
 
   useEffect(() => {
     let current = true;
-    setStatus("loading");
-    setBlog(null);
+    // A prerendered article stays on screen while the newest version loads
+    const ready = pageData(`/blogs/${slug}`)?.blog || null;
+    setStatus(ready ? "ready" : "loading");
+    setBlog(ready);
     window.scrollTo(0, 0);
     fetch(`${API_BASE}/blogs/slug/${encodeURIComponent(slug)}`)
       .then((response) => {
@@ -107,23 +111,17 @@ export default function BlogDetail() {
       })
       .catch((error) => {
         console.error(error);
-        if (current) setStatus("failed");
+        if (current && !ready) setStatus("failed");
       });
     return () => { current = false; };
   }, [slug]);
 
   // The list is only for "Read next", so the article never waits for it
   useEffect(() => {
-    fetch(`${API_BASE}/blogs`).then((response) => response.json()).then((data) => setAllBlogs(Array.isArray(data) ? data : [])).catch(() => {});
+    fetch(`${API_BASE}/blogs`).then((response) => response.json()).then((data) => { if (Array.isArray(data)) setAllBlogs(data); }).catch(() => {});
   }, []);
 
-  // Three more, from the same topic first
-  const more = useMemo(() => {
-    if (!blog) return [];
-    const others = allBlogs.filter((item) => item.slug !== blog.slug);
-    const same = others.filter((item) => topicOf(item) === topicOf(blog));
-    return [...same, ...others.filter((item) => !same.includes(item))].slice(0, 3);
-  }, [blog, allBlogs]);
+  const more = useMemo(() => (blog ? readNext(blog, allBlogs) : []), [blog, allBlogs]);
 
   if (status === "loading") {
     return (
@@ -164,7 +162,7 @@ export default function BlogDetail() {
             </nav>
             <h1 className="mt-5 text-[32px] font-extrabold leading-[1.14] tracking-[-0.03em] sm:text-[46px]">{blog.title}</h1>
             <p className="mt-5 text-[15.5px] font-semibold" style={{ color: "var(--ink-2)" }}>
-              {author}{formatBlogDate(blog.createdAt) && `, ${formatBlogDate(blog.createdAt, "long")}`}, <span className="whitespace-nowrap">{readMinutes(blog.content)} min read</span>
+              {author}{formatBlogDate(blog.createdAt) && `, ${formatBlogDate(blog.createdAt, "long")}`}, <span className="whitespace-nowrap">{minutesOf(blog)} min read</span>
             </p>
           </div>
           {blog.image && (
@@ -176,7 +174,7 @@ export default function BlogDetail() {
           )}
           <div className="mx-auto mt-12 max-w-[700px]">
             <div className="desk-article" dangerouslySetInnerHTML={{ __html: blog.content }} />
-            <div className="mt-12 border-t pt-6" style={{ borderColor: "var(--line)" }}><Share title={blog.title} /></div>
+            <div className="mt-12 border-t pt-6" style={{ borderColor: "var(--line)" }}><Share title={blog.title} path={seo.path} /></div>
           </div>
         </article>
       </PencilTrail>
@@ -188,7 +186,7 @@ export default function BlogDetail() {
             <ul className="mt-8 grid gap-x-10 md:grid-cols-3">
               {more.map((item) => (
                 <li key={item._id} className="border-t-2 py-6" style={{ borderColor: "var(--margin)" }}>
-                  <p className="text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{topicOf(item).label}, {readMinutes(item.content)} min read</p>
+                  <p className="text-[14.5px] font-semibold" style={{ color: "var(--ink-2)" }}>{topicOf(item).label}, {minutesOf(item)} min read</p>
                   <h3 className="mt-2 text-[19px] font-bold leading-snug">
                     <Link to={blogPath(item)} className="decoration-2 underline-offset-4 hover:underline" style={{ textDecorationColor: "var(--red)" }}>{item.title}</Link>
                   </h3>

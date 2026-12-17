@@ -301,6 +301,7 @@
 .desk-index td { padding: 15px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; font-size: 15px; }
 .desk-index td + td, .desk-index th + th { border-left: 1px solid var(--rule); }
 .desk-index tr { position: relative; }
+.desk-index tr[hidden] { display: none !important; }
 .desk-index tbody tr:hover { background: color-mix(in srgb, var(--marker) 34%, transparent); }
 .desk-index a { font-size: 16.5px; font-weight: 700; line-height: 1.4; color: var(--ink); }
 .desk-index a::after { content: ""; position: absolute; inset: 0; }

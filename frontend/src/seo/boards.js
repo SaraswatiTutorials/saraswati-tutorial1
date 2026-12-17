@@ -1,6 +1,6 @@
-// Content of the Boards menu: one page for each board. Rendered by pages/boards/ (one
-// layout for each board), and prerendered to static HTML at build time like the other
-// public pages.
+// Content of the Boards menu: one page for each board, and the page that compares them.
+// Rendered by pages/boards/ (one layout for each board) and pages/BoardsCompare.jsx, and
+// prerendered to static HTML at build time like the other public pages.
 //
 // Where the exam facts come from (checked on 16 December 2026):
 //   CBSE       Class 10 sample papers for 2026-27, cbseacademic.nic.in
@@ -12,7 +12,7 @@
 // Check them again when the next year's sample papers come out (usually July to October).
 // Fees come from the fee engine, so they always match the Plans section.
 import { feeFrom, rupees } from "./fees.js";
-import { BOARD_PATHS } from "./routes.js";
+import { BOARDS_HUB_PATH, BOARD_PATHS } from "./routes.js";
 
 export const BOARDS_UPDATED = "2026-12-16";
 
@@ -20,7 +20,7 @@ const fee = (grade, board, online = false) => rupees(feeFrom(grade, board, onlin
 const stage = (board) => (name, grade, text) => ({ name, text, home: fee(grade, board), online: fee(grade, board, true) });
 
 const HOME_CRUMB = { name: "Home", path: "/" };
-const SERVICES_CRUMB = { name: "Tuition Services", path: "/tuition-services" };
+const HUB_CRUMB = { name: "Boards", path: BOARDS_HUB_PATH };
 
 const MATHS = "/maths-home-tuition-bangalore";
 const PHYSICS = "/physics-home-tuition-bangalore";
@@ -389,15 +389,83 @@ const NIOS = {
   service: { serviceType: "NIOS home tuition", audience: "NIOS Secondary and Senior Secondary students", board: "NIOS" },
 };
 
+// ─── The page that compares the boards ───────────────────────────────────────
+
+const ALL = [CBSE, ICSE, IGCSE, IB, KARNATAKA, NIOS];
+
+export const BOARDS_HUB = {
+  path: BOARDS_HUB_PATH,
+  kind: "hub",
+  linkLabel: "Boards compared",
+  title: "CBSE vs ICSE vs IGCSE vs IB vs State Board | Boards in Bangalore",
+  description: "CBSE, ICSE, IGCSE, IB, Karnataka State Board and NIOS side by side: exams, pass marks, the Class 10 Maths paper, tuition fees, and how to choose.",
+  h1: "School boards in Bangalore, compared",
+  intro: "CBSE, ICSE, IGCSE, IB, Karnataka State Board and NIOS, side by side. See how each one tests your child, what tuition costs, and which one suits your family.",
+};
+
+// Notes pinned to the notice board
+export const NOTICES = [
+  { id: "cbse", line: "The national board, with NCERT books. Easy to carry on when you change cities." },
+  { id: "icse", line: "Three science papers, two English papers and long answers." },
+  { id: "igcse", line: "Cambridge exams in Grade 10, with past papers from around the world." },
+  { id: "ib", line: "Six subjects, essays and projects. Scored out of 45." },
+  { id: "karnataka", line: "SSLC and PUC, with state textbooks and strong Kannada." },
+  { id: "nios", line: "Open schooling. Nine chances, at your own pace." },
+].map((note) => ({ ...note, board: ALL.find((item) => item.id === note.id) }));
+
+const columns = (values) => Object.fromEntries(ALL.map((board, index) => [board.id, values[index]]));
+export const COMPARE_ROWS = [
+  { label: "Who runs it", values: columns(["Central Board of Secondary Education", "CISCE", "Cambridge, UK", "International Baccalaureate", "KSEAB, Government of Karnataka", "National Institute of Open Schooling"]) },
+  { label: "Board exams", values: columns(["Class 10 and 12", "ICSE in 10, ISC in 12", "IGCSE in 10, A Level in 12", "Diploma in 12", "SSLC in 10, 2nd PUC in 12", "Class 10 and 12"]) },
+  { label: "Class 10 marks", values: columns(["80 paper, 20 school", "80 paper, 20 school", "Grades A* to G", "MYP grades 1 to 7", "625 in total", "33% to pass each subject"]) },
+  { label: "Pass mark", values: columns(["33%", "33%, and 35% in ISC", "Grades, no single pass mark", "24 of 45 for the Diploma", "33% total, 30% each subject", "33%, in five subjects"]) },
+  { label: "Main exam months", values: columns(["February to April", "February to April", "March, June, November", "May, November", "February to April", "April–May, October–November"]) },
+  { label: "Suits a child who", values: columns(["may change cities, or wants one clear textbook", "likes reading and writing", "wants an international course with subject choice", "works steadily and may study abroad", "is settled in Karnataka", "needs a flexible timetable"]) },
+  { label: "Class 10 home tuition", fee: true, values: columns(["CBSE", "ICSE", "IGCSE", "IB", "State Board", "NIOS"].map((board) => `from ${fee("10", board)}`)) },
+  { label: "Class 10 online", fee: true, values: columns(["CBSE", "ICSE", "IGCSE", "IB", "State Board", "NIOS"].map((board) => `from ${fee("10", board, true)}`)) },
+];
+
+export const MATHS_PAPERS = [
+  { board: "CBSE Standard", time: "3 hours", marks: "80", choice: "Inside some questions", calculator: "No" },
+  { board: "ICSE", time: "3 hours", marks: "80", choice: "Any 4 of 7 long questions", calculator: "No" },
+  { board: "SSLC", time: "3 hours 15 minutes", marks: "80", choice: "Inside some questions", calculator: "No" },
+  { board: "IGCSE Extended", time: "2 + 2 hours", marks: "200", choice: "None", calculator: "In one of two papers" },
+];
+
+export const CHOOSING = [
+  { if: "Your job moves you from city to city", then: "CBSE. The books are the same everywhere in India.", to: CBSE.path },
+  { if: "Your child loves stories, writing and language", then: "ICSE. English counts for two papers.", to: ICSE.path },
+  { if: "You may move abroad, or your child wants to pick subjects", then: "IGCSE, then A Levels or the IB Diploma.", to: IGCSE.path },
+  { if: "Your child works steadily and may apply to foreign universities", then: "IB. It rewards regular work over two years.", to: IB.path },
+  { if: "You are settled in Karnataka and Kannada is strong at home", then: "State Board, with SSLC and then PUC.", to: KARNATAKA.path },
+  { if: "Sport, health or a hard year makes daily school difficult", then: "NIOS. Exams can be spread over time.", to: NIOS.path },
+];
+
+export const SWITCHING = [
+  { title: "Change early", text: "Class 5 or Class 8 is a good time. CBSE and CISCE register students in Class 9 and Class 11, so changing in Class 10 or 12 is very difficult." },
+  { title: "Compare the Maths books first", text: "Maths shows the gap most clearly. Make a list of chapters the new board has already taught, and finish those in the holidays." },
+  { title: "Plan for Kannada", text: "A child who comes to Karnataka from another state usually starts Kannada as a new language. Two or three months of reading and writing helps a lot." },
+  { title: "Give it one term", text: "First marks after a change are often lower. Look at the second term before you worry." },
+];
+
+export const COMPARE_FAQS = [
+  { q: "Which board is best in Bangalore?", a: "No board is best for every child. CBSE suits families who may move. ICSE suits children who enjoy reading and writing. IGCSE and IB suit families planning for study abroad. The Karnataka State Board suits families settled here, and NIOS suits students who need a flexible timetable. The school, the teachers and your child's comfort matter more than the name of the board." },
+  { q: "Which board is easiest for Class 10?", a: "There is no easy one, but they are hard in different ways. SSLC and CBSE stay close to one textbook. ICSE has more papers and longer answers. IGCSE gives marks for explaining, and has one Maths paper without a calculator." },
+  { q: "Does tuition cost more for some boards?", a: `CBSE, ICSE, Karnataka State Board and NIOS tuition cost the same for the same class and plan. Class 10 starts from ${fee("10", "CBSE")} a month at home. IGCSE starts from ${fee("10", "IGCSE")} and IB from ${fee("10", "IB")}.` },
+  { q: "Can one tutor teach two children from different boards?", a: "Sometimes, if the classes are close and the subject is the same, such as Maths in Classes 6 and 7. Tell us both boards in the enquiry and we will look for a tutor who knows both." },
+  { q: "Can a tutor help my child change from one board to another?", a: "Yes. Share the old and new board and the class. The tutor compares the two syllabuses, finds the missing chapters and covers them first." },
+];
+
 // ─── Shared by the pages, the prerender and the link cards ───────────────────
 
-export const BOARD_PAGE_LIST = [CBSE, ICSE, IGCSE, IB, KARNATAKA, NIOS].map((board) => ({
+export const BOARD_PAGE_LIST = ALL.map((board) => ({
   ...board,
   kind: "board",
   heading: board.h1.join(" "),
-  crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: board.name, path: board.path }],
+  crumbs: [HOME_CRUMB, HUB_CRUMB, { name: board.name, path: board.path }],
 }));
 export const BOARD_PAGES = Object.fromEntries(BOARD_PAGE_LIST.map((page) => [page.path, page]));
+export const HUB_CRUMBS = [HOME_CRUMB, HUB_CRUMB];
 
 const missing = BOARD_PATHS.filter((path) => !BOARD_PAGES[path]);
 if (missing.length || BOARD_PAGE_LIST.length !== BOARD_PATHS.length) {
