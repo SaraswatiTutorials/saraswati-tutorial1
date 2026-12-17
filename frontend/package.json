@@ -11,9 +11,11 @@
   "dependencies": {
     "@fontsource-variable/anek-kannada": "^5.3.1",
     "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/crimson-pro": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/jost": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/hind": "^5.3.1",
     "@fontsource/kalam": "^5.3.1",

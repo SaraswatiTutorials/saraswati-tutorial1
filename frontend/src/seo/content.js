@@ -9,6 +9,7 @@
 // becomes a link.
 import { feeFrom, rupees } from "./fees.js";
 import { BOARD_PAGES } from "./boards.js";
+import { ABOUT_PAGES } from "./about.js";
 import { BOARD_PATHS, SEO_PATHS } from "./routes.js";
 
 export const CONTENT_UPDATED = "2026-12-10";
@@ -1048,4 +1049,4 @@ if (missing.length || extra.length) {
 }
 
 // Every page a link card can point to
-export const LINK_PAGES = { ...SEO_PAGES, ...BOARD_PAGES };
+export const LINK_PAGES = { ...SEO_PAGES, ...BOARD_PAGES, ...ABOUT_PAGES };

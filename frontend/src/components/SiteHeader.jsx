@@ -6,6 +6,7 @@ import ThemeToggle from "./ThemeToggle";
 import BrandLogo from "./BrandLogo";
 import { ResourcesDropdown, ResourcesMobileMenu } from "./resources/ResourcesMenu";
 import { BoardsDropdown, BoardsMobileMenu } from "./boards/BoardsMenu";
+import { AboutDropdown, AboutMobileMenu } from "./about/AboutMenu";
 import { trackEvent } from "../utils/analytics";
 
 const MotionLink = motion(Link);
@@ -31,6 +32,11 @@ function getHomePath(city) {
   const onLocalhost = typeof window !== "undefined" && window.location.hostname.includes("localhost");
   return city === "Mumbai" && onLocalhost ? "/mumbai" : "/";
 }
+
+// On the Bangalore pages, Boards and About Us open menus (the Why Us section of the home
+// page is part of About Us). The Mumbai pages keep plain links.
+const MENUS = { boards: [BoardsDropdown, BoardsMobileMenu], "why-choose": [AboutDropdown, AboutMobileMenu] };
+const menuFor = (link, city) => (city !== "Mumbai" ? MENUS[link.id] : null);
 
 function getSectionLinks(city) {
   const links = [
@@ -149,15 +155,19 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
 
         {/* Desktop Navigation */}
         <nav className="hidden items-center gap-2 2xl:gap-5 text-xs xl:text-[13px] 2xl:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
-          {sectionLinks.map((link) => link.id === "boards" && city !== "Mumbai" ? <BoardsDropdown key={link.id} /> : (
-            <a
-              key={link.id}
-              href={`${homePath}#${link.id}`}
-              className="relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
-            >
-              {link.label}
-            </a>
-          ))}
+          {sectionLinks.map((link) => {
+            const LinkMenu = menuFor(link, city)?.[0];
+            if (LinkMenu) return <LinkMenu key={link.id} />;
+            return (
+              <a
+                key={link.id}
+                href={`${homePath}#${link.id}`}
+                className="relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
+              >
+                {link.label}
+              </a>
+            );
+          })}
           <ResourcesDropdown faqHref={`${homePath}#faqs`} />
         </nav>
 
@@ -217,11 +227,15 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
                 <span className="text-xs font-black uppercase text-slate-400">Select City:</span>
                 <LocationSelector activeCity={city} />
               </div>
-              {sectionLinks.map((link) => link.id === "boards" && city !== "Mumbai" ? <BoardsMobileMenu key={link.id} onPick={() => setMenuOpen(false)} /> : (
-                <a key={link.id} href={`${homePath}#${link.id}`} onClick={() => setMenuOpen(false)} className="py-2">
-                  {link.mobileLabel || link.label}
-                </a>
-              ))}
+              {sectionLinks.map((link) => {
+                const LinkMenu = menuFor(link, city)?.[1];
+                if (LinkMenu) return <LinkMenu key={link.id} onPick={() => setMenuOpen(false)} />;
+                return (
+                  <a key={link.id} href={`${homePath}#${link.id}`} onClick={() => setMenuOpen(false)} className="py-2">
+                    {link.mobileLabel || link.label}
+                  </a>
+                );
+              })}
 
               <ResourcesMobileMenu faqHref={`${homePath}#faqs`} onPick={() => setMenuOpen(false)} />
 
