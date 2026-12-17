@@ -29,14 +29,14 @@ function Hero() {
         </div>
         {/* Two prints and a note, laid on the desk */}
         <div className="ab-collage">
-          <figure className="ab-print">
+          <figure className="ab-print is-tall">
             <i className="ab-tape" aria-hidden="true" />
-            <AboutPhoto name={page.photo.name} priority sizes="(min-width: 960px) 480px, 82vw" />
-            <figcaption>{page.photo.caption}</figcaption>
+            <AboutPhoto name={page.sign.name} priority sizes="(min-width: 960px) 340px, 90vw" />
+            <figcaption>{page.sign.caption}</figcaption>
           </figure>
           <figure className="ab-print is-small">
-            <AboutPhoto name={page.photo2.name} sizes="(min-width: 960px) 250px, 46vw" />
-            <figcaption>{page.photo2.caption}</figcaption>
+            <AboutPhoto name={page.photo.name} sizes="(min-width: 960px) 250px, 46vw" />
+            <figcaption>{page.photo.caption}</figcaption>
           </figure>
           <div className="ab-note">
             <i className="ab-tape" aria-hidden="true" />

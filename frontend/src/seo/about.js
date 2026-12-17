@@ -44,8 +44,8 @@ const ABOUT_US = {
   h1: "About Saraswati Tutorials",
   intro: "We find one tutor for one child, for classes at home or online, in Bangalore and Mumbai. Then we stay involved, class after class.",
   photo: { name: "about-home", caption: "One pencil, one notebook, one child." },
-  // The second photo in the hero, and the note taped beside it (our words, not hers)
-  photo2: { name: "about-girl", caption: "Her book, her pace." },
+  // The tall print in the hero, our own picture with our message, and the note taped beside it
+  sign: { name: "about-sign", caption: "The right tutor, a brighter future." },
   note: { text: "We believe in every child.", sign: "Saraswati Tutorials" },
   letter: {
     greeting: "Dear parents,",
