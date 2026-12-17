@@ -35,6 +35,10 @@ export const BOARD_PATHS = [
   "/nios-tuition-bangalore",
 ];
 
+// Pages of the About Us menu with their own design (content in ./about.js). About Saraswati
+// Tutorials (/about-us) is still one of the pages above, in ./content.js.
+export const ABOUT_PATHS = ["/our-approach", "/why-choose-us"];
+
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
 // Educational Blogs is at /blogs and loads its articles from the API.
 export const RESOURCE_PATHS = ["/study-tips", "/exam-preparation"];

@@ -18,7 +18,7 @@ const dist = path.join(root, "dist");
 const serverDir = path.join(root, "dist-ssr");
 
 const server = await import(pathToFileURL(path.join(serverDir, "entry-server.js")).href);
-const { render, PAGE_SOURCES, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
+const { render, PAGE_SOURCES, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
 
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
 const SEO_START = "<!-- seo:start";
@@ -30,7 +30,7 @@ if (seoStart < 0 || seoEnd < seoStart || !template.includes(ROOT)) {
   throw new Error("dist/index.html is missing the seo:start / seo:end markers or the empty #root div");
 }
 
-// The board pages have their own stylesheets. The app loads them with the page's code, so the
+// The board and About Us pages have their own stylesheets. The app loads them with the page's code, so the
 // prerendered HTML has to link them itself, or it would show without its design at first.
 const manifestDir = path.join(dist, ".vite");
 const manifest = JSON.parse(await fs.readFile(path.join(manifestDir, "manifest.json"), "utf8"));
@@ -72,7 +72,7 @@ function checkPage(pagePath, html) {
 // 1. The plain shell for client-rendered routes, then the prerendered pages
 await fs.writeFile(path.join(dist, "app.html"), template);
 
-const pages = ["/", ...SEO_PATHS, ...BOARD_PATHS, ...RESOURCE_PATHS];
+const pages = ["/", ...SEO_PATHS, ...BOARD_PATHS, ...RESOURCE_PATHS, ...ABOUT_PATHS];
 for (const pagePath of pages) {
   const { html, head } = render(pagePath);
   const page = (template.slice(0, seoStart) + head + template.slice(seoEnd + SEO_END.length))
@@ -92,6 +92,7 @@ console.log(`prerender: ${pages.length} pages written`);
 const xml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const lastmodOf = (pagePath) => {
   if (RESOURCE_PATHS.includes(pagePath)) return RESOURCES_UPDATED;
+  if (ABOUT_PATHS.includes(pagePath)) return ABOUT_UPDATED;
   return BOARD_PATHS.includes(pagePath) ? BOARDS_UPDATED : CONTENT_UPDATED;
 };
 const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: lastmodOf(pagePath) }));
@@ -162,6 +163,7 @@ ${RESOURCE_PATHS.map((pagePath) => linkLine(RESOURCE_PAGES[pagePath])).join("\n"
 ## About and contact
 
 ${byKind("about", "hub").map(linkLine).join("\n")}
+${ABOUT_PAGE_LIST.map((page) => `- [${page.linkLabel}](${urlOf(page.path)}): ${plainText(page.description)}`).join("\n")}
 - [Parent enquiry form](${SITE_URL}/parent-enquiry): request a tutor for a student
 - [Tutor verification](${SITE_URL}/tutor-verification): tutors apply to join the panel
 
