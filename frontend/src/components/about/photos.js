@@ -1,8 +1,8 @@
-// Photos on the About Us pages. All are free to use under the Unsplash licence, no credit
-// needed. Where each one came from (unsplash.com/photos/<id>):
+// Photos on the About Us pages. about-sign is Saraswati Tutorials' own picture. All the
+// others are free to use under the Unsplash licence, no credit needed. Where each one came
+// from (unsplash.com/photos/<id>):
 //   about-home: 88jCpuCJAlw, Aron Thiwanka
 //   about-family: a-_1PPjnbUg, Vivek Kumar
-//   about-girl: A43I6AqsXKg, Tanmay Abhay Mahajan
 //   about-bangalore: HJrZwkwa1ww, Letian Zhang
 //   about-mumbai: J4Ui2ch3oRU, Parth Vyas
 //   approach-tailor: 6MdNzj3tqzU, Abhishek Shintre
@@ -21,7 +21,7 @@ const tall = (name, alt) => ({ src: file(name, 960), srcSet: `${file(name, 480)}
 export const ABOUT_PHOTOS = {
   "about-home": wide("about-home", 853, "A man writing at a table while a young girl leans on his shoulder to watch"),
   "about-family": tall("about-family", "A mother and her daughter laughing together on a sofa"),
-  "about-girl": tall("about-girl", "A smiling young girl in an orange and purple sari, holding a book"),
+  "about-sign": tall("about-sign", "A girl in a pink lehenga holding a handwritten sign: Saraswati Tutorial. Find the right tutor for a brighter future. All subjects, all classes, online and home tutors. saraswatitutorial.com"),
   "about-bangalore": wide("about-bangalore", 960, "Vidhana Soudha in Bengaluru, with two autorickshaws passing in front"),
   "about-mumbai": wide("about-mumbai", 960, "The Gateway of India in Mumbai, reflected in rainwater"),
   "approach-tailor": tall("approach-tailor", "A tailor with a measuring tape round his neck, standing at his sewing machine"),
