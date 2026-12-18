@@ -21,6 +21,7 @@ import AboutUsPage from "./pages/about/AboutUsPage";
 import OurApproachPage from "./pages/about/OurApproachPage";
 import WhyChooseUsPage from "./pages/about/WhyChooseUsPage";
 import TutorPage from "./pages/TutorPage";
+import BecomeTutorPage from "./pages/tutors/BecomeTutorPage";
 import BlogPage from "./pages/BlogPage";
 import BlogDetail from "./pages/BlogDetail";
 import { SiteDefaults } from "./components/seo/Seo";
@@ -53,6 +54,7 @@ const PAGES = {
   "/our-approach": OurApproachPage,
   "/why-choose-us": WhyChooseUsPage,
   ...Object.fromEntries(TUTOR_PATHS.map((path) => [path, TutorPage])),
+  "/become-a-tutor": BecomeTutorPage,
   "/blogs": BlogPage,
 };
 const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS].filter((path) => !PAGES[path]);
@@ -70,6 +72,7 @@ export const PAGE_SOURCES = {
   "/about-us": "src/pages/about/AboutUsPage.jsx",
   "/our-approach": "src/pages/about/OurApproachPage.jsx",
   "/why-choose-us": "src/pages/about/WhyChooseUsPage.jsx",
+  "/become-a-tutor": "src/pages/tutors/BecomeTutorPage.jsx",
 };
 
 // Returns the page's HTML and its <head> tags (title, meta, canonical, JSON-LD).

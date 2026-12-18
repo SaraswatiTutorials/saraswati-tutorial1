@@ -33,7 +33,7 @@ if (seoStart < 0 || seoEnd < seoStart || !template.includes(ROOT)) {
   throw new Error("dist/index.html is missing the seo:start / seo:end markers or the empty #root div");
 }
 
-// The board and About Us pages have their own stylesheets. The app loads them with the page's code, so the
+// The board and About Us pages, and Become a Tutor, have their own stylesheets. The app loads them with the page's code, so the
 // prerendered HTML has to link them itself, or it would show without its design at first.
 const manifestDir = path.join(dist, ".vite");
 const manifest = JSON.parse(await fs.readFile(path.join(manifestDir, "manifest.json"), "utf8"));

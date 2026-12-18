@@ -11,7 +11,8 @@ import { TUTORS_UPDATED, TUTOR_PAGES, TUTOR_PAGE_LIST } from "../seo/tutors";
 import { CONTACT, absoluteUrl, breadcrumbSchema, faqSchema, organizationSchema } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
 
-// The pages of the Tutors menu: Become a Tutor, Tutor Benefits and Tutor FAQs.
+// Two pages of the Tutors menu: Tutor Benefits and Tutor FAQs. Become a Tutor has its own
+// design, in pages/tutors/BecomeTutorPage.jsx.
 // A plain page in the style of the tuition pages: a title band with a photo, then text in
 // cards. A few parts respond: the checklist of what you need, the home or online switch,
 // and the search above the questions.

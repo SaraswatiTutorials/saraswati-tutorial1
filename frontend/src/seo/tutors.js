@@ -1,12 +1,13 @@
 // Content of the Tutors menu: pages for tutors who want to teach with us. Rendered by
-// pages/TutorPage.jsx and prerendered at build time like the other public pages.
+// pages/tutors/BecomeTutorPage.jsx (Become a Tutor, with its own design) and pages/TutorPage.jsx
+// (the other two), and prerendered at build time like the other public pages.
 // Facts here come from the tutor registration form (data/tutorFormOptions.js) and the
 // tutor dashboard. Pay is not given, as it differs for each student.
 import { CONTACT } from "./site.js";
 import { TUTOR_PATHS } from "./routes.js";
 import { TUTOR_LINKS } from "../components/tutors/links.js";
 
-export const TUTORS_UPDATED = "2026-12-17";
+export const TUTORS_UPDATED = "2026-12-18";
 
 const HOME_CRUMB = { name: "Home", path: "/" };
 const PHONES = CONTACT.phones.map((phone) => phone.label).join(" or ");
@@ -18,48 +19,46 @@ const BECOME = {
   h1: "Become a Tutor with Saraswati Tutorials",
   intro: "We match private tutors with families for one-to-one classes, at the student's home or online, in Bangalore and Mumbai. Register once, and we contact you when a family near you needs your subjects.",
   photo: "tutor-board",
-  sections: [
-    {
-      heading: "Who can apply",
-      list: [
-        "School teachers and college lecturers",
-        "Graduates and postgraduates who know their subjects well",
-        "College students who can teach younger classes",
-        "Freelancers and working professionals with a few free hours each week",
-        "Freshers: you can register with no teaching experience",
-      ],
-    },
-    {
-      heading: "What you need",
-      // Shown as boxes to tick, with a count
-      checklist: true,
-      list: [
-        "A phone number, a WhatsApp number and an email address",
-        "Your qualification, occupation and teaching experience",
-        "Your location, and how far you can travel: 5, 10, 15 or 20+ km",
-        "A clear profile photo",
-        "An ID proof: Aadhaar, PAN, passport or another valid ID",
-        "An experience certificate, if you have one",
-      ],
-    },
-    {
-      heading: "Register in three steps",
-      steps: [
-        { title: "Basic details", text: "Your name, phone, WhatsApp, email, qualification, occupation and experience." },
-        { title: "Teaching areas", text: "Your city, your location, and how far you can travel to a student's home." },
-        { title: "Documents", text: "Upload your photo and ID proof, then submit. Your progress is saved as you go, so you can finish later." },
-      ],
-    },
-    {
-      heading: "After you register",
-      steps: [
-        { title: "Verification", text: "Our team checks your details and documents." },
-        { title: "Matching", text: "When a family needs your subjects, class and board, and lives within your travel distance, we contact you." },
-        { title: "Demo class", text: "You teach a first demo class, and the family decides." },
-        { title: "Regular classes", text: "You teach one-to-one, and mark attendance and test marks in your [tutor dashboard](/teacher/login)." },
-      ],
-    },
-  ],
+  who: {
+    heading: "Who can apply",
+    list: [
+      "School teachers and college lecturers",
+      "Graduates and postgraduates who know their subjects well",
+      "College students who can teach younger classes",
+      "Freelancers and working professionals with a few free hours each week",
+      "Freshers: you can register with no teaching experience",
+    ],
+  },
+  // Shown as boxes to tick, with a count
+  need: {
+    heading: "What you need",
+    list: [
+      "A phone number, a WhatsApp number and an email address",
+      "Your qualification, occupation and teaching experience",
+      "Your location, and how far you can travel: 5, 10, 15 or 20+ km",
+      "A clear profile photo",
+      "An ID proof: Aadhaar, PAN, passport or another valid ID",
+    ],
+    // Not needed to register
+    extra: "An experience certificate, if you have one",
+  },
+  register: {
+    heading: "Register in three steps",
+    steps: [
+      { title: "Basic details", text: "Your name, phone, WhatsApp, email, qualification, occupation and experience." },
+      { title: "Teaching areas", text: "Your city, your location, and how far you can travel to a student's home." },
+      { title: "Documents", text: "Upload your photo and ID proof, then submit. Your progress is saved as you go, so you can finish later." },
+    ],
+  },
+  after: {
+    heading: "After you register",
+    steps: [
+      { title: "Verification", text: "Our team checks your details and documents." },
+      { title: "Matching", text: "When a family needs your subjects, class and board, and lives within your travel distance, we contact you." },
+      { title: "Demo class", text: "You teach a first demo class, and the family decides." },
+      { title: "Regular classes", text: "You teach one-to-one, and mark attendance and test marks in your [tutor dashboard](/teacher/login)." },
+    ],
+  },
   faqs: [
     { q: "Do I need teaching experience?", a: "No. You can register with no experience. Families on our higher plans ask for experienced tutors, so experience helps you get more students." },
     { q: "Which cities can I teach in?", a: "Bangalore and Mumbai, at the student's home or online." },
