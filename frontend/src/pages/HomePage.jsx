@@ -58,6 +58,7 @@ import { ResourcesDropdown, ResourcesMobileMenu } from "../components/resources/
 import { BoardsDropdown, BoardsMobileMenu } from "../components/boards/BoardsMenu";
 import { AboutDropdown, AboutMobileMenu } from "../components/about/AboutMenu";
 import { TutorDropdown, TutorMobileMenu } from "../components/tutors/TutorMenu";
+import { ParentDropdown, ParentMobileMenu } from "../components/parents/ParentMenu";
 import { BOARD_LINKS } from "../components/boards/links";
 
 
@@ -1039,6 +1040,8 @@ export default function HomePage() {
               if (link.id === "tutors") return <TutorDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               // About Us holds the Why Us section, as Why Choose Us
               if (link.id === "why-choose") return <AboutDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
+              // Parents holds the Plans section, as Plans & Fees
+              if (link.id === "plans") return <ParentDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               return (
                 <a
                   key={link.id}
@@ -1115,7 +1118,7 @@ export default function HomePage() {
                 <a href="#home" onClick={() => setMenuOpen(false)} className="py-2">Home</a>
                 <TutorMobileMenu onPick={() => setMenuOpen(false)} />
                 <AboutMobileMenu onPick={() => setMenuOpen(false)} />
-                <a href="#plans" onClick={() => setMenuOpen(false)} className="py-2">Plans</a>
+                <ParentMobileMenu onPick={() => setMenuOpen(false)} />
                 <a href="#subjects" onClick={() => setMenuOpen(false)} className="py-2">Subjects</a>
                 <BoardsMobileMenu onPick={() => setMenuOpen(false)} />
                 <a href="#areas" onClick={() => setMenuOpen(false)} className="py-2">Areas We Serve</a>

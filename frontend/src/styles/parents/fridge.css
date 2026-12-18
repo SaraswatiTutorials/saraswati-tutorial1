@@ -1,0 +1,173 @@
+/* Home Tuition: the fridge door, where a family keeps its week. White enamel with a long
+   handle, plastic letter magnets, round magnets holding up notes, a magnetic week planner,
+   a polaroid, and souvenir magnets for the areas. */
+@import "@fontsource-variable/jost/wght.css";
+
+.fd { --wall: #e5ded2; --door: #f7f8f6; --door-2: #e9ece8; --edge: #cfd4cf; --ink: #1f2a2e; --soft: #5b666a; --note: #fffdf3; --yellow: #ffe98a; --pink: #ffd3df; --mint: #cdeedd; --sky: #d3e6ff; --red: #e0453a; --blue: #2563c9; --green: #1f9d63; --orange: #f08a24; --purple: #7b4bd1; --shadow: rgba(30, 40, 40, 0.35); background: var(--wall); }
+.dark .fd { --wall: #101416; --door: #23292c; --door-2: #1a1f22; --edge: #3a4246; --ink: #eef3f2; --soft: #aab5b8; --note: #2b2f2a; --yellow: #4a4115; --pink: #4a2633; --mint: #1d3b2d; --sky: #1d3049; --red: #ff7a6e; --blue: #8cb4ff; --green: #5fd39b; --orange: #ffb067; --purple: #c3a3ff; --shadow: rgba(0, 0, 0, 0.7); }
+.fd main { color: var(--ink); font-family: "Jost Variable", "Jost", Arial, sans-serif; font-size: 18px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.fd main p { text-wrap: pretty; }
+.fd-wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+.fd main :is(a, button, summary):focus-visible, .fd-magnet:has(:focus-visible) span { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+/* The door: the whole page, with rounded corners and a handle */
+.fd-door { position: relative; margin: -118px auto 0; padding: 118px 0 30px; background: linear-gradient(90deg, var(--door-2), var(--door) 8%, var(--door) 92%, var(--door-2)); border-bottom: 10px solid var(--edge); }
+.fd-handle { position: absolute; z-index: 1; top: 260px; right: max(6px, calc((100% - 1160px) / 2 - 54px)); width: 16px; height: 300px; border-radius: 10px; background: linear-gradient(90deg, #9aa3a6, #f4f6f6 45%, #b7bfc2); box-shadow: -4px 6px 10px -4px var(--shadow); }
+.dark .fd-handle { background: linear-gradient(90deg, #4c5458, #a9b1b4 45%, #5d666a); }
+.fd-heading { font-size: clamp(30px, 4vw, 46px); line-height: 1.1; font-weight: 750; letter-spacing: -0.02em; }
+.fd-lead { max-width: 42em; margin-top: 10px; color: var(--soft); }
+.fd-lead a, .fd-small a, .fd-checklist a, .fd-notepad a { color: var(--blue); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.fd-small { margin-top: 12px; font-size: 15px; color: var(--soft); }
+.fd-button { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 999px; background: var(--red); color: #fff; font-weight: 650; box-shadow: 0 5px 0 #a52a21, 0 14px 20px -12px var(--shadow); transition: transform 0.15s, box-shadow 0.15s; }
+.fd-button:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #a52a21, 0 16px 22px -12px var(--shadow); }
+.fd-plain { font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.fd-plain:hover { color: var(--red); }
+.fd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 24px; }
+
+/* Round magnets */
+.fd-dot { position: absolute; z-index: 2; top: -13px; left: 50%; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9ec2ff, var(--blue) 60%, #1b3f86); box-shadow: 0 6px 8px -3px var(--shadow), inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+.fd-dot.is-red { background: radial-gradient(circle at 35% 30%, #ffb2aa, #e0453a 60%, #922a22); }
+.fd-dot.is-yellow { background: radial-gradient(circle at 35% 30%, #fff3b0, #f2c21a 60%, #9b7a05); }
+.fd-notes li:nth-child(2) .fd-dot { background: radial-gradient(circle at 35% 30%, #a8f0c9, #1f9d63 60%, #10603b); }
+.fd-notes li:nth-child(3) .fd-dot { background: radial-gradient(circle at 35% 30%, #ffd0a6, #f08a24 60%, #9b520e); }
+.fd-notes li:nth-child(4) .fd-dot { background: radial-gradient(circle at 35% 30%, #dcc8ff, #7b4bd1 60%, #47288a); }
+
+/* ── Hero ── */
+.fd-hero { padding: 26px 0 70px; }
+.fd-hero-grid { display: grid; gap: 40px; align-items: center; }
+.fd-letters { display: flex; gap: 6px; margin: 0 0 18px 6px; }
+.fd-letters span { display: grid; place-items: center; width: 62px; height: 70px; font-size: 64px; line-height: 1; font-weight: 900; color: var(--c); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5), 2px 4px 0 rgba(0, 0, 0, 0.18); transform: rotate(var(--t)); animation: fd-drop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; animation-delay: calc(var(--i) * 0.09s); }
+.fd-letters span:nth-child(1) { --c: #e0453a; --t: -8deg; }
+.fd-letters span:nth-child(2) { --c: #2563c9; --t: 5deg; }
+.fd-letters span:nth-child(3) { --c: #1f9d63; --t: -4deg; }
+.fd-letters span:nth-child(4) { --c: #f08a24; --t: 9deg; }
+@keyframes fd-drop { from { opacity: 0; transform: translateY(-30px) rotate(0); } }
+.fd-board { position: relative; padding: 30px 28px 30px; border-radius: 14px; background: #fff; border: 10px solid #d7dde0; box-shadow: 0 22px 30px -22px var(--shadow); }
+.dark .fd-board { background: #1b2023; border-color: #3a4246; }
+.fd-board h1, .fd-board h2 { font-size: clamp(40px, 6vw, 70px); line-height: 1; font-weight: 800; letter-spacing: -0.035em; }
+.fd-end .fd-board h2 { font-size: clamp(32px, 4vw, 48px); }
+.fd-board > p { margin-top: 16px; font-size: 20px; }
+.fd-polaroid { position: relative; justify-self: center; width: min(420px, 90%); padding: 14px 14px 0; background: #fffefa; box-shadow: 0 26px 34px -22px var(--shadow); transform: rotate(3deg); transition: transform 0.3s; }
+.fd-polaroid:hover { transform: rotate(0.5deg) scale(1.02); }
+.fd-polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.fd-polaroid figcaption { padding: 12px 6px 16px; font-family: "Kalam", cursive; font-size: 22px; line-height: 1.3; text-align: center; color: #1f3f8f; }
+
+/* ── The week planner ── */
+.fd-planner { padding: 20px 0 80px; }
+.fd-planner-grid { display: grid; gap: 30px; margin-top: 26px; }
+.fd-controls { display: grid; gap: 16px; align-content: start; }
+.fd-controls legend { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); }
+.fd-magnets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fd-magnet { position: relative; cursor: pointer; }
+.fd-magnet input { position: absolute; opacity: 0; pointer-events: none; }
+.fd-magnet span { display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 12px; background: var(--note); border: 1.5px solid var(--edge); font-weight: 700; box-shadow: 0 3px 0 var(--edge); transition: transform 0.15s, background 0.15s, color 0.15s; }
+.fd-magnet.is-wide span { padding: 0 14px; }
+.fd-magnet:hover span { transform: translateY(-2px); }
+.fd-magnet input:checked + span { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 3px 0 #18438e; transform: rotate(-3deg); }
+.dark .fd-magnet input:checked + span { color: #0f1a2e; box-shadow: 0 3px 0 #4a6fb5; }
+
+.fd-pad { position: relative; align-self: start; padding: 22px 20px 22px; border-radius: 6px; background: var(--note); border-top: 34px solid var(--blue); box-shadow: 0 26px 30px -24px var(--shadow); }
+.fd-pad-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: -48px; padding-bottom: 20px; color: #fff; font-size: 15px; font-weight: 600; }
+.dark .fd-pad-top { color: #0f1a2e; }
+.fd-pad-top b { font-size: 17px; letter-spacing: 0.1em; text-transform: uppercase; }
+.fd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.fd-day { display: grid; grid-template-rows: auto 1fr; min-height: 132px; padding: 0; border-radius: 8px; border: 1.5px dashed var(--edge); background: transparent; color: var(--ink); text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.fd-day:hover { border-color: var(--blue); }
+.fd-day-name { padding: 6px 0; border-bottom: 1.5px dashed var(--edge); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.fd-slot { display: grid; align-content: center; gap: 4px; padding: 8px 3px; }
+.fd-slot small { font-size: 12.5px; line-height: 1.25; color: var(--soft); }
+.fd-slot b { font-family: "Kalam", cursive; font-size: 17px; line-height: 1.1; font-weight: 700; color: var(--blue); }
+.fd-day.is-on { border-style: solid; border-color: var(--blue); background: var(--sky); }
+.fd-day.is-on .fd-slot { animation: fd-place 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.fd-day.is-on .fd-slot small { color: var(--ink); }
+@keyframes fd-place { from { transform: scale(0.6) rotate(-8deg); opacity: 0; } }
+.fd-sum { margin-top: 16px; font-size: 16px; }
+.fd-prices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.fd-prices li { display: grid; gap: 2px; padding: 12px 10px; border-radius: 12px; background: var(--yellow); text-align: center; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12); transform: rotate(-1.5deg); }
+.fd-prices li:nth-child(2) { background: var(--mint); transform: rotate(1.2deg); }
+.fd-prices li:nth-child(3) { background: var(--pink); transform: rotate(-0.6deg); }
+.fd-prices span { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.fd-prices b { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.15; font-weight: 800; }
+.fd-prices small { font-size: 13px; color: var(--soft); }
+.fd-prices li.is-off { opacity: 0.55; }
+
+/* ── A class at home: notes held by magnets ── */
+.fd-visit { padding: 10px 0 80px; }
+.fd-notes { display: grid; gap: 34px 26px; margin-top: 40px; }
+.fd-notes li { position: relative; padding: 30px 22px 24px; background: var(--note); box-shadow: 0 22px 26px -22px var(--shadow); transform: rotate(var(--t, -1.4deg)); transition: transform 0.25s; }
+.fd-notes li:nth-child(2) { --t: 1.6deg; background: var(--yellow); }
+.fd-notes li:nth-child(3) { --t: -0.8deg; background: var(--mint); }
+.fd-notes li:nth-child(4) { --t: 2deg; background: var(--sky); }
+.fd-notes li:hover { transform: rotate(0) translateY(-4px); }
+.fd-notes svg { width: 30px; height: 30px; color: var(--soft); }
+.fd-notes h3 { margin-top: 10px; font-family: "Kalam", cursive; font-size: 27px; line-height: 1.15; font-weight: 700; }
+.fd-notes p { margin-top: 6px; font-size: 17px; }
+
+/* ── Trust: the checklist and the area magnets ── */
+.fd-trust { padding: 0 0 80px; }
+.fd-trust-grid { display: grid; gap: 48px; }
+.fd-checklist { position: relative; align-self: start; padding: 34px 26px 28px; background: var(--note); background-image: repeating-linear-gradient(to bottom, transparent 0 33px, rgba(37, 99, 201, 0.16) 33px 34px); box-shadow: 0 24px 28px -24px var(--shadow); transform: rotate(-1deg); }
+.fd-note-title { font-family: "Kalam", cursive; font-size: clamp(30px, 3.4vw, 40px); line-height: 1.1; font-weight: 700; }
+.fd-note-sub { margin-top: 4px; color: var(--soft); }
+.fd-checklist ul { margin-top: 14px; }
+.fd-checklist li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 8px 0; font-size: 17px; }
+.fd-checklist svg { width: 28px; height: 28px; fill: none; stroke: var(--green); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; stroke-dashoffset: 0; }
+.fd-checklist.is-waiting svg { stroke-dashoffset: 30; }
+.fd-checklist.is-seen svg { animation: fd-tick 0.45s ease-out both; animation-delay: calc(0.25s + var(--i) * 0.35s); }
+@keyframes fd-tick { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+.fd-areas ul { display: flex; flex-wrap: wrap; gap: 14px 12px; margin-top: 22px; }
+.fd-areas li a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 14px; background: var(--c, var(--blue)); color: #fff; font-weight: 700; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22), 0 12px 16px -10px var(--shadow); transform: rotate(var(--r, 0deg)); transition: transform 0.2s; }
+.dark .fd-areas li a { color: #101416; }
+.fd-areas li:nth-child(4n + 2) a { --c: var(--red); }
+.fd-areas li:nth-child(4n + 3) a { --c: var(--green); }
+.fd-areas li:nth-child(4n) a { --c: var(--orange); }
+.fd-areas li.is-more a { --c: var(--ink); }
+.dark .fd-areas li.is-more a { color: var(--wall); }
+.fd-areas li a:hover { transform: rotate(0) translateY(-3px) scale(1.04); }
+
+/* ── Questions on a notepad ── */
+.fd-faqs { padding: 0 0 80px; }
+.fd-notepad { position: relative; max-width: 860px; margin-inline: auto; padding: 30px 28px 22px 60px; background: var(--note); background-image: linear-gradient(90deg, transparent 44px, rgba(224, 69, 58, 0.4) 44px 46px, transparent 46px); box-shadow: 0 26px 30px -26px var(--shadow); }
+.fd-notepad::before { content: ""; position: absolute; inset: -14px 18px auto; height: 22px; background: radial-gradient(circle at 50% 50%, var(--edge) 0 5px, transparent 6px) 0 0 / 28px 22px repeat-x; }
+.fd-notepad details { border-bottom: 1.5px solid var(--edge); }
+.fd-notepad summary { position: relative; padding: 16px 36px 16px 0; font-size: 19px; font-weight: 650; cursor: pointer; list-style: none; }
+.fd-notepad summary::-webkit-details-marker { display: none; }
+.fd-notepad summary::after { content: "+"; position: absolute; right: 4px; top: 10px; font-size: 28px; font-weight: 400; color: var(--red); transition: transform 0.2s; }
+.fd-notepad details[open] summary::after { transform: rotate(45deg); }
+.fd-notepad details p { padding: 0 0 18px; font-family: "Kalam", cursive; font-size: 20px; line-height: 1.45; color: #1f3f8f; }
+.dark .fd-notepad details p { color: #a9c2ff; }
+
+/* ── End ── */
+.fd-end { padding: 0 0 70px; }
+.fd-end-grid { display: grid; gap: 34px; align-items: center; }
+.fd-more { display: grid; gap: 12px; }
+.fd-more a { display: block; padding: 14px 18px; border-radius: 12px; background: var(--note); border: 1.5px solid var(--edge); box-shadow: 0 4px 0 var(--edge); transition: transform 0.15s; }
+.fd-more a:hover { transform: translateX(6px); }
+.fd-more b { display: block; font-size: 19px; }
+.fd-more small { font-size: 15px; color: var(--soft); }
+
+@media (min-width: 760px) {
+  .fd-notes { grid-template-columns: repeat(2, 1fr); }
+  .fd-more { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 980px) {
+  .fd-hero-grid { grid-template-columns: 1.3fr 1fr; }
+  .fd-planner-grid { grid-template-columns: 0.9fr 1.1fr; gap: 40px; }
+  .fd-notes { grid-template-columns: repeat(4, 1fr); }
+  .fd-trust-grid { grid-template-columns: 1fr 1fr; gap: 60px; }
+  .fd-end-grid { grid-template-columns: 1.1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .fd-handle { display: none; }
+  .fd-letters span { width: 50px; height: 58px; font-size: 52px; }
+  .fd-week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fd-day { min-height: 104px; }
+  .fd-prices { grid-template-columns: 1fr; }
+  .fd-prices li { grid-template-columns: 1fr auto; text-align: left; align-items: baseline; }
+  .fd-prices small { grid-column: 1 / -1; }
+  .fd-notepad { padding-left: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-letters span, .fd-day.is-on .fd-slot, .fd-checklist.is-seen svg { animation: none; }
+  .fd-polaroid, .fd-notes li, .fd-areas li a, .fd-more a, .fd-button, .fd-magnet span { transition: none; }
+}

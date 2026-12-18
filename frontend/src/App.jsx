@@ -7,7 +7,7 @@ import MumbaiPage from "./pages/MumbaiPage";
 import ParentOnboarding from "./pages/ParentOnboarding";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import { NoIndex, SiteDefaults } from "./components/seo/Seo";
-import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
+import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, ONLINE_TUITION_PATH, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { APP_SHELL_CLASS } from "./appShell";
 
 
@@ -97,6 +97,16 @@ const TUTOR_COMPONENTS = {
   "/tutor-benefits": lazyPage(() => import("./pages/tutors/TutorBenefitsPage")),
   "/tutor-faqs": lazyPage(() => import("./pages/tutors/TutorFaqsPage")),
 };
+// Parents menu (content in seo/parents.js). Each page has its own design; Online Tuition keeps
+// its text in seo/content.js but has a design of its own too.
+const PARENT_COMPONENTS = {
+  "/find-a-tutor": lazyPage(() => import("./pages/parents/FindTutorPage")),
+  "/home-tuition-bangalore": lazyPage(() => import("./pages/parents/HomeTuitionPage")),
+  "/how-it-works": lazyPage(() => import("./pages/parents/HowItWorksPage")),
+  "/plans-and-fees": lazyPage(() => import("./pages/parents/PlansFeesPage")),
+  "/parent-faqs": lazyPage(() => import("./pages/parents/ParentFaqsPage")),
+  [ONLINE_TUITION_PATH]: lazyPage(() => import("./pages/parents/OnlineTuitionPage")),
+};
 
 // Pages that arrive prerendered (scripts/prerender.mjs): main.jsx downloads their code
 // before React starts, so the prerendered HTML is swapped for an identical page.
@@ -105,6 +115,7 @@ export function preloadRoute(pathname) {
   if (RESOURCE_PATHS.includes(path)) return RESOURCE_COMPONENTS[path].preload();
   if (ABOUT_PATHS.includes(path)) return ABOUT_COMPONENTS[path].preload();
   if (TUTOR_PATHS.includes(path)) return TUTOR_COMPONENTS[path].preload();
+  if (PARENT_COMPONENTS[path]) return PARENT_COMPONENTS[path].preload();
   if (path === BOARDS_HUB_PATH) return BoardsCompare.preload();
   if (BOARD_PATHS.includes(path)) return BOARD_COMPONENTS[path].preload();
   if (path === "/blogs") return BlogPage.preload();
@@ -183,7 +194,7 @@ export default function App() {
 
           <Route path="/mumbai" element={<MumbaiPage />} />
 
-          {SEO_PATHS.map((path) => (
+          {SEO_PATHS.filter((path) => !PARENT_COMPONENTS[path]).map((path) => (
             <Route key={path} path={path} element={<SeoPage />} />
           ))}
 
@@ -205,6 +216,10 @@ export default function App() {
           {TUTOR_PATHS.map((path) => {
             const Tutor = TUTOR_COMPONENTS[path];
             return <Route key={path} path={path} element={<Tutor />} />;
+          })}
+          {[...PARENT_PATHS, ONLINE_TUITION_PATH].map((path) => {
+            const ParentPage = PARENT_COMPONENTS[path];
+            return <Route key={path} path={path} element={<ParentPage />} />;
           })}
 
           <Route path="/blogs" element={<BlogPage />} />
