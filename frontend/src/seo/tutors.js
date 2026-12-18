@@ -1,8 +1,7 @@
 // Content of the Tutors menu: pages for tutors who want to teach with us. Rendered by
-// pages/tutors/ (Become a Tutor and Tutor Benefits, each with its own design) and
-// pages/TutorPage.jsx (Tutor FAQs), and prerendered at build time like the other public pages.
+// pages/tutors/ (one design for each page) and prerendered at build time like the other public pages.
 // Facts here come from the tutor registration form (data/tutorFormOptions.js) and the
-// tutor dashboard. Pay is not given, as it differs for each student.
+// tutor dashboard. The lowest pay, ₹10,000 a month, is from the Saraswati Tutorials team.
 import { CONTACT } from "./site.js";
 import { TUTOR_PATHS } from "./routes.js";
 import { TUTOR_LINKS } from "../components/tutors/links.js";
@@ -112,22 +111,25 @@ const FAQS = {
   h1: "Tutor FAQs",
   intro: `Questions tutors ask before they register. If yours isn't here, call or WhatsApp ${PHONES}.`,
   photo: "tutor-reading",
-  // A search box above the questions
-  search: true,
-  sections: [],
+  // The questions are sorted into these, and a search box finds the rest
+  topics: [
+    { id: "joining", label: "Joining" },
+    { id: "students", label: "Students and classes" },
+    { id: "pay", label: "Pay and login" },
+  ],
   faqs: [
-    { q: "Who can register as a tutor?", a: "School teachers, college lecturers, college students, freelancers and working professionals. Freshers can register too." },
-    { q: "Do I need teaching experience?", a: "No. You can register with no experience. Families on our higher plans ask for experienced tutors, so experience helps you get more students." },
-    { q: "Which cities do you work in?", a: "Bangalore and Mumbai." },
-    { q: "What documents do I need?", a: "A clear profile photo and an ID proof: Aadhaar, PAN, passport or another valid ID. Add an experience certificate if you have one." },
-    { q: "How far will I have to travel?", a: "You choose: 5, 10, 15 or 20+ km. We only match you with families within that distance." },
-    { q: "Can I teach online only?", a: "Yes. Online classes are one-to-one too. Tell our team that you prefer online students." },
-    { q: "How are students matched with me?", a: "By subject, class, board, timings and the distance to the student's home. You then teach a demo class, and the family decides." },
-    { q: "How much will I earn?", a: "It depends on the student's class, subjects, board and the hours each week. Our team tells you the details for each student before classes start." },
-    { q: "Can I finish my registration later?", a: "Yes. Your progress is saved as you go, so you can come back and finish it." },
-    { q: "How do I log in after I register?", a: "Use the [tutor login](/teacher/login). Your dashboard shows your students, attendance and tests." },
-    { q: "What is full verification?", a: "If you started with a short form, your dashboard asks you to complete full verification: the same details and documents as the full registration." },
-    { q: "How do I contact you?", a: `Call or WhatsApp ${PHONES}, or email ${CONTACT.email}.` },
+    { topic: "joining", q: "Who can register as a tutor?", a: "School teachers, college lecturers, college students, freelancers and working professionals. Freshers can register too." },
+    { topic: "joining", q: "Do I need teaching experience?", a: "No. You can register with no experience. Families on our higher plans ask for experienced tutors, so experience helps you get more students." },
+    { topic: "students", q: "Which cities do you work in?", a: "Bangalore and Mumbai." },
+    { topic: "joining", q: "What documents do I need?", a: "A clear profile photo and an ID proof: Aadhaar, PAN, passport or another valid ID. Add an experience certificate if you have one." },
+    { topic: "students", q: "How far will I have to travel?", a: "You choose: 5, 10, 15 or 20+ km. We only match you with families within that distance." },
+    { topic: "students", q: "Can I teach online only?", a: "Yes. Online classes are one-to-one too. Tell our team that you prefer online students." },
+    { topic: "students", q: "How are students matched with me?", a: "By subject, class, board, timings and the distance to the student's home. You then teach a demo class, and the family decides." },
+    { topic: "pay", q: "How much will I earn?", a: "A minimum of ₹10,000 a month. The exact amount depends on the student's class, subjects, board and the hours each week. Our team tells you the details for each student before classes start." },
+    { topic: "joining", q: "Can I finish my registration later?", a: "Yes. Your progress is saved as you go, so you can come back and finish it." },
+    { topic: "pay", q: "How do I log in after I register?", a: "Use the [tutor login](/teacher/login). Your dashboard shows your students, attendance and tests." },
+    { topic: "joining", q: "What is full verification?", a: "If you started with a short form, your dashboard asks you to complete full verification: the same details and documents as the full registration." },
+    { topic: "pay", q: "How do I contact you?", a: `Call or WhatsApp ${PHONES}, or email ${CONTACT.email}.` },
   ],
 };
 

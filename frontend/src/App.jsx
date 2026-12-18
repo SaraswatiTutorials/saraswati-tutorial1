@@ -91,12 +91,11 @@ const ABOUT_COMPONENTS = {
   "/our-approach": lazyPage(() => import("./pages/about/OurApproachPage")),
   "/why-choose-us": lazyPage(() => import("./pages/about/WhyChooseUsPage")),
 };
-// Tutors menu (content in seo/tutors.js). Become a Tutor and Tutor Benefits have their own
-// designs; Tutor FAQs uses the plain layout.
+// Tutors menu (content in seo/tutors.js). Each page has its own design.
 const TUTOR_COMPONENTS = {
   "/become-a-tutor": lazyPage(() => import("./pages/tutors/BecomeTutorPage")),
   "/tutor-benefits": lazyPage(() => import("./pages/tutors/TutorBenefitsPage")),
-  "/tutor-faqs": lazyPage(() => import("./pages/TutorPage")),
+  "/tutor-faqs": lazyPage(() => import("./pages/tutors/TutorFaqsPage")),
 };
 
 // Pages that arrive prerendered (scripts/prerender.mjs): main.jsx downloads their code
