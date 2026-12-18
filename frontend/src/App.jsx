@@ -91,8 +91,14 @@ const ABOUT_COMPONENTS = {
   "/our-approach": lazyPage(() => import("./pages/about/OurApproachPage")),
   "/why-choose-us": lazyPage(() => import("./pages/about/WhyChooseUsPage")),
 };
-// Tutors menu (content in seo/tutors.js): one plain layout for all three pages
+// Tutors menu (content in seo/tutors.js). Become a Tutor has its own design; the other two
+// pages share one plain layout.
 const TutorPage = lazyPage(() => import("./pages/TutorPage"));
+const TUTOR_COMPONENTS = {
+  "/become-a-tutor": lazyPage(() => import("./pages/tutors/BecomeTutorPage")),
+  "/tutor-benefits": TutorPage,
+  "/tutor-faqs": TutorPage,
+};
 
 // Pages that arrive prerendered (scripts/prerender.mjs): main.jsx downloads their code
 // before React starts, so the prerendered HTML is swapped for an identical page.
@@ -100,7 +106,7 @@ export function preloadRoute(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (RESOURCE_PATHS.includes(path)) return RESOURCE_COMPONENTS[path].preload();
   if (ABOUT_PATHS.includes(path)) return ABOUT_COMPONENTS[path].preload();
-  if (TUTOR_PATHS.includes(path)) return TutorPage.preload();
+  if (TUTOR_PATHS.includes(path)) return TUTOR_COMPONENTS[path].preload();
   if (path === BOARDS_HUB_PATH) return BoardsCompare.preload();
   if (BOARD_PATHS.includes(path)) return BOARD_COMPONENTS[path].preload();
   if (path === "/blogs") return BlogPage.preload();
@@ -198,7 +204,10 @@ export default function App() {
             const AboutPage = ABOUT_COMPONENTS[path];
             return <Route key={path} path={path} element={<AboutPage />} />;
           })}
-          {TUTOR_PATHS.map((path) => <Route key={path} path={path} element={<TutorPage />} />)}
+          {TUTOR_PATHS.map((path) => {
+            const Tutor = TUTOR_COMPONENTS[path];
+            return <Route key={path} path={path} element={<Tutor />} />;
+          })}
 
           <Route path="/blogs" element={<BlogPage />} />
           <Route path="/blogs/:slug" element={<BlogDetail />} />
