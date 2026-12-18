@@ -11,11 +11,10 @@ import { TUTORS_UPDATED, TUTOR_PAGES, TUTOR_PAGE_LIST } from "../seo/tutors";
 import { CONTACT, absoluteUrl, breadcrumbSchema, faqSchema, organizationSchema } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
 
-// Two pages of the Tutors menu: Tutor Benefits and Tutor FAQs. Become a Tutor has its own
-// design, in pages/tutors/BecomeTutorPage.jsx.
+// Tutor FAQs, in the Tutors menu. Become a Tutor and Tutor Benefits have their own designs,
+// in pages/tutors/.
 // A plain page in the style of the tuition pages: a title band with a photo, then text in
-// cards. A few parts respond: the checklist of what you need, the home or online switch,
-// and the search above the questions.
+// cards, with a search above the questions.
 
 const LINK = "font-bold text-blue-600 underline-offset-4 hover:underline dark:text-blue-400";
 const CARD = "rounded-[1.5rem] border border-white/60 bg-white/50 p-6 shadow-sm backdrop-blur-md dark:border-slate-700/60 dark:bg-slate-900/40 dark:shadow-none sm:rounded-[2rem] sm:p-8";

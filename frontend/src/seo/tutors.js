@@ -1,6 +1,6 @@
 // Content of the Tutors menu: pages for tutors who want to teach with us. Rendered by
-// pages/tutors/BecomeTutorPage.jsx (Become a Tutor, with its own design) and pages/TutorPage.jsx
-// (the other two), and prerendered at build time like the other public pages.
+// pages/tutors/ (Become a Tutor and Tutor Benefits, each with its own design) and
+// pages/TutorPage.jsx (Tutor FAQs), and prerendered at build time like the other public pages.
 // Facts here come from the tutor registration form (data/tutorFormOptions.js) and the
 // tutor dashboard. Pay is not given, as it differs for each student.
 import { CONTACT } from "./site.js";
@@ -72,38 +72,36 @@ const BENEFITS = {
   h1: "Tutor Benefits",
   intro: "What you get when you teach with Saraswati Tutorials.",
   photo: "tutor-laptop",
-  sections: [
-    {
-      heading: "Why tutors teach with us",
-      items: [
-        { title: "We find the students", text: "Families come to us, and we match them with you. You spend your time teaching, not looking for students." },
-        { title: "Students near you", text: "You choose how far you can travel: 5, 10, 15 or 20+ km. We match by the distance to the student's home." },
-        { title: "Home or online", text: "Teach at the student's home, or online from your own home." },
-        { title: "One student at a time", text: "Every class is one-to-one. There are no batches." },
-        { title: "The classes you know", text: "Teach Classes 1 to 12, across CBSE, ICSE, IGCSE, IB and State Board, in the subjects you are strongest in." },
-        { title: "Teaching that fits your day", text: "School teachers, college students and working professionals all teach with us. Class days and times are agreed with each family." },
-        { title: "A tutor dashboard", text: "See your students, mark attendance, download attendance records, set tests and add marks." },
-        { title: "Two cities", text: "We work in Bangalore and Mumbai, so there are families in many areas of both cities." },
-      ],
-    },
-    {
-      heading: "At home or online: you choose",
-      modes: [
-        {
-          id: "home",
-          label: "At the student's home",
-          photo: "tutor-home",
-          points: ["One student, at their home", "You choose how far you travel: 5, 10, 15 or 20+ km", "Days and times are agreed with the family", "Mark attendance and tests in your tutor dashboard"],
-        },
-        {
-          id: "online",
-          label: "Online",
-          photo: "tutor-online",
-          points: ["One student, live, from your own home", "No travel time between classes", "Days and times are agreed with the family", "The same tutor dashboard for attendance and tests"],
-        },
-      ],
-    },
-  ],
+  why: {
+    heading: "Why tutors teach with us",
+    items: [
+      { title: "We find the students", text: "Families come to us, and we match them with you. You spend your time teaching, not looking for students." },
+      { title: "Students near you", text: "You choose how far you can travel: 5, 10, 15 or 20+ km. We match by the distance to the student's home." },
+      { title: "Home or online", text: "Teach at the student's home, or online from your own home." },
+      { title: "One student at a time", text: "Every class is one-to-one. There are no batches." },
+      { title: "The classes you know", text: "Teach Classes 1 to 12, across CBSE, ICSE, IGCSE, IB and State Board, in the subjects you are strongest in." },
+      { title: "Teaching that fits your day", text: "School teachers, college students and working professionals all teach with us. Class days and times are agreed with each family." },
+      { title: "A tutor dashboard", text: "See your students, mark attendance, download attendance records, set tests and add marks." },
+      { title: "Two cities", text: "We work in Bangalore and Mumbai, so there are families in many areas of both cities." },
+    ],
+  },
+  modes: {
+    heading: "At home or online: you choose",
+    modes: [
+      {
+        id: "home",
+        label: "At the student's home",
+        photo: "tutor-home",
+        points: ["One student, at their home", "You choose how far you travel: 5, 10, 15 or 20+ km", "Days and times are agreed with the family", "Mark attendance and tests in your tutor dashboard"],
+      },
+      {
+        id: "online",
+        label: "Online",
+        photo: "tutor-online",
+        points: ["One student, live, from your own home", "No travel time between classes", "Days and times are agreed with the family", "The same tutor dashboard for attendance and tests"],
+      },
+    ],
+  },
   faqs: [],
 };
 
