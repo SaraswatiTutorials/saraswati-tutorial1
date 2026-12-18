@@ -42,6 +42,12 @@ export const ABOUT_PATHS = ["/about-us", "/our-approach", "/why-choose-us"];
 // Pages of the Tutors menu, for tutors who want to teach with us (content in ./tutors.js)
 export const TUTOR_PATHS = ["/become-a-tutor", "/tutor-benefits", "/tutor-faqs"];
 
+// Pages of the Parents menu (content in ./parents.js), each with its own design. Online Tuition
+// is in the menu too: it stays a page of ./content.js (/online-tuition-bangalore), with a design
+// of its own.
+export const PARENT_PATHS = ["/find-a-tutor", "/home-tuition-bangalore", "/how-it-works", "/plans-and-fees", "/parent-faqs"];
+export const ONLINE_TUITION_PATH = "/online-tuition-bangalore";
+
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
 // Educational Blogs is at /blogs and loads its articles from the API.
 export const RESOURCE_PATHS = ["/study-tips", "/exam-preparation"];

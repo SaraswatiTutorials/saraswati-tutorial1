@@ -1,0 +1,161 @@
+/* How It Works: a board game on a green table. A game box lid for the title, a board with a
+   winding track of coloured squares, a pawn and a dice, cards for each square, and a rule
+   book. Four game colours: red, green, yellow and blue. */
+@import "@fontsource/rozha-one/latin-400.css";
+@import "@fontsource-variable/jost/wght.css";
+
+.bg { background: #f4efe3; }
+.dark .bg { background: #0d0c09; }
+.bg main { --table: #1f6b4f; --felt: rgba(255, 255, 255, 0.05); --cream: #fff8e6; --board: #fdf3d6; --ink: #1d1a14; --soft: #5f574a; --c1: #e23b3b; --c2: #1d9a55; --c3: #f2b705; --c0: #2a64d6; --line: #d9c9a0; --shadow: rgba(10, 30, 20, 0.5); }
+.dark .bg main { --table: #0e241b; --felt: rgba(255, 255, 255, 0.03); --cream: #262217; --board: #2c2719; --ink: #f4eedd; --soft: #c2b8a2; --line: #4c4430; --shadow: rgba(0, 0, 0, 0.75); }
+.bg main { color: var(--ink); font-family: "Jost Variable", "Jost", Arial, sans-serif; font-size: 18px; line-height: 1.6; background: radial-gradient(circle at 25% 35%, var(--felt) 0 1px, transparent 1.6px) 0 0 / 6px 6px, var(--table); }
+.bg main p { text-wrap: pretty; }
+.bg-wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+.bg main :is(a, button, summary):focus-visible { outline: 3px solid var(--c3); outline-offset: 3px; }
+.bg-heading { font-family: "Rozha One", Georgia, serif; font-size: clamp(32px, 4.2vw, 50px); line-height: 1.1; font-weight: 400; color: #fff8e6; }
+.bg-lead { margin-top: 6px; color: #d7eadf; }
+.bg-button { display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; border-radius: 14px; background: var(--c1); color: #fff; font-weight: 700; box-shadow: 0 5px 0 #9c2222; transition: transform 0.15s, box-shadow 0.15s; }
+.bg-button:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #9c2222; }
+.bg-plain { font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.bg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 26px; }
+
+/* ── Hero: the lid of the game box ── */
+.bg-hero { margin-top: -118px; padding: 146px 0 70px; background: inherit; }
+.bg-hero-grid { display: grid; gap: 40px; align-items: center; }
+.bg-box { position: relative; padding: 30px 28px 32px; border-radius: 10px; background: var(--cream); border: 10px solid var(--c1); outline: 8px solid var(--c3); outline-offset: -2px; box-shadow: 0 34px 40px -24px var(--shadow); transform: rotate(-1.2deg); }
+.bg-box-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); }
+.bg-box h1 { margin-top: 12px; font-family: "Rozha One", Georgia, serif; font-size: clamp(58px, 9vw, 112px); line-height: 0.92; font-weight: 400; color: var(--c1); text-shadow: 4px 4px 0 var(--c3); }
+.dark .bg-box h1 { color: #ff7b72; text-shadow: 4px 4px 0 #6b5103; }
+.bg-box-sub { margin-top: 10px; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; }
+.bg-intro { margin-top: 14px; }
+.bg-photo { justify-self: center; width: min(460px, 92%); padding: 12px; border-radius: 8px; background: var(--cream); box-shadow: 0 30px 40px -24px var(--shadow); transform: rotate(2.5deg); }
+.bg-photo img { display: block; width: 100%; height: auto; border-radius: 4px; aspect-ratio: 4 / 3; object-fit: cover; }
+.bg-photo figcaption { padding: 10px 4px 2px; font-family: "Kalam", cursive; font-size: 20px; text-align: center; }
+
+/* ── The game ── */
+.bg-game { padding: 30px 0 80px; }
+.bg-game-grid { display: grid; gap: 30px; margin-top: 26px; }
+.bg-board { position: relative; padding: 14px; border-radius: 18px; background: var(--board); box-shadow: 0 34px 44px -26px var(--shadow), inset 0 0 0 6px var(--c0); }
+.bg-track { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 14px; }
+.bg-square { position: relative; aspect-ratio: 1; }
+.bg-square button { display: grid; align-content: space-between; width: 100%; height: 100%; padding: 10px 12px; border-radius: 12px; border: 3px solid rgba(0, 0, 0, 0.18); background: var(--sq); color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22); transition: transform 0.15s, filter 0.15s; }
+.bg-square button:hover { transform: translateY(-3px); }
+.bg-square.is-c1 { --sq: var(--c1); }
+.bg-square.is-c2 { --sq: var(--c2); }
+.bg-square.is-c3 { --sq: var(--c3); }
+.bg-square.is-c3 button { color: #2b2105; }
+.bg-square.is-c0 { --sq: var(--c0); }
+.bg-square.is-start { --sq: #3b3428; }
+.bg-square.is-finish { --sq: repeating-conic-gradient(#1d1a14 0 25%, #fff8e6 0 50%) 0 0 / 28px 28px; }
+.bg-square.is-finish button { color: #1d1a14; }
+.bg-square.is-finish :is(.bg-mark, .bg-num) { padding: 2px 8px; border-radius: 6px; background: #fff8e6; justify-self: start; }
+.bg-square.is-done button { filter: saturate(0.55) brightness(0.92); }
+.bg-square.is-here button { box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22), 0 0 0 5px #fff8e6, 0 0 0 9px rgba(0, 0, 0, 0.25); }
+.bg-num { font-family: "Rozha One", Georgia, serif; font-size: clamp(26px, 4vw, 44px); line-height: 1; }
+.bg-mark { font-size: clamp(13px, 1.6vw, 17px); line-height: 1.15; font-weight: 700; letter-spacing: 0.02em; }
+.bg-pawn { position: absolute; z-index: 2; top: 14px; left: 14px; width: calc((100% - 28px - 28px) / 3); aspect-ratio: 1; display: grid; place-items: center end; pointer-events: none; transform: translate(calc(var(--x) * (100% + 14px)), calc(var(--y) * (100% + 14px))); transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.bg-pawn svg { width: 30%; margin-right: 9%; fill: #fff8e6; stroke: #1d1a14; stroke-width: 2.5; filter: drop-shadow(0 6px 3px rgba(0, 0, 0, 0.4)); animation: bg-hop 0.5s ease; }
+@keyframes bg-hop { 40% { transform: translateY(-18px); } }
+
+.bg-side { display: grid; gap: 18px; align-content: start; }
+.bg-roll { display: inline-flex; align-items: center; justify-self: start; gap: 14px; min-height: 64px; padding: 8px 22px 8px 10px; border: 0; border-radius: 16px; background: var(--cream); color: var(--ink); font: inherit; font-size: 20px; font-weight: 750; cursor: pointer; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
+.bg-roll:hover:not(:disabled) { transform: translateY(-2px); }
+.bg-roll:disabled { cursor: progress; }
+.bg-roll > svg { width: 40px; height: 40px; padding: 6px; }
+.bg-die { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 46px; height: 46px; padding: 6px; border-radius: 10px; background: #fff; border: 2px solid #1d1a14; }
+.bg-die i { border-radius: 50%; }
+.bg-die i.is-pip { background: #1d1a14; }
+.bg-die.is-rolling { animation: bg-tumble 0.6s ease-in-out; }
+@keyframes bg-tumble { 0% { transform: rotate(0); } 30% { transform: rotate(140deg) translateY(-14px); } 60% { transform: rotate(250deg); } 100% { transform: rotate(360deg); } }
+.bg-card { position: relative; padding: 24px 24px 26px; border-radius: 16px; background: var(--cream); border-top: 14px solid var(--cc, #3b3428); box-shadow: 0 24px 30px -20px var(--shadow); animation: bg-deal 0.4s ease; }
+.bg-card.is-c1 { --cc: var(--c1); }
+.bg-card.is-c2 { --cc: var(--c2); }
+.bg-card.is-c3 { --cc: var(--c3); }
+.bg-card.is-c0 { --cc: var(--c0); }
+@keyframes bg-deal { from { opacity: 0; transform: translateY(14px) rotate(2deg); } }
+.bg-card-top { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); }
+.bg-card h3 { margin-top: 6px; font-family: "Rozha One", Georgia, serif; font-size: clamp(26px, 3vw, 34px); line-height: 1.12; font-weight: 400; }
+.bg-card > p { margin-top: 10px; }
+.bg-card dl { display: grid; gap: 14px; margin-top: 16px; }
+.bg-card dl div { display: grid; grid-template-columns: 54px 1fr; gap: 12px; }
+.bg-card dt { align-self: start; padding: 2px 0; border-radius: 8px; background: var(--ink); color: var(--cream); font-size: 14px; font-weight: 700; text-align: center; letter-spacing: 0.06em; text-transform: uppercase; }
+.bg-card dd a, .bg-rulebook a, .bg-faq-list a { color: var(--c0); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.dark .bg-card dd a, .dark .bg-rulebook a, .dark .bg-faq-list a { color: #8fb0ff; }
+.bg-card-link { display: inline-block; margin-top: 18px; font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.bg-card .bg-button { margin-top: 18px; }
+
+/* ── The rule book ── */
+.bg-rules { padding: 0 0 80px; }
+.bg-rulebook { max-width: 900px; margin-inline: auto; padding: 34px 30px; border-radius: 6px; background: var(--cream); box-shadow: 0 30px 40px -26px var(--shadow), 12px 12px 0 -4px rgba(255, 255, 255, 0.12); }
+.bg-rulebook h2 { font-family: "Rozha One", Georgia, serif; font-size: clamp(32px, 4vw, 46px); line-height: 1.1; font-weight: 400; text-align: center; }
+.bg-rulebook ol { margin-top: 20px; columns: 1; }
+.bg-rulebook li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 16px 0; border-top: 2px dotted var(--line); break-inside: avoid; }
+.bg-rule-num { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--sq); color: #fff; font-family: "Rozha One", Georgia, serif; font-size: 22px; }
+.bg-rule-num.is-c1 { --sq: var(--c1); }
+.bg-rule-num.is-c2 { --sq: var(--c2); }
+.bg-rule-num.is-c3 { --sq: var(--c3); color: #2b2105; }
+.bg-rule-num.is-c0 { --sq: var(--c0); }
+.bg-rulebook h3 { font-size: 21px; line-height: 1.3; font-weight: 750; }
+.bg-rulebook p { margin-top: 4px; font-size: 17px; }
+
+/* ── Pieces and first moves ── */
+.bg-pieces { padding: 0 0 80px; }
+.bg-pieces-grid { display: grid; gap: 40px; }
+.bg-tokens { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.bg-tokens li { padding: 12px 18px; border-radius: 999px; background: var(--cream); font-weight: 700; box-shadow: inset 0 0 0 4px var(--sq), 0 5px 0 rgba(0, 0, 0, 0.25); }
+.bg-tokens .is-c1 { --sq: var(--c1); }
+.bg-tokens .is-c2 { --sq: var(--c2); }
+.bg-tokens .is-c3 { --sq: var(--c3); }
+.bg-tokens .is-c0 { --sq: var(--c0); }
+.bg-starts { display: grid; gap: 12px; margin-top: 20px; }
+.bg-start { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; background: var(--cream); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.bg-start:hover { transform: translateX(6px); }
+.bg-start svg { flex: none; width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: var(--c2); color: #fff; }
+.bg-starts li:first-child .bg-start svg { background: var(--c1); }
+.bg-starts li:last-child .bg-start svg { background: var(--c0); }
+.bg-start b { display: block; font-size: 19px; }
+.bg-start small { color: var(--soft); }
+
+/* ── Questions ── */
+.bg-faqs { padding: 0 0 80px; }
+.bg-faq-list { display: grid; gap: 12px; margin-top: 22px; }
+.bg-faq-list details { border-radius: 14px; background: var(--cream); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25); }
+.bg-faq-list summary { position: relative; padding: 18px 56px 18px 22px; font-size: 19px; font-weight: 700; cursor: pointer; list-style: none; }
+.bg-faq-list summary::-webkit-details-marker { display: none; }
+.bg-faq-list summary::after { content: "?"; position: absolute; right: 16px; top: 13px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--c3); color: #2b2105; font-family: "Rozha One", Georgia, serif; font-size: 20px; transition: transform 0.25s; }
+.bg-faq-list details[open] summary::after { content: "!"; background: var(--c2); color: #fff; transform: rotate(12deg); }
+.bg-faq-list details p { padding: 0 22px 20px; }
+
+/* ── More pages ── */
+.bg-more { padding: 0 0 80px; }
+.bg-more ul { display: grid; gap: 12px; }
+.bg-more a { display: block; height: 100%; padding: 16px 18px; border-radius: 14px; background: var(--cream); border-left: 10px solid var(--sq); box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.bg-more .is-c1 { --sq: var(--c1); }
+.bg-more .is-c2 { --sq: var(--c2); }
+.bg-more .is-c3 { --sq: var(--c3); }
+.bg-more .is-c0 { --sq: var(--c0); }
+.bg-more a:hover { transform: translateY(-3px); }
+.bg-more b { display: block; font-size: 19px; }
+.bg-more small { color: var(--soft); }
+
+@media (min-width: 700px) {
+  .bg-rulebook ol { columns: 2; column-gap: 34px; }
+  .bg-more ul { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 980px) {
+  .bg-hero-grid { grid-template-columns: 1.15fr 1fr; gap: 56px; }
+  .bg-game-grid { grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; }
+  .bg-pieces-grid { grid-template-columns: 1fr 1fr; gap: 56px; }
+  .bg-more ul { grid-template-columns: repeat(5, 1fr); }
+}
+@media (max-width: 520px) {
+  .bg-board { padding: 10px; }
+  .bg-track { gap: 8px; }
+  .bg-pawn { top: 10px; left: 10px; width: calc((100% - 20px - 16px) / 3); transform: translate(calc(var(--x) * (100% + 8px)), calc(var(--y) * (100% + 8px))); }
+  .bg-square button { padding: 6px 7px; border-radius: 9px; }
+  .bg-mark { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-pawn, .bg-square button, .bg-button, .bg-roll, .bg-start, .bg-more a { transition: none; }
+  .bg-pawn svg, .bg-die.is-rolling, .bg-card { animation: none; }
+}
