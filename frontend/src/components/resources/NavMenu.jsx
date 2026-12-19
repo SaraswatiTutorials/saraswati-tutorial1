@@ -84,12 +84,12 @@ export function NavDropdown({ id, label, links, foot, wide = false, active = fal
         onClick={(event) => setIsOpen((open) => (event.detail > 0 && window.matchMedia("(hover: hover)").matches ? true : !open))}
         aria-expanded={isOpen}
         aria-controls={id}
-        className={`relative flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-1.5 font-bold transition duration-300 ${
+        className={`relative flex shrink-0 cursor-pointer items-center gap-0 min-[85rem]:gap-0.5 min-[90rem]:gap-1 whitespace-nowrap py-1.5 font-bold transition duration-300 ${
           isActive ? "font-extrabold text-blue-600 dark:text-blue-400" : "text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
         }`}
       >
         <span>{label}</span>
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown className={`h-3 w-3 min-[90rem]:h-3.5 min-[90rem]:w-3.5 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
         {isActive && underline}
       </button>
 

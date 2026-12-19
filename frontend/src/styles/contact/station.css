@@ -1,0 +1,181 @@
+/* General Enquiry: a railway station. The yellow name board in three scripts, a blue train with
+   a topic on each coach, a paper slip and a card ticket at the counter, and a flap board.
+   In dark mode it is a night train: the board and the windows are lit. */
+@import "@fontsource/khand/latin-500.css";
+@import "@fontsource/khand/latin-600.css";
+@import "@fontsource/khand/latin-700.css";
+@import "@fontsource/khand/devanagari-700.css";
+@import "@fontsource/hind-mysuru/kannada-700.css";
+@import "@fontsource/hind/latin-400.css";
+@import "@fontsource/hind/latin-600.css";
+@import "@fontsource/hind/latin-700.css";
+@import "@fontsource/kalam/latin-400.css";
+
+.rs { --page: #eceae3; --ink: #15181e; --soft: #51565f; --line: #c6c2b6; --sky: linear-gradient(#b4d3e4, #e9ecdf 74%); --ballast: #8f887b; --platform: #cfcabd; --coach: #1c4d90; --coach-2: #163d73; --window: #cfe2ee; --yellow: #ffcb05; --accent: #1c4d90; --slip: #fdfbf3; --slip-ink: #15181e; --slip-soft: #555a63; --slip-line: #b9c4d3; --pen: #1b3f99; --error: #b3261e; background: var(--page); }
+.dark .rs { --page: #0e1218; --ink: #eceef2; --soft: #a6adb9; --line: #2b323d; --sky: linear-gradient(#0a1020, #1c2740 74%); --ballast: #23262c; --platform: #2d3138; --coach: #1d4274; --coach-2: #15325a; --window: #ffd873; --accent: #8fb8f5; --slip: #1a2029; --slip-ink: #eceef2; --slip-soft: #a6adb9; --slip-line: #364152; --pen: #a9c4ff; --error: #ff9a90; }
+.rs main { color: var(--ink); font-family: "Hind", Arial, sans-serif; font-size: 17.5px; line-height: 1.6; }
+.rs main p { text-wrap: pretty; }
+.rs main :is(h1, h2, h3), .rs main legend { font-family: "Khand", "Hind", sans-serif; }
+.rs main h2 { font-size: clamp(36px, 4.4vw, 56px); line-height: 1; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.rs-wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+.rs main :is(a, button, input, textarea):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.rs-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 3px 20px 0; border-radius: 6px; font-size: 17.5px; font-weight: 600; color: #ffffff; background: #1c4d90; transition: background 0.15s ease; }
+.rs-button:hover { background: #153b70; }
+.rs-button svg { flex: none; width: 20px; height: 20px; margin-top: -3px; }
+.rs-button.is-green { background: #14743c; }
+.rs-button.is-green:hover { background: #0d5c2e; }
+.rs-button.is-plain { min-height: 46px; color: inherit; background: none; box-shadow: inset 0 0 0 2px currentColor; }
+.rs-button.is-plain:hover { color: #15181e; background: var(--yellow); box-shadow: none; }
+.rs-link { font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ── The platform: name board, clock and train ── */
+.rs-platform { position: relative; overflow: hidden; margin-top: -118px; padding-top: 142px; background: var(--sky); }
+.rs-top { display: grid; gap: 22px; justify-items: center; }
+.rs-sign { position: relative; z-index: 1; display: grid; justify-items: center; width: 100%; padding: 20px 24px 14px; border: 6px solid #15181e; border-radius: 14px; text-align: center; color: #15181e; background: #ffcb05; box-shadow: inset 0 0 0 5px #ffcb05, inset 0 0 0 8px #15181e; }
+.dark .rs-sign { box-shadow: inset 0 0 0 5px #ffcb05, inset 0 0 0 8px #15181e, 0 0 90px rgba(255, 203, 5, 0.28); }
+.rs-sign p { font-size: clamp(27px, 4.6vw, 54px); line-height: 1.22; font-weight: 700; }
+.rs-sign [lang="kn"] { font-family: "Hind Mysuru", "Hind", sans-serif; }
+.rs-sign [lang="hi"] { font-family: "Khand", "Hind", sans-serif; font-size: clamp(31px, 5.2vw, 62px); line-height: 1.12; }
+.rs main .rs-sign h1 { font-size: clamp(45px, 9vw, 108px); line-height: 0.94; font-weight: 700; letter-spacing: -0.005em; text-transform: uppercase; }
+.rs-sign small { margin-top: 8px; font-size: clamp(15px, 1.5vw, 18px); line-height: 1.35; font-weight: 600; }
+.rs-aside { display: flex; align-items: center; gap: 20px; max-width: 520px; font-size: 19px; line-height: 1.5; font-weight: 600; }
+.rs-clock { flex: none; width: 92px; height: 92px; }
+.rs-clock-rim { fill: #15181e; }
+.rs-clock-face { fill: #fffdf6; }
+.dark .rs-clock-face { fill: #fff1bf; }
+.rs-clock path { fill: none; stroke: #15181e; stroke-linecap: round; }
+.rs-clock-mark { stroke-width: 3; }
+.rs-clock .rs-clock-hour { stroke-width: 6; }
+.rs-clock .rs-clock-minute { stroke-width: 4; }
+.rs-clock .rs-clock-second { stroke: #c8201a; stroke-width: 1.8; }
+.rs-clock-pin { fill: #c8201a; }
+@media (min-width: 980px) {
+  .rs-top { grid-template-columns: 1fr 270px; gap: 56px; justify-items: stretch; align-items: center; }
+  .rs-aside { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .rs-clock { width: 124px; height: 124px; }
+}
+
+.rs-train { position: relative; min-width: 0; margin-top: 34px; }
+.rs-train legend { width: min(1180px, 100% - 40px); margin-inline: auto; font-size: clamp(25px, 2.7vw, 32px); line-height: 1.1; font-weight: 600; text-wrap: balance; }
+.rs-track { overflow-x: auto; overflow-y: hidden; padding: 16px 0 0; background: linear-gradient(var(--ballast), var(--ballast)) 0 100% / 100% 17px no-repeat; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
+.rs-track::-webkit-scrollbar { display: none; }
+.rs-cars { display: flex; gap: 7px; width: max-content; min-width: 100%; padding: 0 20px 7px; animation: rs-arrive 2.8s cubic-bezier(0.1, 0.72, 0.2, 1) both; }
+@keyframes rs-arrive { from { transform: translateX(105vw); } to { transform: none; } }
+.rs-coach { position: relative; flex: 1 0 168px; cursor: pointer; scroll-snap-align: start; }
+.rs-coach input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+/* The coupling to the next coach */
+.rs-coach + .rs-coach::before { content: ""; position: absolute; bottom: 32px; left: -10px; width: 14px; height: 6px; background: #15181e; }
+.rs-body { display: flex; flex-direction: column; justify-content: space-between; height: 138px; padding: 24px 12px 12px; border-radius: 12px 12px 5px 5px; background: linear-gradient(#8b95a3 0 10px, transparent 10px), linear-gradient(transparent 76px, #f0e7cf 76px 81px, transparent 81px), linear-gradient(var(--coach) 72%, var(--coach-2) 72%); transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), background 0.2s ease; }
+.rs-windows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.rs-windows u { height: 38px; border: 3px solid #0f2a4f; border-radius: 6px; background: linear-gradient(115deg, rgba(255, 255, 255, 0.55) 34%, transparent 35%), var(--window); transition: background 0.2s ease; }
+.dark .rs-windows u { background: var(--window); box-shadow: 0 0 14px rgba(255, 216, 115, 0.5); }
+.rs-body b { display: block; padding: 6px 4px 2px; border-radius: 4px; text-align: center; font-family: "Khand", sans-serif; font-size: 24px; line-height: 1.1; font-weight: 600; color: #15181e; background: #ffffff; transition: background 0.15s ease; }
+.rs-wheels { display: block; height: 24px; margin-top: -3px; background: radial-gradient(circle at 50% 50%, #c9ccd2 0 3px, #2b2f36 3.5px 10.5px, transparent 11.5px) 14px 0 / 26px 24px no-repeat, radial-gradient(circle at 50% 50%, #c9ccd2 0 3px, #2b2f36 3.5px 10.5px, transparent 11.5px) 42px 0 / 26px 24px no-repeat, radial-gradient(circle at 50% 50%, #c9ccd2 0 3px, #2b2f36 3.5px 10.5px, transparent 11.5px) calc(100% - 14px) 0 / 26px 24px no-repeat, radial-gradient(circle at 50% 50%, #c9ccd2 0 3px, #2b2f36 3.5px 10.5px, transparent 11.5px) calc(100% - 42px) 0 / 26px 24px no-repeat, linear-gradient(#15181e, #15181e) 50% 0 / calc(100% - 20px) 9px no-repeat; }
+.rs-coach:hover .rs-body { transform: translateY(-3px); }
+.rs-coach:has(:checked) .rs-body { --coach: #b8251d; --coach-2: #951b14; transform: translateY(-5px); }
+.rs-coach:has(:checked) .rs-body b { background: #ffcb05; }
+.rs-coach:has(:checked) .rs-windows u { border-color: #5e100b; background: #ffe08a; }
+.rs-coach:has(:focus-visible) .rs-body { outline: 4px solid #ffffff; outline-offset: -2px; box-shadow: 0 0 0 5px #15181e; }
+.rs-engine { position: relative; display: none; flex: 0 0 148px; height: 138px; border-radius: 46px 10px 5px 14px; background: linear-gradient(transparent 76px, #f0e7cf 76px 88px, transparent 88px), #b8251d; }
+.rs-engine i { position: absolute; top: 26px; left: 22px; width: 46px; height: 36px; border: 3px solid #5e100b; border-radius: 16px 5px 5px 6px; background: var(--window); }
+.rs-engine b { position: absolute; top: 92px; left: 4px; width: 15px; height: 15px; border-radius: 50%; background: #fff3bf; box-shadow: 0 0 0 3px #5e100b, -8px 0 26px 8px rgba(255, 236, 150, 0.75); }
+.rs-engine u { position: absolute; top: 135px; left: 10px; right: 8px; height: 24px; background: radial-gradient(circle at 50% 50%, #c9ccd2 0 3px, #2b2f36 3.5px 10.5px, transparent 11.5px) 0 0 / 32px 24px repeat-x; }
+.rs-engine::before { content: ""; position: absolute; top: -14px; right: 30px; width: 52px; height: 15px; border: solid #2b2f36; border-width: 3px 3px 0; transform: skewX(-22deg); }
+@media (min-width: 1330px) { .rs-engine { display: block; } .rs-coach { flex-basis: 150px; } .rs-cars { max-width: 1640px; min-width: 0; width: auto; margin-inline: auto; } }
+/* The platform's edge, with the yellow line to stand behind */
+.rs-edge { height: 44px; background: linear-gradient(#6d675c 0 8px, transparent 8px), linear-gradient(transparent 17px, var(--yellow) 17px 27px, transparent 27px), var(--platform); }
+
+/* ── The counter: slip and ticket ── */
+.rs-counter { padding: 64px 0 80px; }
+.rs-desk { display: grid; gap: 40px; align-items: start; }
+.rs-slip { padding: 26px 22px 28px; border-radius: 4px; color: var(--slip-ink); background: var(--slip); box-shadow: 0 1px 0 var(--line), 0 24px 40px -28px rgba(20, 20, 20, 0.6); }
+.rs-slip header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; padding-bottom: 12px; border-bottom: 3px solid currentColor; }
+.rs main .rs-slip h2 { font-size: 42px; }
+.rs-field { margin-top: 22px; }
+.rs-field label, .rs main .rs-choice legend { font-family: "Hind", sans-serif; font-size: 17.5px; line-height: 1.4; font-weight: 600; }
+.rs-field :is(input, textarea) { display: block; width: 100%; border-radius: 0; font-family: "Kalam", cursive; font-size: 22px; color: var(--pen); background: none; }
+.rs-field input { height: 48px; padding: 8px 2px 0; border-bottom: 2px solid var(--slip-line); }
+/* Ruled like a slip: one line for each row of writing */
+.rs-field textarea { min-height: 196px; padding: 0 2px; line-height: 38px; resize: vertical; background: repeating-linear-gradient(transparent 0 36px, var(--slip-line) 36px 38px) local; }
+.rs-field :is(input, textarea):focus { outline: none; border-color: var(--accent); }
+.rs-field:focus-within label { color: var(--accent); }
+.rs-field [aria-invalid="true"] { border-color: var(--error); }
+.rs-hint { font-size: 16.5px; line-height: 1.45; color: var(--slip-soft); }
+.rs-error { margin-top: 7px; font-size: 16.5px; line-height: 1.4; font-weight: 600; color: var(--error); }
+.rs-choice { min-width: 0; margin-top: 22px; }
+.rs-choice > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rs-choice label { position: relative; cursor: pointer; }
+.rs-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.rs-choice span { display: flex; align-items: center; min-height: 46px; padding: 3px 16px 0; border: 2px solid var(--slip-line); border-radius: 6px; font-size: 17px; font-weight: 600; transition: background 0.15s ease, color 0.15s ease; }
+.rs-choice label:hover span { border-color: var(--accent); }
+.rs-choice :checked + span { border-color: #1c4d90; color: #ffffff; background: #1c4d90; }
+.rs-choice :focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.rs-ticket { position: relative; padding: 18px 22px 14px; border-radius: 7px; color: #2c2113; background: radial-gradient(circle at 20% 30%, rgba(120, 80, 20, 0.07) 0 1px, transparent 1.6px) 0 0 / 9px 11px, #ecd9a4; box-shadow: 0 2px 0 #bda569, 0 26px 40px -26px rgba(20, 20, 20, 0.75); transform: rotate(-1.4deg); transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.rs-ticket p { font-family: "Khand", sans-serif; }
+.rs-ticket-head, .rs-ticket-foot { display: flex; justify-content: space-between; gap: 14px; font-size: 18px; line-height: 1.3; font-weight: 600; }
+.rs-ticket-route { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 23px; line-height: 1.15; font-weight: 600; }
+.rs-ticket-route span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-ticket-route span:last-child { flex: none; }
+.rs-ticket-route i { flex: 1 0 26px; height: 8px; background: linear-gradient(#2c2113, #2c2113) 0 50% / calc(100% - 4px) 2px no-repeat, conic-gradient(from 225deg at 100% 50%, #2c2113 90deg, transparent 0) 100% 50% / 8px 8px no-repeat; }
+.rs-ticket-topic { margin-top: 8px; font-size: clamp(30px, 3.2vw, 40px); line-height: 1; font-weight: 700; text-wrap: balance; }
+.rs-ticket-text { display: -webkit-box; min-height: 4.3em; margin: 12px 0 14px; padding-top: 10px; border-top: 2px dashed rgba(44, 33, 19, 0.45); overflow: hidden; overflow-wrap: anywhere; font-size: 20px; line-height: 1.32; font-weight: 500; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
+.rs-ticket-text.is-empty { color: #6a5731; }
+.rs-ticket-foot { padding-top: 8px; border-top: 2px solid #2c2113; }
+.rs-ticket-stamp { position: absolute; right: 18px; bottom: 54px; padding: 5px 14px 2px; border: 3px solid #a81c14; border-radius: 6px; font-family: "Khand", sans-serif; font-size: 25px; line-height: 1.1; font-weight: 700; color: #a81c14; background: rgba(236, 217, 164, 0.85); transform: rotate(-9deg); animation: rs-stamp 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes rs-stamp { from { opacity: 0; transform: rotate(-9deg) scale(2.1); } }
+/* The ticket collector's punch */
+.rs-ticket.is-punched { transform: rotate(0.6deg); -webkit-mask: radial-gradient(circle at calc(100% - 4px) 50%, transparent 14px, #000 14.5px); mask: radial-gradient(circle at calc(100% - 4px) 50%, transparent 14px, #000 14.5px); }
+.rs-send { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.rs-send .rs-button { flex: 1 1 210px; }
+.rs-note { margin-top: 14px; font-size: 16.5px; line-height: 1.5; color: var(--soft); }
+.rs-sent { margin-top: 18px; padding: 16px 18px 18px; border-radius: 6px; color: #15181e; background: #ffcb05; }
+.rs-sent div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.rs-sent .rs-button.is-plain:hover { color: #ffcb05; background: #15181e; }
+@media (min-width: 940px) {
+  .rs-desk { grid-template-columns: 1.18fr 1fr; gap: 60px; }
+  .rs-slip { padding: 34px 38px 38px; }
+  .rs-window { position: sticky; top: 24px; }
+}
+
+/* ── The flap board ── */
+.rs-board { padding: 60px 0 66px; color: #f4f1e6; background: #14171c; }
+.dark .rs-board { background: #070a0e; }
+.rs-board header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 30px; }
+.rs-board header p { font-family: "Khand", sans-serif; font-size: 25px; line-height: 1.1; font-weight: 600; color: #ffcb05; }
+.rs-board ul { margin-top: 26px; border-top: 2px solid #3b414b; }
+.rs-board li { border-bottom: 2px solid #3b414b; }
+.rs-board a { display: grid; grid-template-columns: 1fr 24px; gap: 4px 16px; align-items: center; padding: 14px 0 12px; }
+.rs-board a:hover, .rs-board a:focus-visible { background: #20252d; }
+.rs-board small { grid-row: 2; font-size: 17px; line-height: 1.4; color: #c3c8d1; }
+.rs-board svg { width: 24px; height: 24px; grid-row: 1 / 3; grid-column: 2; color: #ffcb05; transition: transform 0.2s ease; }
+.rs-board a:hover svg { transform: translateX(5px); }
+.rs-flaps > [aria-hidden] { display: flex; gap: 2px; }
+.rs-flaps i { --cell: clamp(14px, calc((100vw - 120px) / 18), 29px); display: grid; place-items: center; width: var(--cell); height: calc(var(--cell) * 1.5); padding-top: 0.12em; border-radius: 3px; font-family: "Khand", sans-serif; font-style: normal; font-size: calc(var(--cell) * 1.16); line-height: 1; font-weight: 600; color: #fffbe9; background: linear-gradient(#333a45 49%, #0d0f13 49% 52%, #2a303a 52%); animation: rs-flap 0.32s ease-in both; }
+@keyframes rs-flap { 0% { transform: rotateX(90deg); } 45% { transform: rotateX(-40deg); } 100% { transform: none; } }
+@media (min-width: 860px) {
+  .rs-board a { grid-template-columns: 250px 1fr 24px; gap: 30px; }
+  .rs-board small { grid-row: 1; font-size: 19px; }
+  .rs-board svg { grid-row: 1; grid-column: 3; }
+}
+
+/* ── Other counters ── */
+.rs-others { padding: 84px 0 40px; }
+.rs-others ul { display: grid; gap: 22px; margin-top: 34px; }
+.rs-others li { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 26px 24px 18px; border: 3px solid var(--ink); border-radius: 90px 90px 6px 6px; text-align: center; }
+.rs-others li > span { display: grid; place-items: center; align-self: center; width: 62px; height: 62px; padding-top: 6px; border-radius: 50%; font-family: "Khand", sans-serif; font-size: 37px; line-height: 1; font-weight: 700; color: #15181e; background: #ffcb05; }
+.rs main .rs-others h3 { align-self: center; margin-top: 12px; font-size: 32px; line-height: 1.05; font-weight: 700; }
+.rs-others li p { align-self: center; max-width: 30ch; margin: 6px 0 12px; color: var(--soft); }
+.rs-others a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: stretch; min-height: 50px; margin-top: auto; padding-top: 6px; border-top: 2px solid var(--line); font-weight: 600; color: var(--accent); }
+.rs-others a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.rs-others a svg { width: 18px; height: 18px; margin-top: -3px; }
+@media (min-width: 860px) { .rs-others ul { grid-template-columns: repeat(3, 1fr); gap: 30px; } .rs-others li { border-radius: 170px 170px 6px 6px; padding-top: 38px; } }
+
+/* ── Good to know ── */
+.rs-faqs { padding: 50px 0 96px; }
+.rs-faqs dl { display: grid; gap: 26px 48px; margin-top: 26px; }
+.rs-faqs dt { font-family: "Khand", sans-serif; font-size: 27px; line-height: 1.1; font-weight: 600; }
+.rs-faqs dd { margin-top: 6px; color: var(--soft); overflow-wrap: anywhere; }
+@media (min-width: 860px) { .rs-faqs dl { grid-template-columns: repeat(3, 1fr); } }
+
+@media (prefers-reduced-motion: reduce) { .rs main * { animation: none !important; transition: none !important; } }

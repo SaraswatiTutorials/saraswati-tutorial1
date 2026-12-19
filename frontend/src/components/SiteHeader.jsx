@@ -9,6 +9,8 @@ import { BoardsDropdown, BoardsMobileMenu } from "./boards/BoardsMenu";
 import { AboutDropdown, AboutMobileMenu } from "./about/AboutMenu";
 import { TutorDropdown, TutorMobileMenu } from "./tutors/TutorMenu";
 import { ParentDropdown, ParentMobileMenu } from "./parents/ParentMenu";
+import { AREAS_PATH } from "../seo/routes";
+import { ContactDropdown, ContactMobileMenu } from "./contact/ContactMenu";
 import { trackEvent } from "../utils/analytics";
 
 const MotionLink = motion(Link);
@@ -140,7 +142,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             <div className="hidden sm:block shrink-0 leading-tight">
               <motion.div
                 whileHover={{ x: 2 }}
-                className="text-lg min-[92.5rem]:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
+                className="text-lg xl:text-base min-[90rem]:text-lg min-[102.5rem]:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
               >
                 Saraswati Tutorials
               </motion.div>
@@ -150,7 +152,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             </div>
           </Link>
 
-          <div className="hidden sm:block xl:hidden min-[85rem]:block h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2 xl:mx-3 shrink-0" />
+          <div className="hidden sm:block xl:hidden 2xl:block h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2 xl:mx-3 shrink-0" />
 
           <div className="shrink-0">
             <LocationSelector activeCity={city} />
@@ -158,11 +160,12 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-2 min-[85rem]:gap-3 2xl:gap-4 text-[12.5px] min-[85rem]:text-[13px] min-[102.5rem]:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
+        <nav className="hidden items-center gap-2 min-[90rem]:gap-2.5 2xl:gap-3 text-[12.5px] min-[90rem]:text-[13px] min-[102.5rem]:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
           {sectionLinks.map((link) => {
             const LinkMenu = menuFor(link, city)?.[0];
             if (LinkMenu) return <LinkMenu key={link.id} />;
             if (link.to) return <Link key={link.id} to={link.to} aria-current={pathname === link.to ? "page" : undefined} className={`relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 ${pathname === link.to ? "font-extrabold text-blue-600 dark:text-blue-400" : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"}`}>{link.label}</Link>;
+            if (link.id === "areas" && city !== "Mumbai") return <Link key={link.id} to={AREAS_PATH} className="relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white">{link.label}</Link>;
             return (
               <a
                 key={link.id}
@@ -174,6 +177,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             );
           })}
           <ResourcesDropdown faqHref={`${homePath}#faqs`} />
+          {city !== "Mumbai" && <ContactDropdown />}
         </nav>
 
         <div className="hidden items-center gap-2 2xl:gap-3 xl:flex shrink-0">
@@ -184,9 +188,9 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 10px 20px rgba(37,99,235,0.25)" }}
             whileTap={{ scale: 0.97 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-3 min-[92.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
+            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-3 xl:px-2.5 min-[85rem]:px-3 min-[102.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
           >
-            <Calendar className="hidden min-[92.5rem]:block h-4 w-4 text-white" />
+            <Calendar className="hidden min-[102.5rem]:block h-4 w-4 text-white" />
             Book Demo
           </MotionLink>
           )}
@@ -196,9 +200,9 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 8px 16px rgba(15,23,42,0.06)" }}
             whileTap={{ scale: 0.97 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 min-[92.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
+            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 xl:px-2.5 min-[85rem]:px-3 min-[102.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
           >
-            <User className="hidden min-[92.5rem]:block h-4 w-4 text-slate-500 dark:text-slate-400" />
+            <User className="hidden min-[102.5rem]:block h-4 w-4 text-slate-500 dark:text-slate-400" />
             Become a Tutor
           </MotionLink>
           <ThemeToggle />
@@ -236,6 +240,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
                 const LinkMenu = menuFor(link, city)?.[1];
                 if (LinkMenu) return <LinkMenu key={link.id} onPick={() => setMenuOpen(false)} />;
                 if (link.to) return <Link key={link.id} to={link.to} onClick={() => setMenuOpen(false)} className="py-2">{link.label}</Link>;
+                if (link.id === "areas" && city !== "Mumbai") return <Link key={link.id} to={AREAS_PATH} onClick={() => setMenuOpen(false)} className="py-2">{link.mobileLabel}</Link>;
                 return (
                   <a key={link.id} href={`${homePath}#${link.id}`} onClick={() => setMenuOpen(false)} className="py-2">
                     {link.mobileLabel || link.label}
@@ -244,6 +249,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
               })}
 
               <ResourcesMobileMenu faqHref={`${homePath}#faqs`} onPick={() => setMenuOpen(false)} />
+              {city !== "Mumbai" && <ContactMobileMenu onPick={() => setMenuOpen(false)} />}
 
               {showBookDemo && (
               <MotionLink

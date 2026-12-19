@@ -48,6 +48,12 @@ export const TUTOR_PATHS = ["/become-a-tutor", "/tutor-benefits", "/tutor-faqs"]
 export const PARENT_PATHS = ["/find-a-tutor", "/home-tuition-bangalore", "/how-it-works", "/plans-and-fees", "/parent-faqs"];
 export const ONLINE_TUITION_PATH = "/online-tuition-bangalore";
 
+// The areas page: its text is in ./content.js, its design (a 3D model of the city) in pages/AreasPage.jsx
+export const AREAS_PATH = "/areas-we-serve";
+
+// Pages of the Contact menu (content in ./contact.js), each with its own design
+export const CONTACT_PATHS = ["/contact-details", "/general-enquiry"];
+
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
 // Educational Blogs is at /blogs and loads its articles from the API.
 export const RESOURCE_PATHS = ["/study-tips", "/exam-preparation"];

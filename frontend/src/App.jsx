@@ -7,7 +7,7 @@ import MumbaiPage from "./pages/MumbaiPage";
 import ParentOnboarding from "./pages/ParentOnboarding";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import { NoIndex, SiteDefaults } from "./components/seo/Seo";
-import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, ONLINE_TUITION_PATH, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
+import { ABOUT_PATHS, AREAS_PATH, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, ONLINE_TUITION_PATH, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { APP_SHELL_CLASS } from "./appShell";
 
 
@@ -108,6 +108,14 @@ const PARENT_COMPONENTS = {
   [ONLINE_TUITION_PATH]: lazyPage(() => import("./pages/parents/OnlineTuitionPage")),
 };
 
+const AreasPage = lazyPage(() => import("./pages/AreasPage"));
+
+// Contact menu (content in seo/contact.js). Each page has its own design.
+const CONTACT_COMPONENTS = {
+  "/contact-details": lazyPage(() => import("./pages/contact/ContactDetailsPage")),
+  "/general-enquiry": lazyPage(() => import("./pages/contact/GeneralEnquiryPage")),
+};
+
 // Pages that arrive prerendered (scripts/prerender.mjs): main.jsx downloads their code
 // before React starts, so the prerendered HTML is swapped for an identical page.
 export function preloadRoute(pathname) {
@@ -116,6 +124,8 @@ export function preloadRoute(pathname) {
   if (ABOUT_PATHS.includes(path)) return ABOUT_COMPONENTS[path].preload();
   if (TUTOR_PATHS.includes(path)) return TUTOR_COMPONENTS[path].preload();
   if (PARENT_COMPONENTS[path]) return PARENT_COMPONENTS[path].preload();
+  if (CONTACT_PATHS.includes(path)) return CONTACT_COMPONENTS[path].preload();
+  if (path === AREAS_PATH) return AreasPage.preload();
   if (path === BOARDS_HUB_PATH) return BoardsCompare.preload();
   if (BOARD_PATHS.includes(path)) return BOARD_COMPONENTS[path].preload();
   if (path === "/blogs") return BlogPage.preload();
@@ -194,7 +204,7 @@ export default function App() {
 
           <Route path="/mumbai" element={<MumbaiPage />} />
 
-          {SEO_PATHS.filter((path) => !PARENT_COMPONENTS[path]).map((path) => (
+          {SEO_PATHS.filter((path) => !PARENT_COMPONENTS[path] && path !== AREAS_PATH).map((path) => (
             <Route key={path} path={path} element={<SeoPage />} />
           ))}
 
@@ -217,10 +227,18 @@ export default function App() {
             const Tutor = TUTOR_COMPONENTS[path];
             return <Route key={path} path={path} element={<Tutor />} />;
           })}
+          <Route path={AREAS_PATH} element={<AreasPage />} />
           {[...PARENT_PATHS, ONLINE_TUITION_PATH].map((path) => {
             const ParentPage = PARENT_COMPONENTS[path];
             return <Route key={path} path={path} element={<ParentPage />} />;
           })}
+
+          {CONTACT_PATHS.map((path) => {
+            const ContactPage = CONTACT_COMPONENTS[path];
+            return <Route key={path} path={path} element={<ContactPage />} />;
+          })}
+          <Route path="/contact" element={<Navigate to="/contact-details" replace />} />
+          <Route path="/contact-us" element={<Navigate to="/contact-details" replace />} />
 
           <Route path="/blogs" element={<BlogPage />} />
           <Route path="/blogs/:slug" element={<BlogDetail />} />

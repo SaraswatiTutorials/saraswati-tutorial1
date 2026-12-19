@@ -59,9 +59,11 @@ import { BoardsDropdown, BoardsMobileMenu } from "../components/boards/BoardsMen
 import { AboutDropdown, AboutMobileMenu } from "../components/about/AboutMenu";
 import { TutorDropdown, TutorMobileMenu } from "../components/tutors/TutorMenu";
 import { ParentDropdown, ParentMobileMenu } from "../components/parents/ParentMenu";
+import { ContactDropdown, ContactMobileMenu } from "../components/contact/ContactMenu";
 import { BOARD_LINKS } from "../components/boards/links";
 import SlamBook from "../components/reviews/SlamBook";
 import { REVIEWS } from "../data/reviews";
+import { AREAS_PATH } from "../seo/routes";
 
 
 
@@ -988,7 +990,7 @@ export default function HomePage() {
               <div className="hidden sm:block shrink-0 leading-tight">
                 <motion.div 
                   whileHover={{ x: 2 }}
-                  className="text-lg min-[92.5rem]:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
+                  className="text-lg xl:text-base min-[90rem]:text-lg min-[102.5rem]:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
                 >
                   Saraswati Tutorials
                 </motion.div>
@@ -998,7 +1000,7 @@ export default function HomePage() {
               </div>
             </Link>
 
-            <div className="hidden sm:block xl:hidden min-[85rem]:block h-8 w-px bg-slate-200 mx-2 xl:mx-3 shrink-0" />
+            <div className="hidden sm:block xl:hidden 2xl:block h-8 w-px bg-slate-200 mx-2 xl:mx-3 shrink-0" />
 
             <div className="shrink-0">
               <LocationSelector activeCity="Bangalore" />
@@ -1006,7 +1008,7 @@ export default function HomePage() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-2 min-[85rem]:gap-3 2xl:gap-4 text-[12.5px] min-[85rem]:text-[13px] min-[102.5rem]:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
+          <nav className="hidden items-center gap-2 min-[90rem]:gap-2.5 2xl:gap-3 text-[12.5px] min-[90rem]:text-[13px] min-[102.5rem]:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
             {[
               { href: "#home", label: "Home", id: "home" },
               { href: "#tutors", label: "Tutors", id: "tutors" },
@@ -1025,17 +1027,19 @@ export default function HomePage() {
               if (link.to) return <Link key={link.id} to={link.to} className="relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white">{link.label}</Link>;
               // Parents holds the Plans section, as Plans & Fees
               if (link.id === "plans") return <ParentDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
+              // Areas has a page of its own, with the 3D model of the city
+              const NavLink = link.id === "areas" ? Link : "a";
               return (
-                <a
+                <NavLink
                   key={link.id}
-                  href={link.href}
+                  {...(link.id === "areas" ? { to: AREAS_PATH } : { href: link.href })}
                   className={`relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 ${
                     isActive ? "text-blue-600 font-extrabold" : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
                   }`}
                 >
                   {link.label}
                   {isActive && NAV_UNDERLINE}
-                </a>
+                </NavLink>
               );
             })}
             <ResourcesDropdown
@@ -1043,6 +1047,7 @@ export default function HomePage() {
               active={activeSection === "faqs"}
               underline={NAV_UNDERLINE}
             />
+            <ContactDropdown />
           </nav>
 
           <div className="hidden items-center gap-2 2xl:gap-3 xl:flex shrink-0">
@@ -1052,9 +1057,9 @@ export default function HomePage() {
               whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 10px 20px rgba(37,99,235,0.25)" }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
-              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-3 min-[92.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
+              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-3 xl:px-2.5 min-[85rem]:px-3 min-[102.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
             >
-              <Calendar className="hidden min-[92.5rem]:block h-4 w-4 text-white" />
+              <Calendar className="hidden min-[102.5rem]:block h-4 w-4 text-white" />
               Book Demo
             </MotionLink>
             <MotionLink
@@ -1063,9 +1068,9 @@ export default function HomePage() {
               whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 8px 16px rgba(15,23,42,0.06)" }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
-              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 min-[92.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
+              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 xl:px-2.5 min-[85rem]:px-3 min-[102.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
             >
-              <User className="hidden min-[92.5rem]:block h-4 w-4 text-slate-500 dark:text-slate-400" />
+              <User className="hidden min-[102.5rem]:block h-4 w-4 text-slate-500 dark:text-slate-400" />
               Become a Tutor
             </MotionLink>
             <ThemeToggle />
@@ -1104,10 +1109,11 @@ export default function HomePage() {
                 <ParentMobileMenu onPick={() => setMenuOpen(false)} />
                 <a href="#subjects" onClick={() => setMenuOpen(false)} className="py-2">Subjects</a>
                 <BoardsMobileMenu onPick={() => setMenuOpen(false)} />
-                <a href="#areas" onClick={() => setMenuOpen(false)} className="py-2">Areas We Serve</a>
+                <Link to={AREAS_PATH} onClick={() => setMenuOpen(false)} className="py-2">Areas We Serve</Link>
                 <Link to="/testimonials" onClick={() => setMenuOpen(false)} className="py-2">Testimonials</Link>
                 
                 <ResourcesMobileMenu faqHref="#faqs" onPick={() => setMenuOpen(false)} />
+                <ContactMobileMenu onPick={() => setMenuOpen(false)} />
 
                 <MotionLink
                   to="/parent-enquiry"

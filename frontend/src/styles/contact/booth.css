@@ -1,0 +1,147 @@
+/* Contact Details: an STD ISD PCO phone booth, the yellow-painted booths every Indian street
+   had. A teal wall, a yellow board in sign painter's letters, a telephone with a red display,
+   an enamel board of lines to press, and a page of the telephone directory. */
+@import "@fontsource/baloo-2/latin-700.css";
+@import "@fontsource/baloo-2/latin-800.css";
+@import "@fontsource/mukta/latin-400.css";
+@import "@fontsource/mukta/latin-600.css";
+@import "@fontsource/mukta/latin-700.css";
+@import "@fontsource/mukta/devanagari-700.css";
+@import "@fontsource/hind-mysuru/kannada-700.css";
+
+.pc { --page: #f6f3ea; --ink: #14201f; --soft: #4d5a58; --line: #cfcdbf; --red: #c41e16; --blue: #173f8a; --wall: #11807c; --wall-2: #0c6a67; --board: #ffd21c; --enamel: #fdfcf6; --enamel-ink: #14201f; --enamel-soft: #4d5a58; --book: #ffdc3d; --book-ink: #17160f; --book-line: rgba(23, 22, 15, 0.45); background: var(--page); }
+.dark .pc { --page: #0d1716; --ink: #eaf1ee; --soft: #a3b5b1; --line: #2a3b39; --red: #ff8a7d; --blue: #a9c4ff; --wall: #0a3b3a; --wall-2: #062a2a; --board: #f5c400; --enamel: #16262a; --enamel-ink: #eef3f0; --enamel-soft: #a8bab7; --book: #2a2510; --book-ink: #ffe680; --book-line: rgba(255, 230, 128, 0.35); }
+.pc main { color: var(--ink); font-family: "Mukta", Arial, sans-serif; font-size: 18px; line-height: 1.55; }
+.pc main p { text-wrap: pretty; }
+.pc main :is(h1, h2, h3) { font-family: "Baloo 2", "Mukta", sans-serif; text-wrap: balance; }
+.pc main h2 { font-size: clamp(32px, 4vw, 50px); line-height: 1.05; font-weight: 800; letter-spacing: -0.015em; }
+.pc main [lang="kn"] { font-family: "Hind Mysuru", "Mukta", sans-serif; font-weight: 700; }
+.pc-wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+.pc main :is(a, button):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.pc main :is(.pc-phone, .pc-quick) :is(a, button):focus-visible { outline-color: #ffffff; }
+.pc-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 20px; border-radius: 8px; font-size: 18px; font-weight: 700; color: #ffffff; background: #c41e16; transition: background 0.15s ease, transform 0.15s ease; }
+.pc-button:hover { background: #a1150f; }
+.pc-button:active { transform: translateY(2px); }
+.pc-button svg { width: 20px; height: 20px; flex: none; }
+.pc-button.is-green { background: #14743c; }
+.pc-button.is-green:hover { background: #0d5c2e; }
+.pc-button.is-plain { color: var(--enamel-ink); background: none; box-shadow: inset 0 0 0 2px currentColor; }
+.pc-button.is-plain:hover { color: #ffffff; background: #173f8a; box-shadow: none; }
+.pc-button.is-dark { color: var(--book); background: var(--book-ink); }
+.pc-button.is-dark:hover { opacity: 0.85; }
+.pc-link { font-weight: 700; color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.pc-link:hover { color: var(--red); }
+
+/* ── The wall, the painted board and the booth ── */
+.pc-wall { margin-top: -118px; padding: 148px 0 76px; color: #ffffff; background: radial-gradient(ellipse 60% 46% at 18% 24%, rgba(255, 255, 255, 0.13), transparent 70%), radial-gradient(ellipse 46% 40% at 82% 62%, rgba(0, 0, 0, 0.14), transparent 70%), linear-gradient(var(--wall) 78%, var(--wall-2) 78%); }
+.pc-sign { padding: 20px 22px 18px; border: 5px solid #14201f; border-radius: 10px; text-align: center; color: #14201f; background: radial-gradient(circle at 12px 12px, #14201f 3px, transparent 3.5px), radial-gradient(circle at calc(100% - 12px) 12px, #14201f 3px, transparent 3.5px), radial-gradient(circle at 12px calc(100% - 12px), #14201f 3px, transparent 3.5px), radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #14201f 3px, transparent 3.5px), var(--board); box-shadow: 0 22px 40px -22px rgba(0, 20, 20, 0.8); }
+.pc-std { display: flex; justify-content: center; gap: 10px; }
+.pc-std span { min-width: 74px; padding: 5px 12px 1px; border-radius: 5px; font-family: "Baloo 2", sans-serif; font-size: 23px; line-height: 1.2; font-weight: 800; letter-spacing: 0.06em; color: #ffffff; background: #173f8a; }
+.pc-std span:nth-child(2) { background: #c41e16; }
+.pc main .pc-sign h1 { margin-top: 10px; font-size: clamp(47px, 10.4vw, 132px); line-height: 0.92; font-weight: 800; letter-spacing: -0.03em; color: #c41e16; text-shadow: 0.022em 0.022em 0 #ffffff, 0.052em 0.056em 0 #173f8a; }
+.pc-strap { margin-top: 6px; font-size: clamp(17px, 1.9vw, 22px); line-height: 1.35; font-weight: 600; }
+.pc-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; }
+.pc-quick .pc-button { flex: 1 1 auto; max-width: 240px; padding: 0 12px; box-shadow: 0 0 0 2px #ffffff; }
+.pc-booth { display: grid; gap: 22px; margin-top: 44px; }
+
+/* The telephone */
+.pc-phone { position: relative; width: min(372px, 100%); margin-inline: auto; padding: 66px 22px 12px; border-radius: 34px 34px 26px 26px; color: #f5f2ea; background: linear-gradient(160deg, #3a3f45, #1d2024 62%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -8px 0 rgba(0, 0, 0, 0.35), 0 30px 44px -24px rgba(0, 15, 15, 0.9); }
+.pc-handset { position: absolute; top: -16px; left: 3%; width: 94%; transform-origin: 8% 80%; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.45)); }
+.pc-handset-body { fill: #c41e16; }
+.pc-handset-shine { fill: none; stroke: rgba(255, 255, 255, 0.4); stroke-width: 4; stroke-linecap: round; }
+.pc-handset-holes { fill: none; stroke: rgba(0, 0, 0, 0.45); stroke-width: 5; stroke-linecap: round; }
+.is-dialling .pc-handset { transform: translateY(-13px) rotate(-4deg); }
+.pc-screen { padding: 11px 10px; border: 3px solid #0b0c0e; border-radius: 8px; background: #220606; box-shadow: inset 0 3px 12px #000000, 0 1px 0 rgba(255, 255, 255, 0.16); }
+.pc-led { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 1.6px rgba(255, 50, 30, 0.75)); }
+.pc-led path { fill: none; stroke: #ff4a36; stroke-width: 0.86; stroke-linecap: round; }
+.pc-led .is-first { stroke: #ffb02e; }
+.pc-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 18px; }
+.pc-key { min-height: 52px; padding-top: 4px; border-radius: 10px; font-family: "Baloo 2", sans-serif; font-size: 27px; line-height: 1; font-weight: 700; color: #3c3d3b; background: #b9b8b0; box-shadow: 0 5px 0 #77766f, 0 7px 9px rgba(0, 0, 0, 0.45); transition: transform 0.07s ease, box-shadow 0.07s ease, background 0.12s ease; }
+.pc-key.has-line { color: #17160f; background: #f5f2ea; box-shadow: 0 5px 0 #a8a598, 0 7px 9px rgba(0, 0, 0, 0.45); }
+.pc-key.is-chosen { background: #ffd21c; box-shadow: 0 5px 0 #b48c00, 0 7px 9px rgba(0, 0, 0, 0.45); }
+.pc-key:is(:active, .is-down) { transform: translateY(4px); box-shadow: 0 1px 0 #77766f, 0 2px 3px rgba(0, 0, 0, 0.45); }
+.pc-key.is-down { background: #ff8a5c; }
+.pc-sound { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 14px; font-size: 16px; font-weight: 600; color: #d4d2c8; }
+.pc-sound:hover { color: #ffffff; }
+.pc-sound svg { width: 18px; height: 18px; }
+
+/* The enamel board of lines */
+.pc-rates { align-self: start; padding: 22px 18px 14px; border: 4px solid #173f8a; border-radius: 14px; color: var(--enamel-ink); background: var(--enamel); box-shadow: 0 24px 40px -24px rgba(0, 15, 15, 0.85); }
+.pc main .pc-rates h2 { font-size: clamp(26px, 2.8vw, 34px); }
+.pc-rates ol { margin-top: 10px; }
+.pc-rates li { border-top: 1.5px solid var(--line); }
+.pc-rates li > button { display: grid; grid-template-columns: 42px 1fr; gap: 14px; align-items: center; width: 100%; min-height: 60px; padding: 7px 4px; text-align: left; }
+.pc-rates li > button b { display: grid; place-items: center; height: 40px; padding-top: 3px; border-radius: 7px; font-family: "Baloo 2", sans-serif; font-size: 24px; line-height: 1; font-weight: 800; color: #ffffff; background: #173f8a; transition: background 0.15s ease; }
+.pc-rates li > button span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.pc-rates li > button strong { font-size: 19px; line-height: 1.3; font-weight: 700; }
+.pc-rates li > button small { font-size: 16px; line-height: 1.3; color: var(--enamel-soft); }
+.pc-rates li > button:hover b, .pc-rates .is-open > button b { background: #c41e16; }
+.pc-answer { padding: 0 4px 18px 60px; }
+.pc-number { font-family: "Baloo 2", sans-serif; font-size: clamp(30px, 3.7vw, 44px); line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+.pc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.pc-say { font-size: 17.5px; line-height: 1.5; }
+.pc-mail { display: grid; padding: 4px 0; }
+.pc-mail span { font-size: 16px; color: var(--enamel-soft); }
+.pc-mail a { min-height: 36px; font-size: clamp(17px, 1.8vw, 20px); font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
+@media (min-width: 940px) {
+  .pc-quick { display: none; }
+  .pc-booth { grid-template-columns: 390px 1fr; gap: 40px; align-items: start; margin-top: 46px; }
+  .pc-phone { width: auto; margin: 16px 0 0; }
+  .pc-rates { padding: 26px 28px 16px; }
+}
+@media (max-width: 420px) { .pc-answer { padding-left: 4px; } .pc-rates { padding-inline: 14px; } }
+
+/* ── The directory ── */
+.pc-directory { padding: 22px 0 70px; color: var(--book-ink); background: var(--book); }
+.pc-guide { display: flex; justify-content: space-between; padding-bottom: 4px; border-bottom: 4px solid var(--book-ink); font-family: "Baloo 2", sans-serif; font-size: 21px; font-weight: 700; }
+.pc-directory-head { margin-top: 34px; }
+.pc-directory-head p { margin-top: 6px; font-size: 20px; }
+.pc-entries { display: grid; gap: 44px; margin-top: 34px; }
+.pc-entry header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 4px; border-bottom: 2px solid var(--book-ink); }
+.pc main .pc-entry h3 { font-size: 36px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; }
+.pc-entry header span { font-size: 23px; font-weight: 700; }
+.pc-entry dl > div { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+/* Dots from the name across to the number, as in a directory */
+.pc-entry dt { display: flex; flex: 1; align-items: baseline; gap: 8px; font-size: 17px; white-space: nowrap; }
+.pc-entry dt::after { content: ""; flex: 1; min-width: 14px; border-bottom: 2.5px dotted var(--book-line); }
+.pc-entry dd { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 19px; font-weight: 700; }
+.pc-entry dd a { padding: 9px 0 6px; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--book-line); text-underline-offset: 4px; }
+.pc-entry dd a:hover { text-decoration-color: currentColor; }
+.pc-copy { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 7px; font-size: 16px; font-weight: 600; }
+.pc-copy:hover { color: var(--book); background: var(--book-ink); }
+.pc-copy svg { width: 16px; height: 16px; }
+.pc-entry footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 22px; }
+.pc-entry figure { display: none; align-items: center; gap: 16px; max-width: 320px; }
+.pc-qr { flex: none; width: 124px; height: 124px; border-radius: 8px; }
+.pc-entry figcaption { font-size: 16.5px; line-height: 1.4; }
+@media (min-width: 900px) { .pc-entry figure { display: flex; } }
+@media (min-width: 980px) {
+  .pc-entries { grid-template-columns: 1fr 1fr; gap: 0; }
+  .pc-entry { padding-right: 40px; border-right: 2px solid var(--book-ink); }
+  .pc-entry + .pc-entry { padding: 0 0 0 40px; border: 0; }
+}
+@media (max-width: 520px) {
+  .pc-entry dl > div { display: block; padding: 8px 0 0; border-bottom: 2.5px dotted var(--book-line); }
+  .pc-entry dt::after { display: none; }
+  .pc-entry dd { justify-content: space-between; }
+}
+
+/* ── Before you call ── */
+.pc-ready { display: grid; gap: 34px; padding: 84px 0 76px; }
+.pc-ready header p { max-width: 32ch; margin: 12px 0 22px; font-size: 21px; line-height: 1.45; color: var(--soft); }
+.pc-ready ul { display: grid; gap: 0 40px; }
+.pc-ready li { padding: 18px 0 16px; border-top: 4px solid #11807c; }
+.pc main .pc-ready h3 { font-size: 27px; line-height: 1.15; font-weight: 800; color: var(--red); }
+.pc-ready li p { margin-top: 4px; }
+@media (min-width: 640px) { .pc-ready ul { grid-template-columns: 1fr 1fr; gap: 14px 40px; } }
+@media (min-width: 980px) { .pc-ready { grid-template-columns: 1fr 1.5fr; gap: 70px; } }
+
+/* ── Questions ── */
+.pc-faqs { padding: 70px 0 90px; border-top: 2px solid var(--line); }
+.pc-faqs dl { display: grid; gap: 34px 60px; margin-top: 30px; }
+.pc-faqs dt { font-family: "Baloo 2", sans-serif; font-size: 24px; line-height: 1.2; font-weight: 700; }
+.pc-faqs dd { margin-top: 6px; color: var(--soft); overflow-wrap: anywhere; }
+.pc-last { display: flex; align-items: center; gap: 14px; margin-top: 50px; font-size: 22px; line-height: 1.4; }
+.pc-last svg { flex: none; width: 30px; height: 30px; color: var(--red); }
+@media (min-width: 860px) { .pc-faqs dl { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .pc main * { transition: none !important; } }

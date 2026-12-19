@@ -29,6 +29,9 @@ import OnlineTuitionPage from "./pages/parents/OnlineTuitionPage";
 import HowItWorksPage from "./pages/parents/HowItWorksPage";
 import PlansFeesPage from "./pages/parents/PlansFeesPage";
 import ParentFaqsPage from "./pages/parents/ParentFaqsPage";
+import AreasPage from "./pages/AreasPage";
+import ContactDetailsPage from "./pages/contact/ContactDetailsPage";
+import GeneralEnquiryPage from "./pages/contact/GeneralEnquiryPage";
 import BlogPage from "./pages/BlogPage";
 import BlogDetail from "./pages/BlogDetail";
 import { SiteDefaults } from "./components/seo/Seo";
@@ -38,14 +41,15 @@ import { RESOURCE_PAGES, RESOURCES_UPDATED } from "./seo/resources";
 import { ABOUT_PAGE_LIST, ABOUT_UPDATED } from "./seo/about";
 import { TUTOR_PAGE_LIST, TUTORS_UPDATED } from "./seo/tutors";
 import { PARENT_PAGE_LIST, PARENTS_UPDATED } from "./seo/parents";
-import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
+import { CONTACT_PAGE_LIST, CONTACT_UPDATED } from "./seo/contact";
+import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { CONTACT, OFFER, SITE_NAME, SITE_URL } from "./seo/site";
 import { plainText } from "./components/seo/RichText";
 import { listItem, readNext } from "./utils/blog";
 import { setServerData } from "./utils/pageData";
 import { LIVE_API_BASE } from "./config";
 
-export { PARENT_PAGE_LIST, PARENT_PATHS, PARENTS_UPDATED, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, listItem, readNext, CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
+export { CONTACT_PAGE_LIST, CONTACT_PATHS, CONTACT_UPDATED, PARENT_PAGE_LIST, PARENT_PATHS, PARENTS_UPDATED, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, listItem, readNext, CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
 
 const PAGES = {
   "/": HomePage,
@@ -70,9 +74,12 @@ const PAGES = {
   "/how-it-works": HowItWorksPage,
   "/plans-and-fees": PlansFeesPage,
   "/parent-faqs": ParentFaqsPage,
+  "/areas-we-serve": AreasPage,
+  "/contact-details": ContactDetailsPage,
+  "/general-enquiry": GeneralEnquiryPage,
   "/blogs": BlogPage,
 };
-const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS, ...PARENT_PATHS].filter((path) => !PAGES[path]);
+const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS, ...PARENT_PATHS, ...CONTACT_PATHS].filter((path) => !PAGES[path]);
 if (unbuilt.length) throw new Error(`entry-server.jsx has no page for ${unbuilt.join(", ")}`);
 const pageFor = (path) => PAGES[path] || (path.startsWith("/blogs/") ? BlogDetail : SeoPage);
 
@@ -96,6 +103,9 @@ export const PAGE_SOURCES = {
   "/how-it-works": "src/pages/parents/HowItWorksPage.jsx",
   "/plans-and-fees": "src/pages/parents/PlansFeesPage.jsx",
   "/parent-faqs": "src/pages/parents/ParentFaqsPage.jsx",
+  "/contact-details": "src/pages/contact/ContactDetailsPage.jsx",
+  "/general-enquiry": "src/pages/contact/GeneralEnquiryPage.jsx",
+  "/areas-we-serve": "src/pages/AreasPage.jsx",
 };
 
 // Returns the page's HTML and its <head> tags (title, meta, canonical, JSON-LD).
