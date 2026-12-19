@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, ChevronDown, Check, Calendar, User, Menu, X } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
@@ -49,9 +49,10 @@ function getSectionLinks(city) {
     { id: "subjects", label: "Subjects" },
     { id: "boards", label: "Boards" },
     { id: "areas", label: "Areas", mobileLabel: "Areas We Serve" },
+    { id: "testimonials", label: "Testimonials", to: "/testimonials" },
   ];
-  // The Mumbai page has no tutors list
-  return city === "Mumbai" ? links.filter((link) => link.id !== "tutors") : links;
+  // The Mumbai page has no tutors list, and the testimonials are from Bangalore
+  return city === "Mumbai" ? links.filter((link) => link.id !== "tutors" && link.id !== "testimonials") : links;
 }
 
 function LocationSelector({ activeCity }) {
@@ -122,12 +123,13 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
   const [menuOpen, setMenuOpen] = useState(false);
   const homePath = getHomePath(city);
   const sectionLinks = getSectionLinks(city);
+  const { pathname } = useLocation();
 
   return (
-    <header className={`${sticky ? "sticky top-0 z-50" : "relative"} w-full py-3 px-4 sm:px-6 lg:px-8 bg-transparent`}>
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 2xl:gap-4 px-4 xl:px-6 py-2.5 xl:py-3.5 bg-white/95 dark:bg-slate-900/95 border border-slate-200/50 dark:border-slate-800/80 rounded-[1.75rem] shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-none">
-        <div className="flex items-center gap-2 xl:gap-3 shrink-0">
-          <Link to={homePath} className="flex items-center gap-2 xl:gap-3 group shrink-0">
+    <header className={`${sticky ? "sticky top-0 z-50" : "relative"} w-full py-3 px-4 sm:px-6 lg:px-8 xl:px-4 bg-transparent`}>
+      <div className="mx-auto flex max-w-7xl xl:max-w-[1560px] items-center justify-between gap-3 px-2.5 min-[22.5rem]:px-4 min-[90rem]:px-6 py-2.5 xl:py-3.5 bg-white/95 dark:bg-slate-900/95 border border-slate-200/50 dark:border-slate-800/80 rounded-[1.75rem] shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-none">
+        <div className="flex items-center gap-2 min-[92.5rem]:gap-3 shrink-0">
+          <Link to={homePath} className="flex items-center gap-2 min-[92.5rem]:gap-3 group shrink-0">
             <motion.div
               whileHover={{ scale: 1.08, rotate: [0, -3, 3, 0] }}
               transition={{ type: "spring", stiffness: 400, damping: 15 }}
@@ -138,7 +140,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             <div className="hidden sm:block shrink-0 leading-tight">
               <motion.div
                 whileHover={{ x: 2 }}
-                className="text-lg xl:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
+                className="text-lg min-[92.5rem]:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
               >
                 Saraswati Tutorials
               </motion.div>
@@ -148,7 +150,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             </div>
           </Link>
 
-          <div className="hidden sm:block h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2 xl:mx-3 shrink-0" />
+          <div className="hidden sm:block xl:hidden min-[85rem]:block h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2 xl:mx-3 shrink-0" />
 
           <div className="shrink-0">
             <LocationSelector activeCity={city} />
@@ -156,10 +158,11 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-2 2xl:gap-5 text-xs xl:text-[13px] 2xl:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
+        <nav className="hidden items-center gap-2 min-[85rem]:gap-3 2xl:gap-4 text-[12.5px] min-[85rem]:text-[13px] min-[102.5rem]:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
           {sectionLinks.map((link) => {
             const LinkMenu = menuFor(link, city)?.[0];
             if (LinkMenu) return <LinkMenu key={link.id} />;
+            if (link.to) return <Link key={link.id} to={link.to} aria-current={pathname === link.to ? "page" : undefined} className={`relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 ${pathname === link.to ? "font-extrabold text-blue-600 dark:text-blue-400" : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"}`}>{link.label}</Link>;
             return (
               <a
                 key={link.id}
@@ -181,9 +184,9 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 10px 20px rgba(37,99,235,0.25)" }}
             whileTap={{ scale: 0.97 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-4 2xl:px-5.5 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
+            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-3 min-[92.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
           >
-            <Calendar className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-white" />
+            <Calendar className="hidden min-[92.5rem]:block h-4 w-4 text-white" />
             Book Demo
           </MotionLink>
           )}
@@ -193,9 +196,9 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 8px 16px rgba(15,23,42,0.06)" }}
             whileTap={{ scale: 0.97 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
-            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 xl:px-4 2xl:px-5 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
+            className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 min-[92.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
           >
-            <User className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-slate-500 dark:text-slate-400" />
+            <User className="hidden min-[92.5rem]:block h-4 w-4 text-slate-500 dark:text-slate-400" />
             Become a Tutor
           </MotionLink>
           <ThemeToggle />
@@ -222,7 +225,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="border-t border-white/20 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 backdrop-blur-lg px-6 py-4 xl:hidden shadow-xl"
+            className="border-t border-white/20 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 backdrop-blur-lg px-6 py-4 xl:hidden shadow-xl max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain"
           >
             <div className="flex flex-col gap-4 text-base font-bold text-slate-800 dark:text-slate-100">
               <div className="flex items-center justify-between py-2 border-b border-white/20">
@@ -232,6 +235,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
               {sectionLinks.map((link) => {
                 const LinkMenu = menuFor(link, city)?.[1];
                 if (LinkMenu) return <LinkMenu key={link.id} onPick={() => setMenuOpen(false)} />;
+                if (link.to) return <Link key={link.id} to={link.to} onClick={() => setMenuOpen(false)} className="py-2">{link.label}</Link>;
                 return (
                   <a key={link.id} href={`${homePath}#${link.id}`} onClick={() => setMenuOpen(false)} className="py-2">
                     {link.mobileLabel || link.label}
