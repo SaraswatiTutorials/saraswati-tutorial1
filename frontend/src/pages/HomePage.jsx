@@ -59,7 +59,11 @@ import { BoardsDropdown, BoardsMobileMenu } from "../components/boards/BoardsMen
 import { AboutDropdown, AboutMobileMenu } from "../components/about/AboutMenu";
 import { TutorDropdown, TutorMobileMenu } from "../components/tutors/TutorMenu";
 import { ParentDropdown, ParentMobileMenu } from "../components/parents/ParentMenu";
+import { ContactDropdown, ContactMobileMenu } from "../components/contact/ContactMenu";
 import { BOARD_LINKS } from "../components/boards/links";
+import SlamBook from "../components/reviews/SlamBook";
+import { REVIEWS } from "../data/reviews";
+import { AREAS_PATH } from "../seo/routes";
 
 
 
@@ -956,27 +960,6 @@ export default function HomePage() {
     "BTM Layout", "Hebbal", "Yelahanka", "Malleshwaram", "Bannerghatta Road"
   ];
 
-  const testimonials = [
-    {
-      name: "Mrs. Ritu Sharma",
-      location: "Whitefield",
-      role: "Parent of Class 10 CBSE Student",
-      text: "Saraswati Tutorials helped my son improve his Class 10 CBSE Math score from 65% to 92%. The tutor from Whitefield was extremely patient and focused on solving past papers."
-    },
-    {
-      name: "Mr. Anil Mehta",
-      location: "HSR Layout",
-      role: "Parent of IB Physics Student",
-      text: "Finding a quality IB Physics tutor in HSR Layout was a major challenge. The tutor recommended by Saraswati Tutorials has been outstanding. Conceptual clarity has improved drastically."
-    },
-    {
-      name: "Mrs. Deepa Kulkarni",
-      location: "Indiranagar",
-      role: "Parent of Class 12 PUC Student",
-      text: "My daughter was struggling with Karnataka State Board Chemistry for Class 12. The home tutor from Indiranagar cleared her basics and regularly conducted test series. Highly recommended!"
-    }
-  ];
-
   const steps = [
     { title: "Submit Requirement", desc: "Share your child's class, board, subjects, location, and budget with us." },
     { title: "Tutor Shortlisting", desc: "Our team selects the most suitable and experienced tutors for your requirements." },
@@ -993,10 +976,10 @@ export default function HomePage() {
         schema={homeSchema}
       />
 
-      <header className="sticky top-0 z-50 w-full py-3 px-4 sm:px-6 lg:px-8 bg-transparent">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 xl:px-6 py-2.5 xl:py-3.5 bg-white/95 dark:bg-slate-900/95 border border-slate-200/50 dark:border-slate-800/80 rounded-[1.75rem] shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-none">
-          <div className="flex items-center gap-2 xl:gap-3 shrink-0">
-            <Link to="/" className="flex items-center gap-2 xl:gap-3 group shrink-0">
+      <header className="sticky top-0 z-50 w-full py-3 px-4 sm:px-6 lg:px-8 xl:px-4 bg-transparent">
+        <div className="mx-auto flex max-w-7xl xl:max-w-[1560px] items-center justify-between gap-3 px-2.5 min-[22.5rem]:px-4 min-[90rem]:px-6 py-2.5 xl:py-3.5 bg-white/95 dark:bg-slate-900/95 border border-slate-200/50 dark:border-slate-800/80 rounded-[1.75rem] shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-none">
+          <div className="flex items-center gap-2 min-[92.5rem]:gap-3 shrink-0">
+            <Link to="/" className="flex items-center gap-2 min-[92.5rem]:gap-3 group shrink-0">
               <motion.div
                 whileHover={{ scale: 1.08, rotate: [0, -3, 3, 0] }}
                 transition={{ type: "spring", stiffness: 400, damping: 15 }}
@@ -1007,7 +990,7 @@ export default function HomePage() {
               <div className="hidden sm:block shrink-0 leading-tight">
                 <motion.div 
                   whileHover={{ x: 2 }}
-                  className="text-lg xl:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
+                  className="text-lg xl:text-base min-[90rem]:text-lg min-[102.5rem]:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600"
                 >
                   Saraswati Tutorials
                 </motion.div>
@@ -1017,7 +1000,7 @@ export default function HomePage() {
               </div>
             </Link>
 
-            <div className="hidden sm:block h-8 w-px bg-slate-200 mx-2 xl:mx-3 shrink-0" />
+            <div className="hidden sm:block xl:hidden 2xl:block h-8 w-px bg-slate-200 mx-2 xl:mx-3 shrink-0" />
 
             <div className="shrink-0">
               <LocationSelector activeCity="Bangalore" />
@@ -1025,7 +1008,7 @@ export default function HomePage() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-2 xl:gap-3.5 2xl:gap-5 text-xs xl:text-[13px] 2xl:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
+          <nav className="hidden items-center gap-2 min-[90rem]:gap-2.5 2xl:gap-3 text-[12.5px] min-[90rem]:text-[13px] min-[102.5rem]:text-[14px] font-bold text-slate-600 xl:flex shrink-0">
             {[
               { href: "#home", label: "Home", id: "home" },
               { href: "#tutors", label: "Tutors", id: "tutors" },
@@ -1034,25 +1017,29 @@ export default function HomePage() {
               { href: "#subjects", label: "Subjects", id: "subjects" },
               { href: "#boards", label: "Boards", id: "boards" },
               { href: "#areas", label: "Areas", id: "areas" },
+              { to: "/testimonials", label: "Testimonials", id: "testimonials" },
             ].map((link) => {
               const isActive = activeSection === link.id;
               if (link.id === "boards") return <BoardsDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               if (link.id === "tutors") return <TutorDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
               // About Us holds the Why Us section, as Why Choose Us
               if (link.id === "why-choose") return <AboutDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
+              if (link.to) return <Link key={link.id} to={link.to} className="relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white">{link.label}</Link>;
               // Parents holds the Plans section, as Plans & Fees
               if (link.id === "plans") return <ParentDropdown key={link.id} active={isActive} underline={NAV_UNDERLINE} />;
+              // Areas has a page of its own, with the 3D model of the city
+              const NavLink = link.id === "areas" ? Link : "a";
               return (
-                <a
+                <NavLink
                   key={link.id}
-                  href={link.href}
+                  {...(link.id === "areas" ? { to: AREAS_PATH } : { href: link.href })}
                   className={`relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 ${
                     isActive ? "text-blue-600 font-extrabold" : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
                   }`}
                 >
                   {link.label}
                   {isActive && NAV_UNDERLINE}
-                </a>
+                </NavLink>
               );
             })}
             <ResourcesDropdown
@@ -1060,18 +1047,19 @@ export default function HomePage() {
               active={activeSection === "faqs"}
               underline={NAV_UNDERLINE}
             />
+            <ContactDropdown />
           </nav>
 
-          <div className="hidden items-center gap-2 xl:gap-3 xl:flex shrink-0">
+          <div className="hidden items-center gap-2 2xl:gap-3 xl:flex shrink-0">
             <MotionLink
               to="/parent-enquiry"
               onClick={() => trackEvent("book_demo")}
               whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 10px 20px rgba(37,99,235,0.25)" }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
-              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-4 xl:px-5.5 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
+              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-3 xl:px-2.5 min-[85rem]:px-3 min-[102.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
             >
-              <Calendar className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-white" />
+              <Calendar className="hidden min-[102.5rem]:block h-4 w-4 text-white" />
               Book Demo
             </MotionLink>
             <MotionLink
@@ -1080,9 +1068,9 @@ export default function HomePage() {
               whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 8px 16px rgba(15,23,42,0.06)" }}
               whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
-              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 xl:px-5 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
+              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 xl:px-2.5 min-[85rem]:px-3 min-[102.5rem]:px-4 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-100 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shrink-0"
             >
-              <User className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-slate-500 dark:text-slate-400" />
+              <User className="hidden min-[102.5rem]:block h-4 w-4 text-slate-500 dark:text-slate-400" />
               Become a Tutor
             </MotionLink>
             <ThemeToggle />
@@ -1108,7 +1096,7 @@ export default function HomePage() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="border-t border-white/20 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 backdrop-blur-lg px-6 py-4 xl:hidden shadow-xl"
+              className="border-t border-white/20 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 backdrop-blur-lg px-6 py-4 xl:hidden shadow-xl max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain"
             >
               <div className="flex flex-col gap-4 text-base font-bold text-slate-800 dark:text-slate-100">
                 <div className="flex items-center justify-between py-2 border-b border-white/20">
@@ -1121,9 +1109,11 @@ export default function HomePage() {
                 <ParentMobileMenu onPick={() => setMenuOpen(false)} />
                 <a href="#subjects" onClick={() => setMenuOpen(false)} className="py-2">Subjects</a>
                 <BoardsMobileMenu onPick={() => setMenuOpen(false)} />
-                <a href="#areas" onClick={() => setMenuOpen(false)} className="py-2">Areas We Serve</a>
+                <Link to={AREAS_PATH} onClick={() => setMenuOpen(false)} className="py-2">Areas We Serve</Link>
+                <Link to="/testimonials" onClick={() => setMenuOpen(false)} className="py-2">Testimonials</Link>
                 
                 <ResourcesMobileMenu faqHref="#faqs" onPick={() => setMenuOpen(false)} />
+                <ContactMobileMenu onPick={() => setMenuOpen(false)} />
 
                 <MotionLink
                   to="/parent-enquiry"
@@ -1891,38 +1881,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Parent Trust / Testimonials */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 py-16 text-white md:py-24 border-t border-b border-white/10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.08),transparent_65%)]" />
-        <div className="relative mx-auto max-w-7xl px-6">
-          <div className="text-center">
-            <p className="text-xs font-black uppercase tracking-[0.25em] text-blue-400">Testimonials</p>
-            <h2 className="mt-2 text-3xl font-black tracking-tight text-white md:text-5xl">
-              Trusted by Parents Across Bangalore
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-slate-400">
-              We focus on conceptual clarity, academic improvement and personalized attention for every student. Our tutors regularly track student performance and help children become more confident in exams and school studies.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-            {testimonials.map((t, idx) => (
-              <div key={idx} className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-md transition hover:bg-white/10 hover:border-white/20 hover:scale-[1.02]">
-                <div className="flex gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-                <p className="mt-4 text-sm leading-relaxed text-slate-300">{t.text}</p>
-                <div className="mt-6 border-t border-white/10 pt-4">
-                  <div className="font-black text-white">{t.name}</div>
-                  <div className="text-xs text-slate-400">{t.role} ({t.location})</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Reviews from parents and students */}
+      <SlamBook reviews={REVIEWS} />
 
       {/* FAQ Section */}
       <section id="faqs" className="mx-auto max-w-4xl px-6 py-16 md:py-24">

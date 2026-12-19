@@ -20,7 +20,7 @@ export default function SiteFooter({ city = "Bangalore", audience = "parent" }) 
   return (
     <footer className="border-t border-white/20 dark:border-slate-800 bg-white/30 dark:bg-slate-900/30 py-12 text-slate-600 dark:text-slate-400">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="grid gap-8 md:grid-cols-4">
+        <div className="grid gap-8 md:grid-cols-[1fr_1fr_1fr_1.6fr] lg:grid-cols-4">
           <div>
             <div className="flex items-center gap-3">
               <BrandLogo alt="Saraswati Tutorials logo" className="h-10 w-10 rounded-xl object-contain" />
@@ -71,6 +71,8 @@ export default function SiteFooter({ city = "Bangalore", audience = "parent" }) 
                 <Mail className="h-4 w-4 text-blue-600" aria-hidden="true" />
                 <span>{contact.email}</span>
               </li>
+              <li><Link to="/contact-details" className="hover:text-blue-600">Contact Details</Link></li>
+              <li><Link to="/general-enquiry" className="hover:text-blue-600">General Enquiry</Link></li>
             </ul>
           </div>
         </div>

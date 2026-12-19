@@ -1038,6 +1038,7 @@ const hubPages = [
   {
     path: "/areas-we-serve",
     kind: "hub",
+    updated: "2026-12-19",
     linkLabel: "Areas We Serve",
     title: "Home Tuition Areas in Bangalore | Saraswati Tutorials",
     description: "Bangalore areas where Saraswati Tutorials arranges home tutors: Whitefield, Marathahalli, Bellandur, Sarjapur Road, HSR Layout, Koramangala, Jayanagar and more.",
