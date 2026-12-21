@@ -25,6 +25,7 @@ import {
 
 import { API_BASE } from "../config";
 import Seo from "../components/seo/Seo";
+import { FORM_PAGES } from "../seo/forms";
 import { LocationField } from "../components/LocationPicker";
 import FeedbackWidget from "../components/FeedbackWidget";
 import TutorExistsDialog from "../components/TutorExistsDialog";
@@ -846,11 +847,7 @@ export default function TutorRegistration() {
 
   return (
     <>
-      <Seo
-        title="Become a Home Tutor in Bangalore | Saraswati Tutorials"
-        description="Apply to teach with Saraswati Tutorials: home and online tuition for Classes 1 to 12 and degree courses in Bangalore and Mumbai. Share your subjects, boards and areas."
-        path="/tutor-verification"
-      />
+      <Seo title={FORM_PAGES["/tutor-verification"].title} description={FORM_PAGES["/tutor-verification"].description} path="/tutor-verification" />
       {loading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-[2rem] bg-white dark:bg-slate-900 p-8 text-center shadow-2xl dark:shadow-slate-950/50 border border-transparent dark:border-slate-700">

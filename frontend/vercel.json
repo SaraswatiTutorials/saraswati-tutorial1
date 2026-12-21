@@ -13,7 +13,7 @@
     { "source": "/teacher-login", "destination": "/teacher/login", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/", "has": [{ "type": "host", "value": { "pre": "mumbai." } }], "destination": "/app" },
+    { "source": "/", "has": [{ "type": "host", "value": { "pre": "mumbai." } }], "destination": "/mumbai" },
     { "source": "/", "has": [{ "type": "host", "value": { "pre": "tnc." } }], "destination": "/app" },
     { "source": "/", "destination": "/home" },
     { "source": "/(.*)", "destination": "/app" }

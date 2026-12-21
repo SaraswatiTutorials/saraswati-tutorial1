@@ -57,6 +57,14 @@ export const CONTACT_PATHS = ["/contact-details", "/general-enquiry"];
 // Other public pages that are prerendered, so search engines and AI assistants that don't run
 // JavaScript can read them too
 export const INFO_PATHS = ["/testimonials", "/privacy-policy", "/disclaimer"];
+// When their text last changed, for sitemap.xml. Change the date when you change the page.
+export const INFO_UPDATED = { "/testimonials": "2026-12-19", "/privacy-policy": "2026-12-15", "/disclaimer": "2026-12-14" };
+
+// The Mumbai site: the home page of mumbai.saraswatitutorial.com, which is MumbaiPage at /mumbai
+// on the main site. Prerendered at /mumbai; the subdomain's home page is served from it (vercel.json).
+export const MUMBAI_PATH = "/mumbai";
+export const MUMBAI_URL = "https://mumbai.saraswatitutorial.com/";
+export const MUMBAI_UPDATED = "2026-12-16";
 
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
 // Educational Blogs is at /blogs and loads its articles from the API.
