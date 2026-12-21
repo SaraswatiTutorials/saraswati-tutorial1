@@ -58,6 +58,7 @@ import FeedbackWidget from "../components/FeedbackWidget";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import Seo from "../components/seo/Seo";
+import { FORM_PAGES } from "../seo/forms";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -1348,11 +1349,7 @@ export default function ParentEnquiryForm() {
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#dbeafe,transparent_35%),radial-gradient(circle_at_top_right,#fce7f3,transparent_30%),linear-gradient(135deg,#f8fafc,#eef2ff)] dark:bg-none dark:bg-slate-950">
       {/* Not sticky: the plan details popup sits inside the form card's own layer and would go under it */}
-      <Seo
-        title="Request a Home Tutor in Bangalore | Parent Enquiry"
-        description="Tell us your child's class, board, subjects and locality, and Saraswati Tutorials will shortlist home or online tutors and arrange a demo class."
-        path="/parent-enquiry"
-      />
+      <Seo title={FORM_PAGES["/parent-enquiry"].title} description={FORM_PAGES["/parent-enquiry"].description} path="/parent-enquiry" />
       <SiteHeader city={selectedCity} sticky={false} />
       <div className="px-4 pb-8 pt-4 md:px-6 md:pb-12 md:pt-6">
       <style>{`

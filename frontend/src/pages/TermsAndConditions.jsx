@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
+import { FORM_PAGES } from "../seo/forms";
 import {
   ShieldCheck, CheckCircle, Loader2, Users, Home, Clock, RefreshCw, LayoutDashboard,
   BadgeCheck, Info, IndianRupee, CalendarX2, ArrowRight, X as XIcon,
@@ -374,8 +375,8 @@ export default function TermsConditions() {
   return (
     <>
       <Helmet>
-        <title>Parent Service and Onboarding Fee | Saraswati Tutorials</title>
-        <meta name="description" content="Saraswati Tutorials parent service and onboarding fee — what you get, what you pay and when, and the terms to accept." />
+        <title>{FORM_PAGES["/terms-conditions"].title}</title>
+        <meta name="description" content={FORM_PAGES["/terms-conditions"].description} />
         <link rel="canonical" href="https://saraswatitutorial.com/terms-conditions" />
       </Helmet>
 

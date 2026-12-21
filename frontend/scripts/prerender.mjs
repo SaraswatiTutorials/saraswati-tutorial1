@@ -3,10 +3,13 @@
 //   dist/home.html            the home page, prerendered (served at / by vercel.json)
 //   dist/<page>.html          each tuition, board, area, About Us, Tutors, Parents, Contact and Resources
 //                             page, and Testimonials, Privacy Policy and Disclaimer, prerendered
+//   dist/mumbai.html          the Mumbai page, also the home page of mumbai.saraswatitutorial.com
+//   dist/<form>.html          the form pages (seo/forms.js): their own head tags and a <noscript>
+//                             summary; the form itself loads in the browser as before
 //   dist/blogs.html           the blog list, and dist/blogs/<slug>.html each article, with
 //                             the text the live API had at build time
 //   dist/app.html             the plain app shell for every other route and for the
-//                             mumbai. and tnc. subdomains (unchanged behaviour)
+//                             tnc. subdomain (unchanged behaviour)
 //   dist/sitemap.xml          every public page, with blog posts from the live API
 //   dist/llms.txt             a plain-text summary for AI assistants
 // and checks each prerendered page: one <h1>, one canonical URL, a title, a meta
@@ -22,7 +25,7 @@ const dist = path.join(root, "dist");
 const serverDir = path.join(root, "dist-ssr");
 
 const server = await import(pathToFileURL(path.join(serverDir, "entry-server.js")).href);
-const { render, PAGE_SOURCES, INFO_PATHS, CONTACT_PAGE_LIST, CONTACT_PATHS, CONTACT_UPDATED, PARENT_PAGE_LIST, PARENT_PATHS, PARENTS_UPDATED, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, listItem, readNext, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
+const { render, renderShell, PAGE_SOURCES, INFO_PATHS, INFO_UPDATED, MUMBAI_PATH, MUMBAI_UPDATED, MUMBAI_URL, FORM_PAGES, FORM_PATHS, CONTACT_PAGE_LIST, CONTACT_PATHS, CONTACT_UPDATED, PARENT_PAGE_LIST, PARENT_PATHS, PARENTS_UPDATED, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, listItem, readNext, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTENT_UPDATED, FEES, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE } = server;
 
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
 const SEO_START = "<!-- seo:start";
@@ -52,14 +55,15 @@ const urlOf = (pagePath) => (pagePath === "/" ? `${SITE_URL}/` : `${SITE_URL}${p
 const fileOf = (pagePath) => path.join(dist, pagePath === "/" ? "home.html" : `${pagePath.slice(1)}.html`);
 const count = (text, needle) => text.split(needle).length - 1;
 
-function checkPage(pagePath, html) {
+// canonical: the page's own URL, unless it belongs to another host (the Mumbai site)
+function checkPage(pagePath, html, canonical = urlOf(pagePath)) {
   const problems = [];
   const expect = (ok, message) => ok || problems.push(message);
   expect(count(html, "<h1") === 1, `${count(html, "<h1")} <h1> tags`);
   expect(count(html, "<title") === 1, `${count(html, "<title")} <title> tags`);
   expect(count(html, 'name="description"') === 1, "meta description missing or repeated");
   expect(count(html, 'rel="canonical"') === 1, "canonical link missing or repeated");
-  expect(html.includes(`rel="canonical" href="${urlOf(pagePath)}"`), `canonical is not ${urlOf(pagePath)}`);
+  expect(html.includes(`rel="canonical" href="${canonical}"`), `canonical is not ${canonical}`);
   expect(!html.includes('name="robots" content="noindex'), "page is noindex");
   const scripts = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)];
   expect(scripts.length > 0, "no JSON-LD");
@@ -76,7 +80,7 @@ function checkPage(pagePath, html) {
 // 1. The plain shell for client-rendered routes, then the prerendered pages
 await fs.writeFile(path.join(dist, "app.html"), template);
 
-async function writePage(pagePath, data = null) {
+async function writePage(pagePath, data = null, canonical = undefined) {
   const { html, head } = render(pagePath, data);
   // "<" is escaped, so nothing in an article can close the script tag
   const script = data ? `\n  <script>window.__PAGE_DATA__ = ${JSON.stringify(data).replace(/</g, "\\u003c")}</script>` : "";
@@ -85,6 +89,15 @@ async function writePage(pagePath, data = null) {
     // After index.css, in the order the app adds them
     .replace("</head>", () => `${stylesOf(pagePath)}\n  </head>`)
     .replace(ROOT, () => `<div id="root">${html}</div>${script}`);
+  checkPage(pagePath, page, canonical);
+  await fs.writeFile(fileOf(pagePath), page);
+}
+
+// A form page: its own head tags and a <noscript> summary; the form loads in the browser as before
+async function writeShell(pagePath) {
+  const { html, head } = renderShell(pagePath);
+  const page = (template.slice(0, seoStart) + head + template.slice(seoEnd + SEO_END.length))
+    .replace(ROOT, () => `${ROOT}\n  <noscript>${html}</noscript>`);
   checkPage(pagePath, page);
   await fs.writeFile(fileOf(pagePath), page);
 }
@@ -92,10 +105,13 @@ async function writePage(pagePath, data = null) {
 const BOARD_MENU_PATHS = [BOARDS_HUB_PATH, ...BOARD_PATHS];
 const pages = ["/", ...SEO_PATHS, ...BOARD_MENU_PATHS, ...RESOURCE_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS, ...PARENT_PATHS, ...CONTACT_PATHS, ...INFO_PATHS];
 for (const pagePath of pages) await writePage(pagePath);
-// "/" is served from home.html on the main domain and app.html on the subdomains
+await writePage(MUMBAI_PATH, null, MUMBAI_URL);
+for (const pagePath of FORM_PATHS) await writeShell(pagePath);
+// "/" is served from home.html on the main domain, mumbai.html on the Mumbai subdomain and
+// app.html on the tnc. subdomain
 // (vercel.json), so there must be no index.html for the CDN to pick first.
 await fs.rm(path.join(dist, "index.html"));
-console.log(`prerender: ${pages.length} pages written`);
+console.log(`prerender: ${pages.length + 1} pages and ${FORM_PATHS.length} form pages written`);
 
 // 2. The blog list and every article. The live server may be asleep, so it gets time.
 async function loadBlogs(tries = 3) {
@@ -147,13 +163,18 @@ const lastmodOf = (pagePath) => {
   if (TUTOR_PATHS.includes(pagePath)) return TUTORS_UPDATED;
   if (PARENT_PATHS.includes(pagePath)) return PARENTS_UPDATED;
   if (CONTACT_PATHS.includes(pagePath)) return CONTACT_UPDATED;
-  if (INFO_PATHS.includes(pagePath)) return undefined;
+  if (INFO_PATHS.includes(pagePath)) return INFO_UPDATED[pagePath];
   return SEO_PAGE_LIST.find((page) => page.path === pagePath)?.updated || CONTENT_UPDATED;
 };
 const entries = pages.map((pagePath) => ({ loc: urlOf(pagePath), lastmod: lastmodOf(pagePath) }));
-for (const pagePath of ["/parent-enquiry", "/tutor-verification", "/blogs", "/terms-conditions"]) {
-  entries.push({ loc: urlOf(pagePath) });
-}
+// The blog list changes when an article does: its date is the newest article's
+const dayOf = (blog) => String(blog.updatedAt || blog.createdAt || "").slice(0, 10);
+const newestBlog = blogs.map(dayOf).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day)).sort().pop();
+entries.push({ loc: urlOf("/blogs"), lastmod: newestBlog });
+for (const pagePath of FORM_PATHS) entries.push({ loc: urlOf(pagePath), lastmod: FORM_PAGES[pagePath].updated });
+// The Mumbai site is the home page of its own subdomain. The subdomain serves the same
+// robots.txt, which points to this sitemap, so the sitemap may list it (sitemaps.org: cross submits).
+entries.push({ loc: MUMBAI_URL, lastmod: MUMBAI_UPDATED });
 
 for (const blog of blogs) {
   const lastmod = String(blog.updatedAt || blog.createdAt || "").slice(0, 10);
