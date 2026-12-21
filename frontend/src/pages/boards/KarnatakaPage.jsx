@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import RichText from "../../components/seo/RichText";
 import { Areas, BoardPhoto, BoardShell, BookLink, Subjects, WhatsAppLink, examDates, otherBoards } from "../../components/boards/shared";
@@ -103,14 +104,61 @@ function DepartureBoard({ paper }) {
   );
 }
 
+// A round post with thick metal signs turned in different directions. They swing open when the
+// post scrolls into view, sway in the wind and lean a little with the mouse. Without script they stand still.
 function Signposts() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const section = ref.current;
+    const list = section?.querySelector("ol");
+    if (!list || typeof window.IntersectionObserver !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+
+    // Fold the signs away if the post is still below the screen; they swing open when it comes into view.
+    // They also sway in the wind, but only while the post is on screen.
+    if (section.getBoundingClientRect().top > window.innerHeight * 0.85) section.classList.add("is-waiting");
+    else section.classList.add("is-open");
+    section.classList.add("is-live");
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) section.classList.add("is-open");
+      section.classList.toggle("is-moving", entry.isIntersecting);
+    }, { rootMargin: "0px 0px -18% 0px" });
+    watch.observe(list);
+
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return () => watch.disconnect();
+    let frame = 0;
+    let x = 0;
+    const lean = () => {
+      frame = 0;
+      const box = list.getBoundingClientRect();
+      const side = Math.max(-1, Math.min(1, (x - (box.left + box.width / 2)) / (box.width / 2)));
+      list.style.setProperty("--ks-lean", `${(-side * 5).toFixed(2)}deg`);
+    };
+    const move = (event) => {
+      x = event.clientX;
+      if (!frame) frame = window.requestAnimationFrame(lean);
+    };
+    const leave = () => {
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+      list.style.setProperty("--ks-lean", "0deg");
+    };
+    section.addEventListener("pointermove", move);
+    section.addEventListener("pointerleave", leave);
+    return () => {
+      watch.disconnect();
+      window.cancelAnimationFrame(frame);
+      section.removeEventListener("pointermove", move);
+      section.removeEventListener("pointerleave", leave);
+    };
+  }, []);
+
   return (
-    <section className="ks-posts">
+    <section ref={ref} className="ks-posts">
       <div className="ks-wrap">
         <h2>The board points one way. The tutor takes your child there.</h2>
         <ol>
-          {page.pairs.map(([ask, answer]) => (
-            <li key={ask}>
+          {page.pairs.map(([ask, answer], index) => (
+            <li key={ask} style={{ "--i": index }}>
               <h3>{ask}</h3>
               <p><b>The tutor</b> {answer.charAt(0).toLowerCase() + answer.slice(1)}</p>
             </li>

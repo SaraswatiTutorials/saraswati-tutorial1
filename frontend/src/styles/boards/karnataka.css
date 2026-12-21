@@ -80,17 +80,45 @@
 .ks-under-led li { padding-left: 20px; background: linear-gradient(#ffcb0a, #ffcb0a) 0 0.6em / 9px 9px no-repeat; }
 .ks-under-led li + li { margin-top: 6px; }
 
-/* ── Signposts ── */
-.ks-posts { padding-block: 84px 90px; }
+/* ── Signposts: thick metal signs on a round post, each turned a different way, standing on a kerb ── */
+.ks-posts { position: relative; overflow: hidden; padding-block: 84px 90px; }
 .ks-posts h2 { max-width: 15em; }
-.ks-posts ol { position: relative; display: grid; gap: 34px; margin-top: 46px; }
-.ks-posts ol::before { content: ""; position: absolute; left: 34px; top: -14px; bottom: -40px; width: 16px; border-radius: 8px 8px 0 0; background: linear-gradient(90deg, #6f6a5c, #cfc9b8 40%, #5c574b); }
-.ks-posts li { position: relative; display: grid; gap: 8px; }
-.ks-posts li > * { position: relative; padding: 18px 54px 16px 24px; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.22)); }
-.ks-posts li > *::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--plank); clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 50%, calc(100% - 34px) 100%, 0 100%); }
-.ks-posts h3 { --plank: var(--yellow); margin-right: 20px; color: #17150f; font-size: 20px; line-height: 1.3; font-weight: 700; }
-.ks-posts li p { --plank: #146b3e; margin-left: 12px; color: #fff; line-height: 1.45; }
+.ks-posts::after { content: ""; position: absolute; inset: auto 0 0; height: 30px; background: linear-gradient(rgba(255, 255, 255, 0.42) 0 8px, rgba(0, 0, 0, 0.3) 8px 10px, transparent 10px calc(100% - 6px), rgba(0, 0, 0, 0.25) calc(100% - 6px)), repeating-linear-gradient(90deg, #17150f 0 64px, #ffcb0a 64px 128px); }
+.ks-posts ol { --ks-lean: 0deg; position: relative; transition: --ks-lean 0.6s ease-out; display: grid; gap: 30px; margin-top: 70px; }
+/* The post: a round pipe on a collar, standing on the kerb, with a cap on top */
+.ks-posts ol::before { content: ""; position: absolute; left: 24px; top: -30px; bottom: -66px; width: 36px; background: linear-gradient(90deg, #4f4a3f, #8d8775 22%, #ece6d4 42%, #a7a18e 64%, #4a453a) 50% 100% / 100% 16px no-repeat, linear-gradient(90deg, #5a5549, #9a9482 24%, #f3eedf 42%, #b1ab97 60%, #4d483d) 50% 0 / 18px 100% no-repeat; }
+.ks-posts ol::after { content: ""; position: absolute; left: 26px; top: -44px; width: 32px; height: 18px; border-radius: 50% 50% 5px 5px / 80% 80% 5px 5px; background: radial-gradient(circle at 38% 30%, #fffdf3, #c8c1ad 35%, #6d675a 85%); box-shadow: 0 3px 3px rgba(0, 0, 0, 0.25); }
+.ks-posts li { position: relative; display: grid; gap: 10px; }
+/* Each sign turns on the post. --ks-turn is its own angle, --ks-lean follows the mouse, --ks-sway and --ks-rock are the wind. */
+@property --ks-sway { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --ks-rock { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --ks-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --ks-lean { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --ks-pop { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ks-free { syntax: "<number>"; inherits: false; initial-value: 1; }
+.ks-posts li > * { --depth: 1100px; --ks-turn: 0deg; --tilt: 0deg; --ks-pop: 0px; --ks-free: 1; --dir: 1; --hinge: 42px; --shape: polygon(0 0, calc(100% - 34px) 0, 100% 50%, calc(100% - 34px) 100%, 0 100%); position: relative; padding: 18px 54px 23px 24px; filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.22)); transform: perspective(var(--depth)) rotateY(calc(var(--ks-turn) + (var(--ks-lean) + var(--ks-sway, 0deg)) * var(--ks-free))) translateZ(var(--ks-pop)) rotate(calc(var(--tilt) + var(--ks-rock, 0deg) * var(--ks-free))); transform-origin: var(--hinge) 50%; transition: --ks-turn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), --ks-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), --ks-free 0.7s ease; }
+/* The face, with two bolts where it meets the post, and its darker edge underneath for thickness */
+.ks-posts li > *::before, .ks-posts li > *::after { content: ""; position: absolute; inset: 0 0 7px; clip-path: var(--shape); }
+.ks-posts li > *::before { z-index: -1; background: radial-gradient(circle at var(--hinge) 9px, #f4f1e6 0 1.5px, #6b665a 2.5px 4px, transparent 4.5px), radial-gradient(circle at var(--hinge) calc(100% - 9px), #f4f1e6 0 1.5px, #6b665a 2.5px 4px, transparent 4.5px), linear-gradient(rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 42%, rgba(0, 0, 0, 0.08)), var(--plank); }
+.ks-posts li > *::after { z-index: -2; inset: 7px 0 0; background: var(--edge); }
+.ks-posts li > h3 { --plank: var(--yellow); --edge: #a37b00; margin-right: 20px; color: #17150f; font-size: 20px; line-height: 1.3; font-weight: 700; }
+.ks-posts li > p { --plank: #146b3e; --edge: #0a3d22; --hinge: 30px; margin-left: 12px; color: #fff; line-height: 1.45; }
 .ks-posts li p b { font-weight: 700; color: #ffe08f; }
+.ks-posts li:nth-child(odd) > h3, .ks-posts li:nth-child(even) > p { --ks-turn: 9deg; }
+.ks-posts li:nth-child(odd) > p, .ks-posts li:nth-child(even) > h3 { --ks-turn: -4deg; }
+@media (hover: hover) { .ks-posts li:nth-child(n) > *:hover { --ks-turn: 0deg; --ks-free: 0; --ks-pop: 16px; } }
+/* The script adds these classes; without it the signs just stand still.
+   is-waiting/is-open: the signs swing open when the post comes into view.
+   is-live: they keep swinging a little in the wind, paused while the post is off screen. */
+@keyframes ks-swing { from { opacity: 0; transform: perspective(var(--depth)) rotateY(calc(var(--ks-turn) + 80deg * var(--dir))) translateZ(0px) rotate(var(--tilt)); } }
+@keyframes ks-wind { from { --ks-sway: -3.5deg; --ks-rock: -0.5deg; } to { --ks-sway: 3.5deg; --ks-rock: 0.5deg; } }
+.ks-posts.is-waiting li > * { opacity: 0; }
+.ks-posts.is-live li > * { animation: ks-wind 5.2s ease-in-out calc(var(--i, 0) * -1.9s) infinite alternate; }
+.ks-posts.is-live li > p { animation-duration: 4.4s; animation-delay: calc(var(--i, 0) * -1.3s - 2.2s); }
+.ks-posts.is-live.is-open li > * { opacity: 1; animation: ks-swing 1.1s cubic-bezier(0.3, 1.3, 0.5, 1) calc(var(--i, 0) * 160ms) backwards, ks-wind 5.2s ease-in-out calc(var(--i, 0) * -1.9s) infinite alternate; }
+.ks-posts.is-live.is-open li > p { animation: ks-swing 1.1s cubic-bezier(0.3, 1.3, 0.5, 1) calc(var(--i, 0) * 160ms + 90ms) backwards, ks-wind 4.4s ease-in-out calc(var(--i, 0) * -1.3s - 2.2s) infinite alternate; }
+.ks-posts.is-live:not(.is-moving) li > * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ks-posts li > * { transition: none; animation: none !important; } }
 
 /* ── Metro line with the fees ── */
 .ks-metro { padding-block: 84px; background: #f3ecf5; }
@@ -188,13 +216,18 @@
   .ks-platform, .ks-posts, .ks-metro, .ks-ask { padding-block: 112px; }
   .ks-led { padding: 28px 34px 18px; border-width: 16px; }
   .ks-under-led { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .ks-posts ol { gap: 30px; }
-  .ks-posts ol::before { left: 50%; margin-left: -9px; width: 18px; bottom: -112px; }
+  .ks-posts ol { gap: 34px; margin-top: 86px; }
+  .ks-posts ol::before { left: 50%; top: -36px; bottom: -88px; width: 40px; margin-left: -20px; background-size: 100% 18px, 20px 100%; }
+  .ks-posts ol::after { left: 50%; top: -52px; width: 36px; height: 20px; margin-left: -18px; }
   .ks-posts li { grid-template-columns: 1fr 1fr; align-items: center; gap: 0; }
-  .ks-posts li > * { padding: 24px 40px 21px; }
-  .ks-posts h3 { margin: 0 -26px 0 0; padding-left: 64px !important; font-size: 22px; transform: rotate(-0.8deg); }
-  .ks-posts h3::before { clip-path: polygon(34px 0, 100% 0, 100% 100%, 34px 100%, 0 50%) !important; }
-  .ks-posts li p { margin: 34px 0 0 -26px; padding-right: 64px !important; transform: rotate(0.7deg); }
+  .ks-posts li > * { --depth: 1300px; padding: 24px 40px 28px; }
+  .ks-posts li > h3 { --hinge: calc(100% - 26px); --dir: -1; --tilt: -0.8deg; --shape: polygon(34px 0, 100% 0, 100% 100%, 34px 100%, 0 50%); margin: 0 -26px 0 0; padding-left: 64px; font-size: 22px; }
+  .ks-posts li > p { --hinge: 26px; --tilt: 0.7deg; margin: 34px 0 0 -26px; padding-right: 64px; }
+  /* Odd rows point out toward you, even rows point away */
+  .ks-posts li:nth-child(odd) > h3 { --ks-turn: 12deg; }
+  .ks-posts li:nth-child(odd) > p { --ks-turn: -12deg; }
+  .ks-posts li:nth-child(even) > h3 { --ks-turn: -9deg; }
+  .ks-posts li:nth-child(even) > p { --ks-turn: 9deg; }
   .ks-dates { padding-block: 100px; }
   .ks-dates .ks-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; }
   .ks-dates dl div { padding: 20px 28px 16px; }
@@ -226,4 +259,8 @@
   .ks-map li:nth-child(4) { left: 82.4%; top: 402px; width: 208px; }
   .ks-map dl { gap: 8px 22px; }
   .ks-legend { position: absolute; left: 0; bottom: 30px; }
+}
+@media (min-width: 900px) and (max-width: 1239px) {
+  /* Room for the sign tips when they turn out toward you */
+  .ks-posts ol { margin-inline: 36px; }
 }
