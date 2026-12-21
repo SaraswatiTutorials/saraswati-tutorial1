@@ -10,13 +10,13 @@ export const RESOURCE_PAGES = {
   "/study-tips": {
     path: "/study-tips",
     h1: "Study tips for Classes 1 to 12",
-    title: "Study Tips for Students, Classes 1 to 12 | Saraswati Tutorials",
+    title: "Study Tips for Classes 1 to 12 | Saraswati Tutorials",
     description: "A five-step way to study any chapter, a revision date planner, after-school timetables by class, and tips for Maths, Science, Social Science and languages.",
   },
   "/exam-preparation": {
     path: "/exam-preparation",
     h1: "Board exam preparation for 2027",
-    title: "Board Exam Preparation 2027: Dates, Plan & Checklist | Saraswati Tutorials",
+    title: "Board Exam Preparation 2027: Dates, Plan & Checklist",
     description: "2027 exam dates for CBSE, ICSE, ISC, Karnataka and Maharashtra boards, a study plan up to your exam date, and an exam-day checklist.",
   },
 };

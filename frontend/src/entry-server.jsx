@@ -34,6 +34,9 @@ import ContactDetailsPage from "./pages/contact/ContactDetailsPage";
 import GeneralEnquiryPage from "./pages/contact/GeneralEnquiryPage";
 import BlogPage from "./pages/BlogPage";
 import BlogDetail from "./pages/BlogDetail";
+import Testimonials from "./pages/Testimonials";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import Disclaimer from "./pages/Disclaimer";
 import { SiteDefaults } from "./components/seo/Seo";
 import { CONTENT_UPDATED, FEES, SEO_PAGE_LIST } from "./seo/content";
 import { BOARDS_HUB, BOARDS_UPDATED, BOARD_PAGE_LIST, COMPARE_ROWS } from "./seo/boards";
@@ -42,14 +45,14 @@ import { ABOUT_PAGE_LIST, ABOUT_UPDATED } from "./seo/about";
 import { TUTOR_PAGE_LIST, TUTORS_UPDATED } from "./seo/tutors";
 import { PARENT_PAGE_LIST, PARENTS_UPDATED } from "./seo/parents";
 import { CONTACT_PAGE_LIST, CONTACT_UPDATED } from "./seo/contact";
-import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
+import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, INFO_PATHS, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { CONTACT, OFFER, SITE_NAME, SITE_URL } from "./seo/site";
 import { plainText } from "./components/seo/RichText";
 import { listItem, readNext } from "./utils/blog";
 import { setServerData } from "./utils/pageData";
 import { LIVE_API_BASE } from "./config";
 
-export { CONTACT_PAGE_LIST, CONTACT_PATHS, CONTACT_UPDATED, PARENT_PAGE_LIST, PARENT_PATHS, PARENTS_UPDATED, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, listItem, readNext, CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
+export { INFO_PATHS, CONTACT_PAGE_LIST, CONTACT_PATHS, CONTACT_UPDATED, PARENT_PAGE_LIST, PARENT_PATHS, PARENTS_UPDATED, TUTOR_PAGE_LIST, TUTOR_PATHS, TUTORS_UPDATED, ABOUT_PAGE_LIST, ABOUT_PATHS, ABOUT_UPDATED, BOARDS_HUB, BOARDS_HUB_PATH, BOARDS_UPDATED, BOARD_PAGE_LIST, BOARD_PATHS, COMPARE_ROWS, listItem, readNext, CONTENT_UPDATED, FEES, RESOURCE_PAGES, RESOURCE_PATHS, RESOURCES_UPDATED, SEO_PAGE_LIST, SEO_PATHS, CONTACT, OFFER, SITE_NAME, SITE_URL, plainText, LIVE_API_BASE };
 
 const PAGES = {
   "/": HomePage,
@@ -78,8 +81,11 @@ const PAGES = {
   "/contact-details": ContactDetailsPage,
   "/general-enquiry": GeneralEnquiryPage,
   "/blogs": BlogPage,
+  "/testimonials": Testimonials,
+  "/privacy-policy": PrivacyPolicy,
+  "/disclaimer": Disclaimer,
 };
-const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS, ...PARENT_PATHS, ...CONTACT_PATHS].filter((path) => !PAGES[path]);
+const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS, ...PARENT_PATHS, ...CONTACT_PATHS, ...INFO_PATHS].filter((path) => !PAGES[path]);
 if (unbuilt.length) throw new Error(`entry-server.jsx has no page for ${unbuilt.join(", ")}`);
 const pageFor = (path) => PAGES[path] || (path.startsWith("/blogs/") ? BlogDetail : SeoPage);
 

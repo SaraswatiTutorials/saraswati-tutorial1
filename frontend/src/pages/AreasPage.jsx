@@ -9,9 +9,9 @@ import CityModel from "../components/areas/CityModel";
 import { LOCAL_NAMES } from "../components/areas/names";
 import { SHARE_PHOTO, blockOf } from "../components/areas/photos";
 import { MAP_CITIES } from "../components/about/serviceAreas";
-import { LINK_PAGES, SEO_PAGES } from "../seo/content";
+import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
 import { AREAS_PATH } from "../seo/routes";
-import { absoluteUrl, breadcrumbSchema, organizationSchema } from "../seo/site";
+import { absoluteUrl, breadcrumbSchema, itemListSchema, organizationSchema, serviceSchema, webPageSchema } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
 import "../styles/areas.css";
 
@@ -22,6 +22,16 @@ const bangalore = MAP_CITIES[0];
 const zones = page.sections.filter((section) => section.links);
 const others = page.sections.find((section) => section.heading === "Other areas");
 const steps = page.sections.find((section) => section.list);
+
+// Structured data: the page, home tuition in every area we serve, and the list of area pages
+const areaPages = bangalore.areas.filter((area) => area.to && SEO_PAGES[area.to]);
+const schema = [
+  organizationSchema(),
+  breadcrumbSchema(page.crumbs),
+  webPageSchema({ type: "CollectionPage", path: page.path, name: page.title, description: page.description, dateModified: page.updated || CONTENT_UPDATED, image: absoluteUrl(SHARE_PHOTO) }),
+  serviceSchema({ name: "Home tuition across Bangalore", description: page.description, path: page.path, serviceType: "Home tuition", areas: bangalore.areas.map((area) => area.name) }),
+  itemListSchema("Home tuition by area in Bangalore", areaPages.map((area) => ({ name: `Home tuition in ${area.name}`, path: area.to }))),
+];
 
 function Block({ path, onShow }) {
   const area = bangalore.areas.find((item) => item.to === path);
@@ -47,7 +57,7 @@ export default function AreasPage() {
     <div className="nc min-h-screen">
       <SiteHeader city="Bangalore" />
       <main data-own-colors>
-        <Seo title={page.title} description={page.description} path={page.path} image={absoluteUrl(SHARE_PHOTO)} schema={[organizationSchema(), breadcrumbSchema(page.crumbs)]} />
+        <Seo title={page.title} description={page.description} path={page.path} image={absoluteUrl(SHARE_PHOTO)} schema={schema} />
         <CityModel show={show}>
           <h1>{page.h1}</h1>
         </CityModel>

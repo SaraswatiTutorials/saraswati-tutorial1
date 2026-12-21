@@ -112,8 +112,8 @@ const FIND = {
 
 const HOME = {
   path: "/home-tuition-bangalore",
-  title: "Home Tutors in Bangalore for Classes 1 to 12 | Saraswati Tutorials",
-  description: `One-to-one home tuition in Bangalore: a background-verified tutor teaches your child at home, 3 or 5 days a week. Classes 1 to 12 and degree courses, all boards. From ${FEE.primary} a month.`,
+  title: "Home Tutors in Bangalore for Classes 1 to 12, All Boards",
+  description: `One-to-one home tuition in Bangalore: a background-verified tutor teaches at home, 3 or 5 days a week. Classes 1 to 12, all boards. From ${FEE.primary} a month.`,
   h1: "Home tuition in Bangalore",
   intro: "A tutor comes to your home and teaches one student, your child, at their own table. On the days and at the time you choose.",
   photo: "tutor-home",
@@ -141,8 +141,8 @@ const HOME = {
 
 const HOW = {
   path: "/how-it-works",
-  title: "How It Works: From Enquiry to the First Class | Saraswati Tutorials",
-  description: "How Saraswati Tutorials finds a home or online tutor: share your needs, get up to three tutor profiles, take a free demo class, confirm, and follow every class in the Parents Portal.",
+  title: "How It Works: Enquiry to First Class | Saraswati Tutorials",
+  description: "How we find your home or online tutor: share your needs, get up to three tutor profiles, take a free demo class, then follow every class in the Parents Portal.",
   h1: "How it works",
   intro: "Seven steps, from your first message to classes that run every week. Roll the dice or tap a square to see what you do, and what we do, at each one.",
   photo: "about-home",
@@ -163,7 +163,7 @@ const HOW = {
 
 const PLANS_AND_FEES = {
   path: "/plans-and-fees",
-  title: "Tuition Fees in Bangalore: Plans and Monthly Fees | Saraswati Tutorials",
+  title: "Home Tuition Fees in Bangalore: Plans & Monthly Fees",
   description: `Work out the monthly fee for home or online tuition in Bangalore: pick the class, board, plan, days and hours. From ${FEE.primary} a month for Classes 1 to 5.`,
   h1: "Plans & fees",
   intro: "Pick your child's class, board and schedule, and the till prints the monthly fee. The same prices as the enquiry form, worked out the same way.",
@@ -189,7 +189,7 @@ const PLANS_AND_FEES = {
 
 const FAQS = {
   path: "/parent-faqs",
-  title: "FAQs for Parents: Home & Online Tuition | Saraswati Tutorials",
+  title: "Parent FAQs: Home & Online Tuition | Saraswati Tutorials",
   description: "Answers for parents: finding a tutor, the free demo class, classes and the Parents Portal, plans and fees, tutor checks and online classes.",
   h1: "Questions parents ask",
   intro: `Pull out a drawer, or search the files. If your question isn't here, call or WhatsApp ${PHONES}.`,

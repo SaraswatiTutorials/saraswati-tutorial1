@@ -5,6 +5,7 @@ import Seo from "../components/seo/Seo";
 import SiteFooter from "../components/SiteFooter";
 import { plainText } from "../components/seo/RichText";
 import { faqSchema, organizationSchema, websiteSchema } from "../seo/site";
+import { FOOTER_SERVICE_LINKS } from "../seo/routes";
 import FrontDoor from "../components/home/FrontDoor";
 import Gate from "../components/home/Gate";
 import Tutors, { getInitials, getTutorImage, tutorSubject } from "../components/home/Tutors";
@@ -333,9 +334,9 @@ export default function HomePage() {
   }
 
 
-  // Structured data for the home page: who we are, the site, and the FAQs above
+  // Structured data for the home page: who we are and what we teach, the site, and the FAQs above
   const homeSchema = [
-    organizationSchema(),
+    organizationSchema({ catalog: FOOTER_SERVICE_LINKS.map((link) => ({ name: link.label, path: link.path })) }),
     websiteSchema(),
     faqSchema(FAQS.map((faq) => ({ q: faq.q, a: plainText(faq.a) }))),
   ];

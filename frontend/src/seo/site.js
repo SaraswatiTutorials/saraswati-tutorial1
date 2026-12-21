@@ -30,8 +30,9 @@ export const absoluteUrl = (path = "/") => (path === "/" ? `${SITE_URL}/` : `${S
 const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 
-export function organizationSchema() {
-  return {
+// catalog: [{ name, path }], the tuition services, listed on the home page only
+export function organizationSchema({ catalog } = {}) {
+  const schema = {
     "@context": "https://schema.org",
     "@type": "EducationalOrganization",
     "@id": ORG_ID,
@@ -72,6 +73,14 @@ export function organizationSchema() {
       "English",
     ],
   };
+  if (catalog?.length) {
+    schema.hasOfferCatalog = {
+      "@type": "OfferCatalog",
+      name: "Home and online tuition in Bangalore",
+      itemListElement: catalog.map((item) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: item.name, url: absoluteUrl(item.path) } })),
+    };
+  }
+  return schema;
 }
 
 export function websiteSchema() {
@@ -83,6 +92,36 @@ export function websiteSchema() {
     name: SITE_NAME,
     inLanguage: "en-IN",
     publisher: { "@id": ORG_ID },
+  };
+}
+
+// The page itself: what it is, when it last changed, and that it belongs to this site.
+// type: "WebPage", or a kind of page such as "CollectionPage"
+export function webPageSchema({ path, name, description, dateModified, image, type = "WebPage" }) {
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": type,
+    "@id": `${absoluteUrl(path)}#webpage`,
+    url: absoluteUrl(path),
+    name,
+    inLanguage: "en-IN",
+    isPartOf: { "@id": WEBSITE_ID },
+    about: { "@id": ORG_ID },
+  };
+  if (description) schema.description = description;
+  if (dateModified) schema.dateModified = dateModified;
+  if (image) schema.primaryImageOfPage = image;
+  return schema;
+}
+
+// items: [{ name, path }], the pages a hub page lists
+export function itemListSchema(name, items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({ "@type": "ListItem", position: index + 1, name: item.name, url: absoluteUrl(item.path) })),
   };
 }
 
@@ -101,7 +140,9 @@ export function breadcrumbSchema(crumbs) {
 }
 
 // One tuition service (a subject, class, board, mode or area page).
-export function serviceSchema({ name, description, path, serviceType, area, audience, feeFrom }) {
+// area: one Bangalore area; areas: several (the Areas We Serve page)
+export function serviceSchema({ name, description, path, serviceType, area, areas, audience, feeFrom }) {
+  const place = (placeName) => ({ "@type": "Place", name: `${placeName}, Bangalore`, containedInPlace: { "@type": "City", name: "Bangalore" } });
   const schema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -111,9 +152,11 @@ export function serviceSchema({ name, description, path, serviceType, area, audi
     url: absoluteUrl(path),
     serviceType,
     provider: { "@id": ORG_ID },
-    areaServed: area
-      ? { "@type": "Place", name: `${area}, Bangalore`, containedInPlace: { "@type": "City", name: "Bangalore" } }
-      : { "@type": "City", name: "Bangalore", alternateName: "Bengaluru" },
+    areaServed: areas?.length
+      ? areas.map(place)
+      : area
+        ? place(area)
+        : { "@type": "City", name: "Bangalore", alternateName: "Bengaluru" },
     availableChannel: {
       "@type": "ServiceChannel",
       serviceUrl: `${SITE_URL}/parent-enquiry`,

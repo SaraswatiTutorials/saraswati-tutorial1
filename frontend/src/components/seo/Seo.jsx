@@ -29,7 +29,7 @@ export default function Seo({ title, description, path, noindex = false, type = 
     <Helmet>
       <title>{title}</title>
       {description && <meta name="description" content={description} />}
-      <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large"} />
+      <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"} />
       {url && <link rel="canonical" href={url} />}
       <meta property="og:title" content={title} />
       {description && <meta property="og:description" content={description} />}

@@ -13,7 +13,7 @@ const PHONES = CONTACT.phones.map((phone) => phone.label).join(" or ");
 
 const BECOME = {
   path: "/become-a-tutor",
-  title: "Become a Home Tutor in Bangalore or Mumbai | Saraswati Tutorials",
+  title: "Home Tutor Jobs in Bangalore & Mumbai | Saraswati Tutorials",
   description: "Join Saraswati Tutorials as a home or online tutor in Bangalore or Mumbai. Who can apply, what you need, and the three steps to register.",
   h1: "Become a Tutor with Saraswati Tutorials",
   intro: "We match private tutors with families for one-to-one classes, at the student's home or online, in Bangalore and Mumbai. Register once, and we contact you when a family near you needs your subjects.",
@@ -66,7 +66,7 @@ const BECOME = {
 
 const BENEFITS = {
   path: "/tutor-benefits",
-  title: "Tutor Benefits | Teach with Saraswati Tutorials in Bangalore and Mumbai",
+  title: "Tutor Benefits | Teach with Saraswati Tutorials",
   description: "Why tutors teach with Saraswati Tutorials: students near your home, home or online classes, one-to-one teaching, and a dashboard for attendance and tests.",
   h1: "Tutor Benefits",
   intro: "What you get when you teach with Saraswati Tutorials.",

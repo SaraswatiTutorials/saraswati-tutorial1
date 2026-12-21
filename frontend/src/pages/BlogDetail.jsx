@@ -30,8 +30,10 @@ function articleSeo(blog, slug) {
   if (image) posting.image = image;
   if (blog.createdAt) posting.datePublished = blog.createdAt;
   if (blog.updatedAt) posting.dateModified = blog.updatedAt;
+  // Search results show about 60 characters: a long headline goes without the blog's name after it
+  const named = `${blog.title} | ${SITE_NAME} Blog`;
   return {
-    title: `${blog.title} | ${SITE_NAME} Blog`,
+    title: named.length <= 60 ? named : blog.title,
     description,
     path,
     image: image || undefined,
