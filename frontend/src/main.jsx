@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App, { preloadRoute } from "./App.jsx";
+import ScrollToTop from "./components/ScrollToTop";
 import { ThemeProvider } from "./context/ThemeContext";
 import "./index.css";
 
@@ -11,6 +12,7 @@ function start() {
   ReactDOM.createRoot(container).render(
     <React.StrictMode>
       <BrowserRouter>
+        <ScrollToTop />
         <ThemeProvider>
           <App />
         </ThemeProvider>
