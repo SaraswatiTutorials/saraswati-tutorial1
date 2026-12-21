@@ -185,7 +185,7 @@ export default function BlogPage() {
   return (
     <DeskPage>
       <Seo
-        title="Educational Blogs for Parents & Students | Saraswati Tutorials"
+        title="Education Blog for Parents & Students | Saraswati Tutorials"
         description="Articles on choosing a home tutor, study habits, board exams and learning at home, written for parents and students by the Saraswati Tutorials team."
         path="/blogs"
         schema={SCHEMA}

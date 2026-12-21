@@ -39,7 +39,7 @@ export const NUMBERS = [
 const ABOUT_US = {
   path: "/about-us",
   linkLabel: "About Saraswati Tutorials",
-  title: "About Saraswati Tutorials | Home & Online Tuition in Bangalore",
+  title: "About Saraswati Tutorials | Home Tuition in Bangalore",
   description: "Saraswati Tutorials finds one private tutor for one child, for home or online tuition in Bangalore and Mumbai. Who we are, how we work and how to reach us.",
   h1: "About Saraswati Tutorials",
   intro: "We find one tutor for one child, for classes at home or online, in Bangalore and Mumbai. Then we stay involved, class after class.",
@@ -141,7 +141,7 @@ const ABOUT_US = {
 const OUR_APPROACH = {
   path: "/our-approach",
   linkLabel: "Our Approach",
-  title: "Our Approach to Home Tuition in Bangalore | Saraswati Tutorials",
+  title: "Our Approach to Home Tuition | Saraswati Tutorials",
   description: "How we arrange a home or online tutor in Bangalore: we take your child's measure, send up to three tutor profiles, start with a free demo and log every class.",
   h1: ["Made to measure.", "Our approach to home tuition"],
   intro: "A good tailor measures first and cuts later. We work the same way. Before we suggest a tutor, we take your child's measure: the class, the board, the subjects, your area and timings, and the kind of teacher your child gets along with.",

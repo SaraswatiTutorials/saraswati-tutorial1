@@ -11,7 +11,8 @@ import { BOARD_LINKS } from "./links";
 import { EXAMS } from "../../seo/resources";
 import { BOARDS_HUB_PATH } from "../../seo/routes";
 import { feeFrom } from "../../seo/fees";
-import { CONTACT, SITE_URL, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema } from "../../seo/site";
+import { CONTACT, SITE_URL, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema, webPageSchema } from "../../seo/site";
+import { BOARDS_UPDATED } from "../../seo/boards";
 import { formatDay } from "../../utils/studyPlan";
 import { trackEvent } from "../../utils/analytics";
 
@@ -21,6 +22,7 @@ function pageSchema(page) {
   return [
     organizationSchema(),
     breadcrumbSchema(page.crumbs),
+    webPageSchema({ path: page.path, name: page.title, description: page.description, dateModified: page.updated || BOARDS_UPDATED, image: `${SITE_URL}${photoOf(page.photo.name).src}` }),
     {
       ...serviceSchema({
         name: page.heading,

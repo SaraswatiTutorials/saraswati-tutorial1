@@ -54,6 +54,10 @@ export const AREAS_PATH = "/areas-we-serve";
 // Pages of the Contact menu (content in ./contact.js), each with its own design
 export const CONTACT_PATHS = ["/contact-details", "/general-enquiry"];
 
+// Other public pages that are prerendered, so search engines and AI assistants that don't run
+// JavaScript can read them too
+export const INFO_PATHS = ["/testimonials", "/privacy-policy", "/disclaimer"];
+
 // Pages of the Resources menu that are prerendered too (content in ./resources.js).
 // Educational Blogs is at /blogs and loads its articles from the API.
 export const RESOURCE_PATHS = ["/study-tips", "/exam-preparation"];

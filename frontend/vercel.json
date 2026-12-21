@@ -6,7 +6,7 @@
   "trailingSlash": false,
   "redirects": [
     { "source": "/about", "destination": "/about-us", "permanent": true },
-    { "source": "/contact", "destination": "/about-us", "permanent": true },
+    { "source": "/contact", "destination": "/contact-details", "permanent": true },
     { "source": "/tutors", "destination": "/", "permanent": true },
     { "source": "/class-10-science", "destination": "/class-10-tuition-bangalore", "permanent": true },
     { "source": "/tutor-register", "destination": "/tutor-verification", "permanent": true },

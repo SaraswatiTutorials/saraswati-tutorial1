@@ -953,7 +953,7 @@ const hubPages = [
     linkLabel: "All Tuition Services",
     updated: "2026-12-16",
     title: "Best Tuition in Bangalore | Home & Online Tutors, Fees",
-    description: `Choosing the best tuition in Bangalore: home tutor, online class or coaching centre compared, with monthly fees by class. One-to-one from ${FEES.class10Online} online for Class 10.`,
+    description: `Tuition in Bangalore compared: home tutor, online class or coaching centre, with monthly fees by class. One-to-one from ${FEES.class10Online} online for Class 10.`,
     eyebrow: "Tuition services",
     h1: "Tuition in Bangalore for Every Class and Board",
     intro: [

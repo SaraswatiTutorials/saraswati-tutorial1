@@ -1,5 +1,8 @@
 import React from "react";
 import Seo from "../components/seo/Seo";
+import { breadcrumbSchema, organizationSchema, webPageSchema } from "../seo/site";
+
+const PAGE = { name: "Disclaimer", path: "/disclaimer" };
 
 export default function Disclaimer() {
   return (
@@ -7,7 +10,8 @@ export default function Disclaimer() {
       <Seo
         title="Disclaimer | Saraswati Tutorials"
         description="Saraswati Tutorials acts as a facilitator connecting parents and students with qualified tutors. This disclaimer explains the limits of that role, including results."
-        path="/disclaimer"
+        path={PAGE.path}
+        schema={[organizationSchema(), breadcrumbSchema([{ name: "Home", path: "/" }, PAGE]), webPageSchema({ path: PAGE.path, name: `${PAGE.name} | Saraswati Tutorials` })]}
       />
       <div className="mx-auto max-w-4xl rounded-3xl border border-slate-200/80 bg-white p-8 shadow-xl shadow-slate-200/30 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/20 sm:p-10">
         <div className="mb-8">

@@ -6,7 +6,7 @@ import Seo from "../components/seo/Seo";
 import RichText, { plainText } from "../components/seo/RichText";
 import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
 import { feeFrom } from "../seo/fees";
-import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema } from "../seo/site";
+import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema, webPageSchema } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
 
 // One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
@@ -19,7 +19,11 @@ const formatDate = (iso) => {
 };
 
 function pageSchema(page) {
-  const schema = [organizationSchema(), breadcrumbSchema(page.crumbs)];
+  const schema = [
+    organizationSchema(),
+    breadcrumbSchema(page.crumbs),
+    webPageSchema({ path: page.path, name: page.title, description: page.description, dateModified: page.updated || CONTENT_UPDATED }),
+  ];
   if (page.service) {
     schema.push(
       serviceSchema({
