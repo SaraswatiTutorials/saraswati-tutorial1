@@ -11,7 +11,7 @@ import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema
 import { trackEvent } from "../utils/analytics";
 
 // One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
-// at build time, so search engines and AI crawlers read it without running JavaScript. The Maths and Physics pages
+// at build time, so search engines and AI crawlers read it without running JavaScript. The Maths, Physics and Chemistry pages
 // have their own layout (components/subjects/StemPage.jsx).
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

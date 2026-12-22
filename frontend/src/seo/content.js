@@ -255,6 +255,7 @@ const subjectPages = [
     h1: "Chemistry Home Tuition in Bangalore",
     intro: [
       "Chemistry mixes content to remember (reactions, periodic trends, named reactions) with numericals (the mole concept, solutions, electrochemistry). Students who struggle usually have a problem with one side or the other. A one-to-one chemistry tutor works out which it is, and builds the missing side through explanation and regular practice.",
+      "In CBSE, chemistry is part of Science up to Class 10. In ICSE, Chemistry is a separate paper from Class 9. Either way, the tutor works from your child's own syllabus and textbook, at your home or online.",
     ],
     glance: [
       { label: "Classes", value: "9 to 12 (and Science for Classes 6 to 8)" },
@@ -272,10 +273,27 @@ const subjectPages = [
         ],
       },
       {
+        heading: "The three branches of chemistry",
+        paragraphs: [
+          "From Class 11, chemistry splits into three parts that need three different kinds of study. Most students are strong in one and weak in another, and that is usually where the marks go.",
+        ],
+        list: [
+          "Physical chemistry: the maths side of chemistry. The mole concept, solutions, equilibrium, thermodynamics, electrochemistry and kinetics, where most of the numericals come from. It rewards regular practice, the same way maths does.",
+          "Inorganic chemistry: the elements and their compounds, arranged by the periodic table. Trends in size, reactivity and bonding explain most of the facts, so a student who understands the trends has far less to memorise.",
+          "Organic chemistry: the chemistry of carbon compounds, from fuels and plastics to medicines. It runs on a small set of reaction mechanisms; once those make sense, hundreds of reactions start to follow a pattern.",
+        ],
+      },
+      {
         heading: "How chemistry classes are taught",
         paragraphs: [
           "Physical chemistry is taught like maths: concept, worked examples, then numericals until the method is automatic. Inorganic chemistry is organised into trends and tables, so it is learned rather than crammed. Organic chemistry is built around reaction mechanisms, conversion charts and distinguishing tests, and is revisited regularly, because students forget it fastest.",
           "In board years, the tutor moves to previous years' papers and sample papers. On the Advance and Elite plans, regular tests show you how your child is doing.",
+        ],
+      },
+      {
+        heading: "Chemistry for Class 10, Class 12 and entrance-exam aspirants",
+        paragraphs: [
+          "In the board year, the last months go on revision, balancing equations, conversion practice and timed papers ([Class 10](/class-10-tuition-bangalore), [Class 12](/class-12-tuition-bangalore)). Tutors can also go through the theory behind your child's practical work, such as salt analysis and titration. Our classes are built around the school syllabus and board exams. If your child is also preparing for JEE or NEET, mention it in the enquiry so we can look for a tutor with entrance-exam experience.",
         ],
       },
       PLANS_SECTION,
@@ -288,6 +306,14 @@ const subjectPages = [
       {
         q: "Can I get a chemistry tutor for ICSE Class 10?",
         a: "Yes. ICSE Chemistry is a separate paper from Class 9. Our tutors cover its detailed syllabus, including the mole concept, electrolysis and the study of compounds, and practise with past ICSE papers.",
+      },
+      {
+        q: "My child understands chemistry in class but forgets it in the exam. What helps?",
+        a: "Usually the chapters were learned as lists rather than as patterns. The tutor links facts to periodic trends and reactions to their mechanisms, then comes back to older chapters regularly, so they stay fresh until the exam.",
+      },
+      {
+        q: "Do chemistry tutors help with JEE or NEET?",
+        a: "Our classes follow the school syllabus and board exams, which are the base for entrance exams. If your child is also preparing for JEE or NEET, mention it when you enquire so we can look for a tutor with that experience.",
       },
       {
         q: "Is chemistry tuition available online?",
@@ -308,6 +334,7 @@ const subjectPages = [
     h1: "Biology Home Tuition in Bangalore",
     intro: [
       "Biology rewards precise understanding: well-labelled diagrams, the right terms, and answers that follow the textbook closely. Our biology tutors teach one-to-one at your home or online, for Classes 9 to 12 across CBSE, ICSE / ISC, IGCSE, IB and Karnataka PUC.",
+      "In CBSE, biology is part of Science up to Class 10. In ICSE, Biology is a separate paper from Class 9. Either way, the tutor works from your child's own syllabus and textbook.",
     ],
     glance: [
       { label: "Classes", value: "9 to 12 (and Science for Classes 6 to 8)" },
@@ -325,10 +352,30 @@ const subjectPages = [
         ],
       },
       {
+        heading: "Where students usually lose marks in biology",
+        paragraphs: [
+          "Biology looks like a subject you can learn by reading, which is exactly why marks slip away. Most lost marks come from a few habits that a one-to-one tutor can spot and fix.",
+        ],
+        list: [
+          "Weak diagrams: a diagram with missing labels, or label lines that cross, loses marks even when it is drawn well. The fix: practise each diagram until it can be drawn and labelled from memory, neatly and quickly.",
+          "Everyday words for scientific terms: writing 'food pipe' for oesophagus, or 'breathing' when the question is about respiration, costs marks. The fix: a short list of key terms for each chapter, used in every answer.",
+          "Mixing up look-alike terms: mitosis and meiosis, xylem and phloem, arteries and veins. The fix: compare them side by side in a table, and test them together.",
+          "Answers with no structure: a long paragraph hides the points the examiner is looking for. The fix: answer in clear points, with a labelled diagram or a flowchart where it helps.",
+          "Cramming before the exam: biology has a lot of content, and last-minute reading leaves gaps. The fix: short recall questions on earlier chapters all through the year, so revision is a reminder, not a first read.",
+          "Skipping the textbook: board questions follow the prescribed textbook (NCERT for CBSE) closely. The fix: read the textbook line by line, not only guides and notes.",
+        ],
+      },
+      {
         heading: "How biology classes are taught",
         paragraphs: [
           "Tutors teach from the prescribed textbook (NCERT for CBSE), turning each chapter into flowcharts, labelled diagrams and short notes that are easy to revise. Diagram practice is part of every chapter, because diagrams carry marks in every board. Regular recall questions keep earlier chapters fresh.",
           "For students also aiming for NEET, a thorough command of the NCERT textbook is the base. Mention it in your enquiry and we will look for a tutor with entrance-exam experience.",
+        ],
+      },
+      {
+        heading: "Biology in the board year",
+        paragraphs: [
+          "In Class 10 and Class 12, the last months go on revision, diagram practice and timed papers ([Class 10](/class-10-tuition-bangalore), [Class 12](/class-12-tuition-bangalore)). Tutors can also go through the theory behind your child's practical work, such as preparing and observing slides, and the experiments on photosynthesis and respiration, so your child knows what each one shows.",
         ],
       },
       PLANS_SECTION,
@@ -345,6 +392,14 @@ const subjectPages = [
       {
         q: "Is biology tuition available for ICSE Class 9 and 10?",
         a: "Yes. Biology is a separate ICSE paper from Class 9, and our tutors cover its detailed syllabus using past ICSE papers.",
+      },
+      {
+        q: "Is biology just about memorising?",
+        a: "No. There is a lot to remember, but it stays far better when it is understood: why a process happens, how the parts connect, and what a diagram shows. Tutors teach the reasons first, and then use flowcharts, diagrams and recall questions so the details stick.",
+      },
+      {
+        q: "Do biology tutors help with NEET?",
+        a: "Our classes follow the school syllabus and board exams, which are the base for entrance exams. If your child is also preparing for NEET, mention it when you enquire so we can look for a tutor with that experience.",
       },
     ],
     related: ["/chemistry-home-tuition-bangalore", "/class-12-tuition-bangalore", "/icse-tuition-bangalore", "/online-tuition-bangalore"],

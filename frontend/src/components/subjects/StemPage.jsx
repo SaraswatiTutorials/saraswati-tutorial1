@@ -1,10 +1,10 @@
-// The Maths and Physics pages: a dark, glowing page with a 3D scene that moves with the mouse,
-// a small lab to play with, the syllabus as a journey that lights up as you scroll, and cards
-// that tilt under the mouse. Every word about the tuition comes from seo/content.js; SeoPage
+// The Maths, Physics, Chemistry and Biology pages: a dark, glowing page with a 3D scene that moves with
+// the mouse, a small lab to play with, the syllabus as a journey that lights up as you scroll, and
+// cards that tilt under the mouse. Every word about the tuition comes from seo/content.js; SeoPage
 // hands the page over with its search data.
 import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, ChevronRight, GraduationCap, Lightbulb, MessageCircle, Phone, Plus, Rocket, Sparkles, Target, X } from "lucide-react";
+import { ArrowRight, Calculator, Check, ChevronRight, GraduationCap, Hexagon, LayoutGrid, Lightbulb, MessageCircle, Phone, Plus, Rocket, Sparkles, Target, X } from "lucide-react";
 import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
@@ -12,7 +12,7 @@ import RichText from "../seo/RichText";
 import { LINK_PAGES } from "../../seo/content";
 import { CONTACT } from "../../seo/site";
 import { trackEvent } from "../../utils/analytics";
-import { AtomCanvas, ParabolaLab, PendulumLab, SurfaceCanvas, TricksLab } from "./stemLab";
+import { AtomCanvas, CellLab, ElementsLab, HelixCanvas, LatticeCanvas, ParabolaLab, PendulumLab, PhLab, PunnettLab, SurfaceCanvas, TricksLab } from "./stemLab";
 import "../../styles/stem.css";
 
 // Formulas floating round the 3D scene: true statements only
@@ -29,7 +29,22 @@ export const STEM_LOOKS = {
     lab: { tag: "Try it", title: "Change the string. Change the planet.", text: "A pendulum is one of the first oscillations a physics student meets. Change its length or take it to the Moon, and the swing follows T = 2π√(L/g), at its real speed." },
     chips: ["F = ma", "E = mc²", "v = u + at", "V = IR", "λ = h / p", "c ≈ 3 × 10⁸ m/s"],
   },
+  "/chemistry-home-tuition-bangalore": {
+    id: "chemistry", Scene: LatticeCanvas, Lab: PhLab,
+    lab: { tag: "Try it", title: "Pick a liquid. Watch the indicator change.", text: "Universal indicator turns a different colour at every pH. Try lemon juice, then bleach, and see why each step on the pH scale means ten times more, or less, H⁺." },
+    // A second lab, after the syllabus
+    more: { Block: ElementsLab, tag: "Tap an element", title: "The first 20 elements, and where their electrons sit", text: "Every Class 9 student learns these twenty. Tap one to see its shells fill up, its valency, and one thing worth remembering about it." },
+    chips: ["H₂O", "NaCl", "pH = −log[H⁺]", "PV = nRT", "1 mol ≈ 6.022 × 10²³", "CH₄ + 2O₂ → CO₂ + 2H₂O"],
+  },
+  "/biology-home-tuition-bangalore": {
+    id: "biology", Scene: HelixCanvas, Lab: PunnettLab,
+    lab: { tag: "Try it", title: "Cross two pea plants. Predict their children.", text: "Gregor Mendel found the rules of heredity by crossing pea plants. Pick each parent's genes and watch the Punnett square fill in, with the same ratios he found." },
+    // A second lab, after the syllabus
+    more: { Block: CellLab, tag: "Tap a part", title: "Inside a plant cell and an animal cell", text: "Switch between the two cells and tap any part to see what it does. Can you spot the three things a plant cell has that an animal cell does not?" },
+    chips: ["DNA → RNA → protein", "A–T · G–C", "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂", "Tt × Tt → 3 : 1", "46 chromosomes per body cell", "ATP: the cell's energy"],
+  },
 };
+const BRANCH_ICONS = [Calculator, LayoutGrid, Hexagon];
 
 const PLANS_HEADING = "Plans and tutor experience";
 const METALS = ["bronze", "silver", "gold"];
@@ -54,6 +69,7 @@ function mark(label) {
 function kindOf(section) {
   if (section.heading === PLANS_HEADING && section.list) return "plans";
   if (/board/i.test(section.heading) && section.list) return "boards";
+  if (/branches/i.test(section.heading) && section.list) return "branches";
   if (/lose marks/i.test(section.heading) && section.list) return "pitfalls";
   if (section.list && !section.paragraphs && section.list.every((item) => splitLabel(item)[0])) return "journey";
   if ((section.paragraphs?.length || 0) > 1) return "steps";
@@ -106,6 +122,31 @@ function Boards({ section }) {
             <li key={item} data-reveal style={{ "--rd": `${n * 0.06}s` }}>
               <div className="sx-card" data-tilt>
                 <h3><RichText text={label} linkClassName={LINK} /></h3>
+                <p><RichText text={capital(text)} linkClassName={LINK} /></p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// The parts of a subject, side by side, each with its own sign
+function Branches({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="Three subjects in one">{section.heading}</Heading>
+      {section.paragraphs?.map((text, n) => <p key={n} className="sx-lead" data-reveal><RichText text={text} linkClassName={LINK} /></p>)}
+      <ul className="sx-branches">
+        {section.list.map((item, n) => {
+          const [label, text] = splitLabel(item);
+          const Icon = BRANCH_ICONS[n % BRANCH_ICONS.length];
+          return (
+            <li key={item} data-reveal style={{ "--rd": `${n * 0.1}s` }}>
+              <div className="sx-card" data-tilt>
+                <span className="sx-branch-icon" aria-hidden="true"><Icon /></span>
+                <h3>{label}</h3>
                 <p><RichText text={capital(text)} linkClassName={LINK} /></p>
               </div>
             </li>
@@ -388,6 +429,7 @@ export default function StemPage({ page, schema, updated }) {
             let part;
             if (kind === "plans") part = <Plans section={section} />;
             else if (kind === "boards") part = <Boards section={section} />;
+            else if (kind === "branches") part = <Branches section={section} />;
             else if (kind === "pitfalls") part = <Pitfalls section={section} />;
             else if (kind === "journey") part = <Journey section={section} />;
             else if (kind === "steps") part = <Steps section={section} />;

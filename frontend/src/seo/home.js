@@ -46,7 +46,16 @@ export const AREAS = [
   { name: "Electronic City", to: "/home-tuition-electronic-city" },
   { name: "Yelahanka", to: "/home-tuition-yelahanka" },
 ];
-export const MORE_AREAS = ["JP Nagar", "BTM Layout", "Hebbal", "Malleshwaram", "Bannerghatta Road"];
+// The areas on the home page's map box, by side of the city. The ones without a page of their
+// own open the areas page.
+const BY_NAME = Object.fromEntries(AREAS.map((area) => [area.name, area]));
+export const MAP_ZONES = [
+  { side: "East", areas: ["Marathahalli", "Whitefield", "Indiranagar", "Sarjapur Road"] },
+  { side: "West", areas: ["Malleshwaram", "Vijayanagar"] },
+  { side: "North", areas: ["Hebbal", "Yelahanka"] },
+  { side: "South", areas: ["Koramangala", "BTM Layout", "Banashankari", "Electronic City"] },
+].map((zone) => ({ ...zone, areas: zone.areas.map((name) => BY_NAME[name] || { name, to: "/areas-we-serve" }) }));
+export const MORE_AREAS = ["Bellandur", "HSR Layout", "Jayanagar", "JP Nagar", "Bannerghatta Road"];
 export const ANY_AREA = "Bangalore";
 
 // ─── The sections ────────────────────────────────────────────────────────────
