@@ -1,11 +1,11 @@
 /* The navbar: one clean white bar that stays at the top of the screen. It is fixed to the screen,
    inside a slot that keeps 118px in the page: many pages start with a coloured band that runs up
-   behind the navbar, by that much. The bar is 64px tall on phones, 70px on tablets and 74px on
+   behind the navbar, by that much. The bar is 72px tall on phones, 82px on tablets and 86px on
    wide screens; once the page scrolls it casts a soft shadow. */
 @import "@fontsource-variable/plus-jakarta-sans/wght.css";
 
 /* A link to a part of a page stops below the bar, not under it */
-html { scroll-padding-top: 84px; }
+html { scroll-padding-top: 98px; }
 
 .sh-slot { position: relative; height: 118px; }
 .sh { --sh-ink: #0f1a33; --sh-soft: #475569; --sh-line: #e6ebf3; --sh-hover: #f2f5fb; --sh-on: #1d4fd0; --sh-on-bg: #eaf0ff; --sh-chip: #ffffff; --sh-chip-line: #dce3ef; --sh-bg: #ffffff;
@@ -14,19 +14,22 @@ html { scroll-padding-top: 84px; }
 /* Pages whose popups live inside their own layers keep the navbar in the page */
 .sh-slot.is-still .sh { position: absolute; }
 
-.sh-bar { height: 64px; border-bottom: 1px solid var(--sh-line); background: var(--sh-bg); transition: box-shadow 0.25s ease; }
+.sh-bar { height: 72px; border-bottom: 1px solid var(--sh-line); background: var(--sh-bg); transition: box-shadow 0.25s ease; }
 .sh.is-raised .sh-bar { box-shadow: 0 10px 30px rgba(15, 30, 80, 0.1); }
 .dark .sh.is-raised .sh-bar { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
-.sh-wrap { display: flex; align-items: center; gap: 12px; max-width: 1680px; height: 100%; margin: 0 auto; padding: 0 clamp(14px, 2.4vw, 32px); }
+.sh-wrap { display: flex; align-items: center; gap: 10px; max-width: 1680px; height: 100%; margin: 0 auto; padding: 0 clamp(14px, 2.4vw, 32px); }
 
 /* The name */
-.sh-brand { display: flex; flex: none; align-items: center; gap: 9px; min-width: 0; border-radius: 12px; }
-.sh-logo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 12px; background: #ffffff; box-shadow: 0 0 0 1px rgba(15, 30, 80, 0.1), 0 4px 10px rgba(15, 30, 80, 0.1); transition: transform 0.25s ease; }
-.sh-logo-img { width: 36px; height: 36px; object-fit: contain; }
+.sh-brand { display: flex; flex: none; align-items: center; gap: 10px; min-width: 0; border-radius: 12px; }
+.sh-logo { display: grid; place-items: center; flex: none; width: 52px; height: 52px; overflow: hidden; border-radius: 15px; background: #ffffff; box-shadow: 0 0 0 1px rgba(15, 30, 80, 0.1), 0 4px 10px rgba(15, 30, 80, 0.1); transition: transform 0.25s ease; }
+.sh-logo-img { width: 48px; height: 48px; object-fit: contain; }
+/* The dark logo is a full square picture: it fills the tile, with no white frame round it */
+.dark .sh-logo { background: #121420; box-shadow: 0 0 0 1px rgba(160, 180, 220, 0.2), 0 4px 12px rgba(0, 0, 0, 0.4); }
+.dark .sh .sh-logo-img { width: 100%; height: 100%; object-fit: cover; }
 .sh-brand:hover .sh-logo { transform: rotate(-6deg) scale(1.05); }
 .sh-name { display: grid; min-width: 0; line-height: 1.1; }
 .sh-name b { overflow: hidden; font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; text-overflow: ellipsis; }
-.sh-name small { margin-top: 3px; font-size: 9px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sh-on); }
+.sh-name small { margin-top: 4px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sh-on); }
 
 /* The menu, on wide screens */
 .sh-nav { display: none; flex: 1; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
@@ -55,14 +58,14 @@ html { scroll-padding-top: 84px; }
 .sh-city-list button.is-on { color: var(--sh-on); background: var(--sh-on-bg); }
 .sh-city-list svg { width: 15px; height: 15px; }
 
-.sh-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sh-chip-line); border-radius: 50%; color: var(--sh-ink); background: var(--sh-chip); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+.sh-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--sh-chip-line); border-radius: 50%; color: var(--sh-ink); background: var(--sh-chip); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
 .sh-icon svg { width: 18px; height: 18px; }
 .sh-icon:hover { color: var(--sh-on); border-color: var(--sh-on); }
 .sh-menu-button { border-radius: 12px; }
 .sh-menu-button svg { width: 21px; height: 21px; }
 .sh-menu-button[aria-expanded="true"] { color: var(--sh-on); border-color: var(--sh-on); background: var(--sh-on-bg); }
 
-.sh-cta { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 15px; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: #ffffff; background: linear-gradient(#2f66ea, #1a45bf); box-shadow: 0 6px 16px rgba(29, 79, 208, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22); white-space: nowrap; transition: filter 0.2s ease, transform 0.2s ease; }
+.sh-cta { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 13px; border-radius: 999px; font-size: 14px; font-weight: 800; color: #ffffff; background: linear-gradient(#2f66ea, #1a45bf); box-shadow: 0 6px 16px rgba(29, 79, 208, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22); white-space: nowrap; transition: filter 0.2s ease, transform 0.2s ease; }
 .sh-cta svg { width: 16px; height: 16px; transition: transform 0.2s ease; }
 .sh-cta:hover { filter: brightness(1.08); }
 .sh-cta:hover svg { transform: translateX(3px); }
@@ -74,7 +77,7 @@ html { scroll-padding-top: 84px; }
 .sh-ghost:hover { border-color: var(--sh-on); color: var(--sh-on); }
 
 /* The menu on phones and tablets: a sheet under the bar, over the page */
-.sh-panel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 64px); padding: 4px clamp(16px, 4vw, 32px) 84px; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--sh-line); border-radius: 0 0 22px 22px; background: var(--sh-bg); box-shadow: 0 24px 48px rgba(15, 30, 80, 0.2); }
+.sh-panel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 72px); padding: 4px clamp(16px, 4vw, 32px) 84px; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--sh-line); border-radius: 0 0 22px 22px; background: var(--sh-bg); box-shadow: 0 24px 48px rgba(15, 30, 80, 0.2); }
 .dark .sh-panel { box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5); }
 .sh-panel > * { max-width: 720px; margin-left: auto; margin-right: auto; }
 .sh-panel-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--sh-line); }
@@ -96,31 +99,31 @@ html { scroll-padding-top: 84px; }
 /* Small phones */
 @media (max-width: 379px) {
   .sh-wrap { gap: 8px; }
-  .sh-logo { width: 36px; height: 36px; } .sh-logo-img { width: 32px; height: 32px; }
+  .sh-logo { width: 46px; height: 46px; border-radius: 13px; } .sh-logo-img { width: 42px; height: 42px; }
   .sh-name b { font-size: 14px; } .sh-name small { font-size: 8.5px; letter-spacing: 0.1em; }
   .sh-actions { gap: 6px; }
-  .sh-actions .sh-cta { height: 36px; padding: 0 11px; font-size: 12.5px; }
-  .sh-menu-button { width: 36px; height: 36px; }
+  .sh-actions .sh-cta { height: 40px; padding: 0 12px; font-size: 13px; }
+  .sh-menu-button { width: 40px; height: 40px; }
 }
 /* Very small phones: the button is in the menu */
 @media (max-width: 359px) { .sh-actions .sh-cta { display: none; } }
 
 /* Tablets: the city and the theme join the bar */
 @media (min-width: 768px) {
-  .sh-bar { height: 70px; }
-  .sh-panel { max-height: calc(100dvh - 70px); }
+  .sh-bar { height: 82px; }
+  .sh-panel { max-height: calc(100dvh - 82px); }
   .sh-roomy { display: inline-flex; }
   .sh-panel-tools { display: none; }
   .sh-cta-long { display: inline; } .sh-cta-short { display: none; }
   .sh-actions .sh-cta svg { display: block; }
-  .sh-cta { height: 42px; padding: 0 18px; font-size: 14px; }
-  .sh-logo { width: 44px; height: 44px; } .sh-logo-img { width: 40px; height: 40px; }
-  .sh-name b { font-size: 17px; } .sh-name small { font-size: 9.5px; letter-spacing: 0.17em; }
+  .sh-cta { height: 46px; padding: 0 20px; font-size: 14.5px; }
+  .sh-logo { width: 62px; height: 62px; border-radius: 17px; } .sh-logo-img { width: 57px; height: 57px; }
+  .sh-name b { font-size: 19px; } .sh-name small { font-size: 10.5px; letter-spacing: 0.17em; }
 }
 
 /* Wide screens: the whole menu in the bar */
 @media (min-width: 1280px) {
-  .sh-bar { height: 74px; }
+  .sh-bar { height: 86px; }
   .sh-nav { display: flex; }
   .sh-menu-button, .sh-panel { display: none; }
 }
@@ -129,8 +132,8 @@ html { scroll-padding-top: 84px; }
   .sh-wrap { gap: 8px; padding: 0 18px; }
   .sh-nav { gap: 0; }
   .sh-link { padding: 0 6px; font-size: 13.5px; }
-  .sh-logo { width: 40px; height: 40px; } .sh-logo-img { width: 36px; height: 36px; }
-  .sh-name b { font-size: 15.5px; } .sh-name small { font-size: 9px; letter-spacing: 0.14em; }
+  .sh-logo { width: 58px; height: 58px; } .sh-logo-img { width: 53px; height: 53px; }
+  .sh-name b { font-size: 16px; } .sh-name small { font-size: 9.5px; letter-spacing: 0.14em; }
   .sh-actions { gap: 6px; }
 }
 /* Small laptops: the short city name and the short button too */
