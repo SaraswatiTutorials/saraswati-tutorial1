@@ -429,6 +429,15 @@
 .hm-city-words li a:hover { color: #ffffff; background: #1d4fd0; }
 .dark .hm-city-words li a { color: #ffffff; background: rgba(255, 255, 255, 0.13); } .dark .hm-city-words li a:hover { background: #1d4fd0; }
 .hm-city-words .hm-more { font-size: 16.5px; }
+/* The areas, by side of the city: East, West, North and South */
+.hm-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; margin-top: 22px; }
+.hm-zone { padding: 14px; border: 1px solid rgba(18, 48, 111, 0.12); border-radius: 14px; background: rgba(255, 255, 255, 0.5); }
+.dark .hm-zone { border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); }
+.hm-zone h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #12306f; }
+.dark .hm-zone h3 { color: #dcdffb; }
+.hm-zone h3 span { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid currentColor; border-radius: 50%; font-size: 12px; letter-spacing: 0; }
+.hm-city-words .hm-zone ul { gap: 6px; margin-top: 10px; }
+.hm-zone li a { min-height: 38px; padding: 0 12px; font-size: 15px; }
 .hm-city .hm-button { margin-top: 22px; } .hm-city .hm-button:not(:hover) { color: #ffffff; background: #173c96; } .dark .hm-city .hm-button:not(:hover) { color: #173c96; background: #ffffff; }
 /* On phones and tablets the whole board shows, centred, with a little room on each side. In the picture the board
    takes 57.4% of the width, starts 7.7% from the left and 24% from the top. */

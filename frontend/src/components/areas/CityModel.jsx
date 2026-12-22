@@ -14,6 +14,7 @@ import { POSTERS } from "./photos";
 
 const MUMBAI_SITE = "https://mumbai.saraswatitutorial.com/";
 const TOUR_SECONDS = 5.5;
+const SIDES = ["east", "west", "north", "south"];
 const kindOf = (area) => (area.busy ? "busy" : area.also ? "also" : "main");
 const localitiesOf = (area) => area.to && SEO_PAGES[area.to]?.glance.find((fact) => fact.label === "Localities")?.value;
 const isDark = () => document.documentElement.classList.contains("dark");
@@ -73,25 +74,35 @@ function Card({ city, chosen, me, finding, note, onPick, onFind }) {
       </div>
     );
   }
-  const groups = city.id === "bangalore"
-    ? [["Our busiest areas", "busy"], ["Also with their own page", "main"], ["We teach here too", "also"]]
-    : [["Areas in Mumbai", "main"]];
+  // Bangalore is listed by the part of the city, busiest areas first in each part
+  const bySide = city.areas.some((item) => item.side);
+  const rank = { busy: 0, main: 1, also: 2 };
+  const groups = bySide
+    ? SIDES.map((side) => [`${side[0].toUpperCase()}${side.slice(1)} ${city.name}`, city.areas.filter((item) => item.side === side).sort((a, b) => rank[kindOf(a)] - rank[kindOf(b)]), side])
+    : [[`Areas in ${city.name}`, city.areas, null]];
   return (
     <div className="nc-card" aria-live="polite">
       <h2>Where do you live?</h2>
       <p>Tap a sign on the model, or a name here.</p>
       <button type="button" className="nc-button is-plain" onClick={onFind} disabled={finding}><LocateFixed aria-hidden="true" /> {finding ? "Finding you…" : "Find my nearest area"}</button>
       {note && <p className="nc-note" role="status">{note}</p>}
-      {groups.map(([title, kind]) => (
-        <div key={kind} className="nc-group">
-          <h3>{title}</h3>
+      {groups.filter(([, items]) => items.length).map(([title, items, side]) => (
+        <div key={title} className="nc-group">
+          <h3>{side && <span className="nc-dir-mark" aria-hidden="true">{side[0].toUpperCase()}</span>}{title}</h3>
           <ul>
-            {city.areas.filter((item) => kindOf(item) === kind).map((item) => (
-              <li key={item.id}><button type="button" className={`nc-chip is-${kind}`} onClick={() => onPick(item.id)}>{item.name}</button></li>
+            {items.map((item) => (
+              <li key={item.id}><button type="button" className={`nc-chip is-${kindOf(item)}`} onClick={() => onPick(item.id)}>{item.name}</button></li>
             ))}
           </ul>
         </div>
       ))}
+      {bySide && (
+        <ul className="nc-key">
+          <li><i className="is-busy" aria-hidden="true" />Our busiest areas</li>
+          <li><i className="is-main" aria-hidden="true" />With their own page</li>
+          <li><i className="is-also" aria-hidden="true" />We teach here too</li>
+        </ul>
+      )}
     </div>
   );
 }
@@ -256,6 +267,10 @@ export default function CityModel({ children, show }) {
         {/* The names in the card are the buttons for keyboards and screen readers; the signs
             are the same buttons, for pointing at. */}
         <div className="nc-signs" aria-hidden="true" key={city.id}>
+          {/* N, E, S and W first, so the area signs sit on top of them */}
+          {SIDES.map((side) => (
+            <b key={side} className="nc-dir" data-show="no" ref={(node) => { if (node) signs.current.set(`dir-${side}`, node); else signs.current.delete(`dir-${side}`); }}>{side[0].toUpperCase()}</b>
+          ))}
           {city.areas.map((area) => (
             <button
               key={area.id}

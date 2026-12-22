@@ -577,6 +577,19 @@ export function createScene({ canvas, city, onPick, onTouch, labelOf, keepClear,
       node.style.setProperty("--lift", `${Math.round(sign.lift)}px`);
       if (node.dataset.show !== show) node.dataset.show = show;
     }
+    // N, E, S and W at the middle of each edge of the table, so the sides of the city are clear
+    // however the model is turned. North is -z, east is +x.
+    const edge = 0.75;
+    for (const [side, x, z] of [["north", 0, -model.halfZ - edge], ["east", model.halfX + edge, 0], ["south", 0, model.halfZ + edge], ["west", -model.halfX - edge, 0]]) {
+      const node = labelOf(`dir-${side}`);
+      if (!node) continue;
+      place.set(x, 0.1, z).project(camera);
+      const px = ((place.x + 1) / 2) * width;
+      const py = ((1 - place.y) / 2) * height;
+      const show = ready < 0.5 || place.z > 1 || px < 16 || px > width - 16 || py < 16 || py > height - 16 || blocks.some((r) => px > r[0] && px < r[2] && py > r[1] && py < r[3]) ? "no" : "yes";
+      node.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -50%)`;
+      if (node.dataset.show !== show) node.dataset.show = show;
+    }
     const me = labelOf("me");
     if (me && mark) {
       place.set(mark.position.x, 1.5, mark.position.z).project(camera);
