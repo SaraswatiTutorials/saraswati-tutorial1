@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Mail, MessageCircle, Phone } from "lucide-react";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
+import StemPage, { STEM_LOOKS } from "../components/subjects/StemPage";
 import Seo from "../components/seo/Seo";
 import RichText, { plainText } from "../components/seo/RichText";
 import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
@@ -10,7 +11,8 @@ import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema
 import { trackEvent } from "../utils/analytics";
 
 // One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
-// at build time, so search engines and AI crawlers read it without running JavaScript.
+// at build time, so search engines and AI crawlers read it without running JavaScript. The Physics page has
+// its own layout (components/subjects/StemPage.jsx).
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const formatDate = (iso) => {
@@ -226,6 +228,7 @@ export default function SeoPage() {
   const { pathname } = useLocation();
   const page = SEO_PAGES[pathname.replace(/\/+$/, "") || "/"];
   if (!page) return null;
+  if (STEM_LOOKS[page.path]) return <StemPage page={page} schema={pageSchema(page)} updated={formatDate(page.updated || CONTENT_UPDATED)} />;
 
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#eff6ff,transparent_50%),radial-gradient(ellipse_at_bottom,#f5f3ff,transparent_50%),linear-gradient(to_bottom,#f8fafc,#f1f5f9)] font-sans text-slate-900 selection:bg-blue-600 selection:text-white dark:bg-none dark:bg-slate-950 dark:text-slate-100">
@@ -233,7 +236,8 @@ export default function SeoPage() {
       <SiteHeader city="Bangalore" />
 
       <main>
-        <section className="relative overflow-hidden bg-[#030d22] py-14 text-white md:py-20">
+        {/* It runs up behind the navbar, like the tops of the other pages */}
+        <section className="relative -mt-[118px] overflow-hidden bg-[#030d22] pb-14 pt-[174px] text-white md:pb-20 md:pt-[198px]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,#1e3a8a30,transparent_50%),radial-gradient(circle_at_70%_60%,#3b82f615,transparent_50%)]" aria-hidden="true" />
           <div className="relative z-10 mx-auto max-w-7xl px-6">
             <Breadcrumbs crumbs={page.crumbs} />
