@@ -1,0 +1,374 @@
+// The Physics page (and soon Maths): a dark, glowing page with a 3D scene that moves with the mouse,
+// a small lab to play with, the syllabus as a journey that lights up as you scroll, and cards
+// that tilt under the mouse. Every word about the tuition comes from seo/content.js; SeoPage
+// hands the page over with its search data.
+import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ChevronRight, GraduationCap, Lightbulb, MessageCircle, Phone, Plus, Rocket, Sparkles, Target } from "lucide-react";
+import SiteHeader from "../SiteHeader";
+import SiteFooter from "../SiteFooter";
+import Seo from "../seo/Seo";
+import RichText from "../seo/RichText";
+import { LINK_PAGES } from "../../seo/content";
+import { CONTACT } from "../../seo/site";
+import { trackEvent } from "../../utils/analytics";
+import { AtomCanvas, PendulumLab } from "./stemLab";
+import "../../styles/stem.css";
+
+// Formulas floating round the 3D scene: true statements only
+export const STEM_LOOKS = {
+  "/physics-home-tuition-bangalore": {
+    id: "physics", Scene: AtomCanvas, Lab: PendulumLab,
+    lab: { tag: "Try it", title: "Change the string. Change the planet.", text: "A pendulum is one of the first oscillations a physics student meets. Change its length or take it to the Moon, and the swing follows T = 2π√(L/g), at its real speed." },
+    chips: ["F = ma", "E = mc²", "v = u + at", "V = IR", "λ = h / p", "c ≈ 3 × 10⁸ m/s"],
+  },
+};
+
+const PLANS_HEADING = "Plans and tutor experience";
+const METALS = ["bronze", "silver", "gold"];
+const LINK = "sx-link";
+const STEP_ICONS = [Lightbulb, Target, Rocket];
+
+// "Classes 1 to 5: number sense…" → ["Classes 1 to 5", "number sense…"]
+function splitLabel(text) {
+  const match = text.match(/^(.{2,70}?):\s+([\s\S]+)$/);
+  return match ? [match[1], match[2]] : [null, text];
+}
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// The big mark on each stop of the journey: "Classes 9 and 10" → "9–10", "Class 11" → "11"
+function mark(label) {
+  const range = label.match(/(\d+)\s*(?:to|and)\s*(\d+)/);
+  if (range) return `${range[1]}–${range[2]}`;
+  const one = label.match(/(\d+)/);
+  return one ? one[1] : null;
+}
+
+function kindOf(section) {
+  if (section.heading === PLANS_HEADING && section.list) return "plans";
+  if (/board/i.test(section.heading) && section.list) return "boards";
+  if (section.list && !section.paragraphs && section.list.every((item) => splitLabel(item)[0])) return "journey";
+  if ((section.paragraphs?.length || 0) > 1) return "steps";
+  return "spotlight";
+}
+
+function Heading({ tag, children, center }) {
+  return (
+    <div className={`sx-head${center ? " is-center" : ""}`} data-reveal>
+      <p className="sx-kicker" aria-hidden="true"><Sparkles />{tag}</p>
+      <h2>{children}</h2>
+    </div>
+  );
+}
+
+function Journey({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="The syllabus">{section.heading}</Heading>
+      <div className="sx-path">
+        <span className="sx-path-line" aria-hidden="true"><i /></span>
+        <ol>
+          {section.list.map((item, n) => {
+            const [label, text] = splitLabel(item);
+            const big = mark(label);
+            return (
+              <li key={item} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
+                <span className="sx-stop" aria-hidden="true">{big || <GraduationCap />}</span>
+                <div className="sx-card" data-tilt>
+                  <h3>{label}</h3>
+                  <p><RichText text={capital(text)} linkClassName={LINK} /></p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function Boards({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="Every board">{section.heading}</Heading>
+      <ul className="sx-boards">
+        {section.list.map((item, n) => {
+          const [label, text] = splitLabel(item);
+          return (
+            <li key={item} data-reveal style={{ "--rd": `${n * 0.06}s` }}>
+              <div className="sx-card" data-tilt>
+                <h3><RichText text={label} linkClassName={LINK} /></h3>
+                <p><RichText text={capital(text)} linkClassName={LINK} /></p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Steps({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="In the class">{section.heading}</Heading>
+      <ol className="sx-steps">
+        {section.paragraphs.map((text, n) => {
+          const Icon = STEP_ICONS[n] || Lightbulb;
+          return (
+            <li key={n} data-reveal style={{ "--rd": `${n * 0.12}s` }}>
+              <div className="sx-card" data-tilt>
+                <span className="sx-step-top" aria-hidden="true"><Icon /><b>0{n + 1}</b></span>
+                <p><RichText text={text} linkClassName={LINK} /></p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function Spotlight({ section }) {
+  return (
+    <section className="sx-section">
+      <div className="sx-spot" data-reveal>
+        <span className="sx-spot-icon" aria-hidden="true"><Rocket /></span>
+        <div>
+          <h2>{section.heading}</h2>
+          {section.paragraphs?.map((text, n) => <p key={n}><RichText text={text} linkClassName={LINK} /></p>)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Plans({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="Plans">{section.heading}</Heading>
+      {section.paragraphs?.map((text, n) => <p key={n} className="sx-lead" data-reveal><RichText text={text} linkClassName={LINK} /></p>)}
+      <ul className="sx-plans">
+        {section.list.map((item, n) => {
+          const [label, text] = splitLabel(item);
+          const [, name, extra] = (label || "").match(/^(.*?)\s*(?:\((.*)\))?$/) || [];
+          return (
+            <li key={item} className={`is-${METALS[n] || METALS[0]}`} data-reveal style={{ "--rd": `${n * 0.1}s` }}>
+              <div className="sx-card" data-tilt>
+                <span className="sx-medal" aria-hidden="true" />
+                {label ? <h3>{name}{extra && <small>{extra}</small>}</h3> : null}
+                <p><RichText text={capital(text)} linkClassName={LINK} /></p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Questions({ faqs }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="Questions">Questions parents ask</Heading>
+      <div className="sx-faqs">
+        {faqs.map((faq, n) => (
+          <details key={faq.q} className="sx-faq" open={n === 0} data-reveal style={{ "--rd": `${n * 0.05}s` }}>
+            <summary><h3>{faq.q}</h3><Plus aria-hidden="true" /></summary>
+            <p><RichText text={faq.a} linkClassName={LINK} /></p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Related({ paths }) {
+  const pages = paths.filter((path) => LINK_PAGES[path]);
+  if (!pages.length) return null;
+  return (
+    <section className="sx-section">
+      <Heading tag="Keep exploring">Related pages</Heading>
+      <ul className="sx-related">
+        {pages.map((path, n) => (
+          <li key={path} data-reveal style={{ "--rd": `${n * 0.06}s` }}>
+            <Link to={path} className="sx-card" data-tilt>
+              <b>{LINK_PAGES[path].linkLabel}</b>
+              <span>{LINK_PAGES[path].description}</span>
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// Scroll reveals, the journey line filling up, cards tilting under the mouse, the hero's
+// floating formulas following the mouse. Without script everything simply shows.
+function useMotion(root) {
+  useEffect(() => {
+    const page = root.current;
+    if (!page) return undefined;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const items = [...page.querySelectorAll("[data-reveal]")];
+    const show = (el) => el.classList.add("is-in");
+    let reveal = null;
+    if (still || !("IntersectionObserver" in window)) items.forEach(show);
+    else {
+      reveal = new IntersectionObserver((entries) => entries.forEach((entry) => {
+        if (entry.isIntersecting) { show(entry.target); reveal.unobserve(entry.target); }
+      }), { rootMargin: "0px 0px -8% 0px" });
+      items.forEach((el) => reveal.observe(el));
+    }
+    page.classList.add("is-ready");
+
+    const paths = [...page.querySelectorAll(".sx-path")];
+    let ticking = false;
+    const fill = () => {
+      ticking = false;
+      for (const path of paths) {
+        const r = path.getBoundingClientRect();
+        const done = Math.min(1, Math.max(0, (window.innerHeight * 0.62 - r.top) / r.height));
+        path.style.setProperty("--fill", done.toFixed(3));
+      }
+    };
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(fill); } };
+    fill();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    const hero = page.querySelector(".sx-hero");
+    let tilted = null;
+    const onMove = (event) => {
+      if (event.pointerType !== "mouse" || still) return;
+      if (hero) {
+        hero.style.setProperty("--px", ((event.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        hero.style.setProperty("--py", ((event.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      }
+      const card = event.target.closest?.("[data-tilt]");
+      if (tilted && tilted !== card) { tilted.style.removeProperty("--rx"); tilted.style.removeProperty("--ry"); }
+      tilted = card;
+      if (card) {
+        const r = card.getBoundingClientRect();
+        const x = (event.clientX - r.left) / r.width, y = (event.clientY - r.top) / r.height;
+        card.style.setProperty("--rx", `${((0.5 - y) * 7).toFixed(2)}deg`);
+        card.style.setProperty("--ry", `${((x - 0.5) * 9).toFixed(2)}deg`);
+        card.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+        card.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+      }
+    };
+    page.addEventListener("pointermove", onMove, { passive: true });
+
+    return () => {
+      reveal?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      page.removeEventListener("pointermove", onMove);
+    };
+  }, [root]);
+}
+
+// page: from SEO_PAGES. schema: its search data. updated: the date, written out.
+export default function StemPage({ page, schema, updated }) {
+  const look = STEM_LOOKS[page.path];
+  const { Scene, Lab } = look;
+  const root = useRef(null);
+  useMotion(root);
+  const subject = page.linkLabel.split(" ")[0];
+  const [first, ...rest] = page.h1.split(" ");
+
+  return (
+    <div className={`sx is-${look.id}`} ref={root}>
+      <Seo title={page.title} description={page.description} path={page.path} schema={schema} />
+      <SiteHeader city="Bangalore" />
+
+      <main data-own-colors>
+        <section className="sx-hero">
+          <div className="sx-sky" aria-hidden="true" />
+          <div className="sx-floor" aria-hidden="true" />
+          <div className="sx-scene">
+            <Scene className="sx-canvas" />
+            <ul className="sx-chips" aria-hidden="true">
+              {look.chips.map((chip, n) => <li key={chip} style={{ "--n": n }}>{chip}</li>)}
+            </ul>
+          </div>
+
+          <div className="sx-hero-in">
+            <nav aria-label="Breadcrumb" className="sx-crumbs">
+              <ol>
+                {page.crumbs.map((crumb, n) => (
+                  <li key={crumb.path}>
+                    {n === page.crumbs.length - 1
+                      ? <span aria-current="page">{crumb.name}</span>
+                      : <><Link to={crumb.path}>{crumb.name}</Link><ChevronRight aria-hidden="true" /></>}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <p className="sx-badge"><span aria-hidden="true" />{page.eyebrow}</p>
+            <h1><span className="sx-shine">{first}</span> {rest.join(" ")}</h1>
+            {page.intro.map((text, n) => <p key={n} className="sx-intro"><RichText text={text} linkClassName="sx-link" /></p>)}
+            <div className="sx-buttons">
+              <Link to="/parent-enquiry" className="sx-btn is-main" onClick={() => trackEvent("book_demo")}>Book a free demo <ArrowRight aria-hidden="true" /></Link>
+              <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="sx-btn" onClick={() => trackEvent("whatsapp_click")}><MessageCircle aria-hidden="true" />WhatsApp us</a>
+            </div>
+          </div>
+
+          <dl className="sx-stats">
+            {page.glance.map((fact) => (
+              <div key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="sx-lab" aria-labelledby="sx-lab-title">
+          <div className="sx-lab-in">
+            <div className="sx-head is-center" data-reveal>
+              <p className="sx-kicker" aria-hidden="true"><Sparkles />{look.lab.tag}</p>
+              <h2 id="sx-lab-title">{look.lab.title}</h2>
+              <p className="sx-lead">{look.lab.text}</p>
+            </div>
+            <div data-reveal><Lab /></div>
+          </div>
+        </section>
+
+        <div className="sx-body">
+          {page.sections.map((section) => {
+            const kind = kindOf(section);
+            if (kind === "plans") return <Plans key={section.heading} section={section} />;
+            if (kind === "boards") return <Boards key={section.heading} section={section} />;
+            if (kind === "journey") return <Journey key={section.heading} section={section} />;
+            if (kind === "steps") return <Steps key={section.heading} section={section} />;
+            return <Spotlight key={section.heading} section={section} />;
+          })}
+          {page.faqs.length > 0 && <Questions faqs={page.faqs} />}
+          <Related paths={page.related} />
+        </div>
+
+        <section className="sx-end" aria-labelledby="sx-end-title">
+          <div className="sx-end-box" data-reveal>
+            <span className="sx-orb is-one" aria-hidden="true" />
+            <span className="sx-orb is-two" aria-hidden="true" />
+            <p className="sx-kicker" aria-hidden="true"><Sparkles />Start here</p>
+            <h2 id="sx-end-title">Find the right {subject.toLowerCase()} tutor</h2>
+            <ol className="sx-plan3">
+              <li><b>1</b>Tell us the class, the board and your area</li>
+              <li><b>2</b>See up to three tutor profiles</li>
+              <li><b>3</b>Book a free demo class with the one you like</li>
+            </ol>
+            <div className="sx-buttons is-center">
+              <Link to="/parent-enquiry" className="sx-btn is-main" onClick={() => trackEvent("book_demo")}>Book a free demo <ArrowRight aria-hidden="true" /></Link>
+              <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="sx-btn" onClick={() => trackEvent("whatsapp_click")}><MessageCircle aria-hidden="true" />WhatsApp us</a>
+              <a href={`tel:${CONTACT.phones[0].tel}`} className="sx-btn" onClick={() => trackEvent("call_click")}><Phone aria-hidden="true" />{CONTACT.phones[0].label}</a>
+            </div>
+          </div>
+          <p className="sx-updated">Last updated {updated}</p>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
