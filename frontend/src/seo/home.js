@@ -82,21 +82,21 @@ export const GATE_RULES = [
   "Signed a tutor agreement with us",
 ];
 
-// One card for each subject. to: the subject's own page, or the list of all subjects.
+// One card for each subject, linking to the subject's own page
 export const SUBJECTS = [
   { name: "Maths", text: "Algebra, geometry, calculus", to: "/maths-home-tuition-bangalore" },
   { name: "Physics", text: "Motion, light, electricity", to: "/physics-home-tuition-bangalore" },
   { name: "Chemistry", text: "Equations, organic, reactions", to: "/chemistry-home-tuition-bangalore" },
   { name: "Biology", text: "Cells, plants, human body", to: "/biology-home-tuition-bangalore" },
   { name: "English", text: "Grammar, essays, literature", to: "/english-tuition-bangalore" },
-  { name: "Science", text: "All three, up to Class 10" },
-  { name: "Social Science", text: "History, geography, civics" },
-  { name: "Hindi", text: "Grammar, reading, writing" },
-  { name: "Kannada", text: "Grammar, reading, writing" },
-  { name: "Accounts", text: "Ledgers to balance sheets" },
-  { name: "Economics", text: "Micro, macro, statistics" },
-  { name: "Business Studies", text: "Management and trade" },
-].map((subject) => ({ to: "/tuition-services", ...subject }));
+  { name: "Science", text: "All three, up to Class 10", to: "/science-tuition-bangalore" },
+  { name: "Social Science", text: "History, geography, civics", to: "/social-science-tuition-bangalore" },
+  { name: "Hindi", text: "Grammar, reading, writing", to: "/hindi-tuition-bangalore" },
+  { name: "Kannada", text: "Grammar, reading, writing", to: "/kannada-tuition-bangalore" },
+  { name: "Accounts", text: "Ledgers to balance sheets", to: "/accounts-tuition-bangalore" },
+  { name: "Economics", text: "Micro, macro, statistics", to: "/economics-tuition-bangalore" },
+  { name: "Business Studies", text: "Management and trade", to: "/business-studies-tuition-bangalore" },
+];
 
 // The three plans, as three keys. id: the plan in the fee engine and on the enquiry form.
 export const PLAN_KEYS = [
