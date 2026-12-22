@@ -91,9 +91,9 @@ export const SUBJECTS = [
 
 // The three plans, as three keys. id: the plan in the fee engine and on the enquiry form.
 export const PLAN_KEYS = [
-  { id: "foundation", name: "Foundation", metal: "steel", years: "0 to 2 years", list: ["Homework support", "Background-verified tutor"], badge: "Starter plan", none: "This plan starts at Class 6." },
+  { id: "foundation", name: "Foundation Starter", metal: "steel", years: "0 to 2 years", list: ["Homework support", "Background-verified tutor"], none: "This plan starts at Class 6." },
   { id: "advance", name: "Advance Growth", metal: "brass", years: "2 to 5 years", list: ["A test or assignment every month", "Tutor from 5 to 8 km around you"], badge: "Most recommended" },
-  { id: "elite", name: "Elite Mentor", metal: "black", years: "5 to 12 years", list: ["A test or assignment every two weeks", "Doubts answered on WhatsApp", "Nearest tutor first"], badge: "Premium plan" },
+  { id: "elite", name: "Elite Premium", metal: "black", years: "5 to 12 years", list: ["A test or assignment every two weeks", "Doubts answered on WhatsApp", "Nearest tutor first"] },
 ];
 
 // The questions parents ask first. Shown in full on the page and published as FAQPage data,
