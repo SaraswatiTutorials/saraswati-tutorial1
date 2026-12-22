@@ -1,7 +1,11 @@
 // How it works, as the visitors' register at the apartment gate: who comes, and for what.
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, GraduationCap, UserRound, Users } from "lucide-react";
 import { GATE_RULES, VISITS } from "../../seo/home";
+import { Pen } from "./art";
+
+// Who signs the register: a colour and a small picture for each
+const WHO = { You: ["is-you", UserRound], "Our team": ["is-team", Users], "The tutor": ["is-tutor", GraduationCap] };
 
 export default function Gate() {
   return (
@@ -20,17 +24,24 @@ export default function Gate() {
           </p>
         </div>
         <div className="hm-book">
-          <p className="hm-book-title" aria-hidden="true">Visitors&apos; Register</p>
-          <p className="hm-book-head" aria-hidden="true"><span>No.</span><span>Visitor</span><span>Purpose of visit</span></p>
-          <ol>
-            {VISITS.map((visit, n) => (
-              <li key={visit.what}>
-                <span className="hm-no" aria-hidden="true">{n + 1}</span>
-                <b>{visit.who}</b>
-                <p>{visit.what}{visit.stamp && <em>{visit.stamp}</em>}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="hm-book-cover" aria-hidden="true"><p className="hm-book-title">Visitors&apos; Register</p></div>
+          <div className="hm-book-page">
+            <p className="hm-book-head" aria-hidden="true"><span>No.</span><span>Visitor</span><span>Purpose of visit</span></p>
+            <ol>
+              {VISITS.map((visit, n) => {
+                const [tone, Picture] = WHO[visit.who] || WHO.You;
+                return (
+                  <li key={visit.what} className={tone}>
+                    <span className="hm-no" aria-hidden="true">{n + 1}</span>
+                    <b><Picture aria-hidden="true" />{visit.who}</b>
+                    <p>{visit.what}{visit.stamp && <em>{visit.stamp}</em>}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <i className="hm-book-ribbon" aria-hidden="true" />
+          <Pen />
         </div>
       </div>
     </section>

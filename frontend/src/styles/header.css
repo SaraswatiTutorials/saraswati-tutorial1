@@ -1,0 +1,146 @@
+/* The navbar: one clean white bar that stays at the top of the screen. It is fixed to the screen,
+   inside a slot that keeps 118px in the page: many pages start with a coloured band that runs up
+   behind the navbar, by that much. The bar is 64px tall on phones, 70px on tablets and 74px on
+   wide screens; once the page scrolls it casts a soft shadow. */
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+
+/* A link to a part of a page stops below the bar, not under it */
+html { scroll-padding-top: 84px; }
+
+.sh-slot { position: relative; height: 118px; }
+.sh { --sh-ink: #0f1a33; --sh-soft: #475569; --sh-line: #e6ebf3; --sh-hover: #f2f5fb; --sh-on: #1d4fd0; --sh-on-bg: #eaf0ff; --sh-chip: #ffffff; --sh-chip-line: #dce3ef; --sh-bg: #ffffff;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50; font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; color: var(--sh-ink); }
+.dark .sh { --sh-ink: #eef2fb; --sh-soft: #a9b6cf; --sh-line: rgba(160, 180, 220, 0.13); --sh-hover: rgba(255, 255, 255, 0.07); --sh-on: #9dbbff; --sh-on-bg: rgba(93, 138, 255, 0.16); --sh-chip: rgba(255, 255, 255, 0.04); --sh-chip-line: rgba(160, 180, 220, 0.22); --sh-bg: #0b1122; }
+/* Pages whose popups live inside their own layers keep the navbar in the page */
+.sh-slot.is-still .sh { position: absolute; }
+
+.sh-bar { height: 64px; border-bottom: 1px solid var(--sh-line); background: var(--sh-bg); transition: box-shadow 0.25s ease; }
+.sh.is-raised .sh-bar { box-shadow: 0 10px 30px rgba(15, 30, 80, 0.1); }
+.dark .sh.is-raised .sh-bar { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.sh-wrap { display: flex; align-items: center; gap: 12px; max-width: 1680px; height: 100%; margin: 0 auto; padding: 0 clamp(14px, 2.4vw, 32px); }
+
+/* The name */
+.sh-brand { display: flex; flex: none; align-items: center; gap: 9px; min-width: 0; border-radius: 12px; }
+.sh-logo { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 12px; background: #ffffff; box-shadow: 0 0 0 1px rgba(15, 30, 80, 0.1), 0 4px 10px rgba(15, 30, 80, 0.1); transition: transform 0.25s ease; }
+.sh-logo-img { width: 36px; height: 36px; object-fit: contain; }
+.sh-brand:hover .sh-logo { transform: rotate(-6deg) scale(1.05); }
+.sh-name { display: grid; min-width: 0; line-height: 1.1; }
+.sh-name b { overflow: hidden; font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; text-overflow: ellipsis; }
+.sh-name small { margin-top: 3px; font-size: 9px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sh-on); }
+
+/* The menu, on wide screens */
+.sh-nav { display: none; flex: 1; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
+.sh-link { display: inline-flex; align-items: center; gap: 3px; height: 38px; padding: 0 9px; border-radius: 10px; font-size: 14px; font-weight: 650; color: var(--sh-soft); white-space: nowrap; cursor: pointer; transition: color 0.2s ease, background 0.2s ease; }
+.sh-link:hover, .sh-link.is-open { color: var(--sh-ink); background: var(--sh-hover); }
+.sh-link.is-active { color: var(--sh-on); background: var(--sh-on-bg); }
+.sh-link-caret { width: 14px; height: 14px; opacity: 0.7; transition: transform 0.25s ease; }
+.sh-link.is-open .sh-link-caret { transform: rotate(180deg); }
+/* A menu's list opens just under the bar; the padding keeps it open while the mouse crosses */
+.sh-nav [aria-controls] + div { padding-top: 26px !important; }
+
+/* The city, the theme, the button and the menu button */
+.sh-actions { display: flex; flex: none; align-items: center; gap: 8px; margin-left: auto; }
+.sh-roomy { display: none; }
+.sh-city { position: relative; z-index: 60; }
+.sh-chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px; border: 1px solid var(--sh-chip-line); border-radius: 999px; font-size: 13.5px; font-weight: 700; color: var(--sh-ink); background: var(--sh-chip); white-space: nowrap; cursor: pointer; transition: border-color 0.2s ease, color 0.2s ease; }
+.sh-chip:hover { border-color: var(--sh-on); }
+.sh-pin { width: 15px; height: 15px; color: var(--sh-on); }
+.sh-caret { width: 14px; height: 14px; color: var(--sh-soft); transition: transform 0.25s ease; }
+.sh-caret.is-open { transform: rotate(180deg); }
+.sh-city-tiny { display: none; }
+.sh-city-list { position: absolute; left: 0; top: calc(100% + 8px); width: 184px; padding: 6px; border: 1px solid var(--sh-line); border-radius: 14px; background: #ffffff; box-shadow: 0 18px 40px rgba(15, 30, 80, 0.18); }
+.dark .sh-city-list { background: #111a31; }
+.sh-city-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: var(--sh-ink); text-align: left; cursor: pointer; }
+.sh-city-list button:hover { background: var(--sh-hover); }
+.sh-city-list button.is-on { color: var(--sh-on); background: var(--sh-on-bg); }
+.sh-city-list svg { width: 15px; height: 15px; }
+
+.sh-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sh-chip-line); border-radius: 50%; color: var(--sh-ink); background: var(--sh-chip); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+.sh-icon svg { width: 18px; height: 18px; }
+.sh-icon:hover { color: var(--sh-on); border-color: var(--sh-on); }
+.sh-menu-button { border-radius: 12px; }
+.sh-menu-button svg { width: 21px; height: 21px; }
+.sh-menu-button[aria-expanded="true"] { color: var(--sh-on); border-color: var(--sh-on); background: var(--sh-on-bg); }
+
+.sh-cta { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 15px; border-radius: 999px; font-size: 13.5px; font-weight: 800; color: #ffffff; background: linear-gradient(#2f66ea, #1a45bf); box-shadow: 0 6px 16px rgba(29, 79, 208, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22); white-space: nowrap; transition: filter 0.2s ease, transform 0.2s ease; }
+.sh-cta svg { width: 16px; height: 16px; transition: transform 0.2s ease; }
+.sh-cta:hover { filter: brightness(1.08); }
+.sh-cta:hover svg { transform: translateX(3px); }
+.sh-cta:active { transform: translateY(1px); }
+.sh-cta-long { display: none; }
+.sh-actions .sh-cta svg { display: none; }
+.sh-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 16px; border: 1px solid var(--sh-chip-line); border-radius: 999px; font-size: 14px; font-weight: 750; color: var(--sh-ink); white-space: nowrap; transition: border-color 0.2s ease, color 0.2s ease; }
+.sh-ghost svg { width: 17px; height: 17px; color: var(--sh-on); }
+.sh-ghost:hover { border-color: var(--sh-on); color: var(--sh-on); }
+
+/* The menu on phones and tablets: a sheet under the bar, over the page */
+.sh-panel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 64px); padding: 4px clamp(16px, 4vw, 32px) 84px; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--sh-line); border-radius: 0 0 22px 22px; background: var(--sh-bg); box-shadow: 0 24px 48px rgba(15, 30, 80, 0.2); }
+.dark .sh-panel { box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5); }
+.sh-panel > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+.sh-panel-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--sh-line); }
+.sh-panel-list { display: flex; flex-direction: column; }
+.sh-panel-list > * { border-bottom: 1px solid var(--sh-line); }
+.sh-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 4px; font-size: 16px; font-weight: 700; color: var(--sh-ink); text-align: left; cursor: pointer; }
+.sh-row:hover { color: var(--sh-on); }
+.sh-row-caret { width: 18px; height: 18px; color: var(--sh-soft); transition: transform 0.25s ease; }
+.sh-row[aria-expanded="true"] { color: var(--sh-on); }
+.sh-row[aria-expanded="true"] .sh-row-caret { transform: rotate(180deg); }
+.sh-panel-actions { display: grid; gap: 8px; margin-top: 16px; }
+.sh-panel-actions :is(.sh-cta, .sh-ghost) { display: flex; height: 48px; font-size: 15.5px; }
+.sh-panel-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 14px; }
+.sh-panel-contact a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; font-weight: 650; color: var(--sh-soft); }
+.sh-panel-contact svg { width: 15px; height: 15px; color: var(--sh-on); }
+
+.sh :is(a, button):focus-visible { outline: 3px solid var(--sh-on); outline-offset: 2px; }
+
+/* Small phones */
+@media (max-width: 379px) {
+  .sh-wrap { gap: 8px; }
+  .sh-logo { width: 36px; height: 36px; } .sh-logo-img { width: 32px; height: 32px; }
+  .sh-name b { font-size: 14px; } .sh-name small { font-size: 8.5px; letter-spacing: 0.1em; }
+  .sh-actions { gap: 6px; }
+  .sh-actions .sh-cta { height: 36px; padding: 0 11px; font-size: 12.5px; }
+  .sh-menu-button { width: 36px; height: 36px; }
+}
+/* Very small phones: the button is in the menu */
+@media (max-width: 359px) { .sh-actions .sh-cta { display: none; } }
+
+/* Tablets: the city and the theme join the bar */
+@media (min-width: 768px) {
+  .sh-bar { height: 70px; }
+  .sh-panel { max-height: calc(100dvh - 70px); }
+  .sh-roomy { display: inline-flex; }
+  .sh-panel-tools { display: none; }
+  .sh-cta-long { display: inline; } .sh-cta-short { display: none; }
+  .sh-actions .sh-cta svg { display: block; }
+  .sh-cta { height: 42px; padding: 0 18px; font-size: 14px; }
+  .sh-logo { width: 44px; height: 44px; } .sh-logo-img { width: 40px; height: 40px; }
+  .sh-name b { font-size: 17px; } .sh-name small { font-size: 9.5px; letter-spacing: 0.17em; }
+}
+
+/* Wide screens: the whole menu in the bar */
+@media (min-width: 1280px) {
+  .sh-bar { height: 74px; }
+  .sh-nav { display: flex; }
+  .sh-menu-button, .sh-panel { display: none; }
+}
+/* Laptops: the links and the name a little closer together */
+@media (min-width: 1280px) and (max-width: 1559px) {
+  .sh-wrap { gap: 8px; padding: 0 18px; }
+  .sh-nav { gap: 0; }
+  .sh-link { padding: 0 6px; font-size: 13.5px; }
+  .sh-logo { width: 40px; height: 40px; } .sh-logo-img { width: 36px; height: 36px; }
+  .sh-name b { font-size: 15.5px; } .sh-name small { font-size: 9px; letter-spacing: 0.14em; }
+  .sh-actions { gap: 6px; }
+}
+/* Small laptops: the short city name and the short button too */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .sh-city-long { display: none; } .sh-city-tiny { display: inline; }
+  .sh-chip { padding: 0 10px; }
+  .sh-cta-long { display: none; } .sh-cta-short { display: inline; }
+  .sh-actions .sh-cta svg { display: none; }
+  .sh-cta { padding: 0 15px; }
+}
+/* Big screens: more room around the links */
+@media (min-width: 1760px) { .sh-nav { gap: 4px; } .sh-link { padding: 0 11px; font-size: 14.5px; } }
+@media (prefers-reduced-motion: reduce) { .sh *, .sh *::before, .sh *::after { transition: none !important; } }
