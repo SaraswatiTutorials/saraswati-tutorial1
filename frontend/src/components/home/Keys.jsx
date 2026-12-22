@@ -1,7 +1,7 @@
 // Plans and fees: the lift's buttons pick the class, and the three plans hang as keys with the
 // monthly fee on each, from the same fee engine as the enquiry form.
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Crown, Sprout, Star } from "lucide-react";
+import { ArrowRight, Check, Star } from "lucide-react";
 import Led from "../contact/Led";
 import { BOARDS, CLASSES, DEGREE, PLAN_KEYS, classLabel } from "../../seo/home";
 import { rupees } from "../../seo/fees";
@@ -11,8 +11,6 @@ import { carryToForm } from "./carry";
 import { Key } from "./art";
 
 const MODES = [{ id: "home", label: "At home", mode: "Home Tuition / In-Person" }, { id: "online", label: "Online", mode: "Online / One-to-One Tuition" }];
-// The sign on each plan's badge
-const BADGE_ICONS = { foundation: Sprout, elite: Crown };
 // The highest floor is at the top of a lift's panel
 const FLOORS = [["10", "11", "12"], ["7", "8", "9"], ["4", "5", "6"], ["1", "2", "3"]].flat();
 
@@ -70,13 +68,11 @@ export default function Keys({ want, change }) {
           </div>
 
           <ul className="hm-keys">
-            {fees.map((plan) => {
-              const BadgeIcon = BADGE_ICONS[plan.id] || Star;
-              return (
+            {fees.map((plan) => (
               <li key={plan.id} className={`is-${plan.metal} ${plan.fee ? "" : "is-away"}`}>
                 <Key metal={plan.metal} />
                 <div className="hm-tag">
-                  {plan.badge && <p className="hm-badge"><BadgeIcon aria-hidden="true" />{plan.badge}</p>}
+                  {plan.badge && <p className="hm-badge"><Star aria-hidden="true" />{plan.badge}</p>}
                   <h3>{plan.name}</h3>
                   {plan.fee ? (
                     <>
@@ -95,8 +91,7 @@ export default function Keys({ want, change }) {
                   ) : <p className="hm-none">{plan.none}</p>}
                 </div>
               </li>
-              );
-            })}
+            ))}
           </ul>
         </div>
         <p className="hm-small" aria-live="polite">
