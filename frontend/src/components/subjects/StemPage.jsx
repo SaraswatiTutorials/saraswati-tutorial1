@@ -1,10 +1,10 @@
-// The Physics page (and soon Maths): a dark, glowing page with a 3D scene that moves with the mouse,
+// The Maths and Physics pages: a dark, glowing page with a 3D scene that moves with the mouse,
 // a small lab to play with, the syllabus as a journey that lights up as you scroll, and cards
 // that tilt under the mouse. Every word about the tuition comes from seo/content.js; SeoPage
 // hands the page over with its search data.
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronRight, GraduationCap, Lightbulb, MessageCircle, Phone, Plus, Rocket, Sparkles, Target } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, GraduationCap, Lightbulb, MessageCircle, Phone, Plus, Rocket, Sparkles, Target, X } from "lucide-react";
 import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
@@ -12,11 +12,18 @@ import RichText from "../seo/RichText";
 import { LINK_PAGES } from "../../seo/content";
 import { CONTACT } from "../../seo/site";
 import { trackEvent } from "../../utils/analytics";
-import { AtomCanvas, PendulumLab } from "./stemLab";
+import { AtomCanvas, ParabolaLab, PendulumLab, SurfaceCanvas, TricksLab } from "./stemLab";
 import "../../styles/stem.css";
 
 // Formulas floating round the 3D scene: true statements only
 export const STEM_LOOKS = {
+  "/maths-home-tuition-bangalore": {
+    id: "maths", Scene: SurfaceCanvas, Lab: ParabolaLab,
+    lab: { tag: "Try it", title: "Move the sliders. Watch the graph change.", text: "This is how a good maths tutor makes a chapter click: you change a, b and c, and see the roots, the vertex and the discriminant change with them." },
+    // A second lab, after the syllabus
+    more: { Block: TricksLab, tag: "Mental maths", title: "Three tricks worth knowing by heart", text: "Square 85 in your head, multiply any two-digit number by 11, or tell if a number divides by 9, in seconds. Pick a number and watch the working, step by step. Each trick is a piece of algebra in disguise." },
+    chips: ["a² + b² = c²", "∫₀¹ x² dx = ⅓", "e^(iπ) + 1 = 0", "sin²θ + cos²θ = 1", "d/dx xⁿ = nxⁿ⁻¹", "π ≈ 3.14159"],
+  },
   "/physics-home-tuition-bangalore": {
     id: "physics", Scene: AtomCanvas, Lab: PendulumLab,
     lab: { tag: "Try it", title: "Change the string. Change the planet.", text: "A pendulum is one of the first oscillations a physics student meets. Change its length or take it to the Moon, and the swing follows T = 2π√(L/g), at its real speed." },
@@ -47,6 +54,7 @@ function mark(label) {
 function kindOf(section) {
   if (section.heading === PLANS_HEADING && section.list) return "plans";
   if (/board/i.test(section.heading) && section.list) return "boards";
+  if (/lose marks/i.test(section.heading) && section.list) return "pitfalls";
   if (section.list && !section.paragraphs && section.list.every((item) => splitLabel(item)[0])) return "journey";
   if ((section.paragraphs?.length || 0) > 1) return "steps";
   return "spotlight";
@@ -104,6 +112,46 @@ function Boards({ section }) {
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+// Where marks go: each card names the slip, and below it, the fix ("… The fix: …")
+function Pitfalls({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="Exam sense">{section.heading}</Heading>
+      {section.paragraphs?.map((text, n) => <p key={n} className="sx-lead" data-reveal><RichText text={text} linkClassName={LINK} /></p>)}
+      <ul className="sx-pitfalls">
+        {section.list.map((item, n) => {
+          const [label, text] = splitLabel(item);
+          const [slip, fix] = text.split(/\s*The fix:\s*/);
+          return (
+            <li key={item} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
+              <div className="sx-card" data-tilt>
+                <h3><span className="sx-slip-mark" aria-hidden="true"><X /></span>{label}</h3>
+                <p><RichText text={capital(slip)} linkClassName={LINK} /></p>
+                {fix && <p className="sx-fix"><Check aria-hidden="true" /><span><b>The fix: </b><RichText text={fix} linkClassName={LINK} /></span></p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// A second thing to play with, inside the page
+function More({ more }) {
+  const { Block } = more;
+  return (
+    <section className="sx-section sx-more" aria-labelledby="sx-more-title">
+      <div className="sx-head is-center" data-reveal>
+        <p className="sx-kicker" aria-hidden="true"><Sparkles />{more.tag}</p>
+        <h2 id="sx-more-title">{more.title}</h2>
+        <p className="sx-lead">{more.text}</p>
+      </div>
+      <div data-reveal><Block /></div>
     </section>
   );
 }
@@ -335,13 +383,16 @@ export default function StemPage({ page, schema, updated }) {
         </section>
 
         <div className="sx-body">
-          {page.sections.map((section) => {
+          {page.sections.map((section, n) => {
             const kind = kindOf(section);
-            if (kind === "plans") return <Plans key={section.heading} section={section} />;
-            if (kind === "boards") return <Boards key={section.heading} section={section} />;
-            if (kind === "journey") return <Journey key={section.heading} section={section} />;
-            if (kind === "steps") return <Steps key={section.heading} section={section} />;
-            return <Spotlight key={section.heading} section={section} />;
+            let part;
+            if (kind === "plans") part = <Plans section={section} />;
+            else if (kind === "boards") part = <Boards section={section} />;
+            else if (kind === "pitfalls") part = <Pitfalls section={section} />;
+            else if (kind === "journey") part = <Journey section={section} />;
+            else if (kind === "steps") part = <Steps section={section} />;
+            else part = <Spotlight section={section} />;
+            return <Fragment key={section.heading}>{part}{n === 0 && look.more && <More more={look.more} />}</Fragment>;
           })}
           {page.faqs.length > 0 && <Questions faqs={page.faqs} />}
           <Related paths={page.related} />

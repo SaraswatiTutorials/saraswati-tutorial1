@@ -117,10 +117,30 @@ const subjectPages = [
         ],
       },
       {
+        heading: "Where students usually lose marks in maths",
+        paragraphs: [
+          "Most lost marks are not about hard questions. They come from a handful of habits that a one-to-one tutor can see, and fix, in a way a teacher with a full classroom rarely has the time to.",
+        ],
+        list: [
+          "Sign errors: a minus sign dropped while opening brackets, or a term moved across the equals sign without changing its sign, turns a right method into a wrong answer. The fix: one step per line, and a habit of checking signs before moving on.",
+          "Skipped steps: board marking schemes give marks for steps, so an answer written straight down can lose marks even when it is right, and gets none when it is wrong. The fix: practise writing full solutions the way the marking scheme expects.",
+          "Gaps from earlier classes: trouble with Class 10 algebra or trigonometry often goes back to fractions, negative numbers or simple equations from Classes 6 to 8. The fix: find the gap first, and close it before pushing ahead.",
+          "Running out of time: a student who knows every chapter can still leave questions blank. The fix: timed papers well before the exam, and a plan for which sections to attempt first.",
+          "Not reading the question: answering in the wrong unit, or stopping one step short of what was asked. The fix: underline what the question wants, and check the final line against it.",
+          "Formulas learned without meaning: a formula remembered by rote is easy to mix up under pressure. The fix: learn where each formula comes from, so it can be rebuilt if it is forgotten.",
+        ],
+      },
+      {
         heading: "How maths classes are taught",
         paragraphs: [
           "The tutor starts by finding where your child is losing marks: a weak concept from an earlier class, careless working, or not enough practice. Each class then follows the school's chapter order: the concept is explained, worked through with examples, and practised until your child can solve problems without help.",
           "For board classes, practice moves to previous years' papers and sample papers, under time limits, well before the exams. On the Advance and Elite plans the tutor also sets regular tests, and the results are shared with you.",
+        ],
+      },
+      {
+        heading: "Class 10 maths: a choice that shapes Class 11",
+        paragraphs: [
+          "In CBSE Class 10, students take either Mathematics Standard or Mathematics Basic. Only Standard leads on to Mathematics in Class 11, which is needed for engineering and most science courses; Basic allows Applied Mathematics instead. If your child is unsure, a tutor can help them build the confidence to take Standard, and prepare for the board paper either way ([Class 10 tuition](/class-10-tuition-bangalore)). If your child is also preparing for JEE, mention it in the enquiry so we can look for a tutor with entrance-exam experience.",
         ],
       },
       {
@@ -139,6 +159,14 @@ const subjectPages = [
       {
         q: "Can I book a maths tutor only for Class 10 board exam preparation?",
         a: `Yes. Many parents book a maths tutor for Class 10 alone. The tutor finishes the syllabus, then moves to previous years' papers and sample papers under time limits. Class 10 home tuition starts from ${FEES.class10} a month (CBSE, ICSE or State Board).`,
+      },
+      {
+        q: "My child is weak in maths. Where does the tutor start?",
+        a: "With the gaps, not the current chapter. Weak maths usually goes back to an earlier class, often fractions, negative numbers or basic algebra. The tutor finds those first, closes them, and then follows the school's chapter order, so new chapters have something solid to stand on.",
+      },
+      {
+        q: "Should my child take Mathematics Standard or Basic in CBSE Class 10?",
+        a: "Standard, if there is any chance your child will want Mathematics in Class 11, for example for engineering or most science courses. Basic leads only to Applied Mathematics. A tutor can tell you honestly where your child stands, and help them prepare for whichever paper they take.",
       },
       {
         q: "Do you have maths tutors for IB and IGCSE in Bangalore?",

@@ -126,6 +126,31 @@
 .sx-places button.is-on { border-color: transparent; color: #04102a; background: linear-gradient(135deg, var(--b), var(--c)); }
 .sx-places button.is-on small { color: rgba(4, 16, 42, 0.75); }
 
+/* Maths: a trick, worked step by step */
+.sx-trick { display: flex; flex-direction: column; justify-content: center; gap: 18px; min-height: 340px; padding: clamp(24px, 4vw, 44px); }
+.sx-trick-q { font-size: clamp(44px, 6vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: #ffffff; animation: sx-step-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.sx-trick-steps { display: grid; gap: 10px; }
+.sx-trick-steps li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--edge); border-radius: 14px; font-size: clamp(15px, 1.4vw, 17px); font-weight: 700; line-height: 1.4; color: rgba(238, 242, 255, 0.9); background: rgba(255, 255, 255, 0.04); animation: sx-step-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--sd) both; }
+.sx-trick-steps b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; color: #04102a; background: linear-gradient(135deg, var(--b), var(--c)); }
+.sx-trick-a { font-size: clamp(40px, 5.4vw, 64px); font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; background: linear-gradient(100deg, var(--b), var(--c)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--c) 35%, transparent)); animation: sx-answer 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) var(--sd) both; }
+.sx-trick-a span { color: rgba(255, 255, 255, 0.4); -webkit-text-fill-color: rgba(255, 255, 255, 0.4); }
+@keyframes sx-step-in { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes sx-answer { from { opacity: 0; transform: scale(0.6); } }
+.sx-equation.is-rule { font-size: clamp(19px, 1.9vw, 24px); line-height: 1.3; }
+.sx-places.is-tricks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sx-places.is-tricks button { padding: 12px 8px; font-size: 13.5px; line-height: 1.3; }
+.sx-shuffle { align-self: flex-start; min-height: 46px; padding: 0 20px; border: 1px solid color-mix(in srgb, var(--b) 45%, transparent); border-radius: 999px; font: inherit; font-size: 15px; font-weight: 800; color: var(--b); background: color-mix(in srgb, var(--b) 10%, transparent); cursor: pointer; transition: transform 0.2s ease, background 0.2s ease; }
+.sx-shuffle:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--b) 18%, transparent); }
+.sx-sr-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Where marks are lost: the slip, then the fix */
+.sx-pitfalls { display: grid; gap: 16px; margin-top: 36px; }
+.sx-pitfalls h3 { display: flex; align-items: center; gap: 12px; font-size: 19px; }
+.sx-slip-mark svg { display: block; width: 32px; height: 32px; padding: 7px; border-radius: 10px; color: #fecaca; background: rgba(248, 113, 113, 0.16); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.35); }
+.sx-fix { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; color: #ffffff !important; background: color-mix(in srgb, var(--b) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b) 30%, transparent); }
+.sx-fix svg { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--b); }
+.sx-fix b { color: var(--b); }
+
 /* ---- The body ---------------------------------------------------------------------- */
 .sx-body { position: relative; display: grid; gap: 110px; max-width: 1180px; margin: 0 auto; padding: 90px clamp(18px, 4vw, 40px) 30px; }
 .sx-body::before { content: ""; position: absolute; inset: 0 -30vw; z-index: -1; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); background-size: 30px 30px; -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); pointer-events: none; }
@@ -213,7 +238,7 @@
   .sx-plan3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 720px) {
-  .sx-related { grid-template-columns: 1fr 1fr; }
+  .sx-related, .sx-pitfalls { grid-template-columns: 1fr 1fr; }
   .sx-steps { grid-template-columns: 1fr 1fr; }
   .sx-spot { grid-template-columns: auto 1fr; align-items: start; }
 }
@@ -259,7 +284,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-sky, .sx-floor, .sx-shine, .sx-badge span, .sx-chips li, .sx-orb { animation: none; }
+  .sx-sky, .sx-floor, .sx-shine, .sx-badge span, .sx-chips li, .sx-orb, .sx-trick-q, .sx-trick-steps li, .sx-trick-a { animation: none; }
   .sx [data-reveal], .sx-card, .sx-chips li { transition: none; }
   .sx.is-ready [data-reveal]:not(.is-in) { opacity: 1; transform: none; }
 }
