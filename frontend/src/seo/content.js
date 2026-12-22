@@ -83,6 +83,13 @@ const ALL_SUBJECTS = [
   "/chemistry-home-tuition-bangalore",
   "/biology-home-tuition-bangalore",
   "/english-tuition-bangalore",
+  "/science-tuition-bangalore",
+  "/social-science-tuition-bangalore",
+  "/hindi-tuition-bangalore",
+  "/kannada-tuition-bangalore",
+  "/accounts-tuition-bangalore",
+  "/economics-tuition-bangalore",
+  "/business-studies-tuition-bangalore",
 ];
 
 // Subject pages ------------------------------------------------------------------
@@ -414,8 +421,10 @@ const subjectPages = [
     description: `English tuition in Bangalore for Classes 1–12: grammar, writing and literature for every board, plus spoken English. Home or online, from ${FEES.primary} a month.`,
     eyebrow: "Subject tuition",
     h1: "English Tuition in Bangalore",
+    updated: "2026-12-22",
     intro: [
       "After maths and science, English is the subject parents ask us about most. Some students need grammar and writing to stop costing them marks. Others need help with the prescribed literature, and others want to speak more confidently. Our English tutors teach one-to-one at home or online, from Class 1 to Class 12.",
+      "Good English shows in every other subject too. A child who reads a question carefully and writes a clear answer scores better in science and social science as well.",
     ],
     glance: [
       { label: "Classes", value: "1 to 12, plus spoken English" },
@@ -435,6 +444,36 @@ const subjectPages = [
         ],
       },
       {
+        heading: "English, class by class",
+        stages: [
+          { label: "Reading and first sentences", classes: "Classes 1 to 3", text: "Phonics, reading aloud, sight words and handwriting. Children learn to write a few sentences of their own about a picture or their day." },
+          { label: "Grammar starts to count", classes: "Classes 4 and 5", text: "Nouns, verbs, tenses and punctuation, short paragraphs and comprehension. Reading moves on to longer stories and chapter books." },
+          { label: "Writing in formats", classes: "Classes 6 to 8", text: "Letters, notices, diary entries and stories; reported speech, voice and clauses; literature answers that give reasons, not just the story." },
+          { label: "The board years", classes: "Classes 9 to 12", text: "Board-style answers: extract-based questions, writing to the word limit and format, and longer pieces such as articles, reports and speeches. Work is marked the way the board marks it." },
+        ],
+      },
+      {
+        heading: "How each board tests English",
+        list: [
+          "CBSE: one English paper in Class 10, with reading, writing, grammar and literature sections, plus internal assessment.",
+          "ICSE and ISC: two separate papers, English Language and English Literature, in Class 10 and again in Class 12.",
+          "IGCSE: First Language English or English as a Second Language, with English Literature as a separate subject.",
+          "IB: Language and Literature in the Middle Years Programme, and English A in the Diploma, with written and oral assessments.",
+          "Karnataka State Board: English as a first or second language in the SSLC, and a compulsory language in PUC.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in English",
+        mistakes: [
+          { label: "Writing without the format", text: "A letter or notice without the date, subject line or sign-off loses the format marks, however good the content is." },
+          { label: "Going over the word limit", text: "Longer answers don't score more. They lose marks and the time needed for the rest of the paper." },
+          { label: "Tense slips", text: "Starting a story in the past tense and drifting into the present. Examiners notice it in every paragraph." },
+          { label: "Literature answers with no evidence", text: "Saying a character is brave without a line or an incident from the text that shows it." },
+          { label: "Spelling and small words", text: "Its and it's, their and there, capital letters for names. Small slips, but they add up across a paper." },
+        ],
+        tip: "read for fifteen minutes every day, out loud for younger children. It does more for grammar and vocabulary than any worksheet.",
+      },
+      {
         heading: "How English classes are taught",
         paragraphs: [
           "Younger students build reading habits, phonics, handwriting and sentence formation. Older students practise answer writing: the tutor marks their work the way a board examiner would, and shows exactly where marks are lost. Literature is discussed, not just summarised, so students can handle any question on a chapter.",
@@ -448,6 +487,10 @@ const subjectPages = [
         a: "Yes. Spoken English is one of the subjects you can choose on the enquiry form. Classes focus on pronunciation, fluency and confidence, and are available at home or online.",
       },
       {
+        q: "My child speaks English well but scores low. Why?",
+        a: "Speaking and writing are different skills. Board papers reward the right format, the word limit, accurate grammar and literature answers backed by the text. A tutor marks your child's written work the way the board does and shows where the marks go.",
+      },
+      {
         q: "Can an English tutor help with ICSE English Language and Literature?",
         a: "Yes. ICSE has separate Language and Literature papers. Tutors practise composition, letter writing and comprehension for the first, and the prescribed prose, poetry and drama for the second.",
       },
@@ -456,9 +499,528 @@ const subjectPages = [
         a: `Yes. For Classes 1 to 5, tutors work on reading, phonics, grammar and writing. Home tuition for Classes 1 to 5 starts from ${FEES.primary} a month.`,
       },
     ],
-    related: ["/maths-home-tuition-bangalore", "/icse-tuition-bangalore", "/cbse-tuition-bangalore", "/class-10-tuition-bangalore"],
+    related: ["/hindi-tuition-bangalore", "/icse-tuition-bangalore", "/cbse-tuition-bangalore", "/class-10-tuition-bangalore"],
     crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "English Tuition", path: "/english-tuition-bangalore" }],
     service: { serviceType: "English tuition", audience: "Students in Classes 1 to 12", feeClass: "3" },
+  },
+  {
+    path: "/science-tuition-bangalore",
+    kind: "subject",
+    linkLabel: "Science Tuition",
+    title: "Science Tuition in Bangalore | Classes 1–10, All Boards",
+    description: `Science tuition in Bangalore for Classes 1–10: EVS, then physics, chemistry and biology together, for CBSE, ICSE and State Board. Home or online, from ${FEES.primary} a month.`,
+    eyebrow: "Subject tuition",
+    h1: "Science Tuition in Bangalore",
+    updated: "2026-12-22",
+    intro: [
+      "Until Class 10, science is one subject with three parts: physics, chemistry and biology. A good science tutor teaches all three and shows how they connect. Our tutors teach science one-to-one at home or online, from the first EVS lessons in primary school to the Class 10 board exam.",
+      "Science is also where many children first fall behind. Miss one idea, and the next chapter makes no sense. Regular classes with a tutor catch that early, before it shows in the marks.",
+    ],
+    glance: [
+      { label: "Classes", value: "1 to 10 (EVS in the early years)" },
+      { label: "Boards", value: "CBSE, ICSE, State Board, IGCSE, IB" },
+      ...glanceFees(FEES.primary),
+      MODE_FACT,
+    ],
+    sections: [
+      {
+        heading: "Science, class by class",
+        stages: [
+          { label: "The world around the child", classes: "Classes 1 to 5", text: "Plants, animals, food, water, air and our body. Most schools teach this as EVS (Environmental Studies), and children learn by looking, asking and drawing." },
+          { label: "One book, three sciences", classes: "Classes 6 to 8", text: "Food and materials, motion and measurement, light, electricity and magnets, the cell and micro-organisms, acids and bases. The first definitions, diagrams and simple experiments." },
+          { label: "The foundation year", classes: "Class 9", text: "Matter and atoms, motion, force and gravitation, work and energy, sound, cells and tissues. Many Class 10 chapters build directly on these." },
+          { label: "The board year", classes: "Class 10", text: "Chemical reactions, acids, bases and salts, metals, carbon compounds, life processes, heredity, light, electricity and magnetism, and our environment." },
+        ],
+      },
+      {
+        heading: "How each board teaches science",
+        list: [
+          "CBSE: one Science paper in Class 10, written out of 80, plus 20 marks of internal assessment. Physics, chemistry and biology chapters are in the same paper.",
+          "ICSE: physics, chemistry and biology are taught as separate subjects in the middle school, and examined as three separate papers in Class 10.",
+          "Karnataka State Board: one Science subject in the SSLC, with physics, chemistry and biology parts.",
+          "IGCSE and IB: IGCSE offers the sciences separately or combined; the IB Middle Years Programme teaches them as one subject group, Sciences.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in science",
+        mistakes: [
+          { label: "Diagrams without labels", text: "A neat diagram of the eye or a circuit scores little without labels, arrows and a title." },
+          { label: "Unbalanced equations", text: "A chemical equation with the right formulas but a different number of atoms on each side is marked wrong." },
+          { label: "Numericals without units", text: "5 is incomplete; 5 ohms is the answer. Write the formula, put in the values, then give the answer with its unit." },
+          { label: "Loose definitions", text: "Science definitions have key words, such as \"per unit time\" in the definition of speed. Leaving them out costs the mark." },
+          { label: "Mixing up look-alike ideas", text: "Reflection and refraction, series and parallel circuits, mitosis and meiosis. A side-by-side table in the notebook settles them." },
+        ],
+        tip: "after each chapter, ask your child to explain one idea to you in two minutes, with a drawing. If they can teach it, they know it.",
+      },
+      {
+        heading: "How science classes are taught",
+        paragraphs: [
+          "Tutors start from what the child can see: a torch and a mirror for light, a magnet for magnetic fields, a leaf for photosynthesis. Then come the definitions, diagrams and numericals the exam asks for. Each chapter ends with board-style questions, and the tutor goes through the answers line by line.",
+          "From Class 9, if one of the three sciences needs more time, you can also choose a separate [physics](/physics-home-tuition-bangalore), [chemistry](/chemistry-home-tuition-bangalore) or [biology](/biology-home-tuition-bangalore) tutor.",
+        ],
+      },
+      PLANS_SECTION,
+    ],
+    faqs: [
+      {
+        q: "Can one tutor teach physics, chemistry and biology together?",
+        a: "Yes, up to Class 10. Science is one subject until then, and our science tutors teach all three parts. From Class 11 the sciences become separate subjects, and you choose a tutor for each.",
+      },
+      {
+        q: "Is science tuition available for primary classes?",
+        a: `Yes. For Classes 1 to 5, the tutor covers EVS or science the way your child's school teaches it. Home tuition for Classes 1 to 5 starts from ${FEES.primary} a month.`,
+      },
+      {
+        q: "Can my child take science tuition online?",
+        a: "Yes. Online classes are live and one-to-one, and cost about 30% less than home tuition for the same plan and schedule. See [online tuition](/online-tuition-bangalore).",
+      },
+    ],
+    related: ["/physics-home-tuition-bangalore", "/chemistry-home-tuition-bangalore", "/biology-home-tuition-bangalore", "/class-10-tuition-bangalore"],
+    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Science Tuition", path: "/science-tuition-bangalore" }],
+    service: { serviceType: "Science tuition", audience: "Students in Classes 1 to 10", feeClass: "3" },
+  },
+  {
+    path: "/social-science-tuition-bangalore",
+    kind: "subject",
+    linkLabel: "Social Science Tuition",
+    title: "Social Science Tuition in Bangalore | History, Geography, Civics",
+    description: `Social science tuition in Bangalore for Classes 6–10: history, geography, civics and economics for CBSE, ICSE and State Board. Home or online, from ${FEES.class6} a month.`,
+    eyebrow: "Subject tuition",
+    h1: "Social Science Tuition in Bangalore",
+    updated: "2026-12-22",
+    intro: [
+      "Social science is four subjects in one: history, geography, civics (political science) and economics. There is a lot to read and a lot to remember, and children who find it boring have usually only been asked to memorise it. Our tutors teach social science one-to-one at home or online, for Classes 6 to 10.",
+      "Taught well, it is the subject that explains the news, the map on the wall and the city your child lives in. That interest is what makes the facts stay.",
+    ],
+    glance: [
+      { label: "Classes", value: "6 to 10" },
+      { label: "Boards", value: "CBSE, ICSE, State Board" },
+      ...glanceFees(FEES.class6),
+      MODE_FACT,
+    ],
+    sections: [
+      {
+        heading: "The four parts of social science",
+        stages: [
+          { label: "History", text: "From early societies and kingdoms to the national movement and the making of modern India, and world events such as the French Revolution and the rise of nationalism in Europe." },
+          { label: "Geography", text: "India's land, climate, rivers, soils and resources, farming, industry and transport, with map work in every chapter." },
+          { label: "Civics (political science)", text: "The Constitution, democracy and elections, how Parliament and the courts work, federalism, and the rights of citizens." },
+          { label: "Economics", text: "From Class 9: a village economy, people as a resource, poverty and food security; then development, money and credit, and globalisation in Class 10." },
+        ],
+      },
+      {
+        heading: "How each board teaches it",
+        list: [
+          "CBSE: one Social Science paper in Class 10, written out of 80, with history, geography, political science and economics, and a map question. Another 20 marks come from internal assessment.",
+          "ICSE: two papers in Class 10, History & Civics and Geography. The Geography paper includes a topographical map and a map of India.",
+          "Karnataka State Board: one Social Science subject in the SSLC, which also has chapters of sociology and business studies.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in social science",
+        mistakes: [
+          { label: "Dates and names mixed up", text: "Keep a timeline for each history chapter, one page, in order. It is the quickest thing to revise from." },
+          { label: "One long paragraph for a long answer", text: "Examiners look for points. Five clear points, each with a short heading, score better than a block of text." },
+          { label: "Careless map work", text: "A dot in the wrong state, no label, or the wrong symbol. Map questions are some of the easiest marks in the paper, and the easiest to lose." },
+          { label: "Missing the key term", text: "Federalism, sovereign, GDP, the Green Revolution. The answer needs the word and what it means." },
+          { label: "Answering a different question", text: "\"Causes\" and \"effects\" need different answers. Read the question word first." },
+        ],
+        tip: "link each chapter to something your child has seen: the Vidhana Soudha for the chapters on government, the Cauvery for rivers and water, an election in the news for democracy. A fact with a picture behind it is not forgotten.",
+      },
+      {
+        heading: "How social science classes are taught",
+        paragraphs: [
+          "Tutors turn each chapter into a timeline, a flowchart or a map, so the whole chapter fits on one page. Answers are practised to the length the marks ask for, and map work is done every week, not in the week before the exam.",
+        ],
+      },
+      PLANS_SECTION,
+    ],
+    faqs: [
+      {
+        q: "My child finds social science boring. Can a tutor help?",
+        a: "Often, yes. Most children find it boring when it is only reading and memorising. A tutor links it to maps, stories and the news, and teaches ways to remember: timelines, key words and short notes.",
+      },
+      {
+        q: "Do you teach ICSE History & Civics and Geography?",
+        a: "Yes. ICSE has two separate papers, and tutors cover both, including the topographical map in Geography.",
+      },
+      {
+        q: "Is social science tuition available below Class 6?",
+        a: "In Classes 1 to 5, most schools teach it as part of EVS (Environmental Studies), along with science. Choose Science on the [enquiry form](/parent-enquiry) and mention EVS.",
+      },
+    ],
+    related: ["/class-10-tuition-bangalore", "/cbse-tuition-bangalore", "/icse-tuition-bangalore", "/karnataka-state-board-tuition-bangalore"],
+    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Social Science Tuition", path: "/social-science-tuition-bangalore" }],
+    service: { serviceType: "Social science tuition", audience: "Students in Classes 6 to 10", feeClass: "6" },
+  },
+  {
+    path: "/hindi-tuition-bangalore",
+    kind: "subject",
+    linkLabel: "Hindi Tuition",
+    title: "Hindi Tuition in Bangalore | Grammar, Reading & Writing",
+    description: `Hindi tuition in Bangalore for Classes 1–10: reading, grammar and writing for CBSE (Course A and B), ICSE and State Board. Home or online, from ${FEES.primary} a month.`,
+    eyebrow: "Language tuition",
+    h1: "Hindi Tuition in Bangalore",
+    updated: "2026-12-22",
+    intro: [
+      "In Bangalore, many children study Hindi at school without speaking it at home. For them, Hindi is a school subject to learn like any other: the script, the grammar, the words and the formats the exam asks for. Our Hindi tutors teach one-to-one at home or online, from Class 1 to Class 10.",
+      "Children who do speak Hindi at home lose marks too, in matras, spellings and grammar rules they have never had to think about. A tutor helps both.",
+    ],
+    glance: [
+      { label: "Classes", value: "1 to 10" },
+      { label: "Boards", value: "CBSE (Course A and B), ICSE, State Board" },
+      ...glanceFees(FEES.primary),
+      MODE_FACT,
+    ],
+    sections: [
+      {
+        heading: "Hindi, class by class",
+        stages: [
+          { label: "The letters", classes: "Classes 1 to 3", text: "Vowels and consonants (स्वर and व्यंजन), matras, joining letters into words, and reading short sentences aloud." },
+          { label: "Reading and first grammar", classes: "Classes 4 and 5", text: "Stories and word meanings, singular and plural (वचन), gender (लिंग), opposites, and writing simple sentences." },
+          { label: "Grammar and writing", classes: "Classes 6 to 8", text: "Sandhi, samas, kinds of nouns and verbs, idioms (मुहावरे), letters, paragraphs and notices, and the lessons and poems of the textbook." },
+          { label: "The board paper", classes: "Classes 9 and 10", text: "Reading passages, grammar, writing tasks and literature, practised in the exam's own format for CBSE, ICSE or State Board." },
+        ],
+      },
+      {
+        heading: "CBSE Hindi: Course A or Course B?",
+        paragraphs: [
+          "CBSE offers two Hindi courses in Classes 9 and 10. Course A (textbooks Kshitij and Kritika) is the more literary and demanding of the two, and suits students who are at ease in Hindi. Course B (textbooks Sparsh and Sanchayan) is simpler and suits students who have learnt Hindi mainly at school.",
+          "The school usually decides which course it offers. The tutor teaches whichever one your child takes, with the grammar and writing tasks of that course.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in Hindi",
+        mistakes: [
+          { label: "Short and long matras", text: "कि and की, दिन (day) and दीन (poor). One wrong matra changes the word." },
+          { label: "Gender in the verb", text: "लड़का जाता है, but लड़की जाती है. The verb follows the gender, and this is the most common slip for children who don't speak Hindi at home." },
+          { label: "Bindu and chandrabindu", text: "हंस is a swan and हँस is to laugh. The dot and the moon-dot are not the same." },
+          { label: "The missing ने", text: "मैंने खाना खाया, not मैं खाना खाया. In the past tense, many verbs need ने after the subject." },
+          { label: "Letters without the format", text: "A formal letter needs the address, date, subject, greeting and closing, each in its place. The format has its own marks." },
+        ],
+        tip: "read one page of Hindi aloud every day, a story or a newspaper. Hearing the words is how children learn the right gender and matra without a rule.",
+      },
+      {
+        heading: "How Hindi classes are taught",
+        paragraphs: [
+          "For children who don't speak Hindi at home, the tutor teaches words before rules: a short list of new words every week, used in sentences, and then the grammar. Written work is corrected line by line for matras and gender. In Classes 9 and 10, the tutor works through papers in the board's format.",
+        ],
+      },
+      PLANS_SECTION,
+    ],
+    faqs: [
+      {
+        q: "We don't speak Hindi at home. Can my child still do well?",
+        a: "Yes. Many children in Bangalore learn Hindi only at school and do well in it. A tutor builds vocabulary and grammar step by step, and gives the regular reading and writing practice that home can't.",
+      },
+      {
+        q: "Should my child take CBSE Hindi Course A or Course B?",
+        a: "Course A is the more literary and demanding course; Course B is simpler. Your child's school usually decides which course it offers, and a tutor can teach either.",
+      },
+      {
+        q: "Do you teach Hindi for primary classes?",
+        a: `Yes, from Class 1: letters, matras, reading and simple writing. Home tuition for Classes 1 to 5 starts from ${FEES.primary} a month.`,
+      },
+    ],
+    related: ["/kannada-tuition-bangalore", "/english-tuition-bangalore", "/cbse-tuition-bangalore", "/class-10-tuition-bangalore"],
+    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Hindi Tuition", path: "/hindi-tuition-bangalore" }],
+    service: { serviceType: "Hindi tuition", audience: "Students in Classes 1 to 10", feeClass: "3" },
+  },
+  {
+    path: "/kannada-tuition-bangalore",
+    kind: "subject",
+    linkLabel: "Kannada Tuition",
+    title: "Kannada Tuition in Bangalore | Reading, Grammar & Writing",
+    description: `Kannada tuition in Bangalore for Classes 1–10: letters, reading, grammar (vyakarana) and writing for State Board, CBSE and ICSE students. Home or online, from ${FEES.primary} a month.`,
+    eyebrow: "Language tuition",
+    h1: "Kannada Tuition in Bangalore",
+    updated: "2026-12-22",
+    intro: [
+      "Schools in Karnataka teach Kannada on every board, so CBSE and ICSE students in Bangalore study it too, as a first, second or third language. For a child whose family has moved here from another state, that can mean starting a new script in the middle of school. Our Kannada tutors teach one-to-one at home or online, from Class 1 to Class 10.",
+      "For many State Board students, Kannada is the first language and a full paper in the SSLC exam. Either way, the tutor starts where your child is, whether that is the first letters or the grammar of the board paper.",
+    ],
+    glance: [
+      { label: "Classes", value: "1 to 10" },
+      { label: "Boards", value: "State Board, CBSE, ICSE" },
+      ...glanceFees(FEES.primary),
+      MODE_FACT,
+    ],
+    sections: [
+      {
+        heading: "Kannada, step by step",
+        stages: [
+          { label: "The letters (ವರ್ಣಮಾಲೆ)", text: "Vowels (ಸ್ವರಗಳು) and consonants (ವ್ಯಂಜನಗಳು), written and read aloud, with a word for each letter." },
+          { label: "Kagunita and ottakshara", text: "ಕಾಗುಣಿತ, a consonant with each vowel sign (ಕ ಕಾ ಕಿ ಕೀ …), and ಒತ್ತಕ್ಷರ, the joined letters. This is the part most new learners find hardest." },
+          { label: "Reading and writing", text: "Lessons and poems from the textbook, word meanings, answers in full sentences, letters and short essays (ಪ್ರಬಂಧ)." },
+          { label: "Grammar (ವ್ಯಾಕರಣ) for the board years", text: "Sandhi (ಸಂಧಿ), samasa (ಸಮಾಸ), case endings (ವಿಭಕ್ತಿ ಪ್ರತ್ಯಯ), figures of speech (ಅಲಂಕಾರ), metre (ಛಂದಸ್ಸು) and the expansion of proverbs (ಗಾದೆ)." },
+        ],
+      },
+      {
+        heading: "First, second or third language",
+        paragraphs: [
+          "How much Kannada your child needs depends on how the school teaches it. As a first language, common in State Board schools, the textbooks and grammar go deep, with old Kannada (ಹಳೆಗನ್ನಡ) poems in the higher classes. As a second or third language, the focus is on reading, everyday words and simple writing.",
+          "Tell us the class, the board and the language level on the [enquiry form](/parent-enquiry), and we look for a tutor who teaches that level.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in Kannada",
+        mistakes: [
+          { label: "Short and long vowels", text: "ಬಲ is strength and ಬಾಲ is a tail. One vowel sign changes the word." },
+          { label: "ಲ and ಳ", text: "ಹಾಲು is milk and ಹಾಳು is ruin. The two letters sound close but are never swapped." },
+          { label: "The missing double letter", text: "ಅಕ್ಕ (elder sister) written as ಅಕ. Ottakshara errors are the most common slip in writing." },
+          { label: "Aspirated letters", text: "ಕ and ಖ, ತ and ಥ. Words that need the aspirated letter (ಮಹಾಪ್ರಾಣ) lose marks when written with the plain one." },
+          { label: "A one-line proverb expansion", text: "Expanding a ಗಾದೆ needs its meaning, an example from life and a closing line. A single sentence scores little." },
+        ],
+        tip: "label a few things at home in Kannada for some weeks: ಬಾಗಿಲು on the door, ಕಿಟಕಿ on the window. Seeing the words every day makes the script familiar much faster.",
+      },
+      {
+        heading: "How Kannada classes are taught",
+        paragraphs: [
+          "For new learners, the tutor goes letter by letter, with reading aloud in every class and a few new words each week. Older students practise grammar the way the board paper asks for it, and write letters and essays that the tutor corrects line by line.",
+        ],
+      },
+      PLANS_SECTION,
+    ],
+    faqs: [
+      {
+        q: "We moved to Bangalore recently. Can my child catch up in Kannada?",
+        a: "Yes. Tutors start from the letters and build up to the textbook your child's class uses. How long it takes depends on the class and how many classes a week, so tell us the starting point on the enquiry form.",
+      },
+      {
+        q: "Do CBSE and ICSE schools in Bangalore teach Kannada?",
+        a: "Yes. Schools in Karnataka teach Kannada on every board, usually as a second or third language in CBSE and ICSE schools. A tutor helps with the school's textbook and tests.",
+      },
+      {
+        q: "Do you teach Kannada for the SSLC (State Board)?",
+        a: "Yes. Tutors cover the textbook lessons and poems, grammar (ವ್ಯಾಕರಣ), letters, essays and proverb expansion, in the format of the board paper. See [Karnataka State Board tuition](/karnataka-state-board-tuition-bangalore).",
+      },
+    ],
+    related: ["/karnataka-state-board-tuition-bangalore", "/hindi-tuition-bangalore", "/english-tuition-bangalore", "/class-10-tuition-bangalore"],
+    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Kannada Tuition", path: "/kannada-tuition-bangalore" }],
+    service: { serviceType: "Kannada tuition", audience: "Students in Classes 1 to 10", feeClass: "3" },
+  },
+  {
+    path: "/accounts-tuition-bangalore",
+    kind: "subject",
+    linkLabel: "Accounts Tuition",
+    title: "Accounts Tuition in Bangalore | Class 11, 12 & B.Com Accountancy",
+    description: `Accountancy tuition in Bangalore for Class 11 and 12 (CBSE, ISC and PUC) and B.Com: journal to final accounts, partnership and company accounts. Home or online, from ${FEES.class11} a month.`,
+    eyebrow: "Commerce tuition",
+    h1: "Accounts Tuition in Bangalore",
+    updated: "2026-12-22",
+    intro: [
+      "Accountancy is new to most students in Class 11, and it builds fast. If the journal and the ledger aren't clear, nothing after them balances. Our accounts tutors teach one-to-one at home or online, for Class 11 and 12 on CBSE, ISC and the Karnataka PUC board, and for B.Com students.",
+      "It is a subject of practice more than reading. The tutor sets questions in every class, checks every entry, and shows exactly where a figure went wrong.",
+    ],
+    glance: [
+      { label: "Classes", value: "11, 12 and B.Com" },
+      { label: "Boards", value: "CBSE, ISC, Karnataka PUC" },
+      ...glanceFees(FEES.class11),
+      { label: "Degree tuition from", value: `${FEES.degree} a month` },
+      MODE_FACT,
+    ],
+    sections: [
+      {
+        heading: "What accounts tuition covers",
+        stages: [
+          { label: "The basics", classes: "Class 11", text: "Accounting principles, the accounting equation, journal, ledger, cash book, trial balance, bank reconciliation, depreciation, and financial statements with adjustments." },
+          { label: "Partnership and companies", classes: "Class 12", text: "Partnership accounts (admission, retirement and death of a partner, dissolution), company accounts (shares and debentures), ratio analysis and the cash flow statement." },
+          { label: "Degree accounting", classes: "B.Com", text: "Financial, corporate and cost accounting, as your university's syllabus sets them." },
+        ],
+      },
+      {
+        heading: "The golden rules, made simple",
+        paragraphs: [
+          "Every transaction has two sides, a debit and a credit, of the same amount. That is the whole idea of double entry. Students learn it either with the three golden rules below or with the modern rules based on the accounting equation (assets = liabilities + capital). Both give the same entries.",
+        ],
+        list: [
+          "Personal accounts: debit the receiver, credit the giver.",
+          "Real accounts: debit what comes in, credit what goes out.",
+          "Nominal accounts: debit all expenses and losses, credit all incomes and gains.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in accounts",
+        mistakes: [
+          { label: "Debit and credit swapped", text: "Usually from guessing. First ask which accounts are involved and what kind they are; the rule then gives the side." },
+          { label: "Adjustments used only once", text: "In final accounts, every adjustment goes in two places. Outstanding salary is added to salary in the profit and loss account and shown as a liability in the balance sheet." },
+          { label: "No working notes", text: "When the final figure is wrong, the working notes still earn step marks. Without them, the whole answer is lost." },
+          { label: "Ledgers balanced carelessly", text: "Balance c/d and b/d on the right sides, with dates. The format carries marks." },
+          { label: "The wrong ratio in partnership", text: "Mixing up the sacrificing and gaining ratios sends goodwill to the wrong partners." },
+        ],
+        tip: "when a trial balance doesn't tally, halve the difference and look for that amount. It is often a figure posted on the wrong side.",
+      },
+      {
+        heading: "How accounts classes are taught",
+        paragraphs: [
+          "Tutors teach each idea with a short example, then set similar questions straight away, each a little harder. Formats (journal, ledger, final accounts) are drawn neatly from the start, because presentation carries marks. Before exams, students work through full papers against the clock.",
+        ],
+      },
+      PLANS_SECTION,
+    ],
+    faqs: [
+      {
+        q: "My child chose commerce without maths. Is accountancy hard?",
+        a: "Accountancy needs arithmetic, not advanced maths: adding, subtracting, percentages and ratios. What it needs most is regular practice, which is what tuition gives.",
+      },
+      {
+        q: "Do you teach Karnataka PUC accountancy?",
+        a: "Yes, for 1st and 2nd PUC, as well as CBSE and ISC. Tell us the board on the enquiry form, and we look for a tutor who teaches it.",
+      },
+      {
+        q: "Can my child take accounts, economics and business studies together?",
+        a: "Yes. You can ask for all three on the [enquiry form](/parent-enquiry). Where one tutor teaches more than one of them, we tell you.",
+      },
+    ],
+    related: ["/economics-tuition-bangalore", "/business-studies-tuition-bangalore", "/class-12-tuition-bangalore", "/karnataka-state-board-tuition-bangalore"],
+    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Accounts Tuition", path: "/accounts-tuition-bangalore" }],
+    service: { serviceType: "Accountancy tuition", audience: "Students in Class 11, Class 12 and B.Com", feeClass: "11" },
+  },
+  {
+    path: "/economics-tuition-bangalore",
+    kind: "subject",
+    linkLabel: "Economics Tuition",
+    title: "Economics Tuition in Bangalore | Class 11, 12 & Degree",
+    description: `Economics tuition in Bangalore for Class 11 and 12 (CBSE, ISC and PUC) and degree students: micro, macro, statistics and the Indian economy. Home or online, from ${FEES.class11} a month.`,
+    eyebrow: "Commerce tuition",
+    h1: "Economics Tuition in Bangalore",
+    updated: "2026-12-22",
+    intro: [
+      "Economics explains prices, jobs, budgets and the news, and it asks students to think in graphs and numbers as well as words. Our economics tutors teach one-to-one at home or online, for Class 11 and 12 on CBSE, ISC and the Karnataka PUC board, and for degree students.",
+      "Students often follow the ideas in class and still lose marks in the exam, because the answer needs the right diagram, the right term and a clear chain of reasons. That is what the tutor practises.",
+    ],
+    glance: [
+      { label: "Classes", value: "11, 12 and degree" },
+      { label: "Boards", value: "CBSE, ISC, Karnataka PUC" },
+      ...glanceFees(FEES.class11),
+      { label: "Degree tuition from", value: `${FEES.degree} a month` },
+      MODE_FACT,
+    ],
+    sections: [
+      {
+        heading: "What economics tuition covers",
+        stages: [
+          { label: "Statistics", classes: "Class 11", text: "Collecting and presenting data, mean, median and mode, correlation and index numbers." },
+          { label: "Microeconomics", classes: "Class 11", text: "Consumer behaviour, demand and elasticity, production and costs, supply, and how prices are set in a market." },
+          { label: "Macroeconomics", classes: "Class 12", text: "National income, money and banking, aggregate demand, the government budget and the balance of payments." },
+          { label: "Indian economic development", classes: "Class 12", text: "India's economy since 1947, the 1991 reforms, poverty, human capital, employment, the rural economy and the environment." },
+        ],
+      },
+      {
+        heading: "Change in demand, or change in quantity demanded?",
+        paragraphs: [
+          "It is the most common mix-up in Class 11, so here it is in two lines. When a good's own price changes, people buy more or less of it: that is a change in quantity demanded, a movement along the same demand curve. When anything else changes, such as income, the price of a related good or tastes, the whole curve shifts: that is a change in demand.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in economics",
+        mistakes: [
+          { label: "Diagrams without labels", text: "Every graph needs labelled axes, named curves and the equilibrium point marked." },
+          { label: "Double counting in national income", text: "Counting intermediate goods as well as final goods. The value added method avoids it." },
+          { label: "Numericals without steps", text: "Statistics and national income sums carry step marks. Write the formula, then the values, then the answer." },
+          { label: "Statements without reasons", text: "\"Price rises\" is a statement. An economics answer needs \"because\" and \"therefore\"." },
+          { label: "Loose definitions", text: "\"Marginal\" means one more unit. Leave the word out, and the definition means something else." },
+        ],
+        tip: "once a week, ask your child to explain a news headline with the chapter they are on: a petrol price rise, a budget announcement, a change in the repo rate. It makes the chapter real and the answers sharper.",
+      },
+      {
+        heading: "How economics classes are taught",
+        paragraphs: [
+          "Every idea comes with a diagram and an everyday example. Numericals are practised step by step, and long answers are written to the length the marks ask for. Before exams, the tutor works through full papers, case-based questions included.",
+        ],
+      },
+      PLANS_SECTION,
+    ],
+    faqs: [
+      {
+        q: "Is economics hard without maths?",
+        a: "No. Class 11 and 12 economics needs basic arithmetic, percentages and simple graphs. Statistics has some formulas, and they are practised step by step.",
+      },
+      {
+        q: "Do you teach economics for Class 9 and 10?",
+        a: "In Classes 9 and 10, economics is part of social science. See [social science tuition](/social-science-tuition-bangalore).",
+      },
+      {
+        q: "Do you teach economics for degree courses?",
+        a: `Yes. Economics is one of the subjects you can choose for degree courses on the [enquiry form](/parent-enquiry). Degree tuition starts from ${FEES.degree} a month.`,
+      },
+    ],
+    related: ["/accounts-tuition-bangalore", "/business-studies-tuition-bangalore", "/class-12-tuition-bangalore", "/social-science-tuition-bangalore"],
+    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Economics Tuition", path: "/economics-tuition-bangalore" }],
+    service: { serviceType: "Economics tuition", audience: "Students in Class 11, Class 12 and degree courses", feeClass: "11" },
+  },
+  {
+    path: "/business-studies-tuition-bangalore",
+    kind: "subject",
+    linkLabel: "Business Studies Tuition",
+    title: "Business Studies Tuition in Bangalore | Class 11 & 12",
+    description: `Business studies tuition in Bangalore for Class 11 and 12 (CBSE, ISC and PUC): management, marketing, finance and case-study answers. Home or online, from ${FEES.class11} a month.`,
+    eyebrow: "Commerce tuition",
+    h1: "Business Studies Tuition in Bangalore",
+    updated: "2026-12-22",
+    intro: [
+      "Business studies is the theory paper of commerce: how businesses are set up, managed, financed and run. It looks easy to read, but the exam asks students to apply each idea to a case, and that is where marks are lost. Our tutors teach business studies one-to-one at home or online, for Class 11 and 12 on CBSE, ISC and the Karnataka PUC board.",
+      "The tutor teaches each idea with a real example, then practises the case studies and long answers the board asks for.",
+    ],
+    glance: [
+      { label: "Classes", value: "11 and 12" },
+      { label: "Boards", value: "CBSE, ISC, Karnataka PUC" },
+      ...glanceFees(FEES.class11),
+      MODE_FACT,
+    ],
+    sections: [
+      {
+        heading: "What business studies tuition covers",
+        stages: [
+          { label: "How businesses work", classes: "Class 11", text: "Forms of business (sole proprietor, partnership, company, cooperative), public and private enterprises, business services, e-business, social responsibility, sources of finance, small business and trade." },
+          { label: "Management", classes: "Class 12", text: "The nature and principles of management (Fayol and Taylor), the business environment, planning, organising, staffing, directing and controlling." },
+          { label: "Finance and marketing", classes: "Class 12", text: "Financial management, financial markets (the stock exchange and SEBI), marketing and consumer protection." },
+        ],
+      },
+      {
+        heading: "How to answer a case study",
+        list: [
+          "Read the question first, so you know which idea to look for.",
+          "Find the lines in the case that point to it, and quote them.",
+          "Name the idea clearly, for example: \"This is the principle of unity of command.\"",
+          "Explain it in a line or two, and answer exactly what was asked, such as two features or one value.",
+        ],
+      },
+      {
+        heading: "Where students usually lose marks in business studies",
+        mistakes: [
+          { label: "Points without explanation", text: "A heading alone earns little. Each point needs a line or two that explains it." },
+          { label: "Look-alike ideas", text: "Unity of command and unity of direction, formal and informal organisation, planning and controlling. A side-by-side table settles them." },
+          { label: "Not quoting the case", text: "In case studies, marks often go to the lines from the case that show the idea." },
+          { label: "Long answers that are too short", text: "A long answer needs enough points to match its marks, each with its explanation." },
+        ],
+        tip: "make a one-page chart for each chapter: the idea, its features, and one example from a business your child knows, like the kirana shop down the road or a delivery app. Revising from charts is much faster than from the book.",
+      },
+      {
+        heading: "How business studies classes are taught",
+        paragraphs: [
+          "Tutors teach each chapter with examples from businesses students know. Answers are written to the marks, with headings and a line of explanation under each, and case studies are practised every week. Before the board exam, the tutor works through full papers against the clock.",
+        ],
+      },
+      PLANS_SECTION,
+    ],
+    faqs: [
+      {
+        q: "Is business studies a scoring subject?",
+        a: "It can be, when answers are written the way the board marks them: clear points, the right terms, and ideas applied to the case. That is what tuition practises.",
+      },
+      {
+        q: "Can my child take business studies with accounts and economics?",
+        a: "Yes. You can ask for all three on the [enquiry form](/parent-enquiry). Where one tutor teaches more than one of them, we tell you.",
+      },
+      {
+        q: "Do you teach business studies for PUC?",
+        a: "Yes, for 1st and 2nd PUC on the Karnataka board, as well as CBSE and ISC.",
+      },
+    ],
+    related: ["/accounts-tuition-bangalore", "/economics-tuition-bangalore", "/class-12-tuition-bangalore", "/karnataka-state-board-tuition-bangalore"],
+    crumbs: [HOME_CRUMB, SERVICES_CRUMB, { name: "Business Studies Tuition", path: "/business-studies-tuition-bangalore" }],
+    service: { serviceType: "Business studies tuition", audience: "Students in Class 11 and Class 12", feeClass: "11" },
   },
 ];
 
@@ -1081,7 +1643,7 @@ const hubPages = [
           rows: [...CLASS_GROUPS, ["Degree courses", ["Degree Courses"]]].map(([name, grades]) => [name, fromFee(grades, "CBSE", false), fromFee(grades, "CBSE", true)]),
         },
       },
-      { heading: "Subjects", paragraphs: ["Tutors are available for school and college subjects, from maths and the sciences to languages, commerce and computer science. The most requested have their own pages:"], links: ALL_SUBJECTS },
+      { heading: "Subjects", paragraphs: ["Tutors are available for school and college subjects, from maths and the sciences to languages, commerce and computer science. These have their own pages:"], links: ALL_SUBJECTS },
       {
         heading: "Classes and boards",
         paragraphs: ["We cover every class from 1 to 12 and degree courses. Each board has its own page with the pattern of its exam paper, dates and fees."],

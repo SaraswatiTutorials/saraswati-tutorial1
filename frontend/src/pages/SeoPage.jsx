@@ -1,8 +1,9 @@
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Mail, MessageCircle, Phone } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Lightbulb, Mail, MessageCircle, Phone } from "lucide-react";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import StemPage, { STEM_LOOKS } from "../components/subjects/StemPage";
+import { SUBJECT_PHOTOS } from "../components/subjects/photos";
 import Seo from "../components/seo/Seo";
 import RichText, { plainText } from "../components/seo/RichText";
 import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
@@ -12,7 +13,8 @@ import { trackEvent } from "../utils/analytics";
 
 // One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
 // at build time, so search engines and AI crawlers read it without running JavaScript. The Maths, Physics and Chemistry pages
-// have their own layout (components/subjects/StemPage.jsx).
+// have their own layout (components/subjects/StemPage.jsx). The other subject pages add a photo (components/subjects/photos.js),
+// and their sections can have stages (class by class), mistakes (where marks are lost) and a tip from our tutors.
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const formatDate = (iso) => {
@@ -144,6 +146,33 @@ function ContentSection({ section }) {
           ))}
         </ul>
       )}
+      {section.stages && (
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+          {section.stages.map((stage) => (
+            <li key={stage.label} className="rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-slate-700/60 dark:bg-slate-900/60">
+              <h3 className="text-base font-black text-slate-950 dark:text-white">{stage.label}</h3>
+              {stage.classes && <p className="mt-1 text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">{stage.classes}</p>}
+              <p className="mt-3 text-[14.5px] leading-relaxed text-slate-600 dark:text-slate-300"><RichText text={stage.text} /></p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {section.mistakes && (
+        <ul className="mt-6 space-y-3">
+          {section.mistakes.map(({ label, text }) => (
+            <li key={label} className="flex gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 text-[15px] leading-relaxed text-slate-700 dark:border-amber-400/20 dark:bg-amber-400/[0.06] dark:text-slate-300">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <span><b className="font-black text-slate-950 dark:text-white">{label}.</b> <RichText text={text} /></span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {section.tip && (
+        <aside className="mt-6 flex gap-3 rounded-2xl bg-blue-600/[0.07] p-5 text-[15px] leading-relaxed text-slate-700 dark:bg-blue-400/10 dark:text-slate-200">
+          <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          <p><b className="font-black text-slate-950 dark:text-white">A tip from our tutors:</b> <RichText text={section.tip} /></p>
+        </aside>
+      )}
       {section.table && <Table table={section.table} label={section.heading} />}
       {section.links && <LinkCards paths={section.links} />}
     </section>
@@ -229,6 +258,7 @@ export default function SeoPage() {
   const page = SEO_PAGES[pathname.replace(/\/+$/, "") || "/"];
   if (!page) return null;
   if (STEM_LOOKS[page.path]) return <StemPage page={page} schema={pageSchema(page)} updated={formatDate(page.updated || CONTENT_UPDATED)} />;
+  const photo = SUBJECT_PHOTOS[page.path];
 
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#eff6ff,transparent_50%),radial-gradient(ellipse_at_bottom,#f5f3ff,transparent_50%),linear-gradient(to_bottom,#f8fafc,#f1f5f9)] font-sans text-slate-900 selection:bg-blue-600 selection:text-white dark:bg-none dark:bg-slate-950 dark:text-slate-100">
@@ -239,39 +269,57 @@ export default function SeoPage() {
         {/* It runs up behind the navbar, like the tops of the other pages */}
         <section className="relative -mt-[118px] overflow-hidden bg-[#030d22] pb-14 pt-[174px] text-white md:pb-20 md:pt-[198px]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,#1e3a8a30,transparent_50%),radial-gradient(circle_at_70%_60%,#3b82f615,transparent_50%)]" aria-hidden="true" />
-          <div className="relative z-10 mx-auto max-w-7xl px-6">
-            <Breadcrumbs crumbs={page.crumbs} />
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-blue-300">
-              {page.eyebrow}
-            </p>
-            <h1 className="max-w-4xl text-3xl font-black tracking-tight md:text-5xl lg:leading-tight">{page.h1}</h1>
-            <div className="mt-6 max-w-3xl space-y-4 border-l-2 border-blue-500/20 pl-6">
-              {page.intro.map((text, index) => (
-                <p key={index} className="text-base leading-relaxed text-slate-300 md:text-lg">
-                  <RichText text={text} linkClassName="font-bold text-blue-300 underline-offset-4 hover:underline" />
-                </p>
-              ))}
+          <div className={`relative z-10 mx-auto max-w-7xl px-6${photo ? " lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:gap-14 xl:grid-cols-[minmax(0,1fr)_470px]" : ""}`}>
+            <div>
+              <Breadcrumbs crumbs={page.crumbs} />
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-blue-300">
+                {page.eyebrow}
+              </p>
+              <h1 className="max-w-4xl text-3xl font-black tracking-tight md:text-5xl lg:leading-tight">{page.h1}</h1>
+              <div className="mt-6 max-w-3xl space-y-4 border-l-2 border-blue-500/20 pl-6">
+                {page.intro.map((text, index) => (
+                  <p key={index} className="text-base leading-relaxed text-slate-300 md:text-lg">
+                    <RichText text={text} linkClassName="font-bold text-blue-300 underline-offset-4 hover:underline" />
+                  </p>
+                ))}
+              </div>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Link
+                  to="/parent-enquiry"
+                  onClick={() => trackEvent("book_demo")}
+                  className="group inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-7 py-4 font-black text-white shadow-xl shadow-blue-900/40 transition hover:bg-blue-500"
+                >
+                  Book a Demo Class
+                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
+                </Link>
+                <a
+                  href={CONTACT.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent("whatsapp_click")}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 py-4 font-black text-white transition hover:bg-white/10"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  WhatsApp {CONTACT.phones[0].label}
+                </a>
+              </div>
             </div>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link
-                to="/parent-enquiry"
-                onClick={() => trackEvent("book_demo")}
-                className="group inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-7 py-4 font-black text-white shadow-xl shadow-blue-900/40 transition hover:bg-blue-500"
-              >
-                Book a Demo Class
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
-              </Link>
-              <a
-                href={CONTACT.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent("whatsapp_click")}
-                className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 py-4 font-black text-white transition hover:bg-white/10"
-              >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                WhatsApp {CONTACT.phones[0].label}
-              </a>
-            </div>
+            {photo && (
+              <figure className="mt-10 lg:mt-0">
+                <img
+                  src={photo.src}
+                  srcSet={photo.srcSet}
+                  sizes="(min-width: 1280px) 470px, (min-width: 1024px) 420px, calc(100vw - 48px)"
+                  width={photo.width}
+                  height={photo.height}
+                  alt={photo.alt}
+                  decoding="async"
+                  fetchpriority="high"
+                  className="aspect-[4/3] w-full rounded-[1.75rem] border border-white/10 object-cover shadow-2xl shadow-black/40"
+                />
+                <figcaption className="mt-3 text-[13px] leading-relaxed text-slate-400">{photo.caption}</figcaption>
+              </figure>
+            )}
           </div>
         </section>
 
