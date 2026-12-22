@@ -1,7 +1,7 @@
 // The moving parts of the Maths and Physics pages: a 3D wave surface and an atom drawn on a
-// canvas for the top of each page, and two small labs to play with (a parabola with sliders, and
-// a pendulum that swings at its real speed). The canvases stop when off screen, and stay still
-// for people who ask for less motion.
+// canvas for the top of each page, and small labs to play with (a parabola with sliders, mental
+// maths tricks, and a pendulum that swings at its real speed). The canvases stop when off screen,
+// and stay still for people who ask for less motion.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 const lessMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -289,6 +289,110 @@ export function PendulumLab() {
           <div><dt>Gravity (g)</dt><dd>{place.g} m/s²</dd></div>
         </dl>
         <p className="sx-verdict">Longer string or weaker gravity: a slower swing</p>
+      </div>
+    </div>
+  );
+}
+
+// ---- Maths: three mental maths tricks, worked step by step -----------------------------------
+
+const comma = (n) => n.toLocaleString("en-IN");
+const TRICKS = [
+  {
+    id: "five", tab: "Square a number ending in 5", rule: "(a5)² = a × (a + 1), then 25",
+    min: 15, max: 195, step: 10, start: 75,
+    work(n) {
+      const a = (n - 5) / 10, front = a * (a + 1);
+      return {
+        question: `${n}²`,
+        lines: [`Cover the 5. You are left with ${a}`, `Multiply it by the next number: ${a} × ${a + 1} = ${comma(front)}`, `Write 25 after it`],
+        answer: comma(n * n),
+        check: `${n} × ${n} = ${comma(n * n)}`,
+        verdict: "Works for every number that ends in 5",
+      };
+    },
+  },
+  {
+    id: "eleven", tab: "Multiply by 11", rule: "ab × 11 = a, (a + b), b",
+    min: 12, max: 99, step: 1, start: 47,
+    work(n) {
+      const a = Math.floor(n / 10), b = n % 10, s = a + b;
+      return {
+        question: `${n} × 11`,
+        lines: [`Pull the digits apart: ${a} _ ${b}`, `Add them: ${a} + ${b} = ${s}`, s < 10 ? `Put ${s} in the gap` : `Put ${s - 10} in the gap and carry 1 to the ${a}, making it ${a + 1}`],
+        answer: comma(n * 11),
+        check: `${n} × 11 = ${comma(n * 11)}`,
+        verdict: s < 10 ? "No carry needed this time" : "With a carry, when the two digits add up to 10 or more",
+      };
+    },
+  },
+  {
+    id: "nine", tab: "Divisible by 3 or 9?", rule: "Add the digits: if the sum divides, so does the number",
+    min: 0, max: 0, step: 1, start: 48735,
+    work(n) {
+      const lines = [];
+      let x = n;
+      while (x >= 10) {
+        const digits = String(x).split("").map(Number), sum = digits.reduce((p, q) => p + q, 0);
+        lines.push(`${lines.length ? "Again" : "Add the digits"}: ${digits.join(" + ")} = ${sum}`);
+        x = sum;
+      }
+      const by9 = n % 9 === 0, by3 = n % 3 === 0;
+      lines.push(by9 ? `The digits end at 9, so ${comma(n)} divides by 9 (and by 3)` : by3 ? `The digits end at ${x}: it divides by 3 but not 9, so ${comma(n)} does the same` : `The digits end at ${x}, which does not divide by 3, so neither does ${comma(n)}`);
+      return {
+        question: `${comma(n)} ÷ ${by9 ? 9 : 3}?`,
+        lines,
+        answer: by9 ? comma(n / 9) : by3 ? comma(n / 3) : `remainder ${n % 3}`,
+        check: by9 ? `${comma(n)} ÷ 9 = ${comma(n / 9)}` : by3 ? `${comma(n)} ÷ 3 = ${comma(n / 3)}` : `${comma(n)} = 3 × ${comma(Math.floor(n / 3))} + ${n % 3}`,
+        verdict: by9 ? "Divisible by 9 and by 3" : by3 ? "Divisible by 3, not by 9" : "Not divisible by 3",
+      };
+    },
+  },
+];
+
+export function TricksLab() {
+  const [which, setWhich] = useState(0);
+  const [values, setValues] = useState(() => TRICKS.map((t) => t.start));
+  const trick = TRICKS[which], n = values[which];
+  const work = trick.work(n);
+  const set = (v) => setValues((old) => old.map((x, i) => (i === which ? v : x)));
+  // A new five-digit number; often one made to divide by 9, so all three outcomes turn up
+  const shuffle = () => {
+    let v = 10000 + Math.floor(Math.random() * 89990);
+    if (Math.random() < 0.4) v -= v % 9;
+    set(v === n ? v + 9 : v);
+  };
+
+  return (
+    <div className="sx-lab-box">
+      <div className="sx-lab-graph sx-trick" aria-hidden="true" key={`${trick.id}-${n}`}>
+        <p className="sx-trick-q">{work.question}</p>
+        <ol className="sx-trick-steps">
+          {work.lines.map((line, i) => <li key={i} style={{ "--sd": `${0.15 + i * 0.35}s` }}><b>{i + 1}</b>{line}</li>)}
+        </ol>
+        <p className="sx-trick-a" style={{ "--sd": `${0.2 + work.lines.length * 0.35}s` }}><span>=</span> {work.answer}</p>
+      </div>
+      <div className="sx-lab-controls">
+        <p className="sx-equation is-rule">{trick.rule}</p>
+        <div className="sx-places is-tricks" role="group" aria-label="Pick a trick">
+          {TRICKS.map((t, i) => (
+            <button key={t.id} type="button" aria-pressed={i === which} className={i === which ? "is-on" : ""} onClick={() => setWhich(i)}>{t.tab}</button>
+          ))}
+        </div>
+        {trick.max ? (
+          <Slider label="Pick the number" value={n} min={trick.min} max={trick.max} step={trick.step} onChange={set} show={(v) => String(v)} />
+        ) : (
+          <button type="button" className="sx-shuffle" onClick={shuffle}>Try another number</button>
+        )}
+        <ol className="sx-sr-steps" aria-live="polite">
+          {work.lines.map((line) => <li key={line}>{line}</li>)}
+        </ol>
+        <dl className="sx-readout" aria-live="polite">
+          <div><dt>Question</dt><dd>{work.question}</dd></div>
+          <div><dt>Answer</dt><dd>{work.answer}</dd></div>
+          <div><dt>Checked</dt><dd>✓ {work.check}</dd></div>
+        </dl>
+        <p className="sx-verdict">{work.verdict}</p>
       </div>
     </div>
   );
