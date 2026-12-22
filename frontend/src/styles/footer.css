@@ -15,6 +15,9 @@
 .sf-name { display: flex; align-items: center; gap: 12px; }
 .sf-logo { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
 .sf-logo-img { width: 40px; height: 40px; object-fit: contain; }
+/* The dark logo is a full square picture: it fills the tile, with no white frame round it */
+.dark .sf-logo { overflow: hidden; background: #121420; box-shadow: 0 0 0 1px rgba(160, 180, 220, 0.2), 0 6px 16px rgba(0, 0, 0, 0.3); }
+.dark .sf-logo .sf-logo-img { width: 100%; height: 100%; object-fit: cover; }
 .sf-name b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--sf-ink); }
 .sf-name small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--sf-blue); }
 .sf-brand > p { max-width: 400px; margin: 16px 0 0; font-size: 14px; line-height: 1.7; }
