@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
+import "../../styles/header.css";
 
 const onPage = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
 
@@ -34,9 +35,9 @@ function Foot({ foot, onPick }) {
     : <a href={foot.href} onClick={onPick} className="desk-menu-foot">{foot.label}</a>;
 }
 
-// id: for the button and its list. wide: the list in two columns. active and underline:
-// the home pages mark the section being read.
-export function NavDropdown({ id, label, links, foot, wide = false, active = false, underline = null }) {
+// id: for the button and its list. wide: the list in two columns. active: the home pages mark
+// the section being read.
+export function NavDropdown({ id, label, links, foot, wide = false, active = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef(null);
   const closeTimer = useRef(null);
@@ -84,13 +85,10 @@ export function NavDropdown({ id, label, links, foot, wide = false, active = fal
         onClick={(event) => setIsOpen((open) => (event.detail > 0 && window.matchMedia("(hover: hover)").matches ? true : !open))}
         aria-expanded={isOpen}
         aria-controls={id}
-        className={`relative flex shrink-0 cursor-pointer items-center gap-0 min-[85rem]:gap-0.5 min-[90rem]:gap-1 whitespace-nowrap py-1.5 font-bold transition duration-300 ${
-          isActive ? "font-extrabold text-blue-600 dark:text-blue-400" : "text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
-        }`}
+        className={`sh-link${isActive ? " is-active" : ""}${isOpen ? " is-open" : ""}`}
       >
         <span>{label}</span>
-        <ChevronDown className={`h-3 w-3 min-[90rem]:h-3.5 min-[90rem]:w-3.5 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-        {isActive && underline}
+        <ChevronDown className="sh-link-caret" aria-hidden="true" />
       </button>
 
       {isOpen && (
@@ -110,14 +108,9 @@ export function NavMobileMenu({ label, links, foot, onPick }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <div className="flex flex-col">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-expanded={isOpen}
-        className="flex items-center justify-between py-2 text-left font-bold text-slate-800 dark:text-slate-100"
-      >
+      <button type="button" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen} className="sh-row">
         <span>{label}</span>
-        <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 dark:text-slate-400 ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown className="sh-row-caret" aria-hidden="true" />
       </button>
       {isOpen && (
         <div className="desk desk-menu my-2 p-2 animate-fadeIn" data-own-colors>

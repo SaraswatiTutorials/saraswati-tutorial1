@@ -8,7 +8,7 @@ import { AREAS, ANY_AREA, CLASSES, DEGREE, NUMBERS, classLabel, subjectsFor } fr
 import { feeFrom, rupees } from "../../seo/fees";
 import { trackEvent } from "../../utils/analytics";
 import { carryToForm } from "./carry";
-import { Chappals, Kolam, Plant, Toran } from "./art";
+import { Chappals, Plant, SchoolBag } from "./art";
 import lesson from "../../assets/home/lesson-960.webp";
 import lessonSmall from "../../assets/home/lesson-560.webp";
 
@@ -110,7 +110,7 @@ export default function FrontDoor({ want, change }) {
 
           <div className={`hm-scene is-${door}`} ref={scene}>
             <div className="hm-frame">
-              <Toran />
+              <div className="hm-fanlight" aria-hidden="true"><i /><i /><i /><i /><i /></div>
               <div className="hm-way">
                 <img src={lesson} srcSet={`${lessonSmall} 560w, ${lesson} 960w`} sizes="(min-width: 1000px) 470px, 60vw" width="960" height="960" alt="A home tutor and a student working through a maths book at the study table" />
                 <Leaf side="left" />
@@ -120,16 +120,18 @@ export default function FrontDoor({ want, change }) {
                 {door === "open" && (
                   <>
                     <p className="hm-note-for">{klass} {subject} in {want.area}</p>
-                    <p><b>From {rupees(feeFrom(want.klass))} a month</b> at home, or {rupees(feeFrom(want.klass, "CBSE", true))} online. <span>CBSE, ICSE and State Board.</span></p>
-                    <Link to="/parent-enquiry" className="hm-button is-blue" onClick={() => { carryToForm({ ...want, picked: true }); trackEvent("book_demo"); }}>Book a free demo <ArrowRight aria-hidden="true" /></Link>
-                    <a href="#plans">See the three plans</a>
+                    <p><b>From {rupees(feeFrom(want.klass))} a month</b> at home, {rupees(feeFrom(want.klass, "CBSE", true))} online</p>
+                    <div className="hm-note-go">
+                      <Link to="/parent-enquiry" className="hm-button is-blue" onClick={() => { carryToForm({ ...want, picked: true }); trackEvent("book_demo"); }}>Book a free demo <ArrowRight aria-hidden="true" /></Link>
+                      <a href="#plans">See plans</a>
+                    </div>
                   </>
                 )}
               </div>
               <div className="hm-threshold" aria-hidden="true">
-                <Kolam />
                 <span className="hm-mat">Welcome</span>
                 <Chappals />
+                <SchoolBag />
               </div>
             </div>
             <div className="hm-side">

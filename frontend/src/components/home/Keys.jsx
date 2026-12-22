@@ -1,7 +1,7 @@
 // Plans and fees: the lift's buttons pick the class, and the three plans hang as keys with the
 // monthly fee on each, from the same fee engine as the enquiry form.
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Star } from "lucide-react";
 import Led from "../contact/Led";
 import { BOARDS, CLASSES, DEGREE, PLAN_KEYS, classLabel } from "../../seo/home";
 import { rupees } from "../../seo/fees";
@@ -72,21 +72,21 @@ export default function Keys({ want, change }) {
               <li key={plan.id} className={`is-${plan.metal} ${plan.fee ? "" : "is-away"}`}>
                 <Key metal={plan.metal} />
                 <div className="hm-tag">
-                  {plan.badge && <p className="hm-badge">{plan.badge}</p>}
+                  {plan.badge && <p className="hm-badge"><Star aria-hidden="true" />{plan.badge}</p>}
                   <h3>{plan.name}</h3>
                   {plan.fee ? (
                     <>
                       <p className="hm-fee"><small>from</small> <b>{rupees(plan.fee)}</b> <small>a month</small></p>
                       <ul>
-                        <li>Tutor with {plan.years} of experience</li>
-                        {plan.list.map((line) => <li key={line}>{line}</li>)}
+                        <li><Check aria-hidden="true" />Tutor with {plan.years} of experience</li>
+                        {plan.list.map((line) => <li key={line}><Check aria-hidden="true" />{line}</li>)}
                       </ul>
                       <Link
                         to="/parent-enquiry"
                         className="hm-button"
                         aria-label={`Choose the ${plan.name} plan`}
                         onClick={() => { carryToForm(want, plan.id); trackEvent("choose_plan", plan.id); trackEvent("book_demo", plan.id); }}
-                      >Choose this plan</Link>
+                      >Choose this plan <ArrowRight aria-hidden="true" /></Link>
                     </>
                   ) : <p className="hm-none">{plan.none}</p>}
                 </div>

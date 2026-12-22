@@ -73,7 +73,7 @@ export const GATE_RULES = [
   "Signed a tutor agreement with us",
 ];
 
-// One letterbox for each subject. to: the subject's own page, or the list of all subjects.
+// One card for each subject. to: the subject's own page, or the list of all subjects.
 export const SUBJECTS = [
   { name: "Maths", text: "Algebra, geometry, calculus", to: "/maths-home-tuition-bangalore" },
   { name: "Physics", text: "Motion, light, electricity", to: "/physics-home-tuition-bangalore" },

@@ -1,47 +1,32 @@
-// The drawings on the home page: what stands around an Indian front door, and the three keys.
+// The drawings on the home page: what stands around a front door, and the three keys.
 
-// A toran: mango leaves and marigolds on a string, hung over the door
-const LEAVES = Array.from({ length: 17 }, (_, n) => 14 + n * 24.5);
-export function Toran() {
+// A school bag, left by the door after school
+export function SchoolBag() {
   return (
-    <svg className="hm-toran" viewBox="0 0 420 84" aria-hidden="true">
-      <path d="M0 9Q210 17 420 9" className="hm-string" />
-      {LEAVES.map((x, n) => {
-        const top = 9 + Math.sin((n / 16) * Math.PI) * 4;
-        const long = n % 2 ? 44 : 58;
-        return (
-          <g key={x} transform={`translate(${x} ${top})`}>
-            <path d={`M0 0C-9 ${long * 0.34} -8 ${long * 0.7} 0 ${long}C8 ${long * 0.7} 9 ${long * 0.34} 0 0Z`} className={n % 2 ? "hm-leaf-b" : "hm-leaf-a"} />
-            <path d={`M0 4V${long - 7}`} className="hm-vein" />
-          </g>
-        );
-      })}
-      {LEAVES.map((x, n) => (
-        <g key={x} transform={`translate(${x + (n < 16 ? 12.2 : 0)} ${10 + Math.sin((n / 16) * Math.PI) * 4})`} className={n % 2 ? "hm-gold" : "hm-orange"}>
-          {n < 16 && <><circle r="10.5" /><circle r="8" className="hm-petals" /><circle r="4.4" className="hm-heart" /></>}
-        </g>
-      ))}
+    <svg className="hm-bag" viewBox="0 0 80 98" aria-hidden="true">
+      <ellipse cx="40" cy="92" rx="33" ry="4.5" className="hm-bag-shade" />
+      <path d="M29 16Q29 4 40 4Q51 4 51 16" className="hm-bag-handle" />
+      <rect x="9" y="13" width="62" height="78" rx="17" className="hm-bag-body" />
+      <path d="M9 33Q9 13 29 13H51Q71 13 71 33V38H9Z" className="hm-bag-flap" />
+      <path d="M13 38H67" className="hm-bag-zip" />
+      <rect x="19" y="52" width="42" height="31" rx="9" className="hm-bag-pocket" />
+      <path d="M24 60H56" className="hm-bag-zip" />
+      <rect x="50" y="58" width="5" height="10" rx="2" className="hm-bag-pull" />
     </svg>
   );
 }
 
-// A kolam: the white rice-flour drawing on the floor, made fresh every morning
-const around = (points, radius) => Array.from({ length: points + 1 }, (_, n) => {
-  const angle = (n / points) * Math.PI * 2;
-  const r = radius(angle);
-  return `${n ? "L" : "M"}${(Math.cos(angle) * r).toFixed(1)} ${(Math.sin(angle) * r).toFixed(1)}`;
-}).join("");
-const PETALS = around(240, (a) => 46 + 22 * Math.cos(8 * a));
-const LOOPS = around(320, (a) => 78 + 12 * Math.cos(16 * a));
-const STAR = around(240, (a) => 46 - 22 * Math.cos(8 * a));
-export function Kolam() {
+// A fountain pen, left on the visitors' register
+export function Pen() {
   return (
-    <svg className="hm-kolam" viewBox="-100 -100 200 200">
-      <path d={LOOPS} pathLength="1" />
-      <path d={PETALS} pathLength="1" />
-      <path d={STAR} pathLength="1" />
-      {Array.from({ length: 16 }, (_, n) => <circle key={n} cx={Math.cos((n / 16) * Math.PI * 2) * 96} cy={Math.sin((n / 16) * Math.PI * 2) * 96} r="2.6" />)}
-      <circle r="9" /><circle r="17" className="is-ring" />
+    <svg className="hm-pen" viewBox="0 0 160 20" aria-hidden="true">
+      <path d="M20 4L5 10L20 16Z" className="hm-pen-cone" />
+      <path d="M8 8.4L0 10L8 11.6Z" className="hm-pen-tip" />
+      <rect x="19" y="3" width="118" height="14" rx="7" className="hm-pen-body" />
+      <rect x="90" y="3" width="6" height="14" className="hm-pen-gold" />
+      <rect x="132" y="3" width="14" height="14" rx="7" className="hm-pen-end" />
+      <rect x="102" y="0" width="36" height="4.5" rx="2.2" className="hm-pen-gold" />
+      <rect x="25" y="5.5" width="60" height="2.4" rx="1.2" className="hm-pen-shine" />
     </svg>
   );
 }

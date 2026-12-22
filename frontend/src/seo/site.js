@@ -16,6 +16,12 @@ export const CONTACT = {
   whatsapp: "https://wa.me/918904457689",
 };
 
+// Each city's support line, in the navbar and the footer
+export const SUPPORT_CONTACT = {
+  Bangalore: { phones: CONTACT.phones, email: CONTACT.email, whatsapp: CONTACT.whatsapp },
+  Mumbai: { phones: [CONTACT.phones[1]], email: "services@saraswatitutorial.com", whatsapp: "https://wa.me/919041157689" },
+};
+
 // Facts that come from the product itself (enquiry form, fee engine, plans).
 export const OFFER = {
   classes: "Classes 1 to 12 and degree courses",

@@ -1,107 +1,129 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Phone, Mail } from "lucide-react";
+import { ArrowRight, ArrowUp, Mail, MessageCircle, Phone } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { FOOTER_AREA_LINKS, FOOTER_SERVICE_LINKS } from "../seo/routes";
+import { SUPPORT_CONTACT } from "../seo/site";
+import { trackEvent } from "../utils/analytics";
+import "../styles/footer.css";
 
-// The site footer (home page and the other pages).
+// The site footer (home page and the other pages): the name and the contact, the links in
+// groups, the tuition and area pages, and the legal links at the bottom.
 // city: "Bangalore" | "Mumbai" (each city has its own support contact)
-const SUPPORT_CONTACT = {
-  Bangalore: { phone: "+91 8904457689 / +91 9041157689", email: "support@saraswatitutorial.com" },
-  Mumbai: { phone: "+91 9041157689", email: "services@saraswatitutorial.com" },
-};
-
 // audience: "parent" (default) lists Parent Enquiry; "tutor" leaves it out
 export default function SiteFooter({ city = "Bangalore", audience = "parent" }) {
   const contact = SUPPORT_CONTACT[city] || SUPPORT_CONTACT.Bangalore;
+  const forTutors = audience === "tutor";
   // The tuition and area pages are about Bangalore
   const showBangaloreLinks = city === "Bangalore";
 
+  const groups = [
+    {
+      title: "For Parents",
+      links: [
+        !forTutors && { to: "/parent-enquiry", label: "Parent Enquiry" },
+        { to: "/tuition-services", label: "Home Tuition Services" },
+        { to: "/online-tuition-bangalore", label: "Online Tuition" },
+        { to: "/exam-preparation", label: "Exam Preparation" },
+        { to: "/study-tips", label: "Study Tips" },
+        { to: "/blogs", label: "Educational Blogs" },
+      ].filter(Boolean),
+    },
+    {
+      title: "For Tutors",
+      links: [
+        { to: "/tutor-verification", label: "Become a Tutor" },
+        { to: "/tutor-benefits", label: "Tutor Benefits" },
+        { to: "/tutor-faqs", label: "Tutor FAQs" },
+      ],
+    },
+    {
+      title: "Company",
+      links: [
+        { to: "/about-us", label: "About Us" },
+        { to: "/our-approach", label: "Our Approach" },
+        { to: "/why-choose-us", label: "Why Choose Us" },
+        { to: "/contact-details", label: "Contact Details" },
+        { to: "/general-enquiry", label: "General Enquiry" },
+      ],
+    },
+  ];
+
+  const toTop = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+
   return (
-    <footer className="border-t border-white/20 dark:border-slate-800 bg-white/30 dark:bg-slate-900/30 py-12 text-slate-600 dark:text-slate-400">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="grid gap-8 md:grid-cols-[1fr_1fr_1fr_1.6fr] lg:grid-cols-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <BrandLogo alt="Saraswati Tutorials logo" className="h-10 w-10 rounded-xl object-contain" />
-              <span className="text-lg font-black text-slate-950 dark:text-white">Saraswati Tutorials</span>
+    <footer className="sf">
+      <div className="sf-in">
+        <div className="sf-grid">
+          <div className="sf-brand">
+            <div className="sf-name">
+              <span className="sf-logo"><BrandLogo alt="" className="sf-logo-img" /></span>
+              <span>
+                <b>Saraswati Tutorials</b>
+                <small>Beyond Tuition</small>
+              </span>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p>
               One-to-one home and online tuition for Classes 1 to 12 and degree courses, across CBSE, ICSE, IGCSE, IB and State Board, in Bangalore and Mumbai.
             </p>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Direct Services</h2>
-            <ul className="mt-4 space-y-2 text-sm">
-              {audience !== "tutor" && (
-                <li><Link to="/parent-enquiry" className="hover:text-blue-600">Parent Enquiry</Link></li>
-              )}
-              <li><Link to="/tutor-verification" className="hover:text-blue-600">Become a Tutor</Link></li>
-              <li><Link to="/tutor-benefits" className="hover:text-blue-600">Tutor Benefits</Link></li>
-              <li><Link to="/tutor-faqs" className="hover:text-blue-600">Tutor FAQs</Link></li>
-              <li><Link to="/tuition-services" className="hover:text-blue-600">Home Tuition Services</Link></li>
-              <li><Link to="/online-tuition-bangalore" className="hover:text-blue-600">Online Tuition</Link></li>
-              <li><Link to="/about-us" className="hover:text-blue-600">About Us</Link></li>
-              <li><Link to="/our-approach" className="hover:text-blue-600">Our Approach</Link></li>
-              <li><Link to="/why-choose-us" className="hover:text-blue-600">Why Choose Us</Link></li>
-              <li><Link to="/blogs" className="hover:text-blue-600">Educational Blogs</Link></li>
-              <li><Link to="/study-tips" className="hover:text-blue-600">Study Tips</Link></li>
-              <li><Link to="/exam-preparation" className="hover:text-blue-600">Exam Preparation</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Legal Details</h2>
-            <ul className="mt-4 space-y-2 text-sm">
-              <li><Link to="/terms-conditions" className="hover:text-blue-600">Terms & Conditions</Link></li>
-              <li><Link to="/privacy-policy" className="hover:text-blue-600">Privacy Policy</Link></li>
-              <li><Link to="/disclaimer" className="hover:text-blue-600">Disclaimer</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Support Contact</h2>
-            <ul className="mt-4 space-y-2 text-sm">
-              <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-blue-600" aria-hidden="true" />
-                <span>{contact.phone}</span>
+            <ul className="sf-contact">
+              {contact.phones.map((item) => (
+                <li key={item.tel}>
+                  <a href={`tel:${item.tel}`} onClick={() => trackEvent("call_click")}><span className="sf-dot"><Phone aria-hidden="true" /></span>{item.label}</a>
+                </li>
+              ))}
+              <li>
+                <a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("whatsapp_click")}><span className="sf-dot"><MessageCircle aria-hidden="true" /></span>WhatsApp us</a>
               </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-blue-600" aria-hidden="true" />
-                <span>{contact.email}</span>
+              <li>
+                <a href={`mailto:${contact.email}`}><span className="sf-dot"><Mail aria-hidden="true" /></span>{contact.email}</a>
               </li>
-              <li><Link to="/contact-details" className="hover:text-blue-600">Contact Details</Link></li>
-              <li><Link to="/general-enquiry" className="hover:text-blue-600">General Enquiry</Link></li>
             </ul>
           </div>
+
+          {groups.map((group) => (
+            <div key={group.title} className="sf-group">
+              <h2>{group.title}</h2>
+              <ul>
+                {group.links.map((link) => (
+                  <li key={link.to}><Link to={link.to}>{link.label}</Link></li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
         {showBangaloreLinks && (
-          <div className="mt-10 grid gap-8 border-t border-slate-100 dark:border-slate-800 pt-8 md:grid-cols-2">
+          <div className="sf-seo">
             <div>
-              <h2 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Popular Tuition in Bangalore</h2>
-              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <h2>Popular Tuition in Bangalore</h2>
+              <ul className="sf-pills">
                 {FOOTER_SERVICE_LINKS.map((link) => (
-                  <li key={link.path}><Link to={link.path} className="hover:text-blue-600">{link.label}</Link></li>
+                  <li key={link.path}><Link to={link.path}>{link.label}</Link></li>
                 ))}
               </ul>
             </div>
             <div>
-              <h2 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
-                <Link to="/areas-we-serve" className="hover:text-blue-600">Home Tuition by Area</Link>
-              </h2>
-              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <h2><Link to="/areas-we-serve">Home Tuition by Area <ArrowRight aria-hidden="true" /></Link></h2>
+              <ul className="sf-pills">
                 {FOOTER_AREA_LINKS.map((link) => (
-                  <li key={link.path}><Link to={link.path} className="hover:text-blue-600">{link.label}</Link></li>
+                  <li key={link.path}><Link to={link.path}>{link.label}</Link></li>
                 ))}
               </ul>
             </div>
           </div>
         )}
 
-        <div className="mt-12 border-t border-slate-100 dark:border-slate-800 pt-6 text-center text-xs text-slate-400 dark:text-slate-500">
-          &copy; {new Date().getFullYear()} Saraswati Tutorials. All rights reserved.
+        <div className="sf-bottom">
+          <p>&copy; {new Date().getFullYear()} Saraswati Tutorials. All rights reserved.</p>
+          <ul className="sf-legal">
+            <li><Link to="/terms-conditions">Terms &amp; Conditions</Link></li>
+            <li><Link to="/privacy-policy">Privacy Policy</Link></li>
+            <li><Link to="/disclaimer">Disclaimer</Link></li>
+          </ul>
+          <button type="button" className="sf-top" onClick={toTop}>
+            Back to top <ArrowUp aria-hidden="true" />
+          </button>
         </div>
       </div>
     </footer>

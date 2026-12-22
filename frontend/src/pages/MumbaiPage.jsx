@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 import PlansSection from "../components/PlansSection";
-import ThemeToggle from "../components/ThemeToggle";
+import SiteHeader from "../components/SiteHeader";
+import SiteFooter from "../components/SiteFooter";
 import CountUp from "../components/CountUp";
 import {
   Star,
@@ -19,110 +20,18 @@ import {
   ArrowRight,
   Phone,
   Mail,
-  Menu,
-  X,
   Award,
-  HelpCircle,
   Users,
-  Check,
-  MessageCircle,
-  Calendar,
-  User,
-  Globe,
   GraduationCap,
   Rocket
 } from "lucide-react";
-import BrandLogo from "../components/BrandLogo";
-import { ResourcesDropdown, ResourcesMobileMenu } from "../components/resources/ResourcesMenu";
 
 const MotionLink = motion(Link);
 
 // "10623" → "10,623" for the hero parents count
 const formatCount = (n) => n.toLocaleString("en-IN");
 
-const handleLocationRedirect = (city) => {
-  localStorage.setItem("userLocation", city);
-  const currentHost = window.location.hostname;
-
-  if (city === "Mumbai") {
-    if (currentHost.includes("localhost")) {
-      window.location.href = "/mumbai";
-    } else {
-      window.location.href = "https://mumbai.saraswatitutorial.com/";
-    }
-  } else {
-    if (currentHost.includes("localhost")) {
-      window.location.href = "/";
-    } else {
-      window.location.href = "https://saraswatitutorial.com/";
-    }
-  }
-};
-
-function LocationSelector({ activeCity }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const displayLabel = activeCity === "Bangalore" ? "BLR" : activeCity === "Mumbai" ? "MUM" : activeCity;
-
-  return (
-    <div ref={dropdownRef} className="relative inline-block z-30 select-none">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 py-1.5 px-2.5 text-xs font-black rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition duration-300 cursor-pointer shadow-sm hover:border-slate-300 dark:hover:border-slate-600"
-      >
-        <span className="inline-flex animate-pulse"><MapPin className="h-3.5 w-3.5 text-blue-600" /></span>
-        <span>{displayLabel}</span>
-        <ChevronDown className={`h-3 w-3 text-slate-500 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
-      </button>
-
-      {isOpen && (
-        <div className="absolute left-0 mt-1.5 w-36 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 shadow-xl py-1.5 text-slate-700 dark:text-slate-200 animate-slideFade">
-          {[
-            { id: "Bangalore", label: "Bangalore / BLR" },
-            { id: "Mumbai", label: "Mumbai" }
-          ].map((city) => {
-            const isSelected = activeCity === city.id;
-            return (
-              <button
-                key={city.id}
-                type="button"
-                onClick={() => {
-                  setIsOpen(false);
-                  if (activeCity !== city.id) {
-                    handleLocationRedirect(city.id);
-                  }
-                }}
-                className={`flex items-center justify-between w-full text-left px-3.5 py-2 text-xs font-bold transition duration-150 cursor-pointer ${
-                  isSelected 
-                    ? "text-blue-600 bg-blue-50/50" 
-                    : "hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <span>{city.label}</span>
-                {isSelected && <Check className="h-3.5 w-3.5 text-blue-600" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function MumbaiPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [activeFaq, setActiveFaq] = useState(null);
   const [activeSection, setActiveSection] = useState("home");
 
@@ -412,170 +321,12 @@ export default function MumbaiPage() {
         <script type="application/ld+json">{JSON.stringify(updatedFaqSchema)}</script>
         <script type="application/ld+json">{JSON.stringify(localBusinessSchema)}</script>
       </Helmet>
-      <header className="sticky top-0 z-50 w-full py-3 px-4 sm:px-6 lg:px-8 bg-transparent">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 xl:px-6 py-2.5 xl:py-3.5 bg-white/95 dark:bg-[#0c1a2e]/95 border border-slate-200/50 dark:border-slate-700/50 rounded-[1.75rem] shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)]">
-          <div className="flex items-center gap-2 xl:gap-3 shrink-0">
-            <Link to="/" className="flex items-center gap-2 xl:gap-3 group shrink-0">
-              <motion.div
-                whileHover={{ scale: 1.08, rotate: [0, -3, 3, 0] }}
-                transition={{ type: "spring", stiffness: 400, damping: 15 }}
-                className="h-[72px] w-[72px] sm:h-[60px] sm:w-[60px] shrink-0 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm flex items-center justify-center cursor-pointer"
-              >
-                <BrandLogo alt="ST" className="h-[56px] w-[56px] sm:h-[48px] sm:w-[48px] rounded-xl object-contain" />
-              </motion.div>
-              <div className="hidden sm:block shrink-0 leading-tight">
-                <motion.div 
-                  whileHover={{ x: 2 }}
-                  className="text-lg xl:text-xl font-black tracking-tight text-slate-900 dark:text-white transition-all duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400"
-                >
-                  Saraswati Tutorials
-                </motion.div>
-                <div className="text-[10px] xl:text-[11px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">
-                  “Beyond Tuition”
-                </div>
-              </div>
-            </Link>
+      <SiteHeader city="Mumbai" activeSection={activeSection} />
 
-            <div className="hidden sm:block h-8 w-px bg-slate-200 dark:bg-slate-700 mx-2 xl:mx-3 shrink-0" />
-
-            <div className="shrink-0">
-              <LocationSelector activeCity="Mumbai" />
-            </div>
-          </div>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-2 xl:gap-3.5 2xl:gap-5 text-xs xl:text-[13px] 2xl:text-[14px] font-bold text-slate-600 dark:text-slate-300 xl:flex shrink-0">
-            {[
-              { href: "#home", label: "Home", id: "home" },
-              { href: "#why-choose", label: "Why Us", id: "why-choose" },
-              { href: "#plans", label: "Plans", id: "plans" },
-              { href: "#subjects", label: "Subjects", id: "subjects" },
-              { href: "#boards", label: "Boards", id: "boards" },
-              { href: "#areas", label: "Areas", id: "areas" },
-            ].map((link) => {
-              const isActive = activeSection === link.id;
-              return (
-                <a
-                  key={link.id}
-                  href={link.href}
-                  className={`relative py-1.5 transition duration-300 whitespace-nowrap shrink-0 ${
-                    isActive ? "text-blue-600 dark:text-blue-400 font-extrabold" : "text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                  {isActive && (
-                    <motion.div
-                      layoutId="navUnderline"
-                      className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-600 rounded-full"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                </a>
-              );
-            })}
-            <ResourcesDropdown
-              faqHref="#faqs"
-              active={activeSection === "faqs"}
-              underline={
-                <motion.div
-                  layoutId="navUnderline"
-                  className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-600 rounded-full"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                />
-              }
-            />
-          </nav>
-
-          <div className="hidden items-center gap-2 xl:gap-3 xl:flex shrink-0">
-            <MotionLink
-              to="/parent-enquiry"
-              onClick={() => trackEvent("book_demo")}
-              whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 10px 20px rgba(37,99,235,0.25)" }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ type: "spring", stiffness: 400, damping: 17 }}
-              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] bg-blue-600 px-4 xl:px-5.5 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-white shadow-md transition-all duration-300 hover:bg-blue-700 shrink-0"
-            >
-              <Calendar className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-white" />
-              Book Demo
-            </MotionLink>
-            <MotionLink
-              to="/tutor-verification"
-              onClick={() => trackEvent("become_tutor")}
-              whileHover={{ scale: 1.05, translateY: -2, boxShadow: "0 8px 16px rgba(15,23,42,0.06)" }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ type: "spring", stiffness: 400, damping: 17 }}
-              className="whitespace-nowrap flex items-center gap-1.5 xl:gap-2 rounded-xl xl:rounded-[14px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 xl:px-5 py-2 xl:py-2.5 text-[11px] xl:text-xs font-black text-slate-800 dark:text-slate-200 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 shrink-0"
-            >
-              <User className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-slate-500 dark:text-slate-400" />
-              Become a Tutor
-            </MotionLink>
-            <ThemeToggle />
-          </div>
-
-          <div className="flex items-center gap-2 xl:hidden">
-            <ThemeToggle />
-            <motion.button
-              onClick={() => setMenuOpen(!menuOpen)}
-              whileTap={{ scale: 0.95, backgroundColor: "rgba(15, 23, 42, 0.1)" }}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-slate-800 dark:text-slate-200 cursor-pointer"
-              aria-label="Open Navigation Menu"
-            >
-              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </motion.button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation */}
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="border-t border-white/20 dark:border-slate-700/50 bg-white/80 dark:bg-[#0c1a2e]/95 backdrop-blur-lg px-6 py-4 xl:hidden shadow-xl"
-            >
-              <div className="flex flex-col gap-4 text-base font-bold text-slate-800 dark:text-slate-200">
-                <div className="flex items-center justify-between py-2 border-b border-white/20 dark:border-slate-700/50">
-                  <span className="text-xs font-black uppercase text-slate-400 dark:text-slate-500">Select City:</span>
-                  <LocationSelector activeCity="Mumbai" />
-                </div>
-                <a href="#home" onClick={() => setMenuOpen(false)} className="py-2 hover:text-blue-600 dark:hover:text-blue-400 transition">Home</a>
-                <a href="#why-choose" onClick={() => setMenuOpen(false)} className="py-2 hover:text-blue-600 dark:hover:text-blue-400 transition">Why Us</a>
-                <a href="#plans" onClick={() => setMenuOpen(false)} className="py-2 hover:text-blue-600 dark:hover:text-blue-400 transition">Plans</a>
-                <a href="#subjects" onClick={() => setMenuOpen(false)} className="py-2 hover:text-blue-600 dark:hover:text-blue-400 transition">Subjects</a>
-                <a href="#boards" onClick={() => setMenuOpen(false)} className="py-2 hover:text-blue-600 dark:hover:text-blue-400 transition">Boards</a>
-                <a href="#areas" onClick={() => setMenuOpen(false)} className="py-2 hover:text-blue-600 dark:hover:text-blue-400 transition">Areas We Serve</a>
-                
-                <ResourcesMobileMenu faqHref="#faqs" onPick={() => setMenuOpen(false)} />
-
-                <MotionLink
-                  to="/parent-enquiry"
-                  onClick={() => { setMenuOpen(false); trackEvent("book_demo"); }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="rounded-xl border border-transparent bg-blue-600 py-3 text-center text-white font-black transition-all duration-300 shadow-md"
-                >
-                  Book Demo
-                </MotionLink>
-                <MotionLink
-                  to="/tutor-verification"
-                  onClick={() => { setMenuOpen(false); trackEvent("become_tutor"); }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-3 text-center text-slate-800 dark:text-slate-200 font-black transition-all duration-300 shadow-sm"
-                >
-                  Become a Tutor
-                </MotionLink>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
-
-      {/* Hero Section */}
+      {/* Hero Section. It runs up behind the navbar, like the tops of the other pages. */}
       <section
         id="home"
-        className="relative overflow-hidden bg-[#030d22] py-20 text-white md:py-32"
+        className="relative -mt-[118px] overflow-hidden bg-[#030d22] pb-20 pt-[198px] text-white md:pb-32 md:pt-[246px]"
       >
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,#1e3a8a30,transparent_50%),radial-gradient(circle_at_70%_60%,#3b82f615,transparent_50%)]" />
         <div className="mx-auto max-w-7xl px-6 relative z-10">
@@ -1199,59 +950,8 @@ export default function MumbaiPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-white/20 dark:border-slate-700/50 bg-white/30 dark:bg-[#060f1e]/95 backdrop-blur-md py-12 text-slate-600 dark:text-slate-400">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="grid gap-8 md:grid-cols-4">
-            <div>
-              <div className="flex items-center gap-3">
-                <BrandLogo alt="Saraswati Tutorial Logo" className="h-10 w-10 rounded-xl object-contain" />
-                <span className="text-lg font-black text-slate-950 dark:text-white">Saraswati Tutorial</span>
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                Expert tutoring services mapping local academic boards across Bangalore and Mumbai.
-              </p>
-            </div>
-
-            <div>
-              <h5 className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider text-xs">Direct Services</h5>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li><Link to="/parent-enquiry" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Parent Enquiry</Link></li>
-                <li><Link to="/tutor-verification" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Become a Tutor</Link></li>
-                <li><a href="https://saraswatitutorial.com/" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Home Tuition Services</a></li>
-                <li><a href="https://saraswatitutorial.com/#tutors" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Online Tuition</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h5 className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider text-xs">Legal Details</h5>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li><Link to="/terms-conditions" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Terms & Conditions</Link></li>
-                <li><Link to="/privacy-policy" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Privacy Policy</Link></li>
-                <li><Link to="/disclaimer" className="hover:text-blue-600 dark:hover:text-blue-400 transition">Disclaimer</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h5 className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider text-xs">Support Contact</h5>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  <span>+91 9041157689</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  <span>services@saraswatitutorial.com</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-12 border-t border-slate-100 dark:border-slate-800 pt-6 text-center text-xs text-slate-400 dark:text-slate-500">
-            &copy; {new Date().getFullYear()} Saraswati Tutorials. All rights reserved.
-          </div>
-        </div>
-      </footer>
+      {/* Footer (shared with the other pages) */}
+      <SiteFooter city="Mumbai" />
 
       {/* The bob runs in CSS on the wrapper: animating it from JavaScript every frame made the page lag */}
       <div className="fixed bottom-6 left-6 z-50 animate-float-bob">

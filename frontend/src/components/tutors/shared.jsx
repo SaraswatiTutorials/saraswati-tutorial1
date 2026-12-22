@@ -29,7 +29,7 @@ export function TutorShell({ page, look, children }) {
         <Seo title={page.title} description={page.description} path={page.path} image={absoluteUrl(TUTOR_PHOTOS[page.photo].src)} schema={pageSchema(page)} />
         {children}
       </main>
-      <SiteFooter city="Bangalore" />
+      <SiteFooter city="Bangalore" audience="tutor" />
     </div>
   );
 }

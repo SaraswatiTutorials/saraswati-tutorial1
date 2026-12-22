@@ -4,6 +4,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, RotateCw, Search, UserPlus } from "lucide-react";
+
+// The newest tutors first, four at a time
+const STEP = 4;
 import { ANY_AREA } from "../../seo/home";
 import { trackEvent } from "../../utils/analytics";
 
@@ -105,47 +108,34 @@ function IdCard({ tutor, fit, focus, order, onViewProfile, onBook }) {
 
 export default function Tutors({ tutors, loading, failed, onRetry, want, onViewProfile, onBook }) {
   const [query, setQuery] = useState("");
-  const [subject, setSubject] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [onlineOnly, setOnlineOnly] = useState(false);
-  const [shown, setShown] = useState(3);
+  const [shown, setShown] = useState(STEP);
   const rowRef = useRef(null);
   const jumpTo = useRef(null);
 
-  useEffect(() => setShown(3), [query, subject, verifiedOnly, onlineOnly]);
-
-  // The subjects most tutors teach, as quick buttons
-  const topSubjects = useMemo(() => {
-    const count = new Map();
-    tutors.forEach((t) => new Set(subjectsOf(t).map((s) => s.replace(/\s+/g, " "))).forEach((s) => {
-      const key = low(s); const seen = count.get(key) || { name: s, n: 0 }; seen.n += 1; count.set(key, seen);
-    }));
-    return [...count.values()].sort((a, b) => b.n - a.n).slice(0, 6).map((s) => s.name);
-  }, [tutors]);
+  useEffect(() => setShown(STEP), [query, verifiedOnly, onlineOnly]);
 
   const list = useMemo(() => {
     const q = low(query);
     return tutors
       .filter((t) => !q || [t.name, t.category, ...areasOf(t)].some((x) => low(x).includes(q)) || subjectsOf(t).some((s) => low(s).includes(q) || (q.length > 3 && sameSubject(s, q))))
-      .filter((t) => !subject || subjectsOf(t).some((s) => low(s) === low(subject)))
       .filter((t) => !verifiedOnly || t.verified)
       .filter((t) => !onlineOnly || low(t.mode).includes("online"))
       .map((t) => ({ t, fit: fitOf(t, want) }))
       .sort((a, b) => b.fit.score - a.fit.score || new Date(b.t.createdAt || 0) - new Date(a.t.createdAt || 0));
-  }, [tutors, query, subject, verifiedOnly, onlineOnly, want]);
+  }, [tutors, query, verifiedOnly, onlineOnly, want]);
 
   const matches = list.filter((x) => x.fit.score > 0).length;
   // The subject being looked for comes first on each card
   const doorSubject = want?.picked && want.subject !== "all subjects" ? want.subject : "";
-  const focus = subject || (query.trim().length > 3 && tutors.some((t) => subjectsOf(t).some((s) => sameSubject(s, query.trim()))) ? query.trim() : "") || doorSubject;
-  const search = (text) => { setQuery(text); setSubject(""); };
-  const pickSubject = (name) => { setSubject(name); setQuery(""); };
+  const focus = (query.trim().length > 3 && tutors.some((t) => subjectsOf(t).some((s) => sameSubject(s, query.trim()))) ? query.trim() : "") || doorSubject;
   const choice = want?.picked && want.subject !== "all subjects" ? `${want.subject}${want.area && want.area !== ANY_AREA ? ` near ${want.area}` : ""}` : "";
-  const filtered = Boolean(query || subject || verifiedOnly || onlineOnly);
-  const clear = () => { setQuery(""); setSubject(""); setVerifiedOnly(false); setOnlineOnly(false); };
+  const filtered = Boolean(query || verifiedOnly || onlineOnly);
+  const clear = () => { setQuery(""); setVerifiedOnly(false); setOnlineOnly(false); };
 
   // On phones the cards are a sideways row: "See more" moves it to the first new card
-  const more = () => { jumpTo.current = shown; setShown((n) => n + 4); };
+  const more = () => { jumpTo.current = shown; setShown((n) => n + STEP); };
   useEffect(() => {
     const row = rowRef.current, n = jumpTo.current; jumpTo.current = null;
     if (n === null || !row || getComputedStyle(row).overflowX !== "auto") return;
@@ -168,17 +158,15 @@ export default function Tutors({ tutors, loading, failed, onRetry, want, onViewP
           <label className="hm-staff-search">
             <Search aria-hidden="true" />
             <span className="sr-only">Search tutors</span>
-            <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder="Search subject, name or area" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search subject, name or area" />
           </label>
           <div className="hm-staff-chips" role="group" aria-label="Show tutors">
-            <button type="button" aria-pressed={!subject && !query} onClick={() => pickSubject("")}>All subjects</button>
-            {topSubjects.map((s) => <button key={s} type="button" aria-pressed={low(subject) === low(s)} onClick={() => pickSubject(low(subject) === low(s) ? "" : s)}>{s}</button>)}
             <button type="button" className="is-toggle" aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly((v) => !v)}><Check aria-hidden="true" />Verified only</button>
             <button type="button" className="is-toggle" aria-pressed={onlineOnly} onClick={() => setOnlineOnly((v) => !v)}><Check aria-hidden="true" />Online only</button>
           </div>
         </div>
 
-        {choice && !query && !subject && !loading && !failed && tutors.length ? (
+        {choice && !query && !loading && !failed && tutors.length ? (
           <p className="hm-staff-fit" aria-live="polite">
             {matches ? <>Tutors for <b>{choice}</b> come first.</> : <>No tutor on this list fits <b>{choice}</b> yet. Our team can still find one. <Link to="/parent-enquiry" onClick={() => trackEvent("book_demo")}>Tell us what you need</Link></>}
           </p>
@@ -210,14 +198,6 @@ export default function Tutors({ tutors, loading, failed, onRetry, want, onViewP
             </div>
             <ul className="hm-ids" ref={rowRef}>
               {list.slice(0, shown).map(({ t, fit }, n) => <IdCard key={t._id || n} tutor={t} fit={fit} focus={focus} order={n} onViewProfile={onViewProfile} onBook={onBook} />)}
-              <li className="hm-id is-join" style={{ "--i": Math.min(shown, list.length) % 4 }}>
-                <Link to="/become-a-tutor" onClick={() => trackEvent("become_tutor")}>
-                  <span className="hm-id-photo" aria-hidden="true"><UserPlus /></span>
-                  <strong>Your card could be here</strong>
-                  <span>Teach one child at a time, at home or online, in Bangalore.</span>
-                  <em>Become a tutor <ArrowRight aria-hidden="true" /></em>
-                </Link>
-              </li>
             </ul>
             {shown < list.length ? (
               <p className="hm-staff-more">
