@@ -48,6 +48,8 @@ import {
 import { FEE_CONFIG } from "../pricing/feeConfig";
 import FeeBreakdown from "../components/FeeBreakdown";
 import RequestTicket from "../components/parents/RequestTicket";
+import "@fontsource-variable/fraunces/standard.css";
+import "@fontsource-variable/fraunces/standard-italic.css";
 import { LocationField } from "../components/LocationPicker";
 import { API_BASE } from "../config";
 import { trackEvent } from "../utils/analytics";
@@ -661,6 +663,14 @@ const PLAN_CARD_LOOKS = {
 };
 
 const DRAFT_KEY = "parentEnquiryDraft";
+
+// Same look as the tutor forms: Fraunces for the large headings
+const DISPLAY_FONT = { fontFamily: "'Fraunces Variable', Georgia, serif" };
+const FORM_STEPS = [
+  { number: 1, title: "Parent", subtitle: "Contact details" },
+  { number: 2, title: "Student", subtitle: "Class & subjects" },
+  { number: 3, title: "Classes & plan", subtitle: "Mode, time & fee" },
+];
 
 // Server drafts are keyed by the parent's phone (required on step 1) once it has 10+ digits,
 // so a half-typed number or email never creates a stray draft
@@ -1348,11 +1358,15 @@ export default function ParentEnquiryForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#dbeafe,transparent_35%),radial-gradient(circle_at_top_right,#fce7f3,transparent_30%),linear-gradient(135deg,#f8fafc,#eef2ff)] dark:bg-none dark:bg-slate-950">
+    <div className="relative min-h-screen bg-[#f5f7fb] text-slate-800 antialiased dark:bg-[#0b1120] dark:text-slate-100">
+      {/* Soft brand colour behind the top of the page */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_15%_0%,rgba(37,99,235,0.12),transparent),radial-gradient(50%_50%_at_90%_10%,rgba(16,185,129,0.10),transparent)] dark:opacity-70" />
       {/* Not sticky: the plan details popup sits inside the form card's own layer and would go under it */}
       <Seo title={FORM_PAGES["/parent-enquiry"].title} description={FORM_PAGES["/parent-enquiry"].description} path="/parent-enquiry" />
-      <SiteHeader city={selectedCity} sticky={false} />
-      <div className="px-4 pb-8 pt-4 md:px-6 md:pb-12 md:pt-6">
+      <div className="relative">
+        <SiteHeader city={selectedCity} sticky={false} />
+      </div>
+      <div className="relative px-4 pb-16 pt-6 sm:px-6 md:pt-10">
       <style>{`
         .animate-slideFade {
           animation: slideFade 0.28s ease both;
@@ -1407,97 +1421,26 @@ export default function ParentEnquiryForm() {
       `}</style>
 
       <div className="mx-auto max-w-6xl">
-        <div className="mb-8 overflow-hidden rounded-[1.5rem] md:rounded-[2.5rem] bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 border border-slate-200/60 dark:border-slate-700/60 shadow-xl shadow-slate-100/70 dark:shadow-slate-950/50">
-          <div className="relative p-4 sm:p-6 text-slate-800 dark:text-slate-100 md:p-10">
-            <div className="absolute right-0 top-0 h-48 w-48 rounded-full bg-blue-500/5 blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-indigo-500/5 blur-3xl pointer-events-none" />
-
-            <div className="relative z-10 grid gap-8 md:grid-cols-[1.4fr_0.6fr] md:items-center">
-              <div>
-                <div className="mb-4 inline-flex rounded-full bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/50 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-blue-800 dark:text-blue-300 shadow-sm">
-                  Premium Parent Enquiry
-                </div>
-
-                <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-white md:text-5xl leading-tight">
-                  Find the <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-blue-700 bg-clip-text text-transparent">perfect tutor</span> for your child
-                </h1>
-
-                <p className="mt-4 max-w-2xl text-base leading-7 text-slate-500 dark:text-slate-400 md:text-lg font-medium">
-                  Share student details, tuition preferences, and parent information.
-                  Our team will match you with the right tutor.
-                </p>
-              </div>
-
-              <div className="rounded-[2.2rem] bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 p-6 shadow-md flex items-center gap-5">
-                <div className="relative flex items-center justify-center shrink-0">
-                  <svg className="h-16 w-16 -rotate-90">
-                    <circle
-                      cx="32"
-                      cy="32"
-                      r="28"
-                      className="stroke-slate-100 dark:stroke-slate-700 fill-none"
-                      strokeWidth="5.5"
-                    />
-                    <circle
-                      cx="32"
-                      cy="32"
-                      r="28"
-                      className="stroke-blue-600 fill-none transition-all duration-500 ease-out"
-                      strokeWidth="5.5"
-                      strokeDasharray={2 * Math.PI * 28}
-                      strokeDashoffset={2 * Math.PI * 28 * (1 - step / totalSteps)}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute text-sm font-extrabold text-slate-800 dark:text-white">
-                    {step}/{totalSteps}
-                  </span>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Progress</p>
-                  <h4 className="text-base font-black text-slate-800 dark:text-white mt-0.5 leading-snug">
-                    {step === 1 && "Parent Details"}
-                    {step === 2 && "Student Details"}
-                    {step === 3 && "Tutor Preferences & Plan"}
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
-                    Step {step} of {totalSteps}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-8 grid grid-cols-3 gap-2 md:gap-4">
-          <StepBox
-            number="01"
-            active={step === 1}
-            done={step > 1}
-            title="Parent"
-            subtitle="Contact details"
-            icon={User}
-          />
-          <StepBox
-            number="02"
-            active={step === 2}
-            done={step > 2}
-            title="Student"
-            subtitle="Academic details"
-            icon={GraduationCap}
-          />
-          <StepBox
-            number="03"
-            active={step === 3}
-            done={false}
-            title="Preference"
-            subtitle="Mode & plan"
-            icon={Settings}
-          />
+        <div className="mb-8 max-w-3xl">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-blue-700 shadow-sm ring-1 ring-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30">
+            <GraduationCap className="h-3.5 w-3.5" />
+            Parent enquiry
+          </span>
+          <h1 style={DISPLAY_FONT} className="mt-5 text-[2.5rem] font-semibold leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+            Find the <span className="italic text-blue-600 dark:text-blue-400">right tutor</span> for your child
+          </h1>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+            Share your details, your child's class and subjects, and how you want classes. Our team will match you with the right tutor.
+          </p>
         </div>
 
         {/* The form, and next to it the request filling in as the parent types */}
-        <div className={step < totalSteps ? "lg:grid lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start lg:gap-6" : ""}>
+        <div className={step < totalSteps ? "lg:grid lg:grid-cols-[330px_minmax(0,1fr)] lg:items-start lg:gap-10" : ""}>
+        {step < totalSteps && (
+          <aside className="hidden lg:sticky lg:top-6 lg:block pt-3" aria-label="Your tutor request so far">
+            <RequestTicket form={form} step={step} />
+          </aside>
+        )}
         <div className="min-w-0">
         <div className="lg:hidden">
           <RequestTicket form={form} step={step} variant="fold" />
@@ -1509,8 +1452,41 @@ export default function ParentEnquiryForm() {
         )}
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="glass-card rounded-[1.5rem] md:rounded-[2.5rem] border border-white/70 dark:border-slate-700/60 p-4 sm:p-5 shadow-2xl shadow-slate-200/80 dark:shadow-slate-950/50 md:p-8"
+          className="rounded-3xl bg-white shadow-xl shadow-slate-200/60 ring-1 ring-slate-200/70 dark:bg-slate-900/60 dark:shadow-2xl dark:shadow-black/40 dark:ring-white/10"
         >
+          {/* Step tracker */}
+          <div className="border-b border-slate-100 px-5 py-5 dark:border-white/10 sm:px-8">
+            <ol className="flex items-center gap-2 sm:gap-3">
+              {FORM_STEPS.map((item, i) => {
+                const active = step === item.number;
+                const done = step > item.number;
+                return (
+                  <li key={item.number} className={`flex min-w-0 items-center gap-2 sm:gap-3 ${i < FORM_STEPS.length - 1 ? "flex-1" : ""}`}>
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+                        done
+                          ? "bg-emerald-600 text-white"
+                          : active
+                          ? "bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-500/25"
+                          : "bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400"
+                      }`}
+                      aria-current={active ? "step" : undefined}
+                    >
+                      {done ? <Check className="h-5 w-5" strokeWidth={3} /> : item.number}
+                    </span>
+                    <span className="hidden min-w-0 sm:block">
+                      <span className={`block truncate text-sm font-bold ${active ? "text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{item.title}</span>
+                      <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.subtitle}</span>
+                    </span>
+                    {i < FORM_STEPS.length - 1 && (
+                      <span className={`h-0.5 min-w-4 flex-1 rounded-full ${done ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/10"}`} aria-hidden="true" />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <div className="px-5 py-6 sm:px-8 sm:py-8">
           <AnimatePresence mode="wait">
             {/* STEP 1: Parent Details */}
             {step === 1 && (
@@ -1524,7 +1500,7 @@ export default function ParentEnquiryForm() {
               >
                 <motion.div variants={itemVariants}>
                   <SectionTitle
-                    eyebrow="Step 01"
+                    eyebrow="Step 1 of 3"
                     title="Parent Details"
                     description="Share contact details so our team can reach out with the best tutor match."
                   />
@@ -1645,7 +1621,7 @@ export default function ParentEnquiryForm() {
               >
                 <motion.div variants={itemVariants}>
                   <SectionTitle
-                    eyebrow="Step 02"
+                    eyebrow="Step 2 of 3"
                     title="Student Details"
                     description="Add one or more students and their academic requirements."
                   />
@@ -1859,7 +1835,7 @@ export default function ParentEnquiryForm() {
               >
                 <motion.div variants={itemVariants}>
                   <SectionTitle
-                    eyebrow="Step 03"
+                    eyebrow="Step 3 of 3"
                     title="Tutor Preferences & Plan"
                     description="Choose how the student should study and select a learning plan."
                   />
@@ -2842,12 +2818,12 @@ export default function ParentEnquiryForm() {
             </div>
           )}
 
-          <div className="mt-10 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 pt-6 border-t border-slate-100 dark:border-white/10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
             {step > 1 ? (
               <button
                 type="button"
                 onClick={prevStep}
-                className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-7 py-4 text-sm font-black text-slate-700 dark:text-slate-200 shadow-sm transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-7 text-base font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               >
                 <ArrowLeft className="h-4 w-4" /> Previous
               </button>
@@ -2859,7 +2835,7 @@ export default function ParentEnquiryForm() {
               <button
                 type="button"
                 onClick={nextStep}
-                className="rounded-2xl bg-slate-900 px-8 py-4 text-sm font-black text-white shadow-lg shadow-slate-900/10 hover:bg-black dark:bg-blue-600 dark:hover:bg-blue-500 dark:shadow-blue-900/30 transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-9 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition hover:from-blue-700 hover:to-indigo-700 cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
               >
                 Continue <ArrowRight className="h-4 w-4" />
               </button>
@@ -2868,7 +2844,7 @@ export default function ParentEnquiryForm() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="rounded-2xl bg-slate-900 px-9 py-4 text-sm font-black text-white shadow-lg shadow-slate-900/10 hover:bg-black dark:bg-blue-600 dark:hover:bg-blue-500 dark:shadow-blue-900/30 transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-9 text-base font-bold text-white shadow-lg shadow-blue-600/25 transition hover:from-blue-700 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
               >
                 {submitting ? (
                   "Submitting..."
@@ -2880,13 +2856,9 @@ export default function ParentEnquiryForm() {
               </button>
             )}
           </div>
+        </div>
         </form>
         </div>
-        {step < totalSteps && (
-          <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label="Your tutor request so far">
-            <RequestTicket form={form} step={step} />
-          </aside>
-        )}
         </div>
       </div>
       {showDemoPreview && (
@@ -2949,19 +2921,12 @@ function StepBox({ number, active, done, title, subtitle, icon: Icon }) {
 
 function SectionTitle({ eyebrow, title, description }) {
   return (
-    <div className="mb-8 flex flex-col items-start">
-      <div className="flex items-center gap-2">
-        <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
-        <p className="text-xs font-black uppercase tracking-[0.25em] text-blue-600">
-          {eyebrow}
-        </p>
-      </div>
-      <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-white md:text-4xl">
+    <div className="mb-7">
+      <p className="mb-1.5 text-sm font-bold text-blue-700 dark:text-blue-300">{eyebrow}</p>
+      <h2 style={DISPLAY_FONT} className="text-[1.75rem] font-semibold leading-tight text-slate-900 dark:text-white">
         {title}
       </h2>
-      <p className="mt-2.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400 font-medium">
-        {description}
-      </p>
+      <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">{description}</p>
     </div>
   );
 }
@@ -3128,7 +3093,7 @@ function ErrorText({ message }) {
 function Input({ label, error, icon: Icon, ...props }) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-300">
+      <label className="mb-2 block text-sm font-bold text-slate-800 dark:text-slate-100">
         {label}
       </label>
       <div className="relative">
@@ -3139,12 +3104,12 @@ function Input({ label, error, icon: Icon, ...props }) {
         )}
         <input
           {...props}
-          className={`h-14 w-full rounded-3xl border bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm text-sm outline-none transition-all duration-300 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-900 focus:ring-4 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 ${
+          className={`h-14 w-full rounded-2xl border bg-slate-50/70 dark:bg-slate-950/50 text-[15px] font-semibold placeholder:font-medium placeholder:text-slate-400 outline-none transition hover:border-slate-300 dark:hover:border-white/20 focus:ring-4 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 ${
             Icon ? "pl-12 pr-5" : "px-5"
           } ${
             error
-              ? "border-red-400 focus:ring-red-100 dark:focus:ring-red-950"
-              : "border-slate-200 dark:border-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:ring-blue-100 dark:focus:ring-blue-900/30"
+              ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100 dark:border-rose-500/50 dark:focus:ring-rose-500/20"
+              : "border-slate-200 dark:border-white/10 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-500/20"
           }`}
         />
       </div>
@@ -3156,7 +3121,7 @@ function Input({ label, error, icon: Icon, ...props }) {
 function TextArea({ label, error, icon: Icon, ...props }) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-300">
+      <label className="mb-2 block text-sm font-bold text-slate-800 dark:text-slate-100">
         {label}
       </label>
       <div className="relative">
@@ -3167,12 +3132,12 @@ function TextArea({ label, error, icon: Icon, ...props }) {
         )}
         <textarea
           {...props}
-          className={`min-h-[120px] w-full rounded-3xl border bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm text-sm outline-none transition-all duration-300 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-900 focus:ring-4 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 ${
+          className={`min-h-[120px] w-full rounded-2xl border bg-slate-50/70 dark:bg-slate-950/50 text-[15px] font-semibold placeholder:font-medium placeholder:text-slate-400 outline-none transition hover:border-slate-300 dark:hover:border-white/20 focus:ring-4 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 ${
             Icon ? "pl-12 pr-5 pt-3.5" : "px-5 py-4"
           } ${
             error
-              ? "border-red-400 focus:ring-red-100 dark:focus:ring-red-950"
-              : "border-slate-200 dark:border-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:ring-blue-100 dark:focus:ring-blue-900/30"
+              ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100 dark:border-rose-500/50 dark:focus:ring-rose-500/20"
+              : "border-slate-200 dark:border-white/10 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-500/20"
           }`}
         />
       </div>
@@ -3193,7 +3158,7 @@ function SelectBox({
 }) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-300">
+      <label className="mb-2 block text-sm font-bold text-slate-800 dark:text-slate-100">
         {label}
       </label>
       <div className="relative">
@@ -3206,12 +3171,12 @@ function SelectBox({
           name={name}
           value={value}
           onChange={onChange}
-          className={`h-14 w-full rounded-3xl border bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm text-sm outline-none transition-all duration-300 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-900 appearance-none focus:ring-4 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 ${
+          className={`h-14 w-full rounded-2xl border bg-slate-50/70 dark:bg-slate-950/50 text-[15px] font-semibold placeholder:font-medium placeholder:text-slate-400 outline-none transition hover:border-slate-300 dark:hover:border-white/20 appearance-none focus:ring-4 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 ${
             Icon ? "pl-12 pr-10" : "pl-5 pr-10"
           } ${
             error
-              ? "border-red-400 focus:ring-red-100 dark:focus:ring-red-950"
-              : "border-slate-200 dark:border-slate-800 focus:border-blue-600 dark:focus:border-blue-500 focus:ring-blue-100 dark:focus:ring-blue-900/30"
+              ? "border-rose-300 focus:border-rose-400 focus:ring-rose-100 dark:border-rose-500/50 dark:focus:ring-rose-500/20"
+              : "border-slate-200 dark:border-white/10 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-100 dark:focus:ring-blue-500/20"
           }`}
         >
           <option value="" className="dark:bg-slate-950 dark:text-white">{placeholder}</option>
