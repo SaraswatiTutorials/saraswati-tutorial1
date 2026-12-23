@@ -34,6 +34,7 @@ import partialTutorRoutes from "./routes/partialTutorRoutes.js";
 import agreementRoutes from "./routes/agreementRoutes.js";
 import locationMapRoutes from "./routes/locationMapRoutes.js";
 import verificationFlowRoutes from "./routes/verificationFlowRoutes.js";
+import humanInteractionRoutes from "./routes/humanInteractionRoutes.js";
 import { verifyToken } from "./middleware/authMiddleware.js";
 import demoTimeRoutes from "./routes/demoTimeRoutes.js";
 import demoFlowRoutes from "./routes/demoFlowRoutes.js";
@@ -134,6 +135,7 @@ app.use("/api/agreements",       agreementRoutes);
 // Odoo calls this when a WhatsApp message comes in, so a tapped button is answered at once
 app.post("/api/whatsapp/incoming", (req, res) => res.json({ ok: wakeInboundSync() }));
 app.use("/api/verification-flow", verificationFlowRoutes(verifyToken(["admin"]))); // admin dashboard: tutor verification on WhatsApp
+app.use("/api/human-interaction", humanInteractionRoutes(verifyToken(["admin"]), { who: "Panel 1" })); // panel 1: green slots and red flags
 app.use("/api/location-map",     locationMapRoutes); // panel 1 Insights: where parents and tutors are
 app.use("/api/demo-time",        demoTimeRoutes); // the parent picks the demo day and time
 app.use("/api/demo-flow",        demoFlowRoutes); // the same, inside WhatsApp (Flow endpoint, called by Meta)

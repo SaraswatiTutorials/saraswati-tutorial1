@@ -21,7 +21,7 @@ const DOCS = [
   { key: "photo", label: "Profile photo", accept: "image/*", required: true },
   { key: "idProof", label: "ID proof (Aadhaar, PAN, passport...)", accept: "image/*,application/pdf", required: true },
   { key: "expCert", label: "Education certificate", accept: "image/*,application/pdf", required: true },
-  { key: "otherDoc", label: "Any other document (optional)", accept: "image/*,application/pdf", required: false },
+  { key: "otherDoc", label: "Resume (optional)", accept: "image/*,application/pdf", required: false },
 ];
 
 const empty = {

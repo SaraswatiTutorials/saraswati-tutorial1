@@ -40,6 +40,7 @@ import { parseEnquiryDetails, deriveEnquiryFields, joinStudentNames } from "../u
 import { whatsappNumberOf, separateWhatsappNumber } from "../utils/tutorNumbers.js";
 import Assignment from "../models/Assignment.js";
 import { termsTemplateName } from "../utils/termsTemplate.js";
+import { rejectionCheck } from "../utils/leadStatus.js";
 import { buildDemoNotices } from "../utils/demoNotice.js";
 import { sendFeedbackLink } from "../utils/tutorFeedback.js";
 
@@ -733,6 +734,15 @@ router.put("/:id", verifyToken(["admin"]), async (req, res) => {
       } else {
         allowedUpdates.assignedTutorId = null;
       }
+    }
+
+    // Rejected needs a note saying why (the dashboard asks for it)
+    if (req.body.status !== undefined || req.body.lostReason !== undefined) {
+      const current = await ParentEnquiry.findById(req.params.id).select("status lostReason").lean();
+      if (!current) return res.status(404).json({ message: "Parent enquiry not found" });
+      const check = rejectionCheck(req.body, current);
+      if (check.error) return res.status(400).json({ message: check.error });
+      allowedUpdates.lostReason = check.lostReason;
     }
 
     Object.keys(allowedUpdates).forEach(key => {

@@ -39,7 +39,7 @@ const BECOME = {
       "An ID proof: Aadhaar, PAN, passport or another valid ID",
     ],
     // Not needed to register
-    extra: "An experience certificate, if you have one",
+    extra: "Your resume, if you have one",
   },
   register: {
     heading: "Register in three steps",
@@ -121,7 +121,7 @@ const FAQS = {
     { topic: "joining", q: "Who can register as a tutor?", a: "School teachers, college lecturers, college students, freelancers and working professionals. Freshers can register too." },
     { topic: "joining", q: "Do I need teaching experience?", a: "No. You can register with no experience. Families on our higher plans ask for experienced tutors, so experience helps you get more students." },
     { topic: "students", q: "Which cities do you work in?", a: "Bangalore and Mumbai." },
-    { topic: "joining", q: "What documents do I need?", a: "A clear profile photo and an ID proof: Aadhaar, PAN, passport or another valid ID. Add an experience certificate if you have one." },
+    { topic: "joining", q: "What documents do I need?", a: "A clear profile photo and an ID proof: Aadhaar, PAN, passport or another valid ID. Add your resume if you have one." },
     { topic: "students", q: "How far will I have to travel?", a: "You choose: 5, 10, 15 or 20+ km. We only match you with families within that distance." },
     { topic: "students", q: "Can I teach online only?", a: "Yes. Online classes are one-to-one too. Tell our team that you prefer online students." },
     { topic: "students", q: "How are students matched with me?", a: "By subject, class, board, timings and the distance to the student's home. You then teach a demo class, and the family decides." },

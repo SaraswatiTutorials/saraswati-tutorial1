@@ -71,6 +71,7 @@ import PartialDrafts from "../components/admin/PartialDrafts";
 import TutorVerification from "../components/admin/TutorVerification";
 import SameStudentPanel from "../components/admin/SameStudentPanel";
 import { findSameStudentGroups, groupsByLeadId } from "../utils/sameStudent";
+import HumanInteraction, { HUMAN_TABS, useHumanInteraction } from "../components/admin/HumanInteraction";
 import { formatClassTimeRange, formatTime12, classTimeError, logMinutes, formatHours, plannedClassMinutes } from "../utils/classTime";
 import TimeInput12 from "../components/TimeInput12";
 import {
@@ -104,6 +105,10 @@ const ADMIN_PAGES = {
   analytics: { title: "Analytics & Visitor Insights", section: "Insights" },
   locations: { title: "Location Map", section: "Insights" },
   feedback: { title: "Feedback", section: "Insights" },
+  humanSlots: { title: "Slots: tutor chosen", section: "Human interaction" },
+  humanFiles: { title: "Sent screenshot / PDF", section: "Human interaction" },
+  humanFloods: { title: "4+ messages, no reply", section: "Human interaction" },
+  humanChecked: { title: "Files checked", section: "Human interaction" },
   tncAcceptances: { title: "T&C Acceptances", section: "Compliance" },
   account: { title: "Change Password", section: "Account" },
 };
@@ -170,6 +175,23 @@ const LEAD_PHASES = [
     ring: "ring-rose-500/30 border-rose-400 dark:border-rose-500",
   },
 ];
+
+// The "Lead stages" period: leads that came in this week (from Monday), this month, this year, or all.
+const STAGE_PERIODS = [
+  { key: "week", label: "This week" },
+  { key: "month", label: "This month" },
+  { key: "year", label: "This year" },
+  { key: "all", label: "All time" },
+];
+function stagePeriodStart(period, now = new Date()) {
+  if (period === "all") return null;
+  const d = new Date(now);
+  d.setHours(0, 0, 0, 0);
+  if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  if (period === "month") d.setDate(1);
+  if (period === "year") d.setMonth(0, 1);
+  return d;
+}
 
 function leadMatchesFilter(status, filter) {
   if (filter === "All Leads") return true;
@@ -466,6 +488,7 @@ export default function AdminDashboard() {
   // Lists filter on a deferred copy so typing stays responsive with many records
   const deferredSearch = useDeferredValue(search);
   const [leadFilter, setLeadFilter] = useState("All Leads");
+  const [stagePeriod, setStagePeriod] = useState("all"); // a key of STAGE_PERIODS
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const [showParents, setShowParents] = useState(true);
@@ -517,6 +540,7 @@ export default function AdminDashboard() {
       return new Set();
     }
   });
+  const [rejectingLead, setRejectingLead] = useState(null); // asks why before a lead is marked Rejected
   const [editingTutor, setEditingTutor] = useState(null);
   const [editForm, setEditForm] = useState(emptyTutor);
 
@@ -524,6 +548,9 @@ export default function AdminDashboard() {
   const [newTutor, setNewTutor] = useState(emptyTutor);
 
   const [currentMainTab, setCurrentMainTab] = useState("leads"); // a key of ADMIN_PAGES
+  // Human interaction: green slots and red flags, kept fresh for the menu badges
+  const human = useHumanInteraction();
+  const humanTab = HUMAN_TABS.find((t) => t.page === currentMainTab);
   const [alerts, setAlerts] = useState([]);
 
   // T&C Acceptances state
@@ -1469,10 +1496,17 @@ export default function AdminDashboard() {
       .slice(0, 8);
   }, [search, suggestionValues]);
 
+  // The leads that came in during the chosen "Lead stages" period
+  const periodParentEnquiries = useMemo(() => {
+    const from = stagePeriodStart(stagePeriod);
+    if (!from) return uniqueParentEnquiries;
+    return uniqueParentEnquiries.filter((lead) => lead.createdAt && new Date(lead.createdAt) >= from);
+  }, [uniqueParentEnquiries, stagePeriod]);
+
   const filteredParentEnquiries = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
 
-    return uniqueParentEnquiries.filter((parentEnquiry) => {
+    return periodParentEnquiries.filter((parentEnquiry) => {
       const status = normalizeLeadStatus(parentEnquiry.status);
 
       const matchesFilter = leadMatchesFilter(status, leadFilter);
@@ -1481,17 +1515,17 @@ export default function AdminDashboard() {
 
       return matchesFilter && matchesSearch;
     });
-  }, [uniqueParentEnquiries, deferredSearch, leadFilter]);
+  }, [periodParentEnquiries, deferredSearch, leadFilter]);
 
-  // How many leads sit at each stage (whole list, not affected by the search box)
+  // How many leads sit at each stage in the chosen period (not affected by the search box)
   const leadStageCounts = useMemo(() => {
     const counts = {};
-    for (const lead of uniqueParentEnquiries) {
+    for (const lead of periodParentEnquiries) {
       const status = normalizeLeadStatus(lead.status);
       counts[status] = (counts[status] || 0) + 1;
     }
     return counts;
-  }, [uniqueParentEnquiries]);
+  }, [periodParentEnquiries]);
   const phaseCount = (phase) => phase.stages.reduce((n, s) => n + (leadStageCounts[s] || 0), 0);
 
   const filteredDrafts = useMemo(() => {
@@ -1621,13 +1655,22 @@ export default function AdminDashboard() {
     : drafts.filter((d) => !d.resolvedAt).length;
   const totalTutorDraftCount = serverTotals ? serverTotals.tutorDrafts : tutorDrafts.length;
   const visibleLeadTotal =
-    serverTotals && noSearch && leadFilter === "All Leads"
+    serverTotals && noSearch && leadFilter === "All Leads" && stagePeriod === "all"
       ? serverTotals.leads
       : filteredParentEnquiries.length;
   const filteredDraftTotal =
     serverTotals && noSearch ? serverTotals.drafts : openDrafts.length;
 
-  const updateLeadStatus = async (id, status) => {
+  // Marking a lead Rejected asks why first (saved as its lostReason); every other stage saves at once.
+  const changeLeadStatus = (lead, status) => {
+    if (status === "Rejected" && normalizeLeadStatus(lead.status) !== "Rejected") {
+      setRejectingLead(lead);
+      return;
+    }
+    updateLeadStatus(lead._id, status);
+  };
+
+  const updateLeadStatus = async (id, status, lostReason) => {
     const token = localStorage.getItem("adminToken");
     try {
       const res = await fetch(`${API_BASE}/parent-enquiries/${id}`, {
@@ -1636,12 +1679,13 @@ export default function AdminDashboard() {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
         },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(lostReason === undefined ? { status } : { status, lostReason }),
       });
 
       if (!res.ok) {
-        alert("Failed to update lead status");
-        return;
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || "Failed to update lead status");
+        return false;
       }
 
       const updated = await res.json();
@@ -1652,9 +1696,11 @@ export default function AdminDashboard() {
 
       // Instantly trigger dashboard refetch to update tutor performance statistics
       fetchData();
+      return true;
     } catch (error) {
       console.error(error);
       alert("Failed to update lead status");
+      return false;
     }
   };
 
@@ -2008,6 +2054,12 @@ export default function AdminDashboard() {
           badge: fullDataLoaded ? phaseCount(phase) : undefined,
         })),
       ],
+    },
+    {
+      label: "Human interaction",
+      items: HUMAN_TABS.map((t) => ({
+        key: t.page, label: t.label, icon: t.icon, badge: human.data?.counts?.[t.key], badgeTone: t.tone,
+      })),
     },
     {
       label: "Tutors",
@@ -2387,6 +2439,9 @@ export default function AdminDashboard() {
             )}
           </div>
         )}
+
+        {/* HUMAN INTERACTION: green slots (tutor chosen) and red flags (files sent, 4+ unanswered messages) */}
+        {humanTab && <HumanInteraction tab={humanTab.key} onTab={goToTab} state={human} />}
 
         {/* ───────────────── SIGNED AGREEMENTS (Odoo Sign) ───────────────── */}
         {currentMainTab === "agreements" && <SignedAgreements />}
@@ -2904,7 +2959,7 @@ export default function AdminDashboard() {
                                     { label: "Profile Photo",          url: fd.photoUrl },
                                     { label: "ID Proof",               url: fd.idProofUrl },
                                     { label: "Education Certificate",  url: fd.expCertUrl },
-                                    { label: "Other Document",         url: fd.otherDocUrl },
+                                    { label: "Resume",                 url: fd.otherDocUrl },
                                   ].filter((d) => d.url).map((doc) => (
                                     <div
                                       key={doc.label}
@@ -2973,8 +3028,10 @@ export default function AdminDashboard() {
 
         <LeadStages
           counts={leadStageCounts}
-          total={fullDataLoaded ? uniqueParentEnquiries.length : totalLeadCount}
+          total={fullDataLoaded ? periodParentEnquiries.length : stagePeriod === "all" ? totalLeadCount : "…"}
           ready={fullDataLoaded}
+          period={stagePeriod}
+          onPeriod={setStagePeriod}
           filter={leadFilter}
           onSelect={showLeadStage}
           draftCount={totalDraftCount}
@@ -3288,6 +3345,12 @@ export default function AdminDashboard() {
                                   <span className="truncate">{p.adminNotes}</span>
                                 </p>
                               ) : null}
+                              {currentStatus === "Rejected" && p.lostReason ? (
+                                <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-400" title={`Why rejected: ${p.lostReason}`}>
+                                  <XCircle className="h-3 w-3 shrink-0" aria-label="Why rejected" />
+                                  <span className="truncate">{p.lostReason}</span>
+                                </p>
+                              ) : null}
                             </div>
                           </div>
 
@@ -3376,7 +3439,7 @@ export default function AdminDashboard() {
                               <span className="sr-only">Lead status</span>
                               <select
                                 value={currentStatus}
-                                onChange={(e) => updateLeadStatus(p._id, e.target.value)}
+                                onChange={(e) => changeLeadStatus(p, e.target.value)}
                                 className={`h-8 appearance-none rounded-full border pl-3 pr-8 text-xs font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${STATUS_SELECT_TONES[getStatusColor(currentStatus)] || STATUS_SELECT_TONES.slate}`}
                               >
                                 {LEAD_STATUSES.map((status) => (
@@ -4308,6 +4371,14 @@ export default function AdminDashboard() {
                                   label="Education Certificate"
                                 />
 
+                                {/* Optional, so only shown when sent */}
+                                {t.documents?.otherDoc && (
+                                  <DocumentLink
+                                    href={t.documents.otherDoc}
+                                    label="Resume"
+                                  />
+                                )}
+
                                 <ProfilePhotoLink href={t.photo} />
                               </div>
                             </div>
@@ -4399,6 +4470,18 @@ export default function AdminDashboard() {
             fetchingLogsLeadId={fetchingLogsLeadId}
             setAttendanceLogs={setAttendanceLogs}
             fetchData={fetchData}
+          />
+        )}
+
+        {rejectingLead && (
+          <RejectLeadModal
+            lead={rejectingLead}
+            onClose={() => setRejectingLead(null)}
+            onSave={async (reason) => {
+              const ok = await updateLeadStatus(rejectingLead._id, "Rejected", reason);
+              if (ok) setRejectingLead(null);
+              return ok;
+            }}
           />
         )}
 
@@ -4814,7 +4897,7 @@ function ShowMoreButton({ onShowMore, children }) {
 
 // The admission pipeline at a glance: every lead stage, grouped into its four steps.
 // Clicking a stage, or a whole group, filters the lead list below.
-function LeadStages({ counts, total, ready, filter, onSelect, draftCount }) {
+function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period = "all", onPeriod }) {
   const phaseTotal = (phase) => phase.stages.reduce((n, s) => n + (counts[s] || 0), 0);
   const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
   const [open, demo, converted, lost] = LEAD_PHASES.map(phaseTotal);
@@ -4822,7 +4905,7 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount }) {
   const shown = (n) => (ready ? n : "…");
 
   const summary = [
-    { label: "Total leads", value: total, note: draftCount ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
+    { label: period === "all" ? "Total leads" : `Leads ${STAGE_PERIODS.find((p) => p.key === period)?.label.toLowerCase()}`, value: total, note: draftCount && period === "all" ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
     { label: "Still in progress", value: shown(open + demo), note: ready ? `${pct(open + demo)}% of leads` : "Counting…", icon: Clock, tone: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300" },
     { label: "Converted", value: shown(converted), note: ready ? `${pct(converted)}% conversion rate` : "Counting…", filter: "phase:converted", icon: Trophy, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
     { label: "Rejected", value: shown(lost), note: ready ? `${pct(lost)}% of leads` : "Counting…", filter: "phase:lost", icon: XCircle, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
@@ -4836,6 +4919,23 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount }) {
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
             Where every parent lead is in the admission pipeline. Click a stage to see its leads.
           </p>
+        </div>
+        <div className="ml-auto inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label="Leads that came in">
+          {STAGE_PERIODS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              aria-pressed={period === p.key}
+              onClick={() => onPeriod?.(p.key)}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                period === p.key
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
         {filter !== "All Leads" && (
           <button
@@ -6810,6 +6910,85 @@ function DemoAssignModal({ lead, tutors, onClose, onSent }) {
             className="cursor-pointer rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Sending…" : "Send Feedback Template"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Asks why a lead is lost before it is marked Rejected. The reason is required.
+const REJECT_REASONS = ["Fees too high", "Found another tutor", "No tutor available", "Not reachable", "Plan changed / not needed now", "Duplicate enquiry"];
+function RejectLeadModal({ lead, onClose, onSave }) {
+  const [reason, setReason] = useState(lead.lostReason || "");
+  const [busy, setBusy] = useState(false);
+  const typed = reason.trim();
+
+  const save = async () => {
+    if (!typed || busy) return;
+    setBusy(true);
+    const ok = await onSave(typed);
+    if (!ok) setBusy(false);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-slideFade" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reject-lead-title"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id="reject-lead-title" className="mb-1 text-lg font-bold text-slate-800 dark:text-white">Why is this lead lost?</h3>
+        <p className="mb-5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          {lead.parentName || "Parent"}{lead.requirementId ? ` · ${lead.requirementId}` : ""}{lead.phone ? ` · ${lead.phone}` : ""}
+        </p>
+
+        <div className="mb-3 flex flex-wrap gap-2">
+          {REJECT_REASONS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setReason(r)}
+              className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                typed === r
+                  ? "border-rose-400 bg-rose-50 text-rose-700 dark:border-rose-500 dark:bg-rose-500/10 dark:text-rose-300"
+                  : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+
+        <label htmlFor="reject-lead-reason" className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300">
+          Note <span className="text-rose-500">*</span>
+        </label>
+        <textarea
+          id="reject-lead-reason"
+          autoFocus
+          rows={4}
+          maxLength={NOTE_MAX_LENGTH}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) save(); }}
+          placeholder="Write what happened, e.g. parent chose a coaching centre"
+          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-indigo-500/20"
+        />
+        <p className="mt-1 text-xs font-medium text-slate-400">The lead is marked Rejected only after this note is saved.</p>
+
+        <div className="mt-6 flex items-center justify-end gap-3">
+          <button type="button" onClick={onClose} className="cursor-pointer rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!typed || busy}
+            onClick={save}
+            className="cursor-pointer rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? "Saving…" : "Mark Rejected"}
           </button>
         </div>
       </div>
