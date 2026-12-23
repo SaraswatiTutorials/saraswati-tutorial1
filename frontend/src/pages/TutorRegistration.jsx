@@ -29,6 +29,12 @@ import { FORM_PAGES } from "../seo/forms";
 import { LocationField } from "../components/LocationPicker";
 import FeedbackWidget from "../components/FeedbackWidget";
 import TutorExistsDialog from "../components/TutorExistsDialog";
+import TutorBadge from "../components/tutors/TutorBadge";
+import SiteHeader from "../components/SiteHeader";
+import SiteFooter from "../components/SiteFooter";
+import WhatsAppIcon from "../components/WhatsAppIcon";
+import "@fontsource-variable/fraunces/standard.css";
+import "@fontsource-variable/fraunces/standard-italic.css";
 import {
   experienceOptions,
   occupationOptions,
@@ -42,6 +48,24 @@ import {
 } from "../data/tutorFormOptions";
 
 const DRAFT_KEY = "tutorRegistrationDraft";
+
+// Same look as the partial tutor form: Plus Jakarta Sans for text, Fraunces for headings
+const BODY_FONT = { fontFamily: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif" };
+const DISPLAY_FONT = { fontFamily: "'Fraunces Variable', Georgia, serif" };
+const COMMUNITY_URL = "https://saraswatitutorial.com/join-community";
+
+// Shared classes for the choice buttons (classes, boards, subjects, timings, yes/no)
+const chipClass = (active) =>
+  `rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 dark:focus-visible:ring-blue-500/30 ${
+    active
+      ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600/20"
+      : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-blue-400/50 dark:hover:bg-blue-500/10"
+  }`;
+
+// A box that groups related questions inside a step
+const PANEL = "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-white/10 dark:bg-white/[0.02]";
+const PANEL_SOFT = "rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 dark:border-white/10 dark:bg-slate-950/40";
+const PANEL_TITLE = "text-lg font-bold text-slate-900 dark:text-white";
 
 const initialFormData = {
   name: "",
@@ -81,20 +105,20 @@ const initialFormData = {
 const steps = [
   {
     number: 1,
-    title: "Basic Details",
-    subtitle: "Profile identity",
+    title: "About you",
+    subtitle: "Contact details",
     icon: User,
   },
   {
     number: 2,
-    title: "Teaching Areas",
-    subtitle: "Location & travel",
+    title: "What you teach",
+    subtitle: "Subjects & classes",
     icon: MapPin,
   },
   {
     number: 3,
-    title: "Documents",
-    subtitle: "Verification & Submit",
+    title: "Area & documents",
+    subtitle: "Timings & verification",
     icon: ShieldCheck,
   },
 ];
@@ -864,142 +888,103 @@ export default function TutorRegistration() {
         </div>
       )}
 
-      <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#dbeafe,transparent_30%),radial-gradient(circle_at_top_right,#e0e7ff,transparent_28%),linear-gradient(135deg,#f8fafc,#eef2ff)] dark:bg-none dark:bg-slate-950 px-4 py-8 md:px-6 md:py-12">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-8 overflow-hidden rounded-[1.5rem] md:rounded-[2.5rem] bg-slate-950 shadow-2xl">
-            <div className="relative p-4 sm:p-6 text-white md:p-10">
-              <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-blue-500/30 blur-3xl" />
-              <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-emerald-400/20 blur-3xl" />
+      <div style={BODY_FONT} className="relative flex min-h-screen flex-col bg-[#f5f7fb] text-slate-800 antialiased dark:bg-[#0b1120] dark:text-slate-100">
+      {/* Soft brand colour behind the top of the page */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_15%_0%,rgba(37,99,235,0.12),transparent),radial-gradient(50%_50%_at_90%_10%,rgba(16,185,129,0.10),transparent)] dark:opacity-70" />
 
-              <div className="relative z-10 grid gap-8 md:grid-cols-[1.3fr_0.7fr] md:items-center">
-                <div>
-                  <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-black uppercase tracking-[0.22em] text-blue-200 ring-1 ring-white/15">
-                    <Sparkles className="h-4 w-4" />
-                    Tutor Partner Registration
-                  </div>
+      <div className="relative">
+        <SiteHeader city={defaultIsMumbai ? "Mumbai" : "Bangalore"} sticky={false} audience="tutor" />
+      </div>
 
-                  <h1 className="max-w-3xl text-4xl font-black tracking-tight md:text-6xl">
-                    Join Saraswati Tutorial as a verified tutor
-                  </h1>
+      <main data-own-colors className="relative mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6 md:pt-10">
+        <div className="max-w-3xl">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-blue-700 shadow-sm ring-1 ring-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Tutor registration
+          </span>
+          <h1 style={DISPLAY_FONT} className="mt-5 text-[2.5rem] font-semibold leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+            Become a <span className="italic text-blue-600 dark:text-blue-400">verified tutor</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+            Build your teaching profile, choose where you teach, upload your documents, and our team reviews your profile.
+          </p>
+        </div>
 
-                  <p className="mt-4 max-w-2xl text-base leading-8 text-slate-300 md:text-lg">
-                    Build your teaching profile, select your preferred areas,
-                    upload verification documents, and get reviewed by our admin
-                    team.
-                  </p>
-                </div>
+        <div className="mt-8 grid gap-8 lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-10">
+          {/* The tutor's badge, filling in as they type */}
+          <aside className="hidden lg:sticky lg:top-6 lg:block lg:self-start" aria-label="Your tutor badge">
+            <TutorBadge form={formData} photo={previewPhoto || uploadedUrls.photo} docs={{ idProof: !!(formData.idProof || uploadedUrls.idProof), expCert: !!(formData.expCert || uploadedUrls.expCert) }} />
+          </aside>
 
-                <div className="rounded-[2rem] bg-white/10 p-5 ring-1 ring-white/15">
-                  <p className="text-sm font-semibold text-slate-300">
-                    Application Progress
-                  </p>
-
-                  <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-400 to-emerald-400 transition-all duration-500"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-
-                  <p className="mt-4 text-4xl font-black">
-                    {Math.round(progress)}%
-                  </p>
-                  <p className="mt-1 text-sm text-slate-300">
-                    Step {step} of 3
-                  </p>
-                </div>
-              </div>
-            </div>
+          <div className="min-w-0 space-y-6">
+          <div className="lg:hidden">
+            <TutorBadge form={formData} photo={previewPhoto || uploadedUrls.photo} docs={{ idProof: !!(formData.idProof || uploadedUrls.idProof), expCert: !!(formData.expCert || uploadedUrls.expCert) }} variant="fold" />
           </div>
 
-          {showDraftBanner && (
-            <div className="mb-6 flex items-center justify-between rounded-2xl bg-emerald-50 border border-emerald-200 px-5 py-3.5 text-sm font-bold text-emerald-800 animate-fadeIn">
-              <span className="flex items-center gap-2">
-                <Sparkles className="h-4.5 w-4.5 text-emerald-600 animate-pulse" />
-                Draft restored — continue from where you left off.
-              </span>
-              <div className="flex items-center gap-3">
-                {/* Cloud sync status indicator */}
-                {draftSyncStatus === "saving" && (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Syncing…
-                  </span>
-                )}
-                {draftSyncStatus === "saved" && (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Saved to cloud
-                  </span>
-                )}
-                {draftSyncStatus === "error" && (
-                  <span className="text-xs font-semibold text-amber-600">⚠ Offline — saved locally</span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowDraftBanner(false)}
-                  className="text-emerald-500 hover:text-emerald-700 cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+          <div className="overflow-hidden rounded-3xl bg-white shadow-xl shadow-slate-200/60 ring-1 ring-slate-200/70 dark:bg-slate-900/60 dark:shadow-2xl dark:shadow-black/40 dark:ring-white/10">
+            {/* Step tracker */}
+            <div className="border-b border-slate-100 px-5 py-5 dark:border-white/10 sm:px-8">
+              <ol className="flex items-center gap-2 sm:gap-3">
+                {steps.map((item, i) => {
+                  const active = step === item.number;
+                  const done = step > item.number;
+                  return (
+                    <li key={item.number} className={`flex min-w-0 items-center gap-2 sm:gap-3 ${i < steps.length - 1 ? "flex-1" : ""}`}>
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+                          done
+                            ? "bg-emerald-600 text-white"
+                            : active
+                            ? "bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-500/25"
+                            : "bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400"
+                        }`}
+                        aria-current={active ? "step" : undefined}
+                      >
+                        {done ? <CheckCircle2 className="h-5 w-5" /> : item.number}
+                      </span>
+                      <span className="hidden min-w-0 sm:block">
+                        <span className={`block truncate text-sm font-bold ${active ? "text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{item.title}</span>
+                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.subtitle}</span>
+                      </span>
+                      {i < steps.length - 1 && (
+                        <span className={`h-0.5 min-w-4 flex-1 rounded-full ${done ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/10"}`} aria-hidden="true" />
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
-          )}
 
-          <div className="mb-8 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-3">
-            {steps.map((item) => {
-              const Icon = item.icon;
-              const active = step === item.number;
-              const done = step > item.number;
-
-              return (
-                <div
-                  key={item.number}
-                  className={`rounded-[1.2rem] sm:rounded-[1.5rem] border p-3 sm:p-4 transition ${
-                    active
-                      ? "border-slate-950 dark:border-slate-800 bg-slate-950 dark:bg-slate-900 text-white shadow-xl shadow-slate-300 dark:shadow-none"
-                      : done
-                      ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300"
-                      : "border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 text-slate-500 dark:text-slate-300 shadow-sm"
-                  }`}
-                >
-                  <div className="mb-3 flex items-center justify-between">
-                    <Icon className={`h-5 w-5 ${
-                      active ? "text-blue-500 dark:text-blue-400" :
-                      done ? "text-emerald-600 dark:text-emerald-400" :
-                      "text-slate-400 dark:text-slate-500"
-                    }`} />
-                    <span className={`text-xs font-black ${
-                      active ? "text-white" :
-                      done ? "text-emerald-700 dark:text-emerald-400" :
-                      "text-slate-400 dark:text-slate-500"
-                    }`}>
-                      {done ? "✓" : `0${item.number}`}
+            {showDraftBanner && (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-blue-100 bg-blue-50/70 px-5 py-3 text-sm dark:border-blue-500/20 dark:bg-blue-500/10 sm:px-8">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">Your earlier answers are still here. Continue where you left off.</span>
+                <span className="flex items-center gap-3">
+                  {draftSyncStatus === "saving" && (
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…
                     </span>
-                  </div>
-                  <p className={`text-sm font-black md:text-base ${
-                    active ? "text-white" :
-                    done ? "text-emerald-850 dark:text-emerald-200" :
-                    "text-slate-700 dark:text-slate-200"
-                  }`}>
-                    {item.title}
-                  </p>
-                  <p className={`mt-1 text-xs font-medium ${
-                    active ? "text-white/70" :
-                    done ? "text-emerald-600 dark:text-emerald-450" :
-                    "text-slate-450 dark:text-slate-400"
-                  }`}>
-                    {item.subtitle}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+                  )}
+                  {draftSyncStatus === "saved" && (
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Saved
+                    </span>
+                  )}
+                  {draftSyncStatus === "error" && (
+                    <span className="text-xs font-semibold text-amber-700">Offline, saved on this device</span>
+                  )}
+                  <button type="button" onClick={() => setShowDraftBanner(false)} className="text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer" aria-label="Close">
+                    <X className="h-4 w-4" />
+                  </button>
+                </span>
+              </div>
+            )}
 
-          <div className="rounded-[1.5rem] md:rounded-[2.5rem] border border-white/70 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 p-4 sm:p-5 shadow-2xl shadow-slate-200 dark:shadow-slate-950/50 backdrop-blur-xl md:p-8">
+            <div className="px-5 py-6 sm:px-8 sm:py-8">
             {step === 1 && (
               <section className="animate-fadeIn">
                 <StepHeader
-                  eyebrow="Step 01"
-                  title="Basic Tutor Details"
+                  eyebrow="Step 1 of 3"
+                  title="About you"
                   description="Enter your personal and contact details."
                 />
 
@@ -1057,12 +1042,12 @@ export default function TutorRegistration() {
                       error={touched.whatsapp ? errors.whatsapp : ""}
                       className={sameAsMobile ? "opacity-60" : ""}
                     />
-                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
                       <input
                         type="checkbox"
                         checked={sameAsMobile}
                         onChange={(e) => setSameAsMobile(e.target.checked)}
-                        className="rounded border-slate-300 dark:border-slate-600 accent-slate-900"
+                        className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 accent-blue-600"
                       />
                       Same as phone number
                     </label>
@@ -1094,8 +1079,8 @@ export default function TutorRegistration() {
             {step === 2 && (
               <section className="animate-fadeIn">
                 <StepHeader
-                  eyebrow="Step 02"
-                  title="Professional & Teaching Details"
+                  eyebrow="Step 2 of 3"
+                  title="What you teach"
                   description="Tell us about your qualifications, experience, and what you teach."
                 />
 
@@ -1127,9 +1112,9 @@ export default function TutorRegistration() {
                     />
                   </div>
 
-                  <div className="rounded-[2rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm dark:shadow-none space-y-4">
+                  <div className={`${PANEL} space-y-5`}>
                     <div className="space-y-2">
-                      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+                      <label className="block text-sm font-bold text-slate-800 dark:text-slate-100">
                         Grades Can Teach <span className="text-red-500">*</span>
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -1140,11 +1125,7 @@ export default function TutorRegistration() {
                               key={opt}
                               type="button"
                               onClick={() => handleMulti("grades", opt)}
-                              className={`rounded-2xl px-4 py-2.5 text-sm font-bold border transition ${
-                                active
-                                  ? "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-                                  : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-                              }`}
+                              className={chipClass(active)}
                             >
                               {active ? "\u2713 " : ""}
                               {opt}
@@ -1156,7 +1137,7 @@ export default function TutorRegistration() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+                      <label className="block text-sm font-bold text-slate-800 dark:text-slate-100">
                         Boards Can Teach <span className="text-red-500">*</span>
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -1167,11 +1148,7 @@ export default function TutorRegistration() {
                               key={opt}
                               type="button"
                               onClick={() => handleMulti("boards", opt)}
-                              className={`rounded-2xl px-4 py-2.5 text-sm font-bold border transition ${
-                                active
-                                  ? "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-                                  : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-                              }`}
+                              className={chipClass(active)}
                             >
                               {active ? "\u2713 " : ""}
                               {opt}
@@ -1183,7 +1160,7 @@ export default function TutorRegistration() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+                      <label className="block text-sm font-bold text-slate-800 dark:text-slate-100">
                         Subjects <span className="text-red-500">*</span>
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -1194,11 +1171,7 @@ export default function TutorRegistration() {
                               key={opt}
                               type="button"
                               onClick={() => handleMulti("subjects", opt)}
-                              className={`rounded-2xl px-4 py-2.5 text-sm font-bold border transition ${
-                                active
-                                  ? "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-                                  : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-                              }`}
+                              className={chipClass(active)}
                             >
                               {active ? "\u2713 " : ""}
                               {opt}
@@ -1210,8 +1183,8 @@ export default function TutorRegistration() {
                     </div>
                   </div>
 
-                  <div className="rounded-[2rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-5">
-                    <p className="mb-3 text-sm font-black text-slate-800 dark:text-slate-100 dark:text-slate-200">
+                  <div className={PANEL_SOFT}>
+                    <p className="mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">
                       Have you worked or are you working in any school, college,
                       or institute?
                     </p>
@@ -1285,15 +1258,15 @@ export default function TutorRegistration() {
             {step === 3 && (
               <section className="animate-fadeIn">
                 <StepHeader
-                  eyebrow="Step 03"
-                  title="Address, Availability & Verification"
+                  eyebrow="Step 3 of 3"
+                  title="Where, when and documents"
                   description="Provide your address, travel preference, select timings, and upload documents."
                 />
 
                 <div className="space-y-6">
                   {/* Address Section */}
-                  <div className="rounded-[2rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm dark:shadow-none space-y-4">
-                    <h3 className="text-xl font-black text-slate-900 dark:text-white">Address Details</h3>
+                  <div className={`${PANEL} space-y-5`}>
+                    <h3 className={PANEL_TITLE}>Address</h3>
                     <div className="grid gap-5 md:grid-cols-2">
                       <SelectField
                         icon={MapPin}
@@ -1365,11 +1338,11 @@ export default function TutorRegistration() {
                   </div>
 
                   {/* Vehicle Availability */}
-                  <div className="rounded-[2rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-5">
+                  <div className={PANEL_SOFT}>
                     <div className="mb-3 flex items-center gap-2">
                       <Car className="h-5 w-5 text-slate-700 dark:text-slate-200" />
-                      <p className="font-black text-slate-800 dark:text-slate-100">
-                        Vehicle Available?
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                        Do you have a vehicle?
                       </p>
                     </div>
 
@@ -1410,8 +1383,8 @@ export default function TutorRegistration() {
                   </div>
 
                   {/* Document Upload Section */}
-                  <div className="rounded-[2rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm dark:shadow-none space-y-4">
-                    <h3 className="text-xl font-black text-slate-900 dark:text-white">Upload Verification Documents</h3>
+                  <div className={`${PANEL} space-y-5`}>
+                    <h3 className={PANEL_TITLE}>Documents</h3>
                     <div className="grid gap-5 md:grid-cols-2">
                       <FileUploadCard
                         icon={Camera}
@@ -1468,12 +1441,10 @@ export default function TutorRegistration() {
                   </div>
 
                   {/* Available Timings Section */}
-                  <div className="rounded-[2rem] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+                  <div className={PANEL}>
                     <div className="mb-5 flex items-center justify-between">
                       <div>
-                        <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                          Select Available Timings
-                        </h3>
+                        <h3 className={PANEL_TITLE}>When you are free</h3>
                         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                           Choose slots where you are generally available for teaching.
                         </p>
@@ -1484,7 +1455,7 @@ export default function TutorRegistration() {
                     <div className="space-y-5">
                       {Object.entries(timingGroups).map(([group, timings]) => (
                         <div key={group}>
-                          <p className="mb-3 text-sm font-black text-slate-700 dark:text-slate-200">
+                          <p className="mb-2.5 text-sm font-bold text-slate-800 dark:text-slate-100">
                             {group}
                           </p>
 
@@ -1497,11 +1468,7 @@ export default function TutorRegistration() {
                                   type="button"
                                   key={time}
                                   onClick={() => handleMulti("timings", time)}
-                                  className={`rounded-2xl border px-4 py-3 text-sm font-bold transition ${
-                                    active
-                                      ? "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300"
-                                      : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800"
-                                  }`}
+                                  className={chipClass(active)}
                                 >
                                   {active ? "\u2713 " : ""}
                                   {time}
@@ -1514,7 +1481,7 @@ export default function TutorRegistration() {
                     </div>
 
                     {formData.timings.length > 0 && (
-                      <p className="mt-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 px-4 py-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                      <p className="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                         Selected: {formData.timings.join(", ")}
                       </p>
                     )}
@@ -1522,10 +1489,10 @@ export default function TutorRegistration() {
 
                   {/* Fee Agreement */}
                   <div
-                    className={`rounded-[2rem] border p-5 transition ${
+                    className={`rounded-2xl border p-4 sm:p-5 transition ${
                       formData.agreement
-                        ? "border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/20"
-                        : "border-red-200 dark:border-red-950 bg-red-50 dark:bg-red-950/20"
+                        ? "border-blue-200 bg-blue-50/50 dark:border-blue-500/40 dark:bg-blue-500/10"
+                        : "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-slate-950/50"
                     }`}
                   >
                     <label className="flex cursor-pointer items-start gap-3">
@@ -1538,12 +1505,12 @@ export default function TutorRegistration() {
                             agreement: e.target.checked,
                           }))
                         }
-                        className="mt-1 h-5 w-5 accent-emerald-600"
+                        className="mt-1 h-5 w-5 accent-blue-600"
                       />
 
                       <div className="text-sm leading-7 text-slate-700 dark:text-slate-200">
                         I agree to pay a{" "}
-                        <span className="font-black text-slate-950">
+                        <span className="font-bold text-slate-900 dark:text-white">
                           32% Placement, Facilitation & Verification Fee
                         </span>{" "}
                         for the{" "}
@@ -1556,18 +1523,18 @@ export default function TutorRegistration() {
                     </label>
 
                     {!formData.agreement && (
-                      <p className="mt-2 text-xs font-bold text-red-600">
-                        You must agree before submitting.
+                      <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        Please tick this to submit.
                       </p>
                     )}
                   </div>
 
                   {/* Attendance Agreement */}
                   <div
-                    className={`rounded-[2rem] border p-5 transition mt-4 ${
+                    className={`rounded-2xl border p-4 sm:p-5 transition ${
                       formData.attendanceAgreement
-                        ? "border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/20"
-                        : "border-red-200 dark:border-red-950 bg-red-50 dark:bg-red-950/20"
+                        ? "border-blue-200 bg-blue-50/50 dark:border-blue-500/40 dark:bg-blue-500/10"
+                        : "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-slate-950/50"
                     }`}
                   >
                     <label className="flex cursor-pointer items-start gap-3">
@@ -1580,7 +1547,7 @@ export default function TutorRegistration() {
                             attendanceAgreement: e.target.checked,
                           }))
                         }
-                        className="mt-1 h-5 w-5 accent-emerald-600"
+                        className="mt-1 h-5 w-5 accent-blue-600"
                       />
 
                       <div className="text-sm leading-7 text-slate-700 dark:text-slate-200">
@@ -1614,8 +1581,8 @@ export default function TutorRegistration() {
                     )}
 
                     {!formData.attendanceAgreement && (
-                      <p className="mt-2 text-xs font-bold text-red-600">
-                        You must agree before submitting.
+                      <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        Please tick this to submit.
                       </p>
                     )}
                   </div>
@@ -1633,10 +1600,35 @@ export default function TutorRegistration() {
                 </NavigationFooter>
               </section>
             )}
+            </div>
+          </div>
 
-
+          {/* WhatsApp community, as on the partial tutor form */}
+          <div className="flex flex-col gap-4 rounded-3xl bg-emerald-50/80 p-5 ring-1 ring-emerald-100 dark:bg-emerald-500/[0.07] dark:ring-emerald-500/20 sm:flex-row sm:items-center sm:p-6">
+            <div className="flex flex-1 items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#25D366] text-white shadow-md shadow-emerald-500/30">
+                <WhatsAppIcon className="h-6 w-6" />
+              </span>
+              <span className="text-left">
+                <span className="block text-[15px] font-bold text-slate-900 dark:text-white">Send me tuition leads on WhatsApp</span>
+                <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400">Join our tutor community. We don't spam, promise!</span>
+              </span>
+            </div>
+            <a
+              href={COMMUNITY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 text-sm font-bold text-white shadow-md shadow-emerald-500/25 transition hover:bg-[#1ebe5b]"
+            >
+              <WhatsAppIcon className="h-[18px] w-[18px]" />
+              Join on WhatsApp
+            </a>
+          </div>
           </div>
         </div>
+      </main>
+
+      <SiteFooter city={defaultIsMumbai ? "Mumbai" : "Bangalore"} audience="tutor" />
       </div>
 
       <style>{`
@@ -1671,92 +1663,56 @@ export default function TutorRegistration() {
 function StepHeader({ eyebrow, title, description }) {
   return (
     <div className="mb-7">
-      <p className="mb-2 text-xs font-black uppercase tracking-[0.25em] text-blue-600">
-        {eyebrow}
-      </p>
-      <h2 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white md:text-4xl">
+      <p className="mb-1.5 text-sm font-bold text-blue-700 dark:text-blue-300">{eyebrow}</p>
+      <h2 style={DISPLAY_FONT} className="text-[1.75rem] font-semibold leading-tight text-slate-900 dark:text-white">
         {title}
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-500 dark:text-slate-400">
-        {description}
-      </p>
+      <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">{description}</p>
     </div>
   );
 }
 
-function InputField({
-  icon: Icon,
-  label,
-  required,
-  error,
-  className = "",
-  type = "text",
-  ...props
-}) {
+const fieldShell = (error) =>
+  `flex items-center gap-3 rounded-2xl border bg-slate-50/70 px-4 transition focus-within:bg-white focus-within:ring-4 dark:bg-slate-950/50 dark:focus-within:bg-slate-950/80 ${
+    error
+      ? "border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-100 dark:border-rose-500/50 dark:focus-within:ring-rose-500/20"
+      : "border-slate-200 hover:border-slate-300 focus-within:border-blue-500 focus-within:ring-blue-100 dark:border-white/10 dark:hover:border-white/20 dark:focus-within:border-blue-400 dark:focus-within:ring-blue-500/20"
+  }`;
+const fieldText =
+  "h-full w-full bg-transparent text-[15px] font-semibold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-400 disabled:cursor-not-allowed dark:text-white";
+
+function FieldLabel({ label, required }) {
+  return (
+    <label className="mb-2 block text-sm font-bold text-slate-800 dark:text-slate-100">
+      {label} {required && <span className="text-rose-500">*</span>}
+    </label>
+  );
+}
+
+function InputField({ icon: Icon, label, required, error, className = "", type = "text", ...props }) {
   return (
     <div className={className}>
-      <label className="mb-2 block text-sm font-black text-slate-700 dark:text-slate-200 dark:text-slate-300">
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-
-      <div
-        className={`flex items-start gap-3 rounded-3xl border bg-white dark:bg-slate-900 px-4 py-3 transition focus-within:ring-4 ${
-          type === "textarea" ? "min-h-28" : "h-14 items-center"
-        } ${
-          error
-            ? "border-red-400 focus-within:ring-red-100 dark:focus-within:ring-red-950"
-            : "border-slate-200 dark:border-slate-800 focus-within:border-slate-950 dark:focus-within:border-slate-400 focus-within:ring-slate-100 dark:focus-within:ring-slate-900/30"
-        }`}
-      >
-        {Icon && <Icon className={`h-5 w-5 text-slate-400 dark:text-slate-500 ${type === "textarea" ? "mt-1" : ""}`} />}
+      <FieldLabel label={label} required={required} />
+      <div className={`${fieldShell(error)} ${type === "textarea" ? "min-h-28 items-start py-3" : "h-14"}`}>
+        {Icon && <Icon className={`h-5 w-5 shrink-0 text-slate-400 ${type === "textarea" ? "mt-0.5" : ""}`} />}
         {type === "textarea" ? (
-          <textarea
-            {...props}
-            rows={3}
-            className="h-full w-full bg-transparent text-sm font-semibold text-slate-800 dark:text-slate-100 outline-none placeholder:text-slate-400 resize-none"
-          />
+          <textarea {...props} rows={3} className={`${fieldText} resize-none`} />
         ) : (
-          <input
-            {...props}
-            type={type}
-            className="h-full w-full bg-transparent text-sm font-semibold text-slate-800 dark:text-slate-100 outline-none placeholder:text-slate-400"
-          />
+          <input {...props} type={type} className={fieldText} />
         )}
       </div>
-
-      {error && <p className="mt-2 text-xs font-bold text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
   );
 }
 
-function SelectField({
-  icon: Icon,
-  label,
-  required,
-  options,
-  placeholder,
-  error,
-  className = "",
-  ...props
-}) {
+function SelectField({ icon: Icon, label, required, options, placeholder, error, className = "", ...props }) {
   return (
     <div className={className}>
-      <label className="mb-2 block text-sm font-black text-slate-700 dark:text-slate-200 dark:text-slate-300">
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-
-      <div
-        className={`flex h-14 items-center gap-3 rounded-3xl border bg-white dark:bg-slate-900 px-4 transition focus-within:ring-4 ${
-          error
-            ? "border-red-400 focus-within:ring-red-100 dark:focus-within:ring-red-950"
-            : "border-slate-200 dark:border-slate-800 focus-within:border-slate-950 dark:focus-within:border-slate-400 focus-within:ring-slate-100 dark:focus-within:ring-slate-900/30"
-        }`}
-      >
-        {Icon && <Icon className="h-5 w-5 text-slate-400 dark:text-slate-500" />}
-        <select
-          {...props}
-          className="h-full w-full bg-transparent text-sm font-semibold text-slate-800 dark:text-slate-100 outline-none"
-        >
+      <FieldLabel label={label} required={required} />
+      <div className={`${fieldShell(error)} h-14`}>
+        {Icon && <Icon className="h-5 w-5 shrink-0 text-slate-400" />}
+        <select {...props} className={`${fieldText} cursor-pointer`}>
           <option value="" className="dark:bg-slate-950 dark:text-white">{placeholder || "Select"}</option>
           {options.map((option) => (
             <option key={option} value={option} className="dark:bg-slate-950 dark:text-white">
@@ -1765,8 +1721,7 @@ function SelectField({
           ))}
         </select>
       </div>
-
-      {error && <p className="mt-2 text-xs font-bold text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
   );
 }
@@ -1779,11 +1734,8 @@ function SegmentedButtons({ value, options, onChange }) {
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`rounded-2xl px-5 py-3 text-sm font-black transition cursor-pointer ${
-            value === option.value
-              ? "bg-slate-950 dark:bg-white text-white dark:text-slate-950 shadow-lg shadow-slate-300 dark:shadow-none"
-              : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
-          }`}
+          aria-pressed={value === option.value}
+          className={`min-w-24 ${chipClass(value === option.value)}`}
         >
           {option.label}
         </button>
@@ -1812,12 +1764,12 @@ function FileUploadCard({
 
   return (
     <div
-      className={`rounded-[2rem] border p-5 transition ${
+      className={`rounded-2xl border p-4 sm:p-5 transition ${
         uploading
           ? "border-blue-200 dark:border-blue-800/80 bg-blue-50 dark:bg-blue-950/20"
           : done
           ? "border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/20"
-          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+          : "border-dashed border-slate-300 bg-slate-50/60 hover:border-blue-400 hover:bg-blue-50/40 dark:border-white/15 dark:bg-white/[0.02]"
       }`}
     >
       <input
@@ -1832,7 +1784,7 @@ function FileUploadCard({
         <div className="flex items-start justify-between gap-4">
           <div className="flex gap-4">
             <div
-              className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
                 uploading
                   ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
                   : done
@@ -1844,7 +1796,7 @@ function FileUploadCard({
             </div>
 
             <div>
-              <p className="font-black text-slate-900 dark:text-slate-100">
+              <p className="font-bold text-slate-900 dark:text-slate-100">
                 {title} {required && <span className="text-red-500">*</span>}
               </p>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 dark:text-slate-400">{subtitle}</p>
@@ -1868,7 +1820,7 @@ function FileUploadCard({
           />
         )}
 
-        <div className="mt-4 rounded-2xl bg-white/70 dark:bg-slate-800/80 px-4 py-3 text-sm font-bold">
+        <div className="mt-4 rounded-xl bg-white/80 dark:bg-slate-800/80 px-4 py-2.5 text-sm font-semibold">
           {uploading ? (
             <span className="text-blue-600 dark:text-blue-400">Uploading securely…</span>
           ) : hasUrl && !hasFile ? (
@@ -1888,7 +1840,7 @@ function FileUploadCard({
               </a>
             </span>
           ) : hasFile ? (
-            <span className="text-emerald-700 dark:text-emerald-300">? {file.name}</span>
+            <span className="break-all text-emerald-700 dark:text-emerald-300">✓ {file.name}</span>
           ) : required ? (
             <span className="text-slate-600 dark:text-slate-300">Required — click to upload</span>
           ) : (
@@ -1902,7 +1854,7 @@ function FileUploadCard({
 
 function ReviewCard({ title, icon: Icon, children }) {
   return (
-    <div className="rounded-[2rem] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+    <div className={PANEL}>
       <div className="mb-4 flex items-center gap-3">
         <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 dark:bg-white text-white dark:text-slate-950">
           <Icon className="h-5 w-5" />
@@ -1925,7 +1877,7 @@ function ReviewRow({ label, value }) {
 
 function NavigationFooter({ children }) {
   return (
-    <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mt-8 flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
       {children}
     </div>
   );
@@ -1937,10 +1889,10 @@ function PrimaryButton({ children, disabled, onClick }) {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-4 text-sm font-black text-white shadow-xl transition ${
+      className={`group inline-flex h-14 items-center justify-center gap-2 rounded-2xl px-8 text-base font-bold text-white transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 dark:focus-visible:ring-blue-500/40 ${
         disabled
-          ? "cursor-not-allowed bg-slate-400 shadow-none"
-          : "bg-gradient-to-r from-blue-600 to-indigo-600 shadow-blue-200 dark:shadow-none hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700"
+          ? "cursor-not-allowed bg-slate-300 dark:bg-slate-700"
+          : "bg-gradient-to-r from-blue-600 to-indigo-600 shadow-lg shadow-blue-600/25 hover:from-blue-700 hover:to-indigo-700 cursor-pointer"
       }`}
     >
       {children}
@@ -1953,7 +1905,7 @@ function SecondaryButton({ children, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-7 py-4 text-sm font-black text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+      className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-7 text-base font-bold text-slate-700 transition hover:bg-slate-50 cursor-pointer dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
     >
       {children}
     </button>
