@@ -124,17 +124,47 @@ export function tutorCard(doc, fallback = {}) {
   };
 }
 
-/** Where the slot is: a confirmed demo, a demo time waiting for the tutor, or only a chosen tutor. */
-export function slotState(lead, demo) {
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const todayIST = (now = new Date()) => new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10);
+
+/** "2026-07-23" → "Thu, 23 Jul" (with the year when it is not this year). Anything else as it is. */
+export function dayLabel(ymd, now = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ""));
+  if (!m) return String(ymd || "");
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return `${DAYS[d.getUTCDay()]}, ${+m[3]} ${MONTHS[+m[2] - 1]}${m[1] === todayIST(now).slice(0, 4) ? "" : ` ${m[1]}`}`;
+}
+/** "17:00" → "5:00 PM"; "5 pm" and other wordings stay as they are. */
+export function timeLabel(t) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "").trim());
+  if (!m) return String(t || "").trim();
+  const h = +m[1];
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/**
+ * Where the slot is, for the page: key, a short label, and the demo day and time
+ * as separate lines (`day` "Thu, 23 Jul", `time` "4:00 PM – 5:00 PM"; empty when not set).
+ */
+export function slotState(lead, demo, now = new Date()) {
+  const pick = demo?.pick || null;
+  const fromPick = () => ({ date: pick.date || "", day: pick.date ? dayLabel(pick.date, now) : pick.dateLabel || "", time: pick.slotLabel || "" });
   if (demo?.status === "confirmed" || (lead.demoDate && lead.demoTime)) {
-    return { key: "confirmed", label: "Demo confirmed",
-      when: demo?.pick ? [demo.pick.dateLabel, demo.pick.slotLabel].filter(Boolean).join(", ") : [lead.demoDate, lead.demoTime].filter(Boolean).join(", "), date: demo?.pick?.date || lead.demoDate || "" };
+    const when = pick ? fromPick() : { date: lead.demoDate || "", day: dayLabel(lead.demoDate, now), time: timeLabel(lead.demoTime) };
+    return { key: "confirmed", label: "Demo confirmed", ...when };
   }
-  if (demo?.pick) {
-    return { key: demo.status === "tutor_busy" ? "busy" : "picked", label: demo.status === "tutor_busy" ? "Tutor asked for another time" : "Parent picked a time, tutor to confirm",
-      when: [demo.pick.dateLabel, demo.pick.slotLabel].filter(Boolean).join(", "), date: demo.pick.date || "" };
+  if (pick) {
+    const busy = demo.status === "tutor_busy";
+    return { key: busy ? "busy" : "picked", label: busy ? "Tutor wants another time" : "Tutor to confirm", ...fromPick() };
   }
-  return { key: "chosen", label: lead.status === "Demo Scheduled" ? "Demo scheduled" : "Tutor chosen, demo not set yet", when: "", date: "" };
+  return { key: "chosen", label: lead.status === "Demo Scheduled" ? "Demo booked, no time" : "No demo time yet", date: "", day: "", time: "" };
+}
+
+/** "upcoming" (a demo today or later), "nodate" (no demo time yet) or "past" (the demo day has gone). */
+export function slotGroup(slot, now = new Date()) {
+  const date = /^\d{4}-\d{2}-\d{2}/.test(slot.state?.date || "") ? slot.state.date.slice(0, 10) : "";
+  return !date ? "nodate" : date >= todayIST(now) ? "upcoming" : "past";
 }
 
 /* ── Reading it all ──────────────────────────────────────────────────────── */
@@ -174,13 +204,13 @@ async function readSlots(d) {
     const demo = demoOf.get(String(l._id)) || null;
     return {
       id: String(l._id),
-      state: slotState(l, demo),
+      state: slotState(l, demo, d.now()),
       chosenAt: c?.resolvedAt || l.updatedAt || null,
       choice: c?.choice ?? null,
       parent: parentCard(l),
       tutor: tutorCard(tutors[i], { name: l.assignedTutor || c?.tutorName || demo?.tutorName || "", code: c?.tutorCode || "" }),
     };
-  }).sort(slotOrder(d.now()));
+  }).map((slot) => ({ ...slot, group: slotGroup(slot, d.now()) })).sort(slotOrder(d.now()));
 }
 
 /**
@@ -188,12 +218,12 @@ async function readSlots(d) {
  * yet, then demos whose date has passed (latest first).
  */
 export function slotOrder(now = new Date()) {
-  const today = new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10); // India
-  const date = (s) => (/^\d{4}-\d{2}-\d{2}/.test(s.state.date || "") ? s.state.date.slice(0, 10) : "");
-  const group = (s) => (!date(s) ? 1 : date(s) >= today ? 0 : 2);
+  const rank = { upcoming: 0, nodate: 1, past: 2 };
+  const group = (s) => slotGroup(s, now);
+  const date = (s) => s.state.date.slice(0, 10);
   const picked = (s) => new Date(s.chosenAt || 0).getTime();
-  return (a, b) => group(a) - group(b)
-    || (group(a) === 0 ? date(a).localeCompare(date(b)) : group(a) === 2 ? date(b).localeCompare(date(a)) : 0)
+  return (a, b) => rank[group(a)] - rank[group(b)]
+    || (group(a) === "upcoming" ? date(a).localeCompare(date(b)) : group(a) === "past" ? date(b).localeCompare(date(a)) : 0)
     || picked(b) - picked(a);
 }
 

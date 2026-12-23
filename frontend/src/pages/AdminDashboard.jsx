@@ -61,7 +61,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { API_BASE } from "../config";
-import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
+import { FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
 import FeedbackCard from "../components/admin/FeedbackCard";
 import ThemeToggle from "../components/ThemeToggle";
 import AdminLayout from "../components/admin/AdminLayout";
@@ -105,9 +105,9 @@ const ADMIN_PAGES = {
   analytics: { title: "Analytics & Visitor Insights", section: "Insights" },
   locations: { title: "Location Map", section: "Insights" },
   feedback: { title: "Feedback", section: "Insights" },
-  humanSlots: { title: "Slots: tutor chosen", section: "Human interaction" },
-  humanFiles: { title: "Sent screenshot / PDF", section: "Human interaction" },
-  humanFloods: { title: "4+ messages, no reply", section: "Human interaction" },
+  humanSlots: { title: "Tutor chosen", section: "Human interaction" },
+  humanFiles: { title: "Files sent", section: "Human interaction" },
+  humanFloods: { title: "No reply (4+)", section: "Human interaction" },
   humanChecked: { title: "Files checked", section: "Human interaction" },
   tncAcceptances: { title: "T&C Acceptances", section: "Compliance" },
   account: { title: "Change Password", section: "Account" },
@@ -656,132 +656,7 @@ export default function AdminDashboard() {
     localStorage.setItem("dismissedAlerts", JSON.stringify(updated));
   };
 
-  // ── New-enquiry notifications ─────────────────────────────────────────
-  // Enquiries submitted after "since" appear in the bell. "since" lives in this browser;
-  // the first time it starts 24 hours back so old enquiries don't flood the bell.
-  const ENQUIRY_ALERTS_SINCE_KEY = "adminEnquiryAlertsSince";
-  const [enquiryAlertsSince, setEnquiryAlertsSince] = useState(() => {
-    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    try {
-      const saved = localStorage.getItem(ENQUIRY_ALERTS_SINCE_KEY);
-      if (saved) return saved;
-      localStorage.setItem(ENQUIRY_ALERTS_SINCE_KEY, dayAgo);
-    } catch {}
-    return dayAgo;
-  });
-  const markEnquiryAlertsSeen = () => {
-    const now = new Date().toISOString();
-    setEnquiryAlertsSince(now);
-    try {
-      localStorage.setItem(ENQUIRY_ALERTS_SINCE_KEY, now);
-    } catch {}
-  };
-
-  // Newest few enquiries, re-checked every 2 minutes so new ones appear without a full refresh
-  const [recentEnquiries, setRecentEnquiries] = useState([]);
-  useEffect(() => {
-    const checkRecentEnquiries = async () => {
-      if (document.visibilityState === "hidden") return;
-      try {
-        const token = localStorage.getItem("adminToken");
-        const res = await fetch(`${API_BASE}/parent-enquiries?limit=${CARD_BATCH_SIZE}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data)) setRecentEnquiries(data);
-      } catch {}
-    };
-    const intervalId = setInterval(checkRecentEnquiries, 2 * 60 * 1000);
-    return () => clearInterval(intervalId);
-  }, []);
-
-  const enquiryAlerts = useMemo(() => {
-    const since = new Date(enquiryAlertsSince).getTime();
-    const byId = new Map();
-    [...recentEnquiries, ...parentEnquiries].forEach((e) => {
-      if (e?._id && !byId.has(e._id)) byId.set(e._id, e);
-    });
-    return [...byId.values()]
-      .filter((e) => e.createdAt && new Date(e.createdAt).getTime() > since)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .map((e) => {
-        const students = (e.wards || [])
-          .map((w) => `${w.studentName || "Student"}${w.classGrade ? ` (Class ${w.classGrade})` : ""}`)
-          .join(", ");
-        return {
-          id: `enquiry-${e._id}`,
-          type: "new_enquiry",
-          severity: "info",
-          leadId: e._id,
-          message: `New enquiry from ${e.parentName || e.name || "a parent"}${students ? ` for ${students}` : ""} · ${formatSubmittedDate(e.createdAt)}`,
-        };
-      });
-  }, [recentEnquiries, parentEnquiries, enquiryAlertsSince]);
-
-  // ── New-feedback notifications ────────────────────────────────────────
-  // Same idea as enquiries: feedback sent after "since" appears in the bell.
-  const FEEDBACK_ALERTS_SINCE_KEY = "adminFeedbackAlertsSince";
-  const [feedbackAlertsSince, setFeedbackAlertsSince] = useState(() => {
-    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    try {
-      const saved = localStorage.getItem(FEEDBACK_ALERTS_SINCE_KEY);
-      if (saved) return saved;
-      localStorage.setItem(FEEDBACK_ALERTS_SINCE_KEY, dayAgo);
-    } catch {}
-    return dayAgo;
-  });
-  const markFeedbackAlertsSeen = () => {
-    const now = new Date().toISOString();
-    setFeedbackAlertsSince(now);
-    try {
-      localStorage.setItem(FEEDBACK_ALERTS_SINCE_KEY, now);
-    } catch {}
-  };
-
-  // Newest feedback, re-checked every 2 minutes like enquiries
-  const [recentFeedback, setRecentFeedback] = useState([]);
-  useEffect(() => {
-    const checkRecentFeedback = async () => {
-      if (document.visibilityState === "hidden") return;
-      try {
-        const token = localStorage.getItem("adminToken");
-        const res = await fetch(`${API_BASE}/feedback?limit=20`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.records)) setRecentFeedback(data.records);
-      } catch {}
-    };
-    const intervalId = setInterval(checkRecentFeedback, 2 * 60 * 1000);
-    return () => clearInterval(intervalId);
-  }, []);
-
-  const feedbackAlerts = useMemo(() => {
-    const since = new Date(feedbackAlertsSince).getTime();
-    const byId = new Map();
-    [...recentFeedback, ...feedbackRecords].forEach((f) => {
-      if (f?._id && !byId.has(f._id)) byId.set(f._id, f);
-    });
-    return [...byId.values()]
-      .filter((f) => f.createdAt && new Date(f.createdAt).getTime() > since)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .map((f) => {
-        const from = f.name || (f.source === "tutor-registration" ? "a tutor" : "a parent");
-        const text = f.message?.length > 80 ? `${f.message.slice(0, 80)}…` : f.message;
-        return {
-          id: `feedback-${f._id}`,
-          type: "new_feedback",
-          severity: "info",
-          message: `New feedback from ${from} (${FEEDBACK_SOURCE_LABELS[f.source] || f.source}) · ${FEEDBACK_CATEGORY_LABELS[f.category] || "Other"}: "${text}" · ${formatSubmittedDate(f.createdAt)}`,
-        };
-      });
-  }, [recentFeedback, feedbackRecords, feedbackAlertsSince]);
-
-  const activeAlerts = useMemo(() => {
-    return [...enquiryAlerts, ...feedbackAlerts, ...alerts].filter(alert => !dismissedAlerts.includes(alert.id));
-  }, [enquiryAlerts, feedbackAlerts, alerts, dismissedAlerts]);
+  const activeAlerts = useMemo(() => alerts.filter((alert) => !dismissedAlerts.includes(alert.id)), [alerts, dismissedAlerts]);
   const [period, setPeriod] = useState("7d"); // "24h", "7d", "30d"
   const [analyticsData, setAnalyticsData] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
@@ -1983,21 +1858,6 @@ export default function AdminDashboard() {
     }
   };
 
-  const openEnquiryAlert = (alert) => {
-    dismissAlert(alert.id);
-    setShowAlertsDropdown(false);
-    setSearch("");
-    setLeadFilter("All Leads");
-    setLeadTab("active");
-    setCurrentMainTab("leads");
-    setExpandedLeadIds((prev) => (prev.includes(alert.leadId) ? prev : [...prev, alert.leadId]));
-    // Arrived since the lists were loaded: reload them so the lead is in the table
-    if (!parentEnquiries.some((p) => p._id === alert.leadId)) fetchData();
-    setTimeout(() => {
-      document.getElementById(`lead-${alert.leadId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 400);
-  };
-
   // Opens the Parent Leads page showing one stage, one stage group, or all leads
   const showLeadStage = (filter) => {
     setCurrentMainTab("leads");
@@ -2023,21 +1883,6 @@ export default function AdminDashboard() {
     if (key === "feedback") fetchFeedback(feedbackFilter);
     if (key === "partialTutors") refreshPartialForms();
     window.scrollTo({ top: 0 });
-  };
-
-  const openFeedbackAlert = (alert) => {
-    dismissAlert(alert.id);
-    setShowAlertsDropdown(false);
-    setFeedbackFilter("all");
-    setCurrentMainTab("feedback");
-    fetchFeedback("all");
-    window.scrollTo({ top: 0 });
-  };
-
-  // "View" on a notification opens the enquiry or the feedback it is about
-  const openAlert = (alert) => {
-    if (alert.type === "new_enquiry") openEnquiryAlert(alert);
-    else if (alert.type === "new_feedback") openFeedbackAlert(alert);
   };
 
   const navGroups = [
@@ -2137,13 +1982,9 @@ export default function AdminDashboard() {
                   {activeAlerts.length > 0 && (
                     <button
                       onClick={() => {
-                        // Enquiry and feedback notifications clear by moving the "seen" time forward
-                        const allIds = activeAlerts.filter(a => a.type !== "new_enquiry" && a.type !== "new_feedback").map(a => a.id);
-                        const updated = [...dismissedAlerts, ...allIds];
+                        const updated = [...dismissedAlerts, ...activeAlerts.map(a => a.id)];
                         setDismissedAlerts(updated);
                         localStorage.setItem("dismissedAlerts", JSON.stringify(updated));
-                        markEnquiryAlertsSeen();
-                        markFeedbackAlertsSeen();
                       }}
                       className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                     >
@@ -2178,14 +2019,6 @@ export default function AdminDashboard() {
                     >
                       <p className="font-semibold leading-normal text-slate-800 dark:text-slate-200">{alert.message}</p>
                       <div className="flex justify-end gap-2">
-                        {(alert.type === "new_enquiry" || alert.type === "new_feedback") && (
-                          <button
-                            onClick={() => openAlert(alert)}
-                            className="text-xs font-bold uppercase tracking-wider bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 transition cursor-pointer"
-                          >
-                            View
-                          </button>
-                        )}
                         <button
                           onClick={() => dismissAlert(alert.id)}
                           className="text-xs font-bold uppercase tracking-wider bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 px-3 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
@@ -2304,14 +2137,6 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0 justify-end w-full sm:w-auto pt-2 sm:pt-0 border-t border-rose-200/60 dark:border-rose-900/60 sm:border-0">
-              {(activeAlerts[0]?.type === "new_enquiry" || activeAlerts[0]?.type === "new_feedback") && (
-                <button
-                  onClick={() => openAlert(activeAlerts[0])}
-                  className="flex-1 sm:flex-none rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow hover:bg-indigo-700 transition cursor-pointer text-center"
-                >
-                  View
-                </button>
-              )}
               <button
                 onClick={() => dismissAlert(activeAlerts[0].id)}
                 className="flex-1 sm:flex-none rounded-xl border border-rose-200 dark:border-rose-900/50 bg-white dark:bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-100 dark:hover:bg-rose-950/40 transition cursor-pointer text-center"

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findFloods, fileKind, groupFiles, slotState, slotOrder, tutorCard, parentCard, humanInteraction, markFiles } from "../utils/humanInteraction.js";
+import { findFloods, fileKind, groupFiles, slotState, slotOrder, slotGroup, dayLabel, timeLabel, tutorCard, parentCard, humanInteraction, markFiles } from "../utils/humanInteraction.js";
 
 const at = (min) => new Date(Date.UTC(2026, 11, 20, 10, min));
 const msg = (id, phone, dir, min, text = "") => ({ id, phone, dir, at: at(min), text });
@@ -57,13 +57,30 @@ test("files are one row per person, checked ones apart", () => {
   assert.equal(rows[1].note, "Fee receipt");
 });
 
-test("the slot says where the demo is", () => {
-  assert.equal(slotState({ status: "Fees Finalized" }, null).key, "chosen");
-  assert.equal(slotState({}, { status: "picked", pick: { date: "2026-12-24", dateLabel: "Thu, 24 Dec", slotLabel: "5:00 PM – 6:00 PM" } }).label, "Parent picked a time, tutor to confirm");
-  const ok = slotState({}, { status: "confirmed", pick: { date: "2026-12-24", dateLabel: "Thu, 24 Dec", slotLabel: "5:00 PM – 6:00 PM" } });
-  assert.equal(ok.key, "confirmed");
-  assert.equal(ok.when, "Thu, 24 Dec, 5:00 PM – 6:00 PM");
-  assert.equal(slotState({ demoDate: "2026-12-26", demoTime: "4 PM" }, null).key, "confirmed");
+test("the slot says where the demo is, with the day and time on their own", () => {
+  const now = new Date("2026-12-23T06:00:00Z");
+  assert.equal(slotState({ status: "Fees Finalized" }, null, now).label, "No demo time yet");
+  assert.equal(slotState({ status: "Demo Scheduled" }, null, now).label, "Demo booked, no time");
+  const picked = slotState({}, { status: "picked", pick: { date: "2026-12-24", dateLabel: "Thu, 24 Dec", slotLabel: "5:00 PM – 6:00 PM" } }, now);
+  assert.deepEqual([picked.key, picked.day, picked.time], ["picked", "Thu, 24 Dec", "5:00 PM – 6:00 PM"]);
+  const saved = slotState({ demoDate: "2026-07-23", demoTime: "17:00" }, null, now);
+  assert.deepEqual([saved.key, saved.day, saved.time], ["confirmed", "Thu, 23 Jul", "5:00 PM"]);
+  assert.equal(slotState({ demoDate: "2025-07-23", demoTime: "4 PM" }, null, now).day, "Wed, 23 Jul 2025");
+  assert.equal(slotState({ demoDate: "2026-12-26", demoTime: "4 PM" }, null, now).time, "4 PM");
+});
+
+test("dates and times read like people write them", () => {
+  assert.equal(dayLabel("2026-12-25", new Date("2026-12-23T06:00:00Z")), "Fri, 25 Dec");
+  assert.equal(dayLabel("next week"), "next week");
+  assert.equal(timeLabel("09:30"), "9:30 AM");
+  assert.equal(timeLabel("12:00"), "12:00 PM");
+  assert.equal(timeLabel("00:15"), "12:15 AM");
+});
+
+test("slots are grouped: upcoming, no demo time, past", () => {
+  const now = new Date("2026-12-23T20:00:00Z"); // 24 Dec early morning in India
+  const g = (date) => slotGroup({ state: { date } }, now);
+  assert.deepEqual([g("2026-12-24"), g("2026-12-23"), g(""), g("2027-01-02")], ["upcoming", "past", "nodate", "upcoming"]);
 });
 
 test("tutor and parent cards carry the numbers and main details", () => {
