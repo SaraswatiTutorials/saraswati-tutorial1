@@ -20,3 +20,20 @@ export const MERGED_STATUSES = { Won: "Enrolled", Lost: "Rejected" };
 export function normalizeLeadStatus(status) {
   return MERGED_STATUSES[status] || status;
 }
+
+export const LOST_REASON_MAX = 2000;
+
+/**
+ * A lead is only marked Rejected with a note saying why (its lostReason).
+ * `body` is the dashboard's request, `current` the lead as saved.
+ * Returns { lostReason } to save (undefined: leave it), or { error }.
+ */
+export function rejectionCheck(body = {}, current = {}) {
+  const typed = body.lostReason === undefined || body.lostReason === null ? undefined : String(body.lostReason).trim().slice(0, LOST_REASON_MAX);
+  const rejecting = normalizeLeadStatus(body.status) === "Rejected";
+  const alreadyRejected = normalizeLeadStatus(current.status) === "Rejected";
+  if (rejecting && !alreadyRejected && !typed && !String(current.lostReason || "").trim()) {
+    return { error: "Write why this lead is lost before marking it Rejected." };
+  }
+  return { lostReason: typed };
+}

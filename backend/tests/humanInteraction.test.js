@@ -1,0 +1,145 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { findFloods, fileKind, groupFiles, slotState, slotOrder, tutorCard, parentCard, humanInteraction, markFiles } from "../utils/humanInteraction.js";
+
+const at = (min) => new Date(Date.UTC(2026, 11, 20, 10, min));
+const msg = (id, phone, dir, min, text = "") => ({ id, phone, dir, at: at(min), text });
+
+test("4 messages in a row with nothing from us is a flood; 3 is not", () => {
+  const floods = findFloods([
+    msg(1, "9000000001", "in", 1, "a"), msg(2, "9000000001", "in", 2, "b"), msg(3, "9000000001", "in", 3, "c"), msg(4, "9000000001", "in", 4, "d"),
+    msg(5, "9000000002", "in", 1), msg(6, "9000000002", "in", 2), msg(7, "9000000002", "in", 3),
+  ]);
+  assert.equal(floods.length, 1);
+  assert.equal(floods[0].phone, "9000000001");
+  assert.equal(floods[0].count, 4);
+  assert.deepEqual(floods[0].texts, ["b", "c", "d"]); // the newest three
+});
+
+test("the count keeps going up until we write, and starts again after", () => {
+  const before = [1, 2, 3, 4, 5, 6].map((i) => msg(i, "9000000001", "in", i));
+  assert.equal(findFloods(before)[0].count, 6);
+  assert.deepEqual(findFloods([...before, msg(7, "9000000001", "out", 7)]), []);
+  const again = [...before, msg(7, "9000000001", "out", 7), ...[8, 9, 10, 11].map((i) => msg(i, "9000000001", "in", i))];
+  assert.equal(findFloods(again)[0].count, 4);
+});
+
+test("messages are ordered by id, whatever order they come in", () => {
+  const rows = [msg(5, "9000000001", "out", 5), msg(1, "9000000001", "in", 1), msg(2, "9000000001", "in", 2), msg(3, "9000000001", "in", 3), msg(4, "9000000001", "in", 4)];
+  assert.deepEqual(findFloods(rows), []);
+});
+
+test("screenshots and PDFs are files; voice notes, videos, stickers and web pages are not", () => {
+  assert.equal(fileKind("image/jpeg"), "image");
+  assert.equal(fileKind("image/png"), "image");
+  assert.equal(fileKind("application/pdf"), "pdf");
+  assert.equal(fileKind("", "fees.PDF"), "pdf");
+  assert.equal(fileKind("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), "document");
+  assert.equal(fileKind("image/webp"), null);
+  assert.equal(fileKind("audio/ogg"), null);
+  assert.equal(fileKind("video/mp4"), null);
+  assert.equal(fileKind("text/html"), null);
+});
+
+test("files are one row per person, checked ones apart", () => {
+  const f = (id) => [{ id, name: `${id}.jpg`, mimetype: "image/jpeg", kind: "image" }];
+  const rows = groupFiles([
+    { id: 1, phone: "9000000001", at: at(1), files: f(11) },
+    { id: 2, phone: "9000000001", at: at(5), files: f(12) },
+    { id: 3, phone: "9000000002", at: at(3), files: f(13) },
+    { id: 4, phone: "9000000002", at: at(4), files: [] },
+  ], new Map([[3, { doneAt: at(9), doneBy: "Panel 2", note: "Fee receipt" }]]));
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].phone, "9000000001");
+  assert.equal(rows[0].done, false);
+  assert.deepEqual(rows[0].messages.map((m) => m.id), [2, 1]); // newest first
+  assert.equal(rows[1].done, true);
+  assert.equal(rows[1].note, "Fee receipt");
+});
+
+test("the slot says where the demo is", () => {
+  assert.equal(slotState({ status: "Fees Finalized" }, null).key, "chosen");
+  assert.equal(slotState({}, { status: "picked", pick: { date: "2026-12-24", dateLabel: "Thu, 24 Dec", slotLabel: "5:00 PM – 6:00 PM" } }).label, "Parent picked a time, tutor to confirm");
+  const ok = slotState({}, { status: "confirmed", pick: { date: "2026-12-24", dateLabel: "Thu, 24 Dec", slotLabel: "5:00 PM – 6:00 PM" } });
+  assert.equal(ok.key, "confirmed");
+  assert.equal(ok.when, "Thu, 24 Dec, 5:00 PM – 6:00 PM");
+  assert.equal(slotState({ demoDate: "2026-12-26", demoTime: "4 PM" }, null).key, "confirmed");
+});
+
+test("tutor and parent cards carry the numbers and main details", () => {
+  const t = tutorCard({ name: "Asha", tutorCode: "TUT0009", phone: "9000000003", whatsapp: "9000000003", area: "Whitefield", city: "Bangalore", status: "approved", odooAgreement: { status: "signed" } });
+  assert.equal(t.phone, "9000000003");
+  assert.equal(t.whatsapp, ""); // same number, shown once
+  assert.equal(t.area, "Whitefield, Bangalore");
+  assert.equal(t.agreementSigned, true);
+  const p = tutorCard({ name: "Ravi", whatsapp: "9000000004", location: { area: "HSR", city: "Bangalore" } });
+  assert.equal(p.status, "partial");
+  assert.equal(p.phone, "9000000004");
+  assert.equal(tutorCard(null, { name: "Kiran" }).found, false);
+
+  const parent = parentCard({ parentName: "Meena", phone: "9000000005", whatsapp: "919000000006", wards: [{ studentName: "Anya", classGrade: "7", curriculum: "CBSE", subjectsNeeded: ["Maths", "Science"] }] });
+  assert.equal(parent.whatsapp, "919000000006");
+  assert.deepEqual(parent.students, [{ name: "Anya", grade: "7", board: "CBSE", subjects: "Maths, Science" }]);
+});
+
+function fakeDeps(over = {}) {
+  const saved = [];
+  return {
+    saved,
+    now: () => at(30),
+    chosenLeads: async () => [{ _id: "L1", parentName: "Meena", phone: "9000000005", status: "Demo Scheduled", assignedTutorId: "T1", assignedTutor: "Asha" }],
+    recentChoices: async () => [],
+    leadsByIds: async () => [],
+    demosFor: async () => [],
+    tutorRecord: async () => ({ name: "Asha", tutorCode: "TUT0009", phone: "9000000003", status: "approved" }),
+    inbound: async () => [
+      ...[1, 2, 3, 4].map((i) => ({ id: i, phone: "9000000003", number: "919000000003", at: at(i), text: `hi ${i}`, mailId: null })),
+      { id: 5, phone: "9000000005", number: "919000000005", at: at(5), text: "", mailId: 50 },
+    ],
+    outbound: async () => [],
+    attachments: async () => new Map([[50, [{ id: 500, name: "receipt.pdf", mimetype: "application/pdf", size: 1000 }]]]),
+    whoIs: async (p) => (p === "9000000003" ? { who: "tutor", name: "Asha", code: "TUT0009" } : { who: "parent", name: "Meena" }),
+    checked: async () => new Map(),
+    setChecked: async (...args) => { saved.push(args); },
+    ...over,
+  };
+}
+
+test("the page gets slots, files and floods, with who each person is", async () => {
+  const r = await humanInteraction({}, fakeDeps());
+  assert.deepEqual(r.counts, { slots: 1, files: 1, checked: 0, floods: 1 });
+  assert.equal(r.slots[0].tutor.name, "Asha");
+  assert.equal(r.floods[0].person.who, "tutor");
+  assert.equal(r.files[0].person.name, "Meena");
+  assert.equal(r.files[0].messages[0].files[0].kind, "pdf");
+  assert.equal(r.error, "");
+});
+
+test("an Odoo without message links still counts messages, and says files could not be read", async () => {
+  const d = fakeDeps({ inbound: async (since, withMail) => { if (withMail) throw new Error("Invalid field mail_message_id"); return []; } });
+  const r = await humanInteraction({}, d);
+  assert.match(r.error, /Files from Odoo/);
+  assert.equal(r.counts.slots, 1);
+});
+
+test("Odoo down: the green slots still show", async () => {
+  const r = await humanInteraction({}, fakeDeps({ inbound: async () => { throw new Error("timeout"); } }));
+  assert.equal(r.counts.slots, 1);
+  assert.match(r.error, /WhatsApp from Odoo: timeout/);
+});
+
+test("marking files checked keeps only real message ids", async () => {
+  const d = fakeDeps();
+  assert.equal((await markFiles({ ids: [] }, d)).ok, false);
+  const r = await markFiles({ ids: [5, "5", "x", -1, 7], done: true, note: " seen ", by: "Panel 2" }, d);
+  assert.deepEqual(r, { ok: true, count: 2 });
+  assert.deepEqual(d.saved[0], [[5, 7], true, "seen", "Panel 2"]);
+});
+
+test("slots: upcoming demos first, then picks with no date, then past demos", () => {
+  const slot = (id, date, chosenAt = "2026-12-01") => ({ id, state: { date }, chosenAt });
+  const rows = [slot("past-old", "2026-07-23"), slot("none-old", "", "2026-12-01"), slot("soon", "2026-12-24"), slot("later", "2026-12-30"),
+    slot("past-new", "2026-12-20"), slot("none-new", "", "2026-12-22"), slot("today", "2026-12-23")];
+  const order = rows.sort(slotOrder(new Date("2026-12-23T06:00:00Z"))).map((s) => s.id);
+  assert.deepEqual(order, ["today", "soon", "later", "none-new", "none-old", "past-new", "past-old"]);
+});

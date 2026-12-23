@@ -39,6 +39,7 @@ import { testSend, testOverview } from "../utils/testSends.js";
 import { runningStages, stageKey } from "../utils/stageLock.js";
 import verificationFlowRoutes from "./verificationFlowRoutes.js";
 import escalationRoutes from "./escalationRoutes.js";
+import humanInteractionRoutes from "./humanInteractionRoutes.js";
 import autoStepRoutes from "./autoStepRoutes.js";
 
 const router = express.Router();
@@ -233,6 +234,9 @@ router.use("/api/verification-flow", verificationFlowRoutes(requireLogin));
 
 // ── WhatsApp: what a person has to look at, and how many of each template went out ──
 router.use("/api/whatsapp", escalationRoutes(requireLogin));
+
+// ── Human interaction: chosen tutors (green), files people sent and unanswered messages (red) ──
+router.use("/api/human", humanInteractionRoutes(requireLogin, { who: "Panel 2" }));
 
 // ── Auto: the steps that go by themselves, their switches and what is next ──
 router.use("/api/automation", autoStepRoutes(requireLogin));

@@ -1,0 +1,415 @@
+/**
+ * "Human interaction": what a person on the team should look at, shown on
+ * Panel 1 (admin dashboard) and Panel 2, each as its own menu.
+ *
+ *   slots   GREEN  The parent chose a tutor (or a tutor is assigned) and the
+ *                  enquiry is still before enrolment: the parent's and the
+ *                  tutor's name, number and main details side by side, with
+ *                  the demo time when there is one.
+ *   files   RED    A tutor or a parent sent us a file on WhatsApp: a screenshot,
+ *                  a photo or a PDF. Stays red until a person marks it checked.
+ *   floods  RED    Somebody wrote FLOOD_AT or more messages in a row and we have
+ *                  sent them nothing since. The count goes up with every new
+ *                  message, and the row goes away by itself once we write back.
+ *
+ * Messages are read from Odoo (whatsapp.message), which holds both what came in
+ * and what we sent, including replies typed by hand in Odoo. Odoo is only read.
+ * The one thing saved here is which files a person has checked (HumanFlag).
+ */
+
+export const FLOOD_AT = 4; // "more than 3 messages"
+export const LOOK_BACK_DAYS = 30;
+const CACHE_MS = 60 * 1000;
+const MAX_INBOUND = 5000;
+const MAX_FILE_BYTES = 15 * 1024 * 1024;
+// Before enrolment: after it, the tutor is teaching and the slot is filled
+const ACTIVE_UNTIL = ["Enrolled", "Won", "Closed", "Rejected", "Lost"];
+
+export const last10 = (v) => {
+  const digits = String(v || "").replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : "";
+};
+// Odoo stores times in UTC without a zone ("2026-12-03 13:56:55").
+const odooTime = (s) => (s ? new Date(`${String(s).slice(0, 19).replace(" ", "T")}Z`) : null);
+
+/* ── Pure parts (tested in tests/humanInteraction.test.js) ───────────────── */
+
+/**
+ * People whose latest messages are FLOOD_AT or more in a row from them, with
+ * nothing from us after. `messages`: [{ id, phone, dir: "in" | "out", at, text }].
+ */
+export function findFloods(messages, at = FLOOD_AT) {
+  const byPhone = new Map();
+  for (const m of [...messages].sort((a, b) => a.id - b.id)) {
+    if (!m.phone) continue;
+    const run = byPhone.get(m.phone) || { phone: m.phone, count: 0, firstAt: null, lastAt: null, texts: [], lastOutAt: null };
+    if (m.dir === "out") Object.assign(run, { count: 0, firstAt: null, lastAt: null, texts: [], lastOutAt: m.at });
+    else {
+      run.count += 1;
+      run.firstAt ||= m.at;
+      run.lastAt = m.at;
+      run.texts.push(m.text || "");
+    }
+    byPhone.set(m.phone, run);
+  }
+  return [...byPhone.values()]
+    .filter((r) => r.count >= at)
+    .map((r) => ({ ...r, texts: r.texts.slice(-3) }))
+    .sort((a, b) => b.count - a.count || b.lastAt - a.lastAt);
+}
+
+/** What kind of file it is, or null for what is not a document (voice notes, videos, stickers). */
+export function fileKind(mimetype = "", name = "") {
+  const t = String(mimetype).toLowerCase();
+  if (t === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
+  if (t === "image/webp") return null; // WhatsApp stickers
+  if (t.startsWith("image/")) return "image";
+  if (t.startsWith("audio/") || t.startsWith("video/")) return null;
+  if (t.startsWith("application/") || t === "text/plain" || t === "text/csv") return "document";
+  return null;
+}
+
+/**
+ * One row per person who sent files, newest first. `messages`: inbound
+ * [{ id, phone, at, text, files: [{ id, name, mimetype, kind, size }] }];
+ * `done`: Map of message id → { doneAt, doneBy, note }.
+ */
+export function groupFiles(messages, done = new Map()) {
+  const rows = new Map();
+  for (const m of messages) {
+    if (!m.files?.length) continue;
+    const checked = done.get(m.id) || null;
+    const key = `${m.phone || m.number}|${checked ? "done" : "open"}`;
+    const row = rows.get(key) || { phone: m.phone, number: m.number || m.phone, done: !!checked, doneAt: null, doneBy: "", note: "", messages: [], lastAt: null };
+    row.messages.push({ id: m.id, at: m.at, text: m.text || "", files: m.files });
+    if (!row.lastAt || m.at > row.lastAt) row.lastAt = m.at;
+    if (checked && (!row.doneAt || checked.doneAt > row.doneAt)) Object.assign(row, { doneAt: checked.doneAt, doneBy: checked.doneBy || "", note: checked.note || "" });
+    rows.set(key, row);
+  }
+  for (const r of rows.values()) r.messages.sort((a, b) => b.at - a.at);
+  return [...rows.values()].sort((a, b) => b.lastAt - a.lastAt);
+}
+
+const list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(", ") : String(v || ""));
+
+/** The parent's side of a green slot. */
+export function parentCard(lead) {
+  return {
+    name: lead.parentName || "", phone: lead.phone || "", whatsapp: lead.whatsapp && last10(lead.whatsapp) !== last10(lead.phone) ? lead.whatsapp : "",
+    requirementId: lead.requirementId || "", status: lead.status || "",
+    area: [lead.area, lead.city].filter(Boolean).join(", "), pincode: lead.pincode || "", address: lead.address || "",
+    mode: lead.preferredMode || "", tutorGender: lead.preferredGender || "",
+    students: (lead.wards || []).map((w) => ({
+      name: w.studentName || "", grade: w.classGrade || "", board: w.curriculum || "", subjects: list(w.subjectsNeeded),
+    })),
+    plan: lead.planType || "", fee: lead.monthlyFees ?? null,
+    schedule: [lead.daysPerWeek ? `${lead.daysPerWeek} days a week` : "", lead.hoursPerDay ? `${lead.hoursPerDay} hr a day` : ""].filter(Boolean).join(", "),
+    timing: lead.classTimingSlot || lead.preferredTime || "",
+    note: lead.adminNotes || "",
+  };
+}
+
+/** The tutor's side of a green slot. `doc` is their tutors or partialtutors record, when found. */
+export function tutorCard(doc, fallback = {}) {
+  // Only a partial tutor (short sign-up form) has `location` as an object
+  const partial = !!doc && !!doc.location && typeof doc.location === "object";
+  return {
+    name: doc?.name || fallback.name || "", code: doc?.tutorCode || fallback.code || "",
+    phone: doc?.phone || doc?.whatsapp || fallback.phone || "", whatsapp: doc?.whatsapp && last10(doc.whatsapp) !== last10(doc.phone) ? doc.whatsapp : "",
+    gender: doc?.gender || "", area: partial ? [doc.location?.area, doc.location?.city].filter(Boolean).join(", ") : [doc?.area, doc?.city].filter(Boolean).join(", "),
+    qualification: doc?.qualification || "", experience: doc?.experience || "", occupation: doc?.occupation || "",
+    mode: doc?.mode || "", status: partial ? "partial" : doc?.status || "",
+    agreementSigned: doc?.odooAgreement?.status === "signed",
+    found: !!doc,
+  };
+}
+
+/** Where the slot is: a confirmed demo, a demo time waiting for the tutor, or only a chosen tutor. */
+export function slotState(lead, demo) {
+  if (demo?.status === "confirmed" || (lead.demoDate && lead.demoTime)) {
+    return { key: "confirmed", label: "Demo confirmed",
+      when: demo?.pick ? [demo.pick.dateLabel, demo.pick.slotLabel].filter(Boolean).join(", ") : [lead.demoDate, lead.demoTime].filter(Boolean).join(", "), date: demo?.pick?.date || lead.demoDate || "" };
+  }
+  if (demo?.pick) {
+    return { key: demo.status === "tutor_busy" ? "busy" : "picked", label: demo.status === "tutor_busy" ? "Tutor asked for another time" : "Parent picked a time, tutor to confirm",
+      when: [demo.pick.dateLabel, demo.pick.slotLabel].filter(Boolean).join(", "), date: demo.pick.date || "" };
+  }
+  return { key: "chosen", label: lead.status === "Demo Scheduled" ? "Demo scheduled" : "Tutor chosen, demo not set yet", when: "", date: "" };
+}
+
+/* ── Reading it all ──────────────────────────────────────────────────────── */
+
+async function eachLimited(items, n, run) {
+  const out = new Array(items.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) {
+      const k = i++;
+      out[k] = await run(items[k]);
+    }
+  }));
+  return out;
+}
+
+async function readSlots(d) {
+  const [leads, choices] = await Promise.all([d.chosenLeads(), d.recentChoices()]);
+  const byId = new Map(leads.map((l) => [String(l._id), l]));
+  // A parent's pick that is not on the enquiry yet still fills a slot
+  const choiceFor = new Map();
+  for (const c of choices) if (c.leadId) choiceFor.set(String(c.leadId), c); // newest last wins
+  const missing = [...choiceFor.keys()].filter((id) => !byId.has(id));
+  for (const l of missing.length ? await d.leadsByIds(missing) : []) byId.set(String(l._id), l);
+
+  const rows = [...byId.values()].filter((l) => !l.archived && l.isDemoRecord !== true && !ACTIVE_UNTIL.includes(l.status));
+  const demos = await d.demosFor(rows.map((l) => l._id));
+  const demoOf = new Map();
+  for (const x of demos) demoOf.set(String(x.leadId), x); // oldest first, so the newest stays
+
+  const tutors = await eachLimited(rows, 8, (l) => {
+    const c = choiceFor.get(String(l._id));
+    return d.tutorRecord(l.assignedTutorId || c?.tutorId || null, c?.tutorCode || "", l.assignedTutor || c?.tutorName || "");
+  });
+  return rows.map((l, i) => {
+    const c = choiceFor.get(String(l._id));
+    const demo = demoOf.get(String(l._id)) || null;
+    return {
+      id: String(l._id),
+      state: slotState(l, demo),
+      chosenAt: c?.resolvedAt || l.updatedAt || null,
+      choice: c?.choice ?? null,
+      parent: parentCard(l),
+      tutor: tutorCard(tutors[i], { name: l.assignedTutor || c?.tutorName || demo?.tutorName || "", code: c?.tutorCode || "" }),
+    };
+  }).sort(slotOrder(d.now()));
+}
+
+/**
+ * Upcoming demos first (soonest first), then the newest picks with no demo date
+ * yet, then demos whose date has passed (latest first).
+ */
+export function slotOrder(now = new Date()) {
+  const today = new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10); // India
+  const date = (s) => (/^\d{4}-\d{2}-\d{2}/.test(s.state.date || "") ? s.state.date.slice(0, 10) : "");
+  const group = (s) => (!date(s) ? 1 : date(s) >= today ? 0 : 2);
+  const picked = (s) => new Date(s.chosenAt || 0).getTime();
+  return (a, b) => group(a) - group(b)
+    || (group(a) === 0 ? date(a).localeCompare(date(b)) : group(a) === 2 ? date(b).localeCompare(date(a)) : 0)
+    || picked(b) - picked(a);
+}
+
+async function readMessages(d, since) {
+  let inbound, filesError = "";
+  try {
+    inbound = await d.inbound(since, true);
+  } catch (err) {
+    // An Odoo that does not have the field: the counts still work without files
+    filesError = err.message;
+    inbound = await d.inbound(since, false);
+  }
+  const numbers = [...new Set(inbound.map((m) => m.number).filter(Boolean))];
+  const firstId = inbound.length ? Math.min(...inbound.map((m) => m.id)) : 0;
+  const outbound = numbers.length ? await d.outbound(numbers, firstId) : [];
+
+  let files = new Map();
+  const mailIds = inbound.map((m) => m.mailId).filter(Boolean);
+  if (mailIds.length && !filesError) {
+    try {
+      files = await d.attachments(mailIds);
+    } catch (err) {
+      filesError = err.message;
+    }
+  }
+  return { inbound, outbound, files, filesError };
+}
+
+async function build(d) {
+  const now = d.now();
+  const since = new Date(now - LOOK_BACK_DAYS * 864e5);
+  const errors = [];
+  const [slots, msgs] = await Promise.all([
+    readSlots(d).catch((err) => { errors.push(`Slots: ${err.message}`); return []; }),
+    readMessages(d, since).catch((err) => { errors.push(`WhatsApp from Odoo: ${err.message}`); return null; }),
+  ]);
+  if (msgs?.filesError) errors.push(`Files from Odoo: ${msgs.filesError}`);
+
+  const floods = msgs ? findFloods([
+    ...msgs.inbound.map((m) => ({ id: m.id, phone: m.phone, dir: "in", at: m.at, text: m.text })),
+    ...msgs.outbound.map((m) => ({ id: m.id, phone: m.phone, dir: "out", at: m.at })),
+  ]) : [];
+  const withFiles = msgs ? msgs.inbound.map((m) => ({
+    id: m.id, phone: m.phone, number: m.number, at: m.at, text: m.text,
+    files: (msgs.files.get(m.mailId) || []).map((f) => ({ ...f, kind: fileKind(f.mimetype, f.name) })).filter((f) => f.kind),
+  })).filter((m) => m.files.length) : [];
+
+  // Who each number is, once per number
+  const phones = [...new Set([...floods.map((f) => f.phone), ...withFiles.map((m) => m.phone)].filter(Boolean))];
+  const found = await eachLimited(phones, 8, (p) => d.whoIs(p).catch(() => null));
+  const people = new Map(phones.map((p, i) => [p, found[i]]));
+
+  return {
+    readAt: now, lookBackDays: LOOK_BACK_DAYS, floodAt: FLOOD_AT, error: errors.join(" · "),
+    slots,
+    floods: floods.map((f) => ({ ...f, person: people.get(f.phone) || null })),
+    fileMessages: withFiles.map((m) => ({ ...m, person: people.get(m.phone) || null })),
+  };
+}
+
+let cache = null; // { at, data }
+let running = null;
+async function readAll({ fresh = false } = {}, deps) {
+  if (deps) return build(deps);
+  if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.data;
+  running ||= defaultDeps().then(build).then((data) => { cache = { at: Date.now(), data }; return data; }).finally(() => { running = null; });
+  return running;
+}
+
+/** Everything the page shows. Checked files are read fresh each time, so a tick shows at once. */
+export async function humanInteraction({ fresh = false } = {}, deps) {
+  const d = deps || (await defaultDeps());
+  const data = await readAll({ fresh }, deps);
+  const ids = data.fileMessages.map((m) => m.id);
+  const done = await d.checked(ids);
+  const groups = groupFiles(data.fileMessages, done).map((g) => ({ ...g, person: data.fileMessages.find((m) => m.phone === g.phone)?.person || null }));
+  const files = groups.filter((g) => !g.done);
+  return {
+    readAt: data.readAt, lookBackDays: data.lookBackDays, floodAt: data.floodAt, error: data.error,
+    counts: { slots: data.slots.length, files: files.length, checked: groups.length - files.length, floods: data.floods.length },
+    slots: data.slots, floods: data.floods, files, checked: groups.filter((g) => g.done).slice(0, 100),
+  };
+}
+
+/** A person ticks a person's files as checked (or opens them again). */
+export async function markFiles({ ids, done = true, note = "", by = "" }, deps) {
+  const d = deps || (await defaultDeps());
+  const clean = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500);
+  if (!clean.length) return { ok: false, reason: "No files given." };
+  await d.setChecked(clean, done, String(note || "").trim().slice(0, 1000), String(by || "").slice(0, 80));
+  return { ok: true, count: clean.length };
+}
+
+/** The file itself, for the "Open" button. Only a file that is on the list can be opened. */
+export async function openFile(attachmentId, deps) {
+  const d = deps || (await defaultDeps());
+  const id = Number(attachmentId);
+  const data = await readAll({}, deps);
+  const known = data.fileMessages.some((m) => m.files.some((f) => f.id === id));
+  if (!known) return null;
+  return d.fileContent(id);
+}
+
+/* ── Real MongoDB and Odoo, loaded only when used ────────────────────────── */
+
+export async function defaultDeps() {
+  const [{ default: mongoose }, { default: HumanFlag }, wa, { bodyToText }] = await Promise.all([
+    import("mongoose"), import("../models/HumanFlag.js"), import("./whatsappService.js"), import("./odooChat.js"),
+  ]);
+  const coll = (n) => mongoose.connection.db.collection(n);
+  const odoo = async (model, method, args, kwargs) => wa.callOdooMethod(await wa.getOdooUid(), model, method, args, kwargs);
+  const oid = (v) => {
+    try { return v && mongoose.isValidObjectId(String(v)) ? new mongoose.Types.ObjectId(String(v)) : null; } catch { return null; }
+  };
+  const LEAD = {
+    parentName: 1, phone: 1, whatsapp: 1, requirementId: 1, status: 1, area: 1, city: 1, pincode: 1, address: 1,
+    preferredMode: 1, preferredGender: 1, wards: 1, planType: 1, monthlyFees: 1, daysPerWeek: 1, hoursPerDay: 1,
+    classTimingSlot: 1, preferredTime: 1, adminNotes: 1, assignedTutor: 1, assignedTutorId: 1, demoDate: 1, demoTime: 1,
+    archived: 1, isDemoRecord: 1, updatedAt: 1, createdAt: 1,
+  };
+  const TUTOR = {
+    name: 1, tutorCode: 1, phone: 1, whatsapp: 1, gender: 1, area: 1, city: 1, qualification: 1, experience: 1,
+    occupation: 1, mode: 1, status: 1, odooAgreement: 1,
+  };
+  const PARTIAL = { name: 1, tutorCode: 1, whatsapp: 1, experience: 1, occupation: 1, location: 1, odooAgreement: 1, registeredTutorId: 1 };
+  const inboundRow = (m) => ({
+    id: m.id, number: m.mobile_number_formatted || m.mobile_number || "", phone: last10(m.mobile_number_formatted || m.mobile_number),
+    at: odooTime(m.create_date), text: bodyToText(m.body).slice(0, 300), mailId: Array.isArray(m.mail_message_id) ? m.mail_message_id[0] : null,
+  });
+
+  return {
+    now: () => new Date(),
+
+    chosenLeads: () => coll("parentenquiries").find({
+      status: { $nin: ACTIVE_UNTIL }, archived: { $ne: true }, isDemoRecord: { $ne: true },
+      $or: [{ assignedTutorId: { $ne: null } }, { assignedTutor: { $nin: ["", null] } }],
+    }, { projection: LEAD }).limit(500).toArray(),
+    recentChoices: () => coll("tutor_assignments").find(
+      { resolvedAt: { $gte: new Date(Date.now() - 60 * 864e5) }, tutorName: { $nin: ["", null] } },
+      { projection: { leadId: 1, tutorId: 1, tutorCode: 1, tutorName: 1, choice: 1, resolvedAt: 1 } },
+    ).sort({ resolvedAt: 1 }).limit(1000).toArray(),
+    leadsByIds: (ids) => coll("parentenquiries").find({ _id: { $in: ids.map(oid).filter(Boolean) } }, { projection: LEAD }).toArray(),
+    demosFor: (ids) => coll("demo_schedules").find({ leadId: { $in: [...ids, ...ids.map(String)] } },
+      { projection: { leadId: 1, tutorName: 1, status: 1, pick: 1, createdAt: 1 } }).sort({ createdAt: 1 }).toArray(),
+    async tutorRecord(id, code, name) {
+      const _id = oid(id);
+      if (_id) {
+        const t = await coll("tutors").findOne({ _id }, { projection: TUTOR });
+        if (t) return t;
+        const p = await coll("partialtutors").findOne({ _id }, { projection: PARTIAL });
+        if (p?.registeredTutorId) return (await coll("tutors").findOne({ _id: p.registeredTutorId }, { projection: TUTOR })) || p;
+        if (p) return p;
+      }
+      if (code) return (await coll("tutors").findOne({ tutorCode: code }, { projection: TUTOR })) || coll("partialtutors").findOne({ tutorCode: code }, { projection: PARTIAL });
+      if (name) return coll("tutors").findOne({ name: { $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" } }, { projection: TUTOR });
+      return null;
+    },
+
+    inbound: async (since, withMail) => (await odoo("whatsapp.message", "search_read",
+      [[["message_type", "=", "inbound"], ["create_date", ">=", wa.toOdooDatetime(since)]]],
+      { fields: ["id", "mobile_number", "mobile_number_formatted", "create_date", "body", ...(withMail ? ["mail_message_id"] : [])], order: "id asc", limit: MAX_INBOUND })).map(inboundRow),
+    // Anything we sent them that went out (failed sends never reached them)
+    outbound: async (numbers, fromId) => {
+      const rows = [];
+      for (let i = 0; i < numbers.length; i += 200) {
+        rows.push(...await odoo("whatsapp.message", "search_read",
+          [[["message_type", "=", "outbound"], ["id", ">=", fromId], ["state", "not in", ["error", "cancel", "bounced"]], ["mobile_number_formatted", "in", numbers.slice(i, i + 200)]]],
+          { fields: ["id", "mobile_number_formatted", "create_date"], order: "id asc", limit: 20000 }));
+      }
+      return rows.map((m) => ({ id: m.id, phone: last10(m.mobile_number_formatted), at: odooTime(m.create_date) }));
+    },
+    // mail.message id → its files
+    async attachments(mailIds) {
+      const out = new Map();
+      for (let i = 0; i < mailIds.length; i += 500) {
+        const mails = await odoo("mail.message", "search_read", [[["id", "in", mailIds.slice(i, i + 500)], ["attachment_ids", "!=", false]]], { fields: ["attachment_ids"] });
+        const attIds = mails.flatMap((m) => m.attachment_ids || []);
+        if (!attIds.length) continue;
+        const atts = new Map((await odoo("ir.attachment", "read", [attIds], { fields: ["name", "mimetype", "file_size"] })).map((a) => [a.id, a]));
+        for (const m of mails) {
+          out.set(m.id, (m.attachment_ids || []).map((id) => atts.get(id)).filter(Boolean)
+            .map((a) => ({ id: a.id, name: a.name || "file", mimetype: a.mimetype || "", size: a.file_size || 0 })));
+        }
+      }
+      return out;
+    },
+    async fileContent(id) {
+      const [a] = await odoo("ir.attachment", "read", [[id]], { fields: ["name", "mimetype", "file_size", "datas"] });
+      if (!a || !a.datas) return null;
+      if (a.file_size > MAX_FILE_BYTES) return { tooBig: true, name: a.name };
+      return { name: a.name || "file", mimetype: a.mimetype || "application/octet-stream", bytes: Buffer.from(a.datas, "base64") };
+    },
+
+    async whoIs(phone) {
+      const number = { $regex: `${phone}$` };
+      const any = { $or: [{ whatsapp: number }, { phone: number }] };
+      const [tutor, partial, parent] = await Promise.all([
+        coll("tutors").findOne(any, { projection: { name: 1, tutorCode: 1 } }),
+        coll("partialtutors").findOne({ whatsapp: number }, { projection: { name: 1, tutorCode: 1 } }),
+        coll("parentenquiries").find(any, { projection: { parentName: 1, requirementId: 1, status: 1 } }).sort({ createdAt: -1 }).limit(1).next(),
+      ]);
+      const t = tutor || partial;
+      if (t) return { who: "tutor", name: t.name || "", code: t.tutorCode || "" };
+      return parent ? { who: "parent", name: parent.parentName || "", requirementId: parent.requirementId || "", status: parent.status || "" } : null;
+    },
+
+    async checked(ids) {
+      const rows = ids.length ? await HumanFlag.find({ key: { $in: ids.map((id) => `file:${id}`) }, doneAt: { $ne: null } }).lean() : [];
+      return new Map(rows.map((r) => [Number(r.key.slice(5)), r]));
+    },
+    async setChecked(ids, done, note, by) {
+      if (!done) return HumanFlag.deleteMany({ key: { $in: ids.map((id) => `file:${id}`) } });
+      const at = new Date();
+      return HumanFlag.bulkWrite(ids.map((id) => ({
+        updateOne: { filter: { key: `file:${id}` }, update: { $set: { doneAt: at, doneBy: by, note } }, upsert: true },
+      })));
+    },
+  };
+}

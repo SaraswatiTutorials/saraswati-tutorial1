@@ -1428,8 +1428,8 @@ export default function TutorRegistration() {
 
                       <FileUploadCard
                         icon={UploadCloud}
-                        title="Experience / Appraisal Document"
-                        subtitle="Optional supporting document"
+                        title="Resume"
+                        subtitle="Your CV, as a PDF or a photo (optional)"
                         inputId="otherDoc"
                         file={formData.otherDoc}
                         accept="image/*,.pdf"

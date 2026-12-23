@@ -21,7 +21,8 @@ const saveCollapsed = (value) => {
 };
 
 // Admin shell: collapsible left sidebar (drawer on mobile) + sticky header.
-// navGroups: [{ label, items: [{ key, label, icon, badge }] }]
+// navGroups: [{ label, items: [{ key, label, icon, badge, badgeTone? }] }]
+// badgeTone "red" or "green" colours the count (Human interaction's red flags and green slots)
 export default function AdminLayout({ navGroups, activeKey, onNavigate, title, breadcrumb, actions, children }) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -205,11 +206,15 @@ function SidebarNav({ groups, activeKey, onNavigate, collapsed }) {
                     {!collapsed && <span className="flex-1 truncate text-left">{item.label}</span>}
                     {item.badge > 0 &&
                       (collapsed ? (
-                        <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-indigo-600" aria-hidden="true" />
+                        <span className={`absolute right-3 top-2 h-2 w-2 rounded-full ${item.badgeTone === "red" ? "bg-rose-600" : item.badgeTone === "green" ? "bg-emerald-600" : "bg-indigo-600"}`} aria-hidden="true" />
                       ) : (
                         <span
                           className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                            active
+                            item.badgeTone === "red"
+                              ? "bg-rose-600 text-white"
+                              : item.badgeTone === "green"
+                              ? "bg-emerald-600 text-white"
+                              : active
                               ? "bg-indigo-600 text-white"
                               : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                           }`}

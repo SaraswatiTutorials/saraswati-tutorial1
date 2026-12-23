@@ -933,6 +933,34 @@
   .who-tag.tutor { background: var(--violet-soft); color: var(--violet); }
   .who-tag.none { background: var(--grey-soft); color: var(--mut); }
 
+  /* Human interaction: green slots, red flags */
+  .queues .is-good .n { color: var(--ok); font-weight: 700; }
+  .hum-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .hum-tabs .esc-search { margin-left: auto; }
+  .fchip.is-good b { color: var(--ok); }
+  .hum-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 14px; }
+  .hum-slot { border: 1px solid var(--ok-line); border-left: 5px solid var(--ok-mark); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+  .hum-slot > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 16px; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+  .hum-slot > header .mut { font-weight: 500; }
+  .hum-two { display: grid; grid-template-columns: 1fr 1fr; }
+  .hum-side { padding: 14px 16px; min-width: 0; overflow-wrap: anywhere; }
+  .hum-side + .hum-side { border-left: 1px solid var(--line-soft); }
+  .hum-side h3 { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
+  .hum-side .hum-name { font-size: 16px; font-weight: 750; }
+  .hum-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 10px; }
+  .hum-phone b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .hum-phone a { text-decoration: none; }
+  .hum-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13.5px; }
+  .hum-dl dt { color: var(--mut); }
+  .hum-dl dd { margin: 0; }
+  .esc-row.hum-red { border-left: 5px solid var(--bad-mark); }
+  .esc-row.hum-done { border-left: 5px solid var(--ok-mark); }
+  .hum-count { display: inline-flex; align-items: baseline; gap: 6px; color: var(--bad); font-weight: 800; font-size: 20px; }
+  .hum-count span { font-size: 13.5px; font-weight: 600; }
+  .hum-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .hum-said { margin-top: 6px; padding: 6px 10px; border-radius: 7px; background: var(--surface-2); font-size: 13.5px; color: var(--ink-2); }
+  @media (max-width: 700px) { .hum-two { grid-template-columns: 1fr; } .hum-side + .hum-side { border-left: 0; border-top: 1px solid var(--line-soft); } .hum-tabs .esc-search { margin-left: 0; max-width: none; width: 100%; } }
+
   .quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
   .quick-row a.btn { text-decoration: none; color: inherit; }
   .last-in { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: 13.5px; }
@@ -1047,6 +1075,9 @@
               <option value="hours:72">Last 3 days</option>
               <option value="hours:168">Last 7 days</option>
               <option value="hours:720">Last 30 days</option>
+              <option value="this:week">This week</option>
+              <option value="this:month">This month</option>
+              <option value="this:year">This year</option>
               <option value="day">Day wise…</option>
               <option value="month">Month wise…</option>
               <option value="all">All time</option>
@@ -1260,8 +1291,19 @@ function spanOf(kind) {
   return kind === "day" ? [new Date(y, m - 1, d), new Date(y, m - 1, d + 1)] : [new Date(y, m - 1, 1), new Date(y, m, 1)];
 }
 
+/** Where this week (from Monday), this month or this year began, in this browser's time. */
+function startOfThis(unit) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  if (unit === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  if (unit === "month") d.setDate(1);
+  if (unit === "year") d.setMonth(0, 1);
+  return d;
+}
+
 // What the server is asked for: a day, a month or a custom range goes as ISO timestamps.
 function sinceParam() {
+  if (String(prefs.since).startsWith("this:")) return "range:" + startOfThis(prefs.since.slice(5)).toISOString() + "~";
   if (prefs.since === "day" || prefs.since === "month") {
     const [from, next] = spanOf(prefs.since);
     return "range:" + from.toISOString() + "~" + new Date(next.getTime() - 1).toISOString();
@@ -1364,6 +1406,7 @@ const SECTIONS = [
   { key: "pipeline", label: "Enquiries", icon: "all", sub: "Tutor pipeline, step by step" },
   { key: "chats", label: "Chats", icon: "chat", sub: "WhatsApp with parents and tutors" },
   { key: "whatsapp", label: "WhatsApp", icon: "phone", sub: "Human escalation and templates" },
+  { key: "human", label: "Human", icon: "users", sub: "Human interaction: slots and red flags" },
   { key: "feedback", label: "Feedback", icon: "star", sub: "What parents said after the demo" },
   { key: "reports", label: "Reports", icon: "chart", sub: "Numbers and charts" },
   { key: "verification", label: "Verify", icon: "check", sub: "Tutor verification messages" },
@@ -1371,7 +1414,7 @@ const SECTIONS = [
   { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
 ];
 const WA_PAGES = ["escalation", "templates"];
-const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "verification" || v === "automation" ? v : WA_PAGES.includes(v) ? "whatsapp" : v === "demo" || v === "testing" ? "tools" : "health");
+const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "verification" || v === "automation" || v === "human" ? v : WA_PAGES.includes(v) ? "whatsapp" : v === "demo" || v === "testing" ? "tools" : "health");
 
 const PAGE_HEAD = {
   dashboard: ["Overview", "Enquiries, messages, feedback and system health for the period."],
@@ -1530,7 +1573,7 @@ function show() {
   // The board first. The health checks (Odoo's especially) are slower and only feed
   // the menu badges, so they start once the board is on screen; a health page
   // opened directly is loaded by setView above straight away.
-  load().finally(() => setTimeout(() => { if (TOKEN) { loadHealth(); loadModule("automation"); loadModule("verification"); loadModule("escalation"); } }, 300));
+  load().finally(() => setTimeout(() => { if (TOKEN) { loadHealth(); loadModule("automation"); loadModule("verification"); loadModule("escalation"); loadModule("human"); } }, 300));
   restart();
   clearInterval(ticker);
   ticker = setInterval(tickUpdated, 1000);
@@ -1778,8 +1821,8 @@ function renderPipeline(searched, all) {
 }
 
 // One menu button. `go` is "page|filter": where pressing it takes you.
-function menuButton({ go, label, icon, n, current, problem }) {
-  return '<button data-go="' + esc(go) + '" aria-current="' + !!current + '"' + (problem && n ? ' class="has-problem"' : "") + ">" +
+function menuButton({ go, label, icon, n, current, problem, good }) {
+  return '<button data-go="' + esc(go) + '" aria-current="' + !!current + '"' + (problem && n ? ' class="has-problem"' : good && n ? ' class="is-good"' : "") + ">" +
     svg(ICON[icon]) + '<span class="label">' + esc(label) + '</span><span class="n">' + (n === 0 || n ? n : "") + "</span></button>";
 }
 const moduleProblems = (key) => { const m = MODULES[key]; return m.problems(m.data); };
@@ -1839,6 +1882,15 @@ function menuFor(section, rows) {
     return '<div class="group">People</div>' + VF_FILTERS.map((f) => menuButton({ go: "verification|" + f.key, label: f.label, icon: f.icon, n: n[f.key],
       current: view === "verification" && vf.filter === f.key, problem: f.problem })).join("");
   }
+  if (section === "human") {
+    const n = (MODULES.human.data || {}).counts || {};
+    const item = (t) => menuButton({ go: "human|" + t.key, label: t.label, icon: t.icon, n: MODULES.human.data ? n[t.key] || 0 : "",
+      current: view === "human" && hum.tab === t.key, problem: t.tone === "red", good: t.tone === "green" });
+    return '<div class="group">Green</div>' + HUM_TABS.filter((t) => t.tone === "green").map(item).join("") +
+      '<div class="group">Red flags</div>' + HUM_TABS.filter((t) => t.tone === "red").map(item).join("") +
+      '<div class="group">Done</div>' + HUM_TABS.filter((t) => !t.tone).map(item).join("") +
+      '<div class="side-note">Red stays until somebody looks: a file until it is marked checked, messages until we write back.</div>';
+  }
   if (section === "whatsapp") {
     const n = (MODULES.escalation.data || {}).counts || {};
     return '<div class="group">WhatsApp</div>' +
@@ -1880,6 +1932,7 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
     health: healthProblems(),
     verification: ((MODULES.verification.data || {}).counts || {}).todo || 0,
     whatsapp: escOpenAll(),
+    human: humRed(),
     automation: autoGroup("person").length,
     tools: TOOL_ORDER.reduce((n, k) => n + moduleProblems(k), 0),
   };
@@ -1942,6 +1995,7 @@ function renderCrumb() {
     : view === "chats" ? (CHAT_FILTERS.find((f) => f.key === chatFilter) || {}).label
     : view === "feedback" ? (FB_FILTERS.find((f) => f.key === fbFilter) || {}).label
     : view === "reports" ? (REPORT_FILTERS.find((f) => f.key === reportFilter) || {}).label
+    : view === "human" ? (HUM_TABS.find((t) => t.key === hum.tab) || {}).label
     : isModule(view) ? MODULES[view].label : "";
   el("barCrumb").innerHTML = "<b>" + esc(sec ? sec.label : "") + "</b>" + (sub && sub !== (sec && sec.label) ? '<span aria-hidden="true">›</span><span>' + esc(sub) + "</span>" : "");
 }
@@ -1963,10 +2017,11 @@ function go(target) {
   }
   if (page === "verification" && filter) { setView(page); vfShow({ filter, page: 0 }); return; }
   if (page === "escalation" && filter) { setView(page); escShow({ filter, q: "", page: 0 }); window.scrollTo(0, 0); return; }
+  if (page === "human") { if (filter) { hum.tab = filter; store.set("panel2-human", filter); } hum.error = ""; hum.done = ""; setView(page); window.scrollTo(0, 0); return; }
   setView(page);
   window.scrollTo(0, 0);
 }
-const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing", automation: "automation", verification: "verification", whatsapp: "escalation" };
+const SECTION_HOME = { dashboard: "dashboard", send: "send", pipeline: "pipeline", chats: "chats", feedback: "feedback", reports: "reports", tools: "testing", automation: "automation", verification: "verification", whatsapp: "escalation", human: "human" };
 function goSection(key) {
   if (key === "health") return go("health|");
   setView(SECTION_HOME[key]);
@@ -2048,7 +2103,8 @@ function periodText() {
       : prefs.to ? "Up to " + f(prefs.to)
       : "All time";
   }
-  return ({ "hours:24": "Last 24 hours", "hours:72": "Last 3 days", "hours:168": "Last 7 days", "hours:720": "Last 30 days", all: "All time" }[prefs.since] || "This period");
+  return ({ "hours:24": "Last 24 hours", "hours:72": "Last 3 days", "hours:168": "Last 7 days", "hours:720": "Last 30 days",
+    "this:week": "This week", "this:month": "This month", "this:year": "This year", all: "All time" }[prefs.since] || "This period");
 }
 
 // Every number here is counted from the enquiries on the board.
@@ -3846,10 +3902,17 @@ MODULES.templates = {
   render: (d) => renderTemplates(d),
   problems: () => 0,
 };
+MODULES.human = {
+  label: "Human interaction", icon: "users", url: "/panel2/api/human", noPeriod: true,
+  title: "Human interaction",
+  lede: "Green: a parent has chosen a tutor, with both people's numbers and details. Red: a tutor or parent sent us a file (a screenshot or a PDF), or wrote 4 or more messages in a row that we have not answered.",
+  render: (d) => renderHuman(d),
+  problems: () => 0,
+};
 // The health checks refresh on a timer; the tool pages only load when opened.
 const MODULE_ORDER = ["mongodb", "odoo", "meta", "data"];
 const TOOL_ORDER = ["testing", "demo"];
-for (const key of [...MODULE_ORDER, ...TOOL_ORDER, "automation", "verification", ...WA_PAGES]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
+for (const key of [...MODULE_ORDER, ...TOOL_ORDER, "automation", "verification", "human", ...WA_PAGES]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
 let shownHtml = "";
 
@@ -4574,6 +4637,175 @@ el("healthBody").addEventListener("click", (e) => {
 });
 // Kept fresh while open, and for the badge in the menu wherever you are
 setInterval(() => { if (TOKEN && !document.hidden && !auto.busy) loadModule("automation"); }, 60000);
+
+/* ---- Human interaction ---- */
+
+const HUM_TABS = [
+  { key: "slots", label: "Slots: tutor chosen", icon: "calendar", tone: "green" },
+  { key: "files", label: "Sent a screenshot or PDF", icon: "doc", tone: "red" },
+  { key: "floods", label: "4+ messages, no reply", icon: "chat", tone: "red" },
+  { key: "checked", label: "Files checked", icon: "check" },
+];
+// What is chosen and typed, kept here so a refresh keeps it. (`notes`: typed but not saved yet.)
+const hum = { tab: ["slots", "files", "floods", "checked"].includes(store.get("panel2-human")) ? store.get("panel2-human") : "slots", q: "", busy: "", error: "", done: "", notes: {} };
+const humRed = () => { const c = (MODULES.human.data || {}).counts || {}; return (c.files || 0) + (c.floods || 0); };
+const humDraw = () => { shownHtml = ""; renderHealth(); renderQueues(); };
+const humDigits = (v) => { const d = String(v || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
+const humCall = (phone) => { const d = humDigits(phone); return d ? '<a class="btn btn-sm" href="tel:+91' + d + '">Call</a><a class="btn btn-sm" href="https://wa.me/91' + d + '" target="_blank" rel="noopener">WhatsApp</a>' : ""; };
+const humWho = (p) => (p ? '<span class="who-tag ' + p.who + '">' + (p.who === "tutor" ? "Tutor" : "Parent") + "</span>" + (p.code || p.requirementId ? '<span class="small mut">' + esc(p.code || p.requirementId) + "</span>" : "") : '<span class="who-tag none">Not in our records</span>');
+const humMatch = (...parts) => { const q = hum.q.trim().toLowerCase(); if (!q) return true; const digits = q.replace(/\D/g, ""); return parts.some((x) => String(x || "").toLowerCase().includes(q) || (digits.length >= 4 && String(x || "").replace(/\D/g, "").includes(digits))); };
+
+function humSlot(s) {
+  const p = s.parent, t = s.tutor;
+  const dl = (rows) => '<dl class="hum-dl">' + rows.filter((r) => r[1]).map((r) => "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>").join("") + "</dl>";
+  const students = (p.students || []).map((x) => [x.name, x.grade ? "Class " + x.grade : "", x.board, x.subjects].filter(Boolean).join(" · ")).join("\n");
+  const tutorStatus = t.status === "partial" ? "Partial (short form)" : t.status === "approved" ? "Approved" : t.status === "pending" ? "Waiting for approval" : t.status === "rejected" ? "Rejected" : "";
+  return '<article class="hum-slot"><header>' + svg(ICON.calendar, 17) + "<span>" + esc(s.state.label) + "</span>" +
+      (s.state.when ? "<span>· " + esc(s.state.when) + "</span>" : "") + '<span class="mut small">' + esc(p.requirementId) + (p.status ? " · " + esc(p.status) : "") + "</span></header>" +
+    '<div class="hum-two"><section class="hum-side"><h3>Parent</h3><div class="hum-name">' + esc(p.name || "(no name)") + "</div>" +
+      '<div class="hum-phone"><b>' + esc(p.phone || "no number") + "</b>" + humCall(p.whatsapp || p.phone) + "</div>" +
+      dl([["WhatsApp", p.whatsapp], ["Students", students], ["Area", [p.area, p.pincode].filter(Boolean).join(" ")], ["Address", p.address], ["Mode", p.mode],
+        ["Tutor wanted", p.tutorGender], ["Timing", p.timing], ["Classes", p.schedule], ["Plan", [p.plan, p.fee ? "₹" + Number(p.fee).toLocaleString("en-IN") + "/month" : ""].filter(Boolean).join(", ")], ["Note", p.note]]) +
+    '</section><section class="hum-side"><h3>Tutor' + (s.choice ? " · option " + esc(s.choice) : "") + '</h3><div class="hum-name">' + esc(t.name || "(no name)") + "</div>" +
+      '<div class="hum-phone"><b>' + esc(t.phone || "no number") + "</b>" + humCall(t.whatsapp || t.phone) + "</div>" +
+      dl([["Tutor ID", t.code], ["WhatsApp", t.whatsapp], ["Gender", t.gender], ["Area", t.area], ["Qualification", t.qualification], ["Experience", t.experience],
+        ["Work", t.occupation], ["Teaches", t.mode], ["Profile", tutorStatus], ["Agreement", t.found ? (t.agreementSigned ? "Signed" : "Not signed") : ""],
+        ["", t.found ? "" : "Tutor record not found"]]) +
+    "</section></div></article>";
+}
+
+function humFileRow(g) {
+  const off = hum.busy ? " disabled" : "";
+  const ids = g.messages.map((m) => m.id).join(",");
+  const note = hum.notes[ids] ?? g.note ?? "";
+  const files = g.messages.flatMap((m) => m.files.map((f) => '<button class="btn btn-sm" data-hum-open="' + f.id + '" title="' + esc(f.name) + '">' + svg(ICON.doc, 15) + " " +
+    esc(f.kind === "pdf" ? "PDF" : f.kind === "image" ? "Picture" : "File") + " · " + esc(when(m.at)) + "</button>")).join("");
+  const said = g.messages.map((m) => m.text).filter(Boolean).slice(0, 2);
+  const p = g.person;
+  return '<li class="esc-row ' + (g.done ? "hum-done" : "hum-red") + '"><div class="esc-main">' +
+      '<div class="tr-name"><b>' + esc((p && p.name) || "Unknown person") + '</b><span class="tr-phone">' + esc(g.phone || g.number) + "</span>" + humWho(p) + "</div>" +
+      '<div class="esc-tags">' + (g.done ? '<span class="status s-ok">Checked</span><span class="small mut">' + esc(when(g.doneAt)) + (g.doneBy ? " by " + esc(g.doneBy) : "") + "</span>"
+        : '<span class="status s-bad">' + plural(g.messages.reduce((n, m) => n + m.files.length, 0), "file") + " sent</span>") + '<span class="small mut">Last ' + esc(when(g.lastAt)) + "</span></div>" +
+      '<div class="hum-files">' + files + "</div>" + said.map((t) => '<div class="hum-said">“' + esc(t) + "”</div>").join("") +
+      (g.done ? (g.note ? '<div class="tr-why">Note: ' + esc(g.note) + "</div>" : "")
+        : '<div class="esc-note"><input class="select" data-hum-note="' + ids + '" data-keep="hum-' + ids + '" maxlength="1000" aria-label="Note" placeholder="Note: what was it? (fee receipt, ID, marks…)" value="' + esc(note) + '"></div>') +
+    '</div><div class="tr-acts">' + humCall(g.phone) +
+      (g.done ? '<button class="btn btn-sm" data-hum-undo="' + ids + '"' + off + ">Open again</button>" : '<button class="btn btn-sm btn-primary" data-hum-done="' + ids + '"' + off + ">Checked</button>") +
+    "</div></li>";
+}
+
+function humFloodRow(f) {
+  const p = f.person;
+  return '<li class="esc-row hum-red"><div class="esc-main">' +
+      '<div class="tr-name"><b>' + esc((p && p.name) || "Unknown person") + '</b><span class="tr-phone">' + esc(f.phone) + "</span>" + humWho(p) + "</div>" +
+      '<div class="esc-tags"><span class="hum-count">' + f.count + "<span>messages in a row, no reply from us</span></span></div>" +
+      '<div class="small mut" style="margin-top:4px">First ' + esc(when(f.firstAt)) + " · last " + esc(when(f.lastAt)) + " (" + esc(ago(f.lastAt)) + ")" +
+        (f.lastOutAt ? " · we last wrote " + esc(when(f.lastOutAt)) : " · we have not written to them in " + ((MODULES.human.data || {}).lookBackDays || 30) + " days") + "</div>" +
+      f.texts.filter(Boolean).map((t) => '<div class="hum-said">“' + esc(t) + "”</div>").join("") +
+    '</div><div class="tr-acts">' + humCall(f.phone) + "</div></li>";
+}
+
+function renderHuman(d) {
+  const c = d.counts || {}, off = hum.busy ? " disabled" : "";
+  const empty = (title, text) => '<div class="todo-empty">' + svg(ICON.check, 34) + "<b>" + esc(title) + "</b>" + esc(text) + "</div>";
+  let body;
+  if (hum.tab === "slots") {
+    const rows = (d.slots || []).filter((s) => humMatch(s.parent.name, s.parent.phone, s.parent.whatsapp, s.parent.requirementId, s.parent.area, s.tutor.name, s.tutor.phone, s.tutor.code));
+    body = rows.length ? '<div class="hum-grid">' + rows.map(humSlot).join("") + "</div>"
+      : '<section class="card">' + empty(hum.q.trim() ? "Nothing found" : "No open slots", hum.q.trim() ? "Try another name or number." : "When a parent chooses a tutor, both show here until the student is enrolled.") + "</section>";
+  } else if (hum.tab === "floods") {
+    const rows = (d.floods || []).filter((f) => humMatch(f.phone, f.person && f.person.name, f.person && (f.person.code || f.person.requirementId)));
+    body = '<section class="card esc-card">' + (rows.length ? '<ul class="esc-list">' + rows.map(humFloodRow).join("") + "</ul>"
+      : empty(hum.q.trim() ? "Nothing found" : "Nobody is waiting", "Nobody wrote " + (d.floodAt || 4) + " or more messages in a row without an answer.")) + "</section>";
+  } else {
+    const list = hum.tab === "checked" ? d.checked || [] : d.files || [];
+    const rows = list.filter((g) => humMatch(g.phone, g.number, g.person && g.person.name, g.person && (g.person.code || g.person.requirementId)));
+    body = '<section class="card esc-card">' + (rows.length ? '<ul class="esc-list">' + rows.map(humFileRow).join("") + "</ul>"
+      : empty(hum.q.trim() ? "Nothing found" : hum.tab === "checked" ? "Nothing checked yet" : "No new files", hum.tab === "checked" ? "" : "Screenshots and PDFs from tutors and parents show here.")) + "</section>";
+  }
+  return (hum.error ? '<div class="notice err" role="alert">' + esc(hum.error) + "</div>" : "") + (hum.done ? '<div class="notice ok" role="status">' + esc(hum.done) + "</div>" : "") +
+    (d.error ? '<div class="alert wait" style="margin-bottom:12px">Some of it could not be read, it tries again on the next refresh: ' + esc(d.error) + "</div>" : "") +
+    '<div class="hum-tabs"><div class="chip-row">' + HUM_TABS.map((t) => '<button class="fchip' + (t.tone === "red" && c[t.key] ? " has-problem" : t.tone === "green" && c[t.key] ? " is-good" : "") +
+      '" data-hum-tab="' + t.key + '" aria-pressed="' + (hum.tab === t.key) + '">' + esc(t.label) + "<b>" + (c[t.key] || 0) + "</b></button>").join("") + "</div>" +
+      '<input class="select esc-search" type="search" aria-label="Search" placeholder="Search name, number, ID" data-hum-q data-keep="hum-q" value="' + esc(hum.q) + '">' +
+      '<button class="btn" data-hum-refresh' + off + ">" + (hum.busy === "refresh" ? "Checking…" : "Check now") + "</button></div>" +
+    body +
+    '<p class="small mut" style="margin-top:10px">' + (d.readAt ? "Read " + esc(when(d.readAt)) + ". " : "") + "WhatsApp messages of the last " + (d.lookBackDays || 30) +
+      " days, from Odoo. A message from us of any kind (typed or automatic) clears the count. Refreshes every minute.</p>";
+}
+
+async function humMark(ids, done) {
+  if (hum.busy) return;
+  const key = ids.join(",");
+  Object.assign(hum, { busy: key, error: "", done: "" });
+  humDraw();
+  try {
+    const r = await fetch("/panel2/api/human/files", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
+      body: JSON.stringify({ ids, done, note: hum.notes[key] || "" }) });
+    if (r.status === 401) { hum.busy = ""; signOut(); return; }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok !== false) { hum.done = done ? "Marked checked." : "Opened again."; delete hum.notes[key]; }
+    else hum.error = j.reason || j.message || "That did not work.";
+  } catch (err) {
+    hum.error = "Could not reach the server: " + err.message;
+  }
+  hum.busy = "";
+  await waReload("human");
+  renderQueues();
+}
+
+// The file comes through our server (it needs the login), then opens in a new tab
+async function humOpen(id) {
+  const tab = window.open("", "_blank");
+  try {
+    const r = await fetch("/panel2/api/human/file/" + encodeURIComponent(id), { headers: { Authorization: "Bearer " + TOKEN } });
+    if (r.status === 401) { if (tab) tab.close(); signOut(); return; }
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      if (tab) tab.close();
+      hum.error = j.reason || j.message || "The file could not be opened."; humDraw();
+      return;
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    if (blob.type === "application/octet-stream" || !tab) {
+      if (tab) tab.close();
+      const a = document.createElement("a");
+      a.href = url; a.download = (/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "") || [])[1] || "file";
+      document.body.appendChild(a); a.click(); a.remove();
+    } else tab.location = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    if (tab) tab.close();
+    hum.error = "Could not reach the server: " + err.message; humDraw();
+  }
+}
+
+el("healthBody").addEventListener("click", (e) => {
+  if (view !== "human") return;
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  const s = b.dataset;
+  const ids = (v) => v.split(",").map(Number).filter(Boolean);
+  if (s.humTab) { hum.tab = s.humTab; store.set("panel2-human", hum.tab); Object.assign(hum, { error: "", done: "" }); humDraw(); renderCrumb(); }
+  else if (s.humDone) humMark(ids(s.humDone), true);
+  else if (s.humUndo) humMark(ids(s.humUndo), false);
+  else if (s.humOpen) humOpen(s.humOpen);
+  else if (s.humRefresh !== undefined) { hum.busy = "refresh"; humDraw(); waReload("human").finally(() => { hum.busy = ""; humDraw(); }); }
+});
+el("healthBody").addEventListener("input", (e) => {
+  if (view !== "human") return;
+  if (e.target.matches("[data-hum-q]")) { hum.q = e.target.value; renderHealth(); }
+  if (e.target.matches("[data-hum-note]")) hum.notes[e.target.dataset.humNote] = e.target.value;
+});
+el("healthBody").addEventListener("keydown", (e) => {
+  if (view === "human" && e.key === "Enter" && e.target.matches("[data-hum-note]")) humMark(e.target.dataset.humNote.split(",").map(Number).filter(Boolean), true);
+});
+// Fresh while open (not while a note is being typed), and the menu badge wherever you are
+setInterval(() => {
+  if (!TOKEN || document.hidden || hum.busy || document.activeElement.matches("[data-hum-note]")) return;
+  loadModule("human");
+}, 60000);
 
 /* ---- WhatsApp: templates ---- */
 
