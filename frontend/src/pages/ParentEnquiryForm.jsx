@@ -47,6 +47,7 @@ import {
 } from "../pricing/feeEngine";
 import { FEE_CONFIG } from "../pricing/feeConfig";
 import FeeBreakdown from "../components/FeeBreakdown";
+import RequestTicket from "../components/parents/RequestTicket";
 import { LocationField } from "../components/LocationPicker";
 import { API_BASE } from "../config";
 import { trackEvent } from "../utils/analytics";
@@ -1493,7 +1494,20 @@ export default function ParentEnquiryForm() {
             subtitle="Mode & plan"
             icon={Settings}
           />
-        </div>        <form
+        </div>
+
+        {/* The form, and next to it the request filling in as the parent types */}
+        <div className={step < totalSteps ? "lg:grid lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start lg:gap-6" : ""}>
+        <div className="min-w-0">
+        <div className="lg:hidden">
+          <RequestTicket form={form} step={step} variant="fold" />
+        </div>
+        {step === totalSteps && (
+          <div className="hidden lg:block">
+            <RequestTicket form={form} step={step} variant="strip" />
+          </div>
+        )}
+        <form
           onSubmit={(e) => e.preventDefault()}
           className="glass-card rounded-[1.5rem] md:rounded-[2.5rem] border border-white/70 dark:border-slate-700/60 p-4 sm:p-5 shadow-2xl shadow-slate-200/80 dark:shadow-slate-950/50 md:p-8"
         >
@@ -2867,6 +2881,13 @@ export default function ParentEnquiryForm() {
             )}
           </div>
         </form>
+        </div>
+        {step < totalSteps && (
+          <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label="Your tutor request so far">
+            <RequestTicket form={form} step={step} />
+          </aside>
+        )}
+        </div>
       </div>
       {showDemoPreview && (
         <DemoParentDashboard

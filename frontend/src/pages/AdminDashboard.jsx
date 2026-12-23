@@ -58,6 +58,7 @@ import {
   UserMinus,
   PhoneCall,
   StickyNote,
+  UsersRound,
 } from "lucide-react";
 import { API_BASE } from "../config";
 import { FEEDBACK_CATEGORY_LABELS, FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
@@ -68,6 +69,8 @@ import EditLeadModal from "../components/admin/EditLeadModal";
 import SignedAgreements from "../components/admin/SignedAgreements";
 import PartialDrafts from "../components/admin/PartialDrafts";
 import TutorVerification from "../components/admin/TutorVerification";
+import SameStudentPanel from "../components/admin/SameStudentPanel";
+import { findSameStudentGroups, groupsByLeadId } from "../utils/sameStudent";
 import { formatClassTimeRange, formatTime12, classTimeError, logMinutes, formatHours, plannedClassMinutes } from "../utils/classTime";
 import TimeInput12 from "../components/TimeInput12";
 import {
@@ -374,6 +377,8 @@ function keepUniqueRecords(records, getKey, isPreferred) {
     );
 }
 
+const SAME_STUDENT_CHECKED_KEY = "adminSameStudentChecked";
+
 function buildSearchText(parentEnquiry) {
   const wardTexts =
     parentEnquiry?.wards?.map((ward) =>
@@ -504,6 +509,14 @@ export default function AdminDashboard() {
   const [loadingTemplates, setLoadingTemplates] = useState(false);
 
   const [editingLead, setEditingLead] = useState(null);
+  // "Same Student" groups a team member has already looked at (kept in this browser)
+  const [checkedSameIds, setCheckedSameIds] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(SAME_STUDENT_CHECKED_KEY) || "[]"));
+    } catch {
+      return new Set();
+    }
+  });
   const [editingTutor, setEditingTutor] = useState(null);
   const [editForm, setEditForm] = useState(emptyTutor);
 
@@ -1389,6 +1402,52 @@ export default function AdminDashboard() {
     return keepUniqueRecords(parentEnquiries, leadDuplicateKey, (lead) => Boolean(lead.assignedTutorId));
   }, [parentEnquiries]);
 
+  // The same student name in two or more enquiries. Uses every record, including the
+  // copies hidden above as duplicates: a second request from the same phone for the same
+  // child is exactly what this is meant to show.
+  const sameStudentGroups = useMemo(() => findSameStudentGroups(parentEnquiries), [parentEnquiries]);
+  const sameStudentByLead = useMemo(() => groupsByLeadId(sameStudentGroups), [sameStudentGroups]);
+  const visibleLeadIds = useMemo(() => new Set(uniqueParentEnquiries.map((lead) => lead._id)), [uniqueParentEnquiries]);
+  const sameStudentToCheck = sameStudentGroups.filter((group) => !checkedSameIds.has(group.id)).length;
+
+  const toggleSameChecked = (id) => {
+    setCheckedSameIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      // Forget groups that no longer exist, so the list does not grow for ever
+      const live = new Set(sameStudentGroups.map((group) => group.id));
+      const kept = [...next].filter((key) => live.has(key));
+      try {
+        localStorage.setItem(SAME_STUDENT_CHECKED_KEY, JSON.stringify(kept));
+      } catch {}
+      return new Set(kept);
+    });
+  };
+
+  const showSameStudents = (group) => {
+    setCurrentMainTab("leads");
+    setLeadTab("same");
+    setShowParents(true);
+    setTimeout(() => {
+      if (group) document.getElementById(`same-${group.key.replace(/\s+/g, "-")}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      else window.scrollTo({ top: 0 });
+    }, 150);
+  };
+
+  // "Open lead" in Same Student: shows the lead in Active Leads. A copy hidden as a
+  // duplicate opens the card it is grouped with (same phone and student).
+  const openSameStudentLead = (lead, shown) => {
+    const target = shown ? lead : uniqueParentEnquiries.find((item) => leadDuplicateKey(item) === leadDuplicateKey(lead)) || lead;
+    setLeadTab("active");
+    setLeadFilter("All Leads");
+    setSearch(String(target.phone || target.parentName || ""));
+    setExpandedLeadIds((prev) => (prev.includes(target._id) ? prev : [...prev, target._id]));
+    setTimeout(() => {
+      document.getElementById(`lead-${target._id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 400);
+  };
+
   const uniqueTutors = useMemo(() => {
     const assignedTutorIds = new Set(
       parentEnquiries.map((lead) => String(lead.assignedTutorId || "")).filter(Boolean)
@@ -1903,6 +1962,10 @@ export default function AdminDashboard() {
 
   const goToTab = (key) => {
     // Sidebar "Lead Stages" items: "leads" or "leads:<phase key>"
+    if (key === "leads:same") {
+      showSameStudents();
+      return;
+    }
     if (key.startsWith("leads")) {
       showLeadStage(key.includes(":") ? `phase:${key.split(":")[1]}` : "All Leads");
       window.scrollTo({ top: 0 });
@@ -1936,6 +1999,7 @@ export default function AdminDashboard() {
       label: "Lead Stages",
       items: [
         { key: "leads", label: "All Parent Leads", icon: Users, badge: totalLeadCount },
+        { key: "leads:same", label: "Same Student", icon: UsersRound, badge: fullDataLoaded && sameStudentToCheck ? sameStudentToCheck : undefined },
         // Stage counts need the full lead list, so they appear once it has loaded
         ...LEAD_PHASES.map((phase) => ({
           key: `leads:${phase.key}`,
@@ -2136,6 +2200,7 @@ export default function AdminDashboard() {
       navGroups={navGroups}
       activeKey={
         currentMainTab !== "leads" ? currentMainTab
+          : leadTab === "same" ? "leads:same"
           : leadFilter.startsWith("phase:") ? `leads:${leadFilter.slice(6)}`
           : leadFilter === "All Leads" ? "leads"
           // A single stage lights up the group it belongs to
@@ -3028,6 +3093,22 @@ export default function AdminDashboard() {
                 )}
               </button>
               <button
+                onClick={() => setLeadTab("same")}
+                className={`pb-4 text-sm font-semibold transition-all relative cursor-pointer inline-flex items-center gap-1.5 ${
+                  leadTab === "same"
+                    ? "text-indigo-600 dark:text-indigo-400"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                }`}
+              >
+                Same Student ({fullDataLoaded ? sameStudentToCheck : "…"})
+                {fullDataLoaded && sameStudentToCheck > 0 && (
+                  <span className="h-2 w-2 rounded-full bg-rose-500" aria-label="Requests to check" />
+                )}
+                {leadTab === "same" && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
+                )}
+              </button>
+              <button
                 onClick={() => {
                   setLeadTab("drafts");
                   setVisibleDraftCount(CARD_BATCH_SIZE);
@@ -3074,7 +3155,17 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            {leadTab === "archived" ? (
+            {leadTab === "same" ? (
+              <SameStudentPanel
+                groups={sameStudentGroups}
+                checkedIds={checkedSameIds}
+                visibleIds={visibleLeadIds}
+                ready={fullDataLoaded}
+                onOpenLead={openSameStudentLead}
+                onEditLead={setEditingLead}
+                onToggleChecked={toggleSameChecked}
+              />
+            ) : leadTab === "archived" ? (
               <ArchivedLeads
                 onRestored={(enquiry) =>
                   setParentEnquiries((prev) =>
@@ -3165,6 +3256,24 @@ export default function AdminDashboard() {
                                 {p.phone || "No phone"}
                                 {p.requirementId ? <span className="text-slate-400 dark:text-slate-500"> · {p.requirementId}</span> : null}
                               </p>
+                              {sameStudentByLead.has(p._id) && !checkedSameIds.has(sameStudentByLead.get(p._id).id) ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    showSameStudents(sameStudentByLead.get(p._id));
+                                  }}
+                                  title="This student's name is in another request too. Click to compare them."
+                                  className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 transition cursor-pointer ${
+                                    sameStudentByLead.get(p._id).level === "name"
+                                      ? "bg-slate-100 text-slate-600 ring-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+                                      : "bg-rose-50 text-rose-700 ring-rose-200 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30"
+                                  }`}
+                                >
+                                  <UsersRound className="h-3 w-3" />
+                                  Same student · {sameStudentByLead.get(p._id).rows.length} requests
+                                </button>
+                              ) : null}
                               {p.whatsapp && !sameNumber(p.whatsapp, p.phone) ? (
                                 <p
                                   className="text-xs font-semibold text-emerald-700 dark:text-emerald-400"
