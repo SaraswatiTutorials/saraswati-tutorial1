@@ -65,11 +65,13 @@ router.post("/:token", async (req, res) => {
     if (!TOKEN.test(token)) return res.status(404).json({ message: "This feedback link is not valid." });
     if (error) return res.status(400).json({ message: error });
 
-    // Only an unanswered link takes answers, so a double tap cannot overwrite them
+    // Only a link the parent has not answered takes answers, so a double tap cannot
+    // overwrite them. Answers our team filled in for the parent give way to theirs.
     const doc = await TutorFeedback.findOneAndUpdate(
-      { token, submittedAt: null },
+      { token, $or: [{ submittedAt: null }, { enteredBy: "admin" }] },
       { $set: {
         ...answers,
+        enteredBy: "",
         submittedAt: new Date(),
         ipAddress: String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim(),
         userAgent: String(req.headers["user-agent"] || "").slice(0, 300),

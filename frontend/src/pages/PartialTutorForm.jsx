@@ -28,11 +28,7 @@ import { LocationField } from "../components/LocationPicker";
 import FormErrors, { sendErrorText, showFirstError } from "../components/ui/FormErrors";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
-import WhatsAppIcon from "../components/WhatsAppIcon";
 import TutorExistsDialog from "../components/TutorExistsDialog";
-
-// Short link that forwards to the tutors' WhatsApp group (see JoinCommunity.jsx)
-const COMMUNITY_URL = "https://saraswatitutorial.com/join-community";
 
 // Must match CONSENT_TEXT in backend/utils/partialTutorValidation.js, which is what gets stored
 const CONSENT_TEXT =
@@ -108,33 +104,6 @@ function FieldLabel({ htmlFor, step, children, hint }) {
 function FieldError({ children }) {
   if (!children) return null;
   return <p data-field-error className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{children}</p>;
-}
-
-function CommunityCard() {
-  return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-emerald-50/80 p-5 ring-1 ring-emerald-100 dark:bg-emerald-500/[0.07] dark:ring-emerald-500/20 sm:flex-row sm:items-center sm:p-6">
-      <div className="flex flex-1 items-start gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#25D366] text-white shadow-md shadow-emerald-500/30">
-          <WhatsAppIcon className="h-6 w-6" />
-        </span>
-        <span className="text-left">
-          <span className="block text-[15px] font-bold text-slate-900 dark:text-white">Send me tuition leads on WhatsApp</span>
-          <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400">
-            Join our tutor community. We don't spam, promise!
-          </span>
-        </span>
-      </div>
-      <a
-        href={COMMUNITY_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 text-sm font-bold text-white shadow-md shadow-emerald-500/25 transition hover:bg-[#1ebe5b] focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 dark:focus-visible:ring-emerald-500/30"
-      >
-        <WhatsAppIcon className="h-[18px] w-[18px]" />
-        Join on WhatsApp
-      </a>
-    </div>
-  );
 }
 
 function BenefitList() {
@@ -396,9 +365,6 @@ export default function PartialTutorForm() {
                 </button>
               </div>
             </div>
-            <div className="border-t border-slate-100 p-5 dark:border-white/10 sm:p-6">
-              <CommunityCard />
-            </div>
           </div>
         ) : (
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12">
@@ -437,8 +403,6 @@ export default function PartialTutorForm() {
               </div>
             </section>
 
-            {/* Form, then the WhatsApp community link */}
-            <div className="space-y-6">
             <form
               onSubmit={handleSubmit}
               noValidate
@@ -663,9 +627,6 @@ export default function PartialTutorForm() {
                 </div>
               </div>
             </form>
-
-              <CommunityCard />
-            </div>
 
             {/* Phones: the reasons to join come after the form */}
             <section className="lg:hidden">

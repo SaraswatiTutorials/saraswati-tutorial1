@@ -32,8 +32,8 @@ import {
   cycleForClassDate,
   refreshPastCycleCount,
   todayIST,
-  tuitionFeeStatus,
 } from "../utils/packageCycle.js";
+import { billingCycleOf, cardForTutor, cycleForTutor } from "../utils/billingCycle.js";
 
 export { addOneMonth };
 
@@ -43,6 +43,9 @@ const router = express.Router();
 function isOwnTutorId(req, tutorId) {
   return req.user?.role !== "tutor" || (tutorId != null && String(tutorId) === String(req.user.id));
 }
+
+// Tutors are not shown how many classes are done or left; the admin and parent are
+const isTutor = (req) => req.user?.role === "tutor";
 
 // =============================================================
 // Helper: Date operations and cycle breakdown calculations
@@ -187,7 +190,7 @@ export async function formatStudentCard(lead) {
     cycleEndDate: activeCycleData?.endDate || "",
     cycleDateRange: activeCycleData?.dateRangeDisplay || "",
     packageStatus,
-    tuitionFee: tuitionFeeStatus(cycles, currentCycle),
+    billingCycle: billingCycleOf(lead, allLogs),
     packageHistory: lead.packageHistory || [],
     cycles: cycles.map((c) => ({
       cycleNumber: c.cycleNumber,
@@ -337,7 +340,7 @@ router.get("/tutor/:tutorId/students", verifyToken(["admin", "tutor"]), async (r
       activeLeads.map(lead => formatStudentCard(lead))
     );
 
-    res.json({ success: true, students: studentCards });
+    res.json({ success: true, students: isTutor(req) ? studentCards.map(cardForTutor) : studentCards });
   } catch (error) {
     console.error("Fetch tutor students error:", error);
     res.status(500).json({ message: error.message });
@@ -529,11 +532,11 @@ router.post("/mark", verifyToken(["admin", "tutor"]), (req, res) =>
       // Class for an earlier cycle: update that cycle's archived count, the current cycle is unchanged
       const past = await refreshPastCycleCount(lead, logCycle);
       if (past.changed) await lead.save({ validateBeforeSave: false });
-      cycleNotice = ` Counted in Month ${logCycle} (${past.done}/${past.total} classes).`;
+      cycleNotice = ` Counted in Month ${logCycle}${isTutor(req) ? "" : ` (${past.done}/${past.total} classes)`}.`;
     } else if (cycleCompleted) {
       // All classes done: archive this cycle and start the next one automatically
       await completeCycle(lead, newCompletedCount);
-      cycleNotice = ` Month ${activeCycle} is now completed (${newCompletedCount}/${activeTotal} classes)!`;
+      cycleNotice = ` Month ${activeCycle} is now completed${isTutor(req) ? "" : ` (${newCompletedCount}/${activeTotal} classes)`}!`;
     } else {
       lead.completedClasses = newCompletedCount;
       lead.packageStatus = "active";
@@ -570,14 +573,16 @@ router.post("/mark", verifyToken(["admin", "tutor"]), (req, res) =>
         date: attendanceDoc.date,
       },
       package: {
-        totalClasses: updatedCard.totalClasses,
-        completedClasses: updatedCard.completedClasses,
-        remainingClasses: updatedCard.remainingClasses,
+        ...(isTutor(req) ? {} : {
+          totalClasses: updatedCard.totalClasses,
+          completedClasses: updatedCard.completedClasses,
+          remainingClasses: updatedCard.remainingClasses,
+        }),
         packageCycle: updatedCard.currentPackageCycle,
         status: updatedCard.packageStatus,
       },
       attendance: attendanceDoc,
-      updatedStudentCard: updatedCard,
+      updatedStudentCard: isTutor(req) ? cardForTutor(updatedCard) : updatedCard,
     });
   } catch (error) {
     console.error("Mark attendance error:", error);
@@ -619,6 +624,7 @@ router.get("/download-history/:parentEnquiryId", async (req, res) => {
   try {
     const { parentEnquiryId } = req.params;
     const cycleFilter = req.query.cycle; // 'all' or specific cycle number
+    const withClassNo = req.query.view !== "tutor"; // the tutor's file has no class count
 
     const lead = await ParentEnquiry.findById(parentEnquiryId);
     if (!lead) return res.status(404).json({ message: "Student enquiry not found." });
@@ -638,7 +644,7 @@ router.get("/download-history/:parentEnquiryId", async (req, res) => {
     const studentName = lead.wards?.map((w) => w.studentName).join(", ") || "Student";
     const reqId = lead.requirementId || "REQ";
 
-    let csvContent = "Cycle,Month,Class #,Date,Class Time,Status,Student Name,Teacher,Requirement ID,Topics Covered / Reason\n";
+    let csvContent = `Cycle,Month,${withClassNo ? "Class #," : ""}Date,Class Time,Status,Student Name,Teacher,Requirement ID,Topics Covered / Reason\n`;
 
     logs.forEach((log) => {
       const cycleNumber = log.packageCycle || 1;
@@ -660,7 +666,7 @@ router.get("/download-history/:parentEnquiryId", async (req, res) => {
       }
       noteStr = `"${noteStr.replace(/"/g, '""')}"`;
 
-      csvContent += `${cycleStr},${monthStr},${sessionStr},${dateStr},${timeStr},${statusStr},${sName},${tName},${rId},${noteStr}\n`;
+      csvContent += `${cycleStr},${monthStr},${withClassNo ? `${sessionStr},` : ""}${dateStr},${timeStr},${statusStr},${sName},${tName},${rId},${noteStr}\n`;
     });
 
     const filename = `Attendance_History_${reqId}_${cycleFilter ? `cycle_${cycleFilter}` : "all"}.csv`;
@@ -693,8 +699,8 @@ router.get("/logs/:parentEnquiryId", verifyToken(["admin", "tutor"]), async (req
     res.json({
       success: true,
       logs: [...allLogs].reverse(), // newest first
-      cycles,
-      card,
+      cycles: isTutor(req) ? cycles.map(cycleForTutor) : cycles,
+      card: isTutor(req) ? cardForTutor(card) : card,
     });
   } catch (error) {
     console.error("Fetch attendance logs error:", error);
@@ -816,8 +822,6 @@ router.get("/tutor-hours", verifyToken(["admin"]), async (req, res) => {
 // =============================================================
 // GET: Admin Alerts (Self-healing list of notifications)
 // =============================================================
-const FEE_ALERT_DAYS = 30; // how long a completed month stays in the alerts
-
 router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
   try {
     const alerts = [];
@@ -835,7 +839,7 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
         },
         { $match: { missedCount: { $gt: 2 } } },
       ]),
-      // Condition 2: a month's fee is payable, because all its classes are done
+      // Condition 2: a month's fee is payable, because its billing date has come
       ParentEnquiry.find({
         status: {
           $in: [
@@ -847,9 +851,9 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
             "Won",
           ],
         },
-        "packageHistory.0": { $exists: true }, // finishing a month files it here at once
+        assignedTutorId: { $ne: null },
       })
-        .select("_id requirementId wards packageHistory")
+        .select("_id requirementId wards assignedTutorId tutorAssignedAt")
         .lean(),
     ]);
 
@@ -865,23 +869,30 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
       });
     });
 
+    const classLogs = await Attendance.find({ parentEnquiryId: { $in: activeLeads.map((l) => l._id) } })
+      .select("parentEnquiryId date status")
+      .lean();
+    const logsByLead = new Map();
+    for (const log of classLogs) {
+      const key = String(log.parentEnquiryId);
+      if (!logsByLead.has(key)) logsByLead.set(key, []);
+      logsByLead.get(key).push(log);
+    }
+
     activeLeads.forEach((lead) => {
-      const month = lead.packageHistory[lead.packageHistory.length - 1];
-      const completed = month.completedClasses || 0;
-      const total = month.totalClasses || 12;
-      const recent = month.completedAt && Date.now() - new Date(month.completedAt) < FEE_ALERT_DAYS * 24 * 60 * 60 * 1000;
-      if (completed >= total && recent) {
-        alerts.push({
-          id: `payment-${lead._id}-month-${month.cycle}`, // dismissing one month's leaves the next one's to come
-          type: "payment_reminder",
-          message: `Requirement ${lead.requirementId || "REQ-N/A"} (${lead.wards?.map(w => w.studentName).join(", ") || "Unknown Student"}) has completed all ${total} classes of Month ${month.cycle}. The tuition fee for Month ${month.cycle} is now payable.`,
-          parentEnquiryId: lead._id,
-          requirementId: lead.requirementId,
-          completed,
-          total,
-          severity: "medium",
-        });
-      }
+      // The month just billed stays here until the next billing date
+      const billed = billingCycleOf(lead, logsByLead.get(String(lead._id)) || [])?.previous;
+      if (!billed || billed.done === 0) return;
+      const student = lead.wards?.map((w) => w.studentName).join(", ") || "Unknown Student";
+      alerts.push({
+        id: `payment-${lead._id}-${billed.nextBillingDate}`, // dismissing one month's leaves the next one's to come
+        type: "payment_reminder",
+        message: `Requirement ${lead.requirementId || "REQ-N/A"} (${student}): the tuition fee became payable on ${formatDateRange(billed.nextBillingDate).replace("From ", "")}. ${billed.done} ${billed.done === 1 ? "class was" : "classes were"} done in that billing month (from ${formatDateRange(billed.startDate).replace("From ", "")}).`,
+        parentEnquiryId: lead._id,
+        requirementId: lead.requirementId,
+        completed: billed.done,
+        severity: "medium",
+      });
     });
 
     res.json({ success: true, alerts });

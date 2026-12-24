@@ -72,11 +72,28 @@ export function tutorOptionsText(count, v) {
 /** Meta rejects a template whose parameter is empty, so unused slots say this. */
 const UNUSED_SLOT = "—";
 
+/** What a parent is told for a tutor recorded with 2 to 4 years. */
+export const CORRECTED_EXPERIENCE = "4.5 years";
+
+/**
+ * The experience a parent sees on WhatsApp. The imported Excel sheet had 2 to 4
+ * years (inclusive) where it should have said 4.5, so those are shown as 4.5
+ * here. Everything else is shown exactly as stored. Only the message text
+ * changes: the records, panel and profiles keep the original value.
+ */
+export function displayExperience(experience) {
+  const s = String(experience ?? "").trim();
+  const m = s.match(/^(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)?\.?$/i);
+  const years = m ? Number(m[1]) : NaN;
+  return years >= 2 && years <= 4 ? CORRECTED_EXPERIENCE : s;
+}
+
 /** "Priya Sharma - 5 year exp - 3 km away", leaving out whatever we do not know. */
 export function describeTutor(t) {
+  const experience = displayExperience(t?.experience);
   return [
     t?.name,
-    t?.experience ? `${t.experience} exp` : "",
+    experience ? `${experience} exp` : "",
     t?.distanceKm != null ? `${t.distanceKm} km away` : "",
   ].filter(Boolean).join(" - ");
 }
@@ -249,7 +266,7 @@ export function tutorDetails(t) {
   return {
     "Full Name": String(t?.name || "").trim(),
     Qualification: or("Qualification", String(t?.qualification || "").trim()),
-    "Teaching Experience": or("Teaching Experience", String(t?.experience || "").trim()),
+    "Teaching Experience": or("Teaching Experience", displayExperience(t?.experience)),
     "Subjects Expertise": or("Subjects Expertise", clip(listOf(t?.subjects) || listOf(t?.expertise) || String(t?.subject || "").trim())),
     Location: or("Location", locationOf(t)),
     Vehicle: vehicleOf(t),

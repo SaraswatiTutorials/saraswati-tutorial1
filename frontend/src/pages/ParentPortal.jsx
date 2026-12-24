@@ -24,10 +24,10 @@ import PortalLogin from "../components/portal/PortalLogin";
 import {
   cardClass,
   formatDay,
+  formatDate,
   monthName,
   StatTile,
   ProgressRing,
-  ProgressBar,
   StatusPill,
   ClassHistory,
   EmptyState,
@@ -333,13 +333,14 @@ export default function ParentPortal() {
   );
 }
 
-// A month's tuition fee is payable only once all its classes are done (the server
-// works it out: backend/utils/packageCycle.js). We don't record payments, so the
-// card says when a fee is payable, never that it is unpaid.
-function TuitionFeeCard({ fee }) {
-  if (!fee?.current && !fee?.payable) return null;
-  const { current, payable } = fee;
-  const inProgress = current && current.left > 0 ? current : null;
+const classCount = (n) => `${n} ${n === 1 ? "class" : "classes"}`;
+
+// A month's tuition fee is payable on its billing date: the day of the month the tutor was
+// assigned (backend/utils/billingCycle.js). We don't record payments, so the card says when
+// a fee is payable, never that it is unpaid.
+function TuitionFeeCard({ billing }) {
+  if (!billing) return null;
+  const billed = billing.previous?.done > 0 ? billing.previous : null;
   return (
     <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="tuition-fee-heading">
       <div className="flex items-center gap-3">
@@ -349,35 +350,39 @@ function TuitionFeeCard({ fee }) {
         <div>
           <h3 id="tuition-fee-heading" className="text-lg font-bold text-slate-900 dark:text-white">Tuition fee</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Each month&apos;s fee is payable only after all classes of that month are completed.
+            The fee is payable every month on the billing date.
           </p>
         </div>
       </div>
 
-      {payable && (
+      {billed && (
         <div className="mt-4 flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/40">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           <div>
-            <p className="font-semibold text-emerald-800 dark:text-emerald-200">Month {payable.month} fee is now payable</p>
+            <p className="font-semibold text-emerald-800 dark:text-emerald-200">Fee payable since {formatDate(billed.nextBillingDate)}</p>
             <p className="mt-0.5 text-emerald-700 dark:text-emerald-300">
-              All {payable.total} classes are completed{payable.completedOn && ` (last class ${formatDay(payable.completedOn)})`}. Already paid? There is nothing more to do.
+              {classCount(billed.done)} done in the month from {formatDate(billed.startDate)}{billed.missed > 0 && `, ${billed.missed} missed`}. Already paid? There is nothing more to do.
             </p>
           </div>
         </div>
       )}
 
-      {inProgress && (
-        <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between gap-3 text-sm">
-            <span className="font-semibold text-slate-800 dark:text-slate-100">Month {inProgress.month} fee: not payable yet</span>
-            <span className="shrink-0 text-slate-500 dark:text-slate-400">{inProgress.done} of {inProgress.total} classes done</span>
-          </div>
-          <ProgressBar done={inProgress.done} total={inProgress.total} />
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Payable once the remaining {inProgress.left} {inProgress.left === 1 ? "class is" : "classes are"} completed.
-          </p>
+      <dl className="mt-4 grid gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm dark:bg-slate-800/50 sm:grid-cols-3">
+        <div>
+          <dt className="text-xs text-slate-500 dark:text-slate-400">This billing month from</dt>
+          <dd className="font-semibold text-slate-800 dark:text-slate-100">{formatDate(billing.startDate)}</dd>
         </div>
-      )}
+        <div>
+          <dt className="text-xs text-slate-500 dark:text-slate-400">Next billing date</dt>
+          <dd className="font-semibold text-slate-800 dark:text-slate-100">{formatDate(billing.nextBillingDate)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-500 dark:text-slate-400">Classes in this billing month</dt>
+          <dd className="font-semibold text-emerald-700 dark:text-emerald-400">
+            {billing.done} done{billing.missed > 0 && <span className="text-rose-600 dark:text-rose-400"> · {billing.missed} missed</span>}
+          </dd>
+        </div>
+      </dl>
     </section>
   );
 }
@@ -485,7 +490,7 @@ function TuitionView({ item, photoBusy, onPhoto }) {
         <StatTile label="Hours taught" value={formatHours(hoursThisMonth) || "0 hrs"} icon={Hourglass} hint="this month" />
       </section>
 
-      <TuitionFeeCard fee={card.tuitionFee} />
+      <TuitionFeeCard billing={card.billingCycle} />
 
       <ParentAssignments assignments={item.assignments || []} />
 

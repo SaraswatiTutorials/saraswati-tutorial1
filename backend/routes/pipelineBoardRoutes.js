@@ -524,6 +524,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
     const feedbackFor = (requirementId) => (feedbackBy.get(requirementId) || []).map((f) => {
       const last = (f.sends || []).at(-1) || null;
       return {
+        id: String(f._id), enteredBy: f.enteredBy || "",
         tutorName: f.tutorName || "", tutorCode: f.tutorCode || "",
         sentAt: f.lastSentAt || null, lastStatus: last?.status || "", lastFailure: last?.failureReason || "",
         openedAt: f.openedAt || null, submittedAt: f.submittedAt || null,

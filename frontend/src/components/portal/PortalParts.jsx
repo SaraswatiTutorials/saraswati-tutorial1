@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, XCircle, Clock, User } from "lucide-react";
+import { CalendarClock, CheckCircle2, XCircle, Clock, User } from "lucide-react";
 import { formatClassTimeRange, formatHours, logMinutes } from "../../utils/classTime";
 
 // Building blocks shared by the parent portal and the tutor dashboard
@@ -17,6 +17,11 @@ export function formatDay(date) {
     month: "short",
     year: "numeric",
   });
+}
+
+// "2027-01-24" -> "24 Jan 2027"
+export function formatDate(date) {
+  return formatDay(date).replace(/^\w+,?\s/, "");
 }
 
 // The server labels months "Month 2 (Cycle 2)"; people only need "Month 2"
@@ -154,7 +159,7 @@ export function StatusPill({ status }) {
 }
 
 // Month picker for a tuition's class history; "all" shows every month
-export function MonthTabs({ cycles, currentCycle, selected, onSelect, totalLogs }) {
+export function MonthTabs({ cycles, currentCycle, selected, onSelect, totalLogs, hideCounts = false }) {
   const tab = (active) =>
     `shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
       active
@@ -170,14 +175,14 @@ export function MonthTabs({ cycles, currentCycle, selected, onSelect, totalLogs 
         </button>
       ))}
       <button type="button" onClick={() => onSelect("all")} className={tab(selected === "all")}>
-        All months ({totalLogs})
+        All months{!hideCounts && ` (${totalLogs})`}
       </button>
     </div>
   );
 }
 
 // Newest-first list of logged classes, numbered oldest = Class 1
-export function ClassTimeline({ logs, showTutor = false }) {
+export function ClassTimeline({ logs, showTutor = false, hideCounts = false }) {
   return (
     <ol className="relative space-y-3 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-slate-200 dark:before:bg-slate-800">
       {logs.map((log, index) => {
@@ -198,7 +203,7 @@ export function ClassTimeline({ logs, showTutor = false }) {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">{formatDay(log.date)}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>Class {logs.length - index} · Month {log.packageCycle || 1}</span>
+                    <span>{!hideCounts && `Class ${logs.length - index} · `}Month {log.packageCycle || 1}</span>
                     {time && (
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3" />
@@ -246,8 +251,39 @@ export function EmptyState({ icon: Icon, title, text, children }) {
   );
 }
 
-// Class history for one tuition: month tabs, that month's summary, then the class list
-export function ClassHistory({ logs, cycles = [], currentCycle = 1, selected, onSelect, showTutor }) {
+// This billing month's classes, for the admin and the parent (never the tutor)
+export function BillingCycleSummary({ billing }) {
+  if (!billing) return null;
+  const { previous } = billing;
+  return (
+    <section className={`${cardClass} p-4 sm:p-5`} aria-label="Billing cycle">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
+            <CalendarClock className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-slate-900 dark:text-white">Billing cycle: from {formatDate(billing.startDate)}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Next billing date: {formatDate(billing.nextBillingDate)}</p>
+          </div>
+        </div>
+        <p className="text-sm font-semibold">
+          <span className="text-emerald-600 dark:text-emerald-400">{billing.done} {billing.done === 1 ? "class" : "classes"} done</span>
+          {billing.missed > 0 && <span className="ml-3 text-rose-600 dark:text-rose-400">{billing.missed} missed</span>}
+        </p>
+      </div>
+      {previous && (
+        <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          Last billing cycle (from {formatDate(previous.startDate)}, billed {formatDate(previous.nextBillingDate)}): {previous.done} done{previous.missed > 0 && `, ${previous.missed} missed`}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// Class history for one tuition: month tabs, that month's summary, then the class list.
+// hideCounts leaves out how many classes are done, for the tutor's view.
+export function ClassHistory({ logs, cycles = [], currentCycle = 1, selected, onSelect, showTutor, hideCounts = false }) {
   const cycleNumbers = [];
   const maxCycle = Math.max(currentCycle, 1, ...logs.map((l) => l.packageCycle || 1), ...cycles.map((c) => c.cycleNumber || 1));
   for (let n = 1; n <= maxCycle; n++) cycleNumbers.push(n);
@@ -257,7 +293,7 @@ export function ClassHistory({ logs, cycles = [], currentCycle = 1, selected, on
 
   return (
     <div className="space-y-4">
-      <MonthTabs cycles={cycleNumbers} currentCycle={currentCycle} selected={selected} onSelect={onSelect} totalLogs={logs.length} />
+      <MonthTabs cycles={cycleNumbers} currentCycle={currentCycle} selected={selected} onSelect={onSelect} totalLogs={logs.length} hideCounts={hideCounts} />
 
       {cycle && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
@@ -266,7 +302,7 @@ export function ClassHistory({ logs, cycles = [], currentCycle = 1, selected, on
             {cycle.dateRangeDisplay && <span className="font-normal text-slate-500 dark:text-slate-400"> · {cycle.dateRangeDisplay}</span>}
           </span>
           <span className="flex flex-wrap gap-x-3 font-semibold">
-            <span className="text-emerald-600 dark:text-emerald-400">{cycle.completedCount}/{cycle.totalScheduled} done</span>
+            {!hideCounts && <span className="text-emerald-600 dark:text-emerald-400">{cycle.completedCount}/{cycle.totalScheduled} done</span>}
             {cycle.missedCount > 0 && <span className="text-rose-600 dark:text-rose-400">{cycle.missedCount} missed</span>}
             {cycle.doneMinutes > 0 && <span className="text-slate-500 dark:text-slate-400">{formatHours(cycle.doneMinutes)} taught</span>}
           </span>
@@ -278,7 +314,7 @@ export function ClassHistory({ logs, cycles = [], currentCycle = 1, selected, on
           {selected === "all" ? "No classes have been marked yet." : `No classes marked in Month ${selected} yet.`}
         </p>
       ) : (
-        <ClassTimeline logs={shown} showTutor={showTutor} />
+        <ClassTimeline logs={shown} showTutor={showTutor} hideCounts={hideCounts} />
       )}
     </div>
   );

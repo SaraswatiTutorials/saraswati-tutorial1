@@ -156,15 +156,18 @@ async function adminAlerts() {
   return payload.alerts;
 }
 
-test("the admin is told a fee is payable only when a whole month is done", async () => {
-  const month = (over) => ({ cycle: 1, totalClasses: 12, completedClasses: 12, completedAt: new Date(), ...over });
-  makeLead({ _id: "done", requirementId: "REQ-1", packageHistory: [month()] });
-  makeLead({ _id: "nearly", completedClasses: 11 });
-  makeLead({ _id: "short", packageHistory: [month({ completedClasses: 8 })] });
-  makeLead({ _id: "old", packageHistory: [month({ completedAt: new Date(Date.now() - 60 * 86400000) })] });
+test("the admin is told a fee is payable from the billing date, with that month's class count", async () => {
+  const assigned = (days) => new Date(Date.now() - days * 86400000);
+  makeLead({ _id: "billed", requirementId: "REQ-1", tutorAssignedAt: assigned(35) });
+  makeLead({ _id: "notyet", requirementId: "REQ-2", tutorAssignedAt: assigned(10) });
+  makeLead({ _id: "noclasses", requirementId: "REQ-3", tutorAssignedAt: assigned(35) });
+  for (const [id, days] of [["billed", 34], ["billed", 20], ["billed", 0], ["notyet", 5]]) {
+    logs.push(new FakeAttendance({ parentEnquiryId: id, date: daysAgo(days), status: "Done", packageCycle: 1 }));
+  }
   const alerts = await adminAlerts();
-  assert.deepEqual(alerts.map((a) => a.id), ["payment-done-month-1"]);
-  assert.match(alerts[0].message, /REQ-1.*completed all 12 classes of Month 1.*now payable/);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0].id, /^payment-billed-\d{4}-\d{2}-\d{2}$/);
+  assert.match(alerts[0].message, /REQ-1.*became payable on .*2 classes were done/);
 });
 
 let scheduler;

@@ -109,7 +109,7 @@ test("a detail the tutor never filled in gets the office's default, not a dash",
     "{{2}}": "2",
     "{{3}}": "Diposikha Banerjee",
     "{{4}}": "Graduated",
-    "{{5}}": "3 year",
+    "{{5}}": "4.5 years", // stored as 3 year; see displayExperience
     "{{6}}": "Maths, English, Science, Hindi, Computer",
     "{{7}}": "Gowdanapalya",
     "{{8}}": "Paid",
