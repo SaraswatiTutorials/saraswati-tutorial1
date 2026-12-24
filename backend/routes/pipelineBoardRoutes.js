@@ -704,6 +704,8 @@ router.get("/api/board", requireLogin, async (req, res) => {
                     reason: reconfirm.autoRun.reason || "",
                   }
                 : null,
+              // Tapped "Change some details" after "Yes,Correct" (the Yes stays)
+              changeAskedAt: reconfirm.changeAskedAt || null,
               // What the parent wrote after "Change some details", oldest first
               changeRequests: (reconfirm.changeRequests || [])
                 .map((c) => ({ text: c.text || "", at: c.at || null }))

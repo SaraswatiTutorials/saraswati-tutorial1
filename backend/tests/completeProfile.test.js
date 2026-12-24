@@ -93,7 +93,7 @@ const login = async (identifier) => run(await handlerOf("routes/attendanceRoutes
 const form = () => ({
   email: "priya@example.test", gender: "Female", qualification: "M.Sc Physics",
   grades: ["Class 9-10 (Secondary)"], boards: ["CBSE"], subjects: ["Physics"],
-  hasOccupation: "yes", occupation: "School Teacher", maxTravelDistance: "10 km",
+  hasOccupation: "yes", occupation: "School Teacher",
   hasVehicle: "no", timings: ["5-6 PM"],
   photo: "https://res.cloudinary.test/p.jpg", idProof: "https://res.cloudinary.test/id.pdf", expCert: "https://res.cloudinary.test/c.pdf",
   agreement: true, attendanceAgreement: true,

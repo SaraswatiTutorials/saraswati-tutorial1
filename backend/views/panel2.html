@@ -2396,18 +2396,21 @@ function autoReplyText(a, label) {
 function reconfirmAnswerBlock(r) {
   if (!r || !r.sent || !r.reply) return "";
   const replies = r.autoReplies || {};
+  const asks = r.changeRequests || [];
+  const askList = asks.length
+    ? "<br>What the parent wants changed:<ul>" +
+      asks.map((c) => "<li>" + esc(c.text) + (c.at ? ' <span class="when">' + esc(when(c.at)) + "</span>" : "") + "</li>").join("") + "</ul>"
+    : "";
   if (r.reply === "Yes,Correct") {
     return '<div class="answer ok">✅ Parent replied <b>Yes, Correct</b>' + (r.repliedAt ? ' <span class="when">' + esc(when(r.repliedAt)) + "</span>" : "") +
       autoReplyText(replies.demoBooked, "Demo Booked Confirmation") +
-      "<br>" + autoRunText(r.autoRun) + "</div>";
+      "<br>" + autoRunText(r.autoRun) +
+      (r.changeAskedAt ? "<br>✏️ Later they also tapped <b>Change some details</b>" + ' <span class="when">' + esc(when(r.changeAskedAt)) + "</span>. The Yes is kept." : "") +
+      askList + "</div>";
   }
-  const asks = r.changeRequests || [];
   return '<div class="answer change">✏️ Parent replied <b>Change some details</b>' + (r.repliedAt ? ' <span class="when">' + esc(when(r.repliedAt)) + "</span>" : "") +
     autoReplyText(replies.changeDetails, "Change Requirement Details") +
-    (asks.length
-      ? "<br>What the parent wants changed:<ul>" +
-        asks.map((c) => "<li>" + esc(c.text) + (c.at ? ' <span class="when">' + esc(when(c.at)) + "</span>" : "") + "</li>").join("") + "</ul>"
-      : "<br>Waiting for the parent to write what they want changed.") +
+    (askList || "<br>Waiting for the parent to write what they want changed.") +
     '<div style="margin-top:6px">Update the enquiry with <b>Edit details</b> in the admin panel before shortlisting tutors.</div></div>';
 }
 

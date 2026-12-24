@@ -1114,9 +1114,9 @@ export default function AdminDashboard() {
     }
   };
 
-  // Assigns the tutor, then — if the admin left it ticked in the Assign Demo
-  // modal — sends the parent the Tutor Feedback form template about this tutor.
-  const handleAssignTutor = async (tutorId, demoDate, demoTime, sendTo = {}) => {
+  // Records the tutor on the enquiry. Only the Assign Tutor button does this:
+  // sending the feedback form never assigns anyone.
+  const handleAssignTutor = async (tutorId, demoDate, demoTime) => {
     const leadId = matchingLeadId;
     if (!leadId) return;
     try {
@@ -1132,26 +1132,10 @@ export default function AdminDashboard() {
 
       if (res.ok) {
         const data = await res.json();
-        let msg;
-        if (sendTo.feedback) {
-          // Same send as the "Send feedback form" button: a link already
-          // sent for this tutor is not sent twice, and a parent who has
-          // answered is never asked again (the server decides both).
-          const fbRes = await fetch(`${API_BASE}/parent-enquiries/${leadId}/send-feedback`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ tutorId, tutorName: sendTo.tutorName || "", dryRun: false }),
-          });
-          const fb = await fbRes.json().catch(() => ({}));
-          msg = fbRes.ok && fb.sent
-            ? `✅ Tutor assigned.\n✅ Feedback form template sent to the parent about ${fb.tutorName || "this tutor"}.`
-            : `✅ Tutor assigned.\n❌ Feedback form not sent to the parent: ${fb.message || fb.reason || "please try again."}`;
-        } else {
-          // Assigning on its own only records it; nobody is messaged.
-          msg = data.parentDetailsSent
-            ? "✅ Tutor assigned! Parent details sent via WhatsApp."
-            : "✅ Tutor assigned. No WhatsApp was sent.";
-        }
+        // Assigning on its own only records it; nobody is messaged.
+        const msg = data.parentDetailsSent
+          ? "✅ Tutor assigned! Parent details sent via WhatsApp."
+          : "✅ Tutor assigned. No WhatsApp was sent.";
         alert(msg);
         fetchData();
         fetchBroadcastLogs();
@@ -1246,9 +1230,9 @@ export default function AdminDashboard() {
   const [assignDemoDate, setAssignDemoDate] = useState("");
   const [assignDemoTime, setAssignDemoTime] = useState("");
   const [assignModalTutorName, setAssignModalTutorName] = useState("");
-  const [sendFeedbackToParent, setSendFeedbackToParent] = useState(true);
-  // The enquiry whose own "Send feedback form" button was pressed (its modal is open)
-  const [demoAssignLead, setDemoAssignLead] = useState(null);
+  // "Send feedback form" was pressed: { lead, tutor? } (its modal is open). The
+  // tutor is filled in when it was pressed next to a tutor in Search Tutor.
+  const [feedbackFor, setFeedbackFor] = useState(null);
 
   const fetchMatchingTutors = async (leadId) => {
     if (!leadId) {
@@ -1688,7 +1672,7 @@ export default function AdminDashboard() {
       boards: Array.isArray(tutor.boards) ? tutor.boards : [],
       subjects: Array.isArray(tutor.subjects) ? tutor.subjects : [],
       timings: Array.isArray(tutor.timings) ? tutor.timings : [],
-      maxTravelDistance: tutor.maxTravelDistance || "10 km",
+      maxTravelDistance: tutor.maxTravelDistance || "", // no longer asked in the form, so not guessed
       availabilityStatus: tutor.availabilityStatus || "Available",
     });
   };
@@ -2623,7 +2607,7 @@ export default function AdminDashboard() {
                   Tutor Registration Drafts
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {tutorDrafts.length} incomplete tutor registration{tutorDrafts.length !== 1 ? "s" : ""} - auto-expire after 30 days.
+                  {tutorDrafts.length} incomplete tutor registration{tutorDrafts.length !== 1 ? "s" : ""} - auto-expire after 150 days.
                 </p>
               </div>
               <button
@@ -2748,6 +2732,7 @@ export default function AdminDashboard() {
                                 { label: "Qualification", value: fd.qualification },
                                 { label: "Experience", value: fd.experience },
                                 { label: "Occupation Status", value: fd.hasOccupation === "yes" ? `Working - ${fd.occupation || ""}` : "Not Working" },
+                                { label: "Organization", value: fd.hasOccupation === "yes" ? fd.organization : "" },
                                 { label: "City", value: fd.city },
                                 { label: "Area", value: fd.area },
                                 { label: "Full Address", value: fd.fullAddress },
@@ -3196,7 +3181,7 @@ export default function AdminDashboard() {
                               label="Send feedback form"
                               icon={Calendar}
                               tone="amber"
-                              onClick={() => setDemoAssignLead(p)}
+                              onClick={() => setFeedbackFor({ lead: p })}
                             />
                             <IconAction
                               label="Edit details"
@@ -3540,9 +3525,11 @@ export default function AdminDashboard() {
                                         {selectedTutorIds.length === 1 && (
                                           <button
                                             onClick={() => {
-                                              if (window.confirm("Assign this tutor to the lead?")) {
-                                                handleAssignTutor(selectedTutorIds[0]);
-                                              }
+                                              const chosen = [...matchedTutors, ...tutors].find((t) => t._id === selectedTutorIds[0]);
+                                              setAssignModalTutorId(selectedTutorIds[0]);
+                                              setAssignModalTutorName(chosen?.name || "");
+                                              setAssignDemoDate("");
+                                              setAssignDemoTime("");
                                             }}
                                             className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition cursor-pointer shadow-sm shadow-indigo-600/10"
                                           >
@@ -3811,13 +3798,7 @@ export default function AdminDashboard() {
 
                                         <div className="flex items-center gap-2 shrink-0">
                                           <button
-                                            onClick={() => {
-                                              setAssignModalTutorId(t._id);
-                                              setAssignModalTutorName(t.name || "");
-                                              setAssignDemoDate("");
-                                              setAssignDemoTime("");
-                                              setSendFeedbackToParent(true);
-                                            }}
+                                            onClick={() => setFeedbackFor({ lead: p, tutor: t })}
                                             className="px-3 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-800 rounded-xl transition cursor-pointer"
                                           >
                                             Send Feedback Form
@@ -4482,23 +4463,24 @@ export default function AdminDashboard() {
         )}
 
         {/* "Send feedback form" on a parent enquiry: Tutor Feedback template to the parent */}
-        {demoAssignLead && (
-          <DemoAssignModal
-            lead={demoAssignLead}
+        {feedbackFor && (
+          <SendFeedbackModal
+            lead={feedbackFor.lead}
+            tutor={feedbackFor.tutor}
             tutors={tutors}
-            onClose={() => setDemoAssignLead(null)}
+            onClose={() => setFeedbackFor(null)}
             onSent={(msg) => alert(msg)}
           />
         )}
 
-        {/* Assign Demo Modal */}
+        {/* Assign Tutor: records the tutor, messages nobody */}
         {assignModalTutorId && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-slideFade">
             <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-6 shadow-2xl">
-              <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-1">Send Feedback Form</h3>
+              <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-1">Assign Tutor</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold mb-5">
                 {assignModalTutorName ? <><span className="text-slate-700 dark:text-slate-200">{assignModalTutorName}</span> for {parentEnquiries.find((p) => p._id === matchingLeadId)?.parentName || "this parent"}. </> : null}
-                The parent gets the Tutor Feedback form about this tutor on WhatsApp. Untick it to only record the assignment.
+                This only assigns the tutor to the enquiry. No WhatsApp is sent to the parent.
               </p>
               <div className="space-y-4">
                 <div>
@@ -4519,12 +4501,6 @@ export default function AdminDashboard() {
                     className="h-11 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 text-sm font-semibold outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
                   />
                 </div>
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" checked={sendFeedbackToParent} onChange={(e) => setSendFeedbackToParent(e.target.checked)} className="h-4 w-4 accent-indigo-600" />
-                    Feedback form to parent <span className="text-xs font-semibold text-slate-400">(Tutor Feedback template)</span>
-                  </label>
-                </div>
               </div>
               <div className="mt-6 flex items-center justify-end gap-3">
                 <button
@@ -4535,14 +4511,12 @@ export default function AdminDashboard() {
                 </button>
                 <button
                   onClick={() => {
-                    handleAssignTutor(assignModalTutorId, assignDemoDate, assignDemoTime, {
-                      feedback: sendFeedbackToParent, tutorName: assignModalTutorName,
-                    });
+                    handleAssignTutor(assignModalTutorId, assignDemoDate, assignDemoTime);
                     setAssignModalTutorId(null);
                   }}
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-xs font-bold rounded-xl transition cursor-pointer text-white shadow-sm"
                 >
-                  {sendFeedbackToParent ? "Assign & Send Feedback Form" : "Assign Only"}
+                  Assign Tutor
                 </button>
               </div>
             </div>
@@ -6617,9 +6591,10 @@ const ICON_ACTION_TONES = {
 // who went for the demo, and the parent gets the Tutor Feedback template
 // (tutor_feedback_request, with its Give Feedback link) about that tutor.
 // The server checks first (dry run), then sends after the admin confirms.
-function DemoAssignModal({ lead, tutors, onClose, onSent }) {
-  const [query, setQuery] = useState(lead.assignedTutor || "");
-  const [picked, setPicked] = useState(() =>
+// It only sends the form: the enquiry's assigned tutor is never changed here.
+function SendFeedbackModal({ lead, tutor = null, tutors, onClose, onSent }) {
+  const [query, setQuery] = useState(tutor?.name || lead.assignedTutor || "");
+  const [picked, setPicked] = useState(() => tutor ||
     tutors.find((t) => String(t._id) === String(lead.assignedTutorId || "")) || null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

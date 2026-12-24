@@ -54,9 +54,28 @@ test("a button tap marks the invitation it answers, not the newest one", async (
   assert.equal(data.inbound_messages[0].requirementId, "REQ-1");
 });
 
-test("a tutor who changes their mind on the same invitation: the latest tap counts", async () => {
+// Yes has priority, whichever order the two buttons are tapped in.
+for (const [yes, no] of [["I’m available", "I’ll pass this time"], ["Interested", "Not Interested"]]) {
+  for (const taps of [[yes, no], [no, yes], [yes, no, yes, no]]) {
+    test(`Yes has priority on an invitation: ${taps.join(" → ")}`, async () => {
+      const data = {
+        broadcastlogs: [
+          { _id: "i", broadcastType: "requirement", requirementId: "REQ-1", tutorPhone: "9353072251", whatsappMessageId: 3704, time: hoursAgo(2), responseStatus: "No Response" },
+          { _id: "other", broadcastType: "requirement", requirementId: "REQ-2", tutorPhone: "9353072251", whatsappMessageId: 3900, time: hoursAgo(1), responseStatus: "No Response" },
+        ],
+        inbound_messages: taps.map((text, n) => ({ _id: `m${n}`, route: "tutor", last10: "9353072251", text, replyToOdooMessageId: 3704, receivedAt: new Date(Date.now() + n * 1000) })),
+      };
+      await sweepTutorReplies(fakeDb(data));
+      assert.equal(data.broadcastlogs[0].responseStatus, "Interested");
+      assert.equal(data.broadcastlogs[1].responseStatus, "No Response", "another invitation is not touched");
+      if (taps.at(-1) === no) assert.equal(data.inbound_messages.at(-1).replyOutcome, "kept_yes");
+    });
+  }
+}
+
+test("only No: the invitation is Not Interested", async () => {
   const data = {
-    broadcastlogs: [{ _id: "i", broadcastType: "requirement", requirementId: "REQ-1", tutorPhone: "9353072251", whatsappMessageId: 3704, time: hoursAgo(2), responseStatus: "Interested" }],
+    broadcastlogs: [{ _id: "i", broadcastType: "requirement", requirementId: "REQ-1", tutorPhone: "9353072251", whatsappMessageId: 3704, time: hoursAgo(2), responseStatus: "No Response" }],
     inbound_messages: [{ _id: "m", route: "tutor", last10: "9353072251", text: "I’ll pass this time", replyToOdooMessageId: 3704, receivedAt: new Date() }],
   };
   await sweepTutorReplies(fakeDb(data));

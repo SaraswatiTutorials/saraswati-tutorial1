@@ -147,8 +147,10 @@ export async function recordTap({ contactId, on, onMessageId = "", button, text,
       if (blocked) await d.updateContact(contactId, { $set: { template: button.next, sendStatus: "Failed", failureReason: blocked, messageId: "", sentAt: null } });
     }
   }
+  // Yes has priority: a "No" after any other answer is kept in the taps only
+  const keepYes = button.outcome === "said_no" && !!contact.outcome && contact.outcome !== "said_no";
   await d.updateContact(contactId, {
-    $set: { outcome: button.outcome, lastButton: button.text, lastButtonAt: tappedAt },
+    ...(keepYes ? {} : { $set: { outcome: button.outcome, lastButton: button.text, lastButtonAt: tappedAt } }),
     $push: { taps: { $each: [{ at: tappedAt, button: button.text, on: on || "", next: button.next }], $slice: -50 } },
   });
   return { queued: !!button.next, template: button.next };

@@ -9,7 +9,8 @@
  *
  * Which invitation: when the tutor tapped a button, Odoo says which message
  * the tap answers (replyToOdooMessageId), and that invitation is used — even
- * if the tutor already answered it, so a changed mind counts. A typed reply
+ * if the tutor already answered it. Yes has priority: No and then Yes becomes
+ * Interested, but Yes and then No stays Interested. A typed reply
  * has no such link and goes to the newest unanswered invitation of the last
  * REPLY_WINDOW_HOURS, as before.
  *
@@ -42,6 +43,8 @@ export function classifyReply(text) {
   return "unclear"; // both or neither — a person should read it
 }
 
+/** Answers a later "no" never replaces. */
+const SAID_YES = new Set(["Interested", "Accepted", "Joined"]);
 const STATUS = { interested: "Interested", not_interested: "Not Interested" };
 
 /**
@@ -87,6 +90,14 @@ export async function sweepTutorReplies(database) {
       await db.collection("inbound_messages").updateOne(
         { _id: msg._id },
         { $set: { ...stamp, replyOutcome: "already_assigned", requirementId: exact.requirementId } });
+      continue;
+    }
+
+    // Yes has priority: a No tapped after it changes nothing.
+    if (exact && intent === "not_interested" && SAID_YES.has(exact.responseStatus)) {
+      await db.collection("inbound_messages").updateOne(
+        { _id: msg._id },
+        { $set: { ...stamp, replyOutcome: "kept_yes", requirementId: exact.requirementId } });
       continue;
     }
 

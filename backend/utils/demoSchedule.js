@@ -13,6 +13,8 @@
  *      handleTutorReply). "Yes" saves the demo date and time on the enquiry
  *      and sends the parent PARENT_CONFIRMED_TEMPLATE; "Need another time"
  *      shows on Panel 2, where the link can be sent to the parent again.
+ *      Yes has priority: "Need another time" after "Yes" leaves the demo
+ *      confirmed and is only noted on the Odoo lead.
  *
  * Odoo's templates cannot carry WhatsApp's own calendar (a Flow button). With
  * DEMO_TIME_CHANNEL=flow (and Meta set up, see utils/demoFlow.js), step 1
@@ -303,6 +305,12 @@ export async function handleTutorReply(id, intent, text = "", deps) {
   const record = await d.findById(id);
   if (!record || !record.pick) return null;
   const at = new Date();
+  if (intent === "no" && record.status === "confirmed") {
+    if (record.odooLeadId) {
+      d.note(record.odooLeadId, `${record.tutorName} said yes to the demo at ${record.pick.dateLabel}, ${record.pick.slotLabel}, and then "${text || "no"}". The demo stays confirmed; please check with the tutor.`).catch(() => {});
+    }
+    return { outcome: "kept_yes" };
+  }
   if (intent === "no") {
     await d.saveTutorReply(record, { reply: "no", text, at, status: "tutor_busy" });
     if (record.odooLeadId) {

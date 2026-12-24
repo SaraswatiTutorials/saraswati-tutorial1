@@ -154,3 +154,15 @@ test("admin-picked registered tutor wins over the enquiry's assigned tutor", asy
   assert.equal(r.tutorCode, "TUT0099");
   assert.equal(w.sent.length, 0); // dry run
 });
+
+// Assigning is only ever done by Assign Tutor or by confirming in Panel 2 (step 6).
+test("sending feedback never assigns a tutor or changes the enquiry", async () => {
+  for (const start of [{ assignedTutor: "", assignedTutorId: null }, {}]) {
+    const w = world({ tutor: { id: "t9", source: "tutor", name: "Asha Rao", tutorCode: "TUT0099" } });
+    const lead = { ...LEAD, status: "New Lead", ...start, save: async () => assert.fail("the enquiry must not be saved") };
+    const before = { ...lead };
+    const r = await fb.sendFeedbackLink(lead, { dryRun: false, tutorId: "t9", tutorName: "Asha Rao" }, w.deps);
+    assert.equal(r.sent, true);
+    assert.deepEqual(lead, before);
+  }
+});

@@ -27,6 +27,7 @@ import { API_BASE } from "../config";
 import Seo from "../components/seo/Seo";
 import { FORM_PAGES } from "../seo/forms";
 import { LocationField } from "../components/LocationPicker";
+import FormErrors, { sendErrorText, showFirstError } from "../components/ui/FormErrors";
 import FeedbackWidget from "../components/FeedbackWidget";
 import TutorExistsDialog from "../components/TutorExistsDialog";
 import TutorBadge from "../components/tutors/TutorBadge";
@@ -39,14 +40,16 @@ import {
   experienceOptions,
   occupationOptions,
   genderOptions,
-  cityOptions,
-  travelDistanceOptions,
   gradeOptions,
   boardOptions,
   subjectOptions,
   timingGroups,
 } from "../data/tutorFormOptions";
 
+const MAX_FILE = 8 * 1024 * 1024;
+// Taken as PDF only; the profile photo stays an image
+const PDF_ONLY = { idProof: "ID proof", expCert: "Education certificate", otherDoc: "Resume" };
+const isPdfFile = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 const DRAFT_KEY = "tutorRegistrationDraft";
 
 // Same look as the partial tutor form: Plus Jakarta Sans for text, Fraunces for headings
@@ -66,6 +69,8 @@ const chipClass = (active) =>
 const PANEL = "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-white/10 dark:bg-white/[0.02]";
 const PANEL_SOFT = "rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6 dark:border-white/10 dark:bg-slate-950/40";
 const PANEL_TITLE = "text-lg font-bold text-slate-900 dark:text-white";
+
+const pdfUrl = (url) => (/\.pdf$/i.test(url || "") ? url : "");
 
 const initialFormData = {
   name: "",
@@ -97,7 +102,6 @@ const initialFormData = {
   grades: [],
   boards: [],
   subjects: [],
-  maxTravelDistance: "",
   qualification: "",
   attendanceAgreement: false,
 };
@@ -164,9 +168,10 @@ export default function TutorRegistration() {
       const fd = saved?.formData || {};
       return {
         photo:    fd.photoUrl    || "",
-        idProof:  fd.idProofUrl  || "",
-        expCert:  fd.expCertUrl  || "",
-        otherDoc: fd.otherDocUrl || "",
+        // A draft from before may hold an image: that document is asked for again
+        idProof:  pdfUrl(fd.idProofUrl),
+        expCert:  pdfUrl(fd.expCertUrl),
+        otherDoc: pdfUrl(fd.otherDocUrl),
       };
     } catch {}
     return { photo: "", idProof: "", expCert: "", otherDoc: "" };
@@ -354,44 +359,16 @@ export default function TutorRegistration() {
       if (!value || value.trim().length < 2) return "Enter your qualification";
     }
 
-    if (name === "maxTravelDistance") {
-      if (!value) return "Select maximum travel distance";
-    }
-
-    if (name === "city") {
-      if (!value) return "Select city";
-    }
-
-    if (name === "fullAddress") {
-      if (!value || value.trim().length < 10) return "Enter full address (min 10 characters)";
-    }
-
     return "";
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    if (name === "city") {
-      setFormData((prev) => ({
-        ...prev,
-        city: value,
-        locations: [],
-        latitude: null,
-        longitude: null,
-        area: "",
-        pincode: "",
-        placeLabel: "",
-        houseDetails: "",
-        fullAddress: "",
-      }));
-      setOpenGroup(value === "Mumbai" ? "Western Suburbs" : "East Bangalore");
-    } else {
-      setFormData((prev) => ({
-        ...prev,
-        [name]: value,
-      }));
-    }
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
 
     const error = validateField(name, value);
 
@@ -417,122 +394,66 @@ export default function TutorRegistration() {
     }));
   };
 
-  const validateStep1 = () => {
-    const nextErrors = {
-      name: validateField("name", formData.name),
-      email: validateField("email", formData.email),
-      phone: validateField("phone", formData.phone),
-      gender: validateField("gender", formData.gender),
-      whatsapp: sameAsMobile ? "" : validateField("whatsapp", formData.whatsapp),
-    };
+  /** Everything missing or wrong on a step, in the order it is on the page: { field: message }. */
+  const stepErrors = (n) => {
+    const found = {};
+    const check = (...names) => names.forEach((name) => { found[name] = validateField(name, formData[name]); });
 
-    const cleaned = Object.fromEntries(
-      Object.entries(nextErrors).filter(([, value]) => value)
-    );
-
-    setErrors((prev) => ({
-      ...prev,
-      ...cleaned,
-    }));
-
-    setTouched((prev) => ({
-      ...prev,
-      name: true,
-      email: true,
-      phone: true,
-      gender: true,
-      whatsapp: true,
-    }));
-
-    if (Object.keys(cleaned).length > 0) {
-      return Object.values(cleaned)[0];
+    if (n === 1) {
+      check("name", "email", "phone");
+      if (!sameAsMobile) check("whatsapp");
+      check("gender");
     }
 
-    return null;
+    if (n === 2) {
+      check("experience", "qualification");
+      if (!formData.grades.length) found.grades = "Select at least one grade";
+      if (!formData.boards.length) found.boards = "Select at least one board";
+      if (!formData.subjects.length) found.subjects = "Select at least one subject";
+      if (!formData.hasOccupation) {
+        found.hasOccupation = "Select Yes or No for school, college or institute experience";
+      } else if (formData.hasOccupation === "yes" && !formData.occupation) {
+        found.occupation = "Select your occupation";
+      }
+    }
+
+    if (n === 3) {
+      if (formData.latitude == null || formData.longitude == null) {
+        found.location = "Add your location on the map";
+      } else if ((formData.houseDetails || "").trim().length < 3) {
+        found.location = "Enter house, flat, or building details in your location";
+      }
+      if (!formData.hasVehicle) {
+        found.hasVehicle = "Select Yes or No for vehicle available";
+      } else if (formData.hasVehicle === "yes" && !formData.vehicleNumber.trim()) {
+        found.vehicleNumber = "Enter vehicle number";
+      }
+      // Either a file just selected or one already uploaded (a restored draft)
+      if (!formData.photo && !uploadedUrls.photo) found.photo = "Upload your profile photo";
+      if (!formData.idProof && !uploadedUrls.idProof) found.idProof = "Upload your ID proof (PDF)";
+      if (!formData.expCert && !uploadedUrls.expCert) found.expCert = "Upload your education certificate (PDF)";
+      if (!formData.timings.length) found.timings = "Select at least one available timing";
+      if (!formData.agreement) found.agreement = "Agree to the placement fee terms";
+      if (!formData.attendanceAgreement) found.attendanceAgreement = "Agree to the attendance guidelines";
+    }
+
+    return Object.fromEntries(Object.entries(found).filter(([, message]) => message));
   };
 
-  const validateStep2 = () => {
-    const nextErrors = {
-      experience: validateField("experience", formData.experience),
-      qualification: validateField("qualification", formData.qualification),
-    };
+  // After Next or Submit is pressed with something missing, everything missing is
+  // marked, and each mark goes away as soon as that field is right.
+  const [tried, setTried] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const missing = tried ? stepErrors(step) : {};
+  const errorOf = (name) => (tried ? missing[name] : touched[name] && errors[name]) || "";
 
-    if (!formData.grades.length) nextErrors.grades = "Select at least one grade";
-    if (!formData.boards.length) nextErrors.boards = "Select at least one board";
-    if (!formData.subjects.length) nextErrors.subjects = "Select at least one subject";
-
-    if (!formData.hasOccupation) {
-      nextErrors.hasOccupation = "Please select if you have school/college experience";
-    } else if (formData.hasOccupation === "yes" && !formData.occupation) {
-      nextErrors.occupation = "Please select your occupation";
-    }
-
-    const cleaned = Object.fromEntries(
-      Object.entries(nextErrors).filter(([, value]) => value)
-    );
-
-    setErrors((prev) => ({
-      ...prev,
-      ...cleaned,
-    }));
-
-    if (Object.keys(cleaned).length > 0) {
-      return Object.values(cleaned)[0];
-    }
-
-    return null;
-  };
-
-  const validateStep3 = () => {
-    const nextErrors = {
-      city: validateField("city", formData.city),
-      maxTravelDistance: validateField("maxTravelDistance", formData.maxTravelDistance),
-    };
-
-    if (formData.hasVehicle === "yes" && !formData.vehicleNumber.trim()) {
-      nextErrors.vehicleNumber = "Enter vehicle number";
-    }
-
-    if (formData.latitude == null || formData.longitude == null) {
-      nextErrors.location = "Add your location on the map";
-    } else if (!formData.houseDetails || formData.houseDetails.trim().length < 3) {
-      nextErrors.location = "Enter house, flat, or building details";
-    }
-
-    if (!formData.photo) return "Profile photo is required";
-    if (!formData.idProof) return "ID Proof is required";
-    if (!formData.expCert) return "Education Certificate is required";
-    if (!formData.timings.length) return "Select at least one available timing";
-    if (!formData.agreement) return "You must agree to the placement fee terms";
-    if (!formData.attendanceAgreement) return "You must agree to the attendance marking guidelines";
-
-    const cleaned = Object.fromEntries(
-      Object.entries(nextErrors).filter(([, value]) => value)
-    );
-
-    setErrors((prev) => ({
-      ...prev,
-      ...cleaned,
-    }));
-
-    if (Object.keys(cleaned).length > 0) {
-      return Object.values(cleaned)[0];
-    }
-
-    return null;
-  };
-
-  const validateForm = () => {
-    const step1Error = validateStep1();
-    if (step1Error) return step1Error;
-
-    const step2Error = validateStep2();
-    if (step2Error) return step2Error;
-
-    const step3Error = validateStep3();
-    if (step3Error) return step3Error;
-
-    return null;
+  /** True when the step is complete; otherwise shows what is missing on it. */
+  const checkStep = (n) => {
+    if (!Object.keys(stepErrors(n)).length) return true;
+    setTried(true);
+    if (n !== step) setStep(n);
+    showFirstError();
+    return false;
   };
 
   const uploadSingleFile = async (fieldName, file) => {
@@ -629,8 +550,19 @@ export default function TutorRegistration() {
       return;
     }
 
-    // Store File object for local preview
+    if (PDF_ONLY[fieldName] && !isPdfFile(file)) {
+      setErrors((prev) => ({ ...prev, [fieldName]: `${PDF_ONLY[fieldName]} must be a PDF file. Images are not accepted.` }));
+      return;
+    }
+    if (file.size > MAX_FILE) {
+      setErrors((prev) => ({ ...prev, [fieldName]: "This file is too big. Please choose one under 8MB." }));
+      return;
+    }
+    setErrors((prev) => ({ ...prev, [fieldName]: "" }));
+
+    // Store File object for local preview; the file it replaces no longer counts
     setFormData((prev) => ({ ...prev, [fieldName]: file }));
+    setUploadedUrls((prev) => ({ ...prev, [fieldName]: "" }));
 
     // Begin background upload
     setUploadingFile((prev) => ({ ...prev, [fieldName]: true }));
@@ -641,7 +573,12 @@ export default function TutorRegistration() {
       setUploadedUrls((prev) => ({ ...prev, [fieldName]: url }));
     } catch (err) {
       console.error(`[TutorDraft] Upload failed for ${fieldName}:`, err.message);
-      // Don't block the user — they can still submit (will re-upload on submit)
+      // The server refused this file: say why and ask for another. Any other
+      // trouble doesn't block them, the file is sent again on submit.
+      if (err.response?.status === 400) {
+        setFormData((prev) => ({ ...prev, [fieldName]: null }));
+        setErrors((prev) => ({ ...prev, [fieldName]: err.response.data?.message || "This file could not be used. Please choose another." }));
+      }
     } finally {
       setUploadingFile((prev) => ({ ...prev, [fieldName]: false }));
     }
@@ -660,38 +597,17 @@ export default function TutorRegistration() {
   const handleSubmit = async () => {
     if (loading) return;
     if (isAnyUploading) {
-      alert("Please wait — a document is still uploading.");
+      setSubmitError("Please wait, a document is still uploading.");
       return;
     }
 
-    const error = validateForm();
-
-    if (error) {
-      alert(error);
-      return;
-    }
+    setSubmitError("");
+    if (![1, 2, 3].every(checkStep)) return;
 
     submittingRef.current = true;
     let registered = false;
     try {
       setLoading(true);
-
-      const MAX_SIZE = 8 * 1024 * 1024;
-
-      const filesToCheck = [
-        formData.photo,
-        formData.idProof,
-        formData.expCert,
-        formData.otherDoc,
-      ];
-
-      for (const file of filesToCheck) {
-        if (file && file.size > MAX_SIZE) {
-          alert("Each file should be under 8MB");
-          setLoading(false);
-          return;
-        }
-      }
 
       // For each document: reuse existing Cloudinary URL if already uploaded,
       // otherwise upload now. This prevents double-uploading.
@@ -751,11 +667,7 @@ export default function TutorRegistration() {
       }
       console.error("FULL ERROR:", err);
 
-      alert(
-        err?.response?.data?.message ||
-          err.message ||
-          "Upload failed. Try again."
-      );
+      setSubmitError(sendErrorText({ status: err?.response?.status, message: err?.response?.data?.message }));
     } finally {
       setLoading(false);
       // Submission failed: keep saving the draft while they fix it
@@ -787,31 +699,10 @@ export default function TutorRegistration() {
 
   const goNext = async () => {
     if (checkingExists) return;
-    if (step === 1) {
-      const error = validateStep1();
-      if (error) {
-        alert(error);
-        return;
-      }
-      if (await alreadyRegistered()) return;
-    }
+    if (!checkStep(step)) return;
+    if (step === 1 && (await alreadyRegistered())) return;
 
-    if (step === 2) {
-      const error = validateStep2();
-      if (error) {
-        alert(error);
-        return;
-      }
-    }
-
-    if (step === 3) {
-      const error = validateStep3();
-      if (error) {
-        alert(error);
-        return;
-      }
-    }
-
+    setTried(false);
     const nextStepVal = Math.min(step + 1, 3);
     // Sync to backend on every validated step advance (include latest URLs)
     saveDraftToServer(nextStepVal, formData, sameAsMobile, uploadedUrls);
@@ -820,54 +711,11 @@ export default function TutorRegistration() {
   };
 
   const goBack = () => {
+    setTried(false);
+    setSubmitError("");
     setStep((prev) => Math.max(prev - 1, 1));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  const isStep1Ready =
-    formData.name &&
-    formData.email &&
-    formData.phone &&
-    formData.gender &&
-    (sameAsMobile || formData.whatsapp) &&
-    !errors.name &&
-    !errors.email &&
-    !errors.phone &&
-    !errors.gender &&
-    (sameAsMobile || !errors.whatsapp);
-
-  const isStep2Ready =
-    formData.experience &&
-    formData.qualification &&
-    formData.grades.length > 0 &&
-    formData.boards.length > 0 &&
-    formData.subjects.length > 0 &&
-    formData.hasOccupation &&
-    (formData.hasOccupation === "no" || formData.occupation) &&
-    !errors.experience &&
-    !errors.qualification;
-
-  const isStep3Ready =
-    formData.city &&
-    formData.fullAddress &&
-    formData.latitude != null &&
-    formData.longitude != null &&
-    (formData.houseDetails || "").trim().length >= 3 &&
-    formData.maxTravelDistance &&
-    formData.hasVehicle &&
-    (formData.hasVehicle === "no" || formData.vehicleNumber.trim()) &&
-    // Accept either a File object (just selected) or an already-uploaded URL
-    (formData.photo    || uploadedUrls.photo) &&
-    (formData.idProof  || uploadedUrls.idProof) &&
-    (formData.expCert  || uploadedUrls.expCert) &&
-    formData.timings.length > 0 &&
-    formData.agreement &&
-    formData.attendanceAgreement &&
-    !errors.city &&
-    !errors.fullAddress &&
-    !errors.maxTravelDistance &&
-    (formData.hasVehicle === "no" || !errors.vehicleNumber) &&
-    !isAnyUploading;
 
   return (
     <>
@@ -998,7 +846,7 @@ export default function TutorRegistration() {
                     onChange={handleChange}
                     onBlur={handleBlur}
                     placeholder="Name as per ID"
-                    error={touched.name ? errors.name : ""}
+                    error={errorOf("name")}
                   />
 
                   <InputField
@@ -1011,7 +859,7 @@ export default function TutorRegistration() {
                     onChange={handleChange}
                     onBlur={handleBlur}
                     placeholder="your@email.com"
-                    error={touched.email ? errors.email : ""}
+                    error={errorOf("email")}
                   />
 
                   <InputField
@@ -1024,7 +872,7 @@ export default function TutorRegistration() {
                     onChange={handleChange}
                     onBlur={handleBlur}
                     placeholder="10-digit mobile number"
-                    error={touched.phone ? errors.phone : ""}
+                    error={errorOf("phone")}
                   />
 
                   <div>
@@ -1039,7 +887,7 @@ export default function TutorRegistration() {
                       onBlur={handleBlur}
                       disabled={sameAsMobile}
                       placeholder="10-digit WhatsApp number"
-                      error={touched.whatsapp ? errors.whatsapp : ""}
+                      error={errorOf("whatsapp")}
                       className={sameAsMobile ? "opacity-60" : ""}
                     />
                     <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -1061,15 +909,16 @@ export default function TutorRegistration() {
                     value={formData.gender}
                     onChange={handleChange}
                     onBlur={handleBlur}
-                    error={touched.gender ? errors.gender : ""}
+                    error={errorOf("gender")}
                     options={genderOptions}
                     placeholder="Select Gender"
                   />
                 </div>
 
+                <FormErrors messages={Object.values(missing)} />
                 <NavigationFooter>
                   <div />
-                  <PrimaryButton disabled={!isStep1Ready || checkingExists} onClick={goNext}>
+                  <PrimaryButton disabled={checkingExists} onClick={goNext}>
                     {checkingExists ? "Checking..." : "Next"} <ChevronRight className="h-4 w-4" />
                   </PrimaryButton>
                 </NavigationFooter>
@@ -1094,7 +943,7 @@ export default function TutorRegistration() {
                       value={formData.experience}
                       onChange={handleChange}
                       onBlur={handleBlur}
-                      error={touched.experience ? errors.experience : ""}
+                      error={errorOf("experience")}
                       options={experienceOptions}
                       placeholder="Select Experience"
                     />
@@ -1108,7 +957,7 @@ export default function TutorRegistration() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="e.g. B.Ed, M.Sc in Physics, B.Tech"
-                      error={touched.qualification ? errors.qualification : ""}
+                      error={errorOf("qualification")}
                     />
                   </div>
 
@@ -1133,7 +982,7 @@ export default function TutorRegistration() {
                           );
                         })}
                       </div>
-                      {errors.grades && <p className="text-xs font-bold text-red-600">{errors.grades}</p>}
+                      <FieldError message={errorOf("grades")} />
                     </div>
 
                     <div className="space-y-2">
@@ -1156,7 +1005,7 @@ export default function TutorRegistration() {
                           );
                         })}
                       </div>
-                      {errors.boards && <p className="text-xs font-bold text-red-600">{errors.boards}</p>}
+                      <FieldError message={errorOf("boards")} />
                     </div>
 
                     <div className="space-y-2">
@@ -1179,7 +1028,7 @@ export default function TutorRegistration() {
                           );
                         })}
                       </div>
-                      {errors.subjects && <p className="text-xs font-bold text-red-600">{errors.subjects}</p>}
+                      <FieldError message={errorOf("subjects")} />
                     </div>
                   </div>
 
@@ -1210,11 +1059,7 @@ export default function TutorRegistration() {
                       }}
                     />
 
-                    {errors.hasOccupation && (
-                      <p className="mt-2 text-sm font-bold text-red-600">
-                        {errors.hasOccupation}
-                      </p>
-                    )}
+                    <FieldError message={errorOf("hasOccupation")} />
 
                     {formData.hasOccupation === "yes" && (
                       <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -1225,7 +1070,7 @@ export default function TutorRegistration() {
                           name="occupation"
                           value={formData.occupation}
                           onChange={handleChange}
-                          error={errors.occupation}
+                          error={errorOf("occupation")}
                           options={occupationOptions}
                           placeholder="Select occupation"
                         />
@@ -1237,18 +1082,20 @@ export default function TutorRegistration() {
                           value={formData.organization || ""}
                           onChange={handleChange}
                           placeholder="School, college, institute, or company"
+                          hint="This is for internal use only. We do not show or share this information."
                         />
                       </div>
                     )}
                   </div>
                 </div>
 
+                <FormErrors messages={Object.values(missing)} />
                 <NavigationFooter>
                   <SecondaryButton onClick={goBack}>
                     <ChevronLeft className="h-4 w-4" />
                     Previous
                   </SecondaryButton>
-                  <PrimaryButton disabled={!isStep2Ready} onClick={goNext}>
+                  <PrimaryButton onClick={goNext}>
                     Next <ChevronRight className="h-4 w-4" />
                   </PrimaryButton>
                 </NavigationFooter>
@@ -1260,51 +1107,19 @@ export default function TutorRegistration() {
                 <StepHeader
                   eyebrow="Step 3 of 3"
                   title="Where, when and documents"
-                  description="Provide your address, travel preference, select timings, and upload documents."
+                  description="Add your address, select timings, and upload documents."
                 />
 
                 <div className="space-y-6">
                   {/* Address Section */}
                   <div className={`${PANEL} space-y-5`}>
                     <h3 className={PANEL_TITLE}>Address</h3>
-                    <div className="grid gap-5 md:grid-cols-2">
-                      <SelectField
-                        icon={MapPin}
-                        label="City"
-                        required
-                        name="city"
-                        value={formData.city}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        error={touched.city ? errors.city : ""}
-                        options={
-                          cityOptions.includes(formData.city) || !formData.city
-                            ? cityOptions
-                            : [formData.city, ...cityOptions]
-                        }
-                        placeholder="Select City"
-                      />
-
-                      <SelectField
-                        icon={MapPin}
-                        label="Maximum Travel Distance"
-                        required
-                        name="maxTravelDistance"
-                        value={formData.maxTravelDistance}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        error={touched.maxTravelDistance ? errors.maxTravelDistance : ""}
-                        options={travelDistanceOptions}
-                        placeholder="Select Max Travel Distance"
-                      />
-                    </div>
-
                     <LocationField
                       label="Your location"
                       required
                       biasCity={formData.city}
-                      error={errors.location || (touched.fullAddress ? errors.fullAddress : "")}
-                      emptyText="Add the area where you can teach"
+                      error={errorOf("location")}
+                      emptyText="Add your location on the map"
                       value={{
                         latitude: formData.latitude,
                         longitude: formData.longitude,
@@ -1330,8 +1145,6 @@ export default function TutorRegistration() {
                         setErrors((prev) => ({
                           ...prev,
                           location: "",
-                          fullAddress: "",
-                          city: location.city ? "" : prev.city,
                         }));
                       }}
                     />
@@ -1361,22 +1174,19 @@ export default function TutorRegistration() {
                       }
                     />
 
-                    {errors.hasVehicle && (
-                      <p className="mt-2 text-sm font-bold text-red-600">
-                        {errors.hasVehicle}
-                      </p>
-                    )}
+                    <FieldError message={errorOf("hasVehicle")} />
 
                     {formData.hasVehicle === "yes" && (
                       <div className="mt-4">
                         <InputField
                           icon={Car}
                           label="Vehicle Number"
+                          required
                           name="vehicleNumber"
                           value={formData.vehicleNumber}
                           onChange={handleChange}
                           placeholder="Example: KA 01 AB 1234"
-                          error={errors.vehicleNumber}
+                          error={errorOf("vehicleNumber")}
                         />
                       </div>
                     )}
@@ -1397,44 +1207,48 @@ export default function TutorRegistration() {
                         preview={previewPhoto}
                         uploadedUrl={uploadedUrls.photo}
                         uploading={uploadingFile.photo}
+                        error={errors.photo || errorOf("photo")}
                         onChange={(file) => handleFileSelect("photo", file)}
                       />
 
                       <FileUploadCard
                         icon={FileCheck2}
                         title="ID Proof"
-                        subtitle="Aadhaar, PAN, Passport, or other valid ID"
+                        subtitle="Aadhaar, PAN, Passport, or other valid ID. PDF only"
                         required
                         inputId="idProof"
                         file={formData.idProof}
-                        accept="image/*,.pdf"
+                        accept="application/pdf,.pdf"
                         uploadedUrl={uploadedUrls.idProof}
                         uploading={uploadingFile.idProof}
+                        error={errors.idProof || errorOf("idProof")}
                         onChange={(file) => handleFileSelect("idProof", file)}
                       />
 
                       <FileUploadCard
                         icon={GraduationCap}
                         title="Education Certificate"
-                        subtitle="Degree, marksheet, or qualification proof"
+                        subtitle="Degree, marksheet, or qualification proof. PDF only"
                         required
                         inputId="expCert"
                         file={formData.expCert}
-                        accept="image/*,.pdf"
+                        accept="application/pdf,.pdf"
                         uploadedUrl={uploadedUrls.expCert}
                         uploading={uploadingFile.expCert}
+                        error={errors.expCert || errorOf("expCert")}
                         onChange={(file) => handleFileSelect("expCert", file)}
                       />
 
                       <FileUploadCard
                         icon={UploadCloud}
                         title="Resume"
-                        subtitle="Your CV, as a PDF or a photo (optional)"
+                        subtitle="Your CV (optional). PDF only"
                         inputId="otherDoc"
                         file={formData.otherDoc}
-                        accept="image/*,.pdf"
+                        accept="application/pdf,.pdf"
                         uploadedUrl={uploadedUrls.otherDoc}
                         uploading={uploadingFile.otherDoc}
+                        error={errors.otherDoc || errorOf("otherDoc")}
                         onChange={(file) => handleFileSelect("otherDoc", file)}
                       />
                     </div>
@@ -1480,6 +1294,8 @@ export default function TutorRegistration() {
                       ))}
                     </div>
 
+                    <FieldError message={errorOf("timings")} />
+
                     {formData.timings.length > 0 && (
                       <p className="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                         Selected: {formData.timings.join(", ")}
@@ -1492,6 +1308,8 @@ export default function TutorRegistration() {
                     className={`rounded-2xl border p-4 sm:p-5 transition ${
                       formData.agreement
                         ? "border-blue-200 bg-blue-50/50 dark:border-blue-500/40 dark:bg-blue-500/10"
+                        : errorOf("agreement")
+                        ? "border-rose-300 bg-rose-50 dark:border-rose-500/50 dark:bg-rose-500/10"
                         : "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-slate-950/50"
                     }`}
                   >
@@ -1511,7 +1329,7 @@ export default function TutorRegistration() {
                       <div className="text-sm leading-7 text-slate-700 dark:text-slate-200">
                         I agree to pay a{" "}
                         <span className="font-bold text-slate-900 dark:text-white">
-                          32% Placement, Facilitation & Verification Fee
+                          32% Placement, Facilitation & Coordination/Consulting Fee
                         </span>{" "}
                         for the{" "}
                         <span className="font-bold italic">
@@ -1522,11 +1340,7 @@ export default function TutorRegistration() {
                       </div>
                     </label>
 
-                    {!formData.agreement && (
-                      <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        Please tick this to submit.
-                      </p>
-                    )}
+                    <FieldError message={errorOf("agreement")} />
                   </div>
 
                   {/* Attendance Agreement */}
@@ -1534,6 +1348,8 @@ export default function TutorRegistration() {
                     className={`rounded-2xl border p-4 sm:p-5 transition ${
                       formData.attendanceAgreement
                         ? "border-blue-200 bg-blue-50/50 dark:border-blue-500/40 dark:bg-blue-500/10"
+                        : errorOf("attendanceAgreement")
+                        ? "border-rose-300 bg-rose-50 dark:border-rose-500/50 dark:bg-rose-500/10"
                         : "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-slate-950/50"
                     }`}
                   >
@@ -1580,20 +1396,18 @@ export default function TutorRegistration() {
                       </div>
                     )}
 
-                    {!formData.attendanceAgreement && (
-                      <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        Please tick this to submit.
-                      </p>
-                    )}
+                    <FieldError message={errorOf("attendanceAgreement")} />
                   </div>
                 </div>
 
+                <FormErrors messages={Object.values(missing)} />
+                <FormErrors messages={[submitError]} title="Your form was not sent" />
                 <NavigationFooter>
                   <SecondaryButton onClick={goBack}>
                     <ChevronLeft className="h-4 w-4" />
                     Previous
                   </SecondaryButton>
-                  <PrimaryButton disabled={!isStep3Ready || loading || isAnyUploading} onClick={handleSubmit}>
+                  <PrimaryButton disabled={loading || isAnyUploading} onClick={handleSubmit}>
                     {loading ? "Submitting..." : isAnyUploading ? "Uploading..." : "Confirm & Submit"}
                     {isAnyUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                   </PrimaryButton>
@@ -1672,6 +1486,11 @@ function StepHeader({ eyebrow, title, description }) {
   );
 }
 
+function FieldError({ message }) {
+  if (!message) return null;
+  return <p data-field-error className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{message}</p>;
+}
+
 const fieldShell = (error) =>
   `flex items-center gap-3 rounded-2xl border bg-slate-50/70 px-4 transition focus-within:bg-white focus-within:ring-4 dark:bg-slate-950/50 dark:focus-within:bg-slate-950/80 ${
     error
@@ -1689,7 +1508,7 @@ function FieldLabel({ label, required }) {
   );
 }
 
-function InputField({ icon: Icon, label, required, error, className = "", type = "text", ...props }) {
+function InputField({ icon: Icon, label, required, error, hint, className = "", type = "text", ...props }) {
   return (
     <div className={className}>
       <FieldLabel label={label} required={required} />
@@ -1701,7 +1520,8 @@ function InputField({ icon: Icon, label, required, error, className = "", type =
           <input {...props} type={type} className={fieldText} />
         )}
       </div>
-      {error && <p className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
+      {hint && <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">{hint}</p>}
+      <FieldError message={error} />
     </div>
   );
 }
@@ -1721,7 +1541,7 @@ function SelectField({ icon: Icon, label, required, options, placeholder, error,
           ))}
         </select>
       </div>
-      {error && <p className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
+      <FieldError message={error} />
     </div>
   );
 }
@@ -1756,6 +1576,7 @@ function FileUploadCard({
   onChange,
   uploadedUrl = "",
   uploading = false,
+  error = "",
 }) {
   // "done" = either a new File just selected OR a previously-uploaded Cloudinary URL
   const hasFile = Boolean(file);
@@ -1769,6 +1590,8 @@ function FileUploadCard({
           ? "border-blue-200 dark:border-blue-800/80 bg-blue-50 dark:bg-blue-950/20"
           : done
           ? "border-emerald-200 dark:border-emerald-800/80 bg-emerald-50 dark:bg-emerald-950/20"
+          : error
+          ? "border-rose-300 bg-white dark:border-rose-500/50 dark:bg-white/[0.02]"
           : "border-dashed border-slate-300 bg-slate-50/60 hover:border-blue-400 hover:bg-blue-50/40 dark:border-white/15 dark:bg-white/[0.02]"
       }`}
     >
@@ -1829,7 +1652,8 @@ function FileUploadCard({
               <span className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4" /> Previously uploaded — click to replace
               </span>
-              <a
+              {/* Cloudinary does not open a PDF from its plain link; the admin opens it with a signed one */}
+              {!/\.pdf$/i.test(uploadedUrl) && <a
                 href={uploadedUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1837,7 +1661,7 @@ function FileUploadCard({
                 className="text-xs text-blue-600 dark:text-blue-400 underline font-bold"
               >
                 Open ↗
-              </a>
+              </a>}
             </span>
           ) : hasFile ? (
             <span className="break-all text-emerald-700 dark:text-emerald-300">✓ {file.name}</span>
@@ -1848,6 +1672,7 @@ function FileUploadCard({
           )}
         </div>
       </label>
+      <FieldError message={error} />
     </div>
   );
 }

@@ -216,6 +216,19 @@ test("tutor no: marked busy, nothing sent to the parent", async () => {
   assert.equal(w.log.enquiry.length, 0);
 });
 
+test("Yes has priority on the demo time, in either order", async () => {
+  const pick = ds.checkPick({ date: "2026-12-12", slot: "17:00" }, NOW).pick;
+  const a = world({ record: { ...RECORD, pick, odooLeadId: 7 } });
+  await ds.handleTutorReply("d1", "yes", "Yes, I can", a.deps);
+  assert.equal((await ds.handleTutorReply("d1", "no", "Need another time", a.deps)).outcome, "kept_yes");
+  assert.equal(a.rec.status, "confirmed");
+  assert.match(a.log.notes.at(-1), /stays confirmed/);
+  const b = world({ record: { ...RECORD, pick } });
+  await ds.handleTutorReply("d1", "no", "Need another time", b.deps);
+  assert.equal((await ds.handleTutorReply("d1", "yes", "Yes, I can", b.deps)).outcome, "confirmed");
+  assert.equal(b.rec.status, "confirmed");
+});
+
 test("the inbound sync hands a tutor's tap on the demo time to demoSchedule", async () => {
   const deps = {
     findInvite: async () => null,

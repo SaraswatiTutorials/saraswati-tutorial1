@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, FileUp, Loader2, ShieldCheck, Clock, XCircle } from "lucide-react";
 import { API_BASE } from "../../config";
+import FormErrors from "../ui/FormErrors";
 import { cardClass } from "./PortalParts";
 import {
   genderOptions,
@@ -8,7 +9,6 @@ import {
   boardOptions,
   subjectOptions,
   occupationOptions,
-  travelDistanceOptions,
   timingGroups,
 } from "../../data/tutorFormOptions";
 
@@ -19,14 +19,14 @@ import {
 const MAX_FILE = 8 * 1024 * 1024;
 const DOCS = [
   { key: "photo", label: "Profile photo", accept: "image/*", required: true },
-  { key: "idProof", label: "ID proof (Aadhaar, PAN, passport...)", accept: "image/*,application/pdf", required: true },
-  { key: "expCert", label: "Education certificate", accept: "image/*,application/pdf", required: true },
-  { key: "otherDoc", label: "Resume (optional)", accept: "image/*,application/pdf", required: false },
+  { key: "idProof", label: "ID proof (Aadhaar, PAN, passport...)", accept: "application/pdf,.pdf", required: true },
+  { key: "expCert", label: "Education certificate", accept: "application/pdf,.pdf", required: true },
+  { key: "otherDoc", label: "Resume (optional)", accept: "application/pdf,.pdf", required: false },
 ];
 
 const empty = {
   email: "", gender: "", qualification: "", grades: [], boards: [], subjects: [],
-  hasOccupation: "", occupation: "", organization: "", maxTravelDistance: "",
+  hasOccupation: "", occupation: "", organization: "",
   hasVehicle: "", vehicleNumber: "", timings: [],
   photo: "", idProof: "", expCert: "", otherDoc: "",
   agreement: false, attendanceAgreement: false,
@@ -75,6 +75,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
   const [uploading, setUploading] = useState({});
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [tried, setTried] = useState(false); // Submit was pressed: list what is still missing
 
   useEffect(() => {
     if (initialStatus) return undefined;
@@ -145,18 +146,22 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
     boards: form.boards.length > 0,
     subjects: form.subjects.length > 0,
     hasOccupation: form.hasOccupation === "no" || (form.hasOccupation === "yes" && !!form.occupation),
-    maxTravelDistance: !!form.maxTravelDistance,
     hasVehicle: form.hasVehicle === "no" || (form.hasVehicle === "yes" && !!form.vehicleNumber.trim()),
     timings: form.timings.length > 0,
     documents: !!(form.photo && form.idProof && form.expCert),
     agreements: form.agreement && form.attendanceAgreement,
   };
-  const needed = status.needed || [];
+  // Only what this form asks: an older server may still list a question that was removed
+  const needed = (status.needed || []).filter((n) => n.key in done);
   const doneCount = needed.filter((n) => done[n.key]).length;
   const busy = Object.values(uploading).some(Boolean);
 
   async function upload(key, file) {
     if (!file) return;
+    if (key !== "photo" && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
+      setError(`${DOCS.find((d) => d.key === key).label}: please upload a PDF file. Images are not accepted.`);
+      return;
+    }
     if (file.size > MAX_FILE) { setError("Each file should be under 8MB"); return; }
     setUploading((prev) => ({ ...prev, [key]: true }));
     setError("");
@@ -177,8 +182,8 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
   async function submit(event) {
     event.preventDefault();
     if (sending || busy) return;
-    const firstMissing = needed.find((n) => !done[n.key]);
-    if (firstMissing) { setError(`Please complete: ${firstMissing.label}`); return; }
+    setTried(true);
+    if (needed.some((n) => !done[n.key])) return;
     setSending(true);
     setError("");
     try {
@@ -301,17 +306,12 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
                   {occupationOptions.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
                 <input className={inputClass} value={form.organization} onChange={(e) => set("organization", e.target.value)} placeholder="School, college, institute, or company (optional)" aria-label="Organization" />
+                <p className="text-xs text-slate-500 dark:text-slate-400 md:col-span-2">Organization: this is for internal use only. We do not show or share this information.</p>
               </div>
             )}
           </Field>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="How far can you travel?">
-              <select className={inputClass} value={form.maxTravelDistance} onChange={(e) => set("maxTravelDistance", e.target.value)}>
-                <option value="">Select distance</option>
-                {travelDistanceOptions.map((d) => <option key={d} value={d}>{d}</option>)}
-              </select>
-            </Field>
             <Field label="Do you have a vehicle?">
               <div className="flex flex-wrap items-center gap-2">
                 {["yes", "no"].map((v) => (
@@ -352,7 +352,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
                       {d.label} {d.required && <span className="text-rose-500">*</span>}
                     </span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {uploading[d.key] ? "Uploading..." : form[d.key] ? "Uploaded. Tap to replace." : "Tap to upload (max 8MB)"}
+                      {uploading[d.key] ? "Uploading..." : form[d.key] ? "Uploaded. Tap to replace." : d.key === "photo" ? "Tap to upload (max 8MB)" : "PDF only (max 8MB)"}
                     </span>
                   </span>
                   <input type="file" accept={d.accept} className="sr-only" onChange={(e) => { upload(d.key, e.target.files?.[0]); e.target.value = ""; }} />
@@ -365,7 +365,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
             <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
               <input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.agreement} onChange={(e) => set("agreement", e.target.checked)} />
               <span>
-                I agree to pay a <strong>32% Placement, Facilitation &amp; Verification Fee</strong> for the <em>first two months</em> for each opportunity facilitated by <strong>Saraswati Tutorials</strong>.
+                I agree to pay a <strong>32% Placement, Facilitation &amp; Coordination/Consulting Fee</strong> for the <em>first two months</em> for each opportunity facilitated by <strong>Saraswati Tutorials</strong>.
               </span>
             </label>
             <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
@@ -376,6 +376,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
             </label>
           </div>
 
+          {tried && <FormErrors messages={needed.filter((n) => !done[n.key]).map((n) => n.label)} title="Please complete:" />}
           {error && <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
 
           <button

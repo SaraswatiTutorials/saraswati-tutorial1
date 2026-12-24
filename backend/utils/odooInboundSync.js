@@ -26,7 +26,9 @@
  *     "Yes,Correct" also shortlists and invites the top 10 tutors on its own
  *     (autoPipeline.js). After "Change some details", what the parent writes
  *     next (within 14 days) is added to that row's `changeRequests`, so
- *     Panel 2 shows what they want changed.
+ *     Panel 2 shows what they want changed. Yes has priority: "Change some
+ *     details" after "Yes,Correct" leaves the answer as Yes, and only
+ *     `changeAskedAt` is saved, so what they write next is still kept.
  *   • the tutor answering the demo time the parent picked in the WhatsApp
  *     calendar ("Yes, I can" / "Need another time"): handed to
  *     demoSchedule.js, which confirms the demo or shows the tutor is busy.
@@ -127,7 +129,7 @@ export async function planMessage(m, deps, now = new Date()) {
     tutorId: "",
     replyToOdooMessageId: replyTo || null,
   };
-  const plan = { row, choice: null, reconfirm: null, changeRequest: null, demoReply: null, verification: null, what: "" };
+  const plan = { row, choice: null, reconfirm: null, changeAsked: null, changeRequest: null, demoReply: null, verification: null, what: "" };
   const asChangeRequest = (reconf) => {
     plan.changeRequest = { id: reconf._id, text, at: row.receivedAt, inboundOdooMessageId: m.id };
     Object.assign(row, { replyAppliedAt: now, replyIntent: "change_details_text", replyOutcome: "change_request_recorded" });
@@ -245,7 +247,11 @@ export async function planMessage(m, deps, now = new Date()) {
       route: "parent", senderType: "parent",
       requirementId: reconf.requirementId || "", parentEnquiryId: reconf.leadId ? String(reconf.leadId) : "",
     });
-    if (answer) {
+    if (answer === "Change some details" && reconf.reply === "Yes,Correct") {
+      plan.changeAsked = { id: reconf._id, at: row.receivedAt };
+      Object.assign(row, { replyAppliedAt: now, replyIntent: "change_details", replyOutcome: "kept_yes" });
+      plan.what = `parent tapped "${answer}" after "Yes,Correct" for ${reconf.requirementId}; the Yes stays`;
+    } else if (answer) {
       plan.reconfirm = { id: reconf._id, reply: answer, repliedAt: row.receivedAt, inboundOdooMessageId: m.id };
       Object.assign(row, { replyAppliedAt: now, replyIntent: answer === "Yes,Correct" ? "confirmed" : "change_details", replyOutcome: "reconfirm_recorded" });
       plan.what = `parent re-confirmation "${answer}" for ${reconf.requirementId}`;
@@ -329,6 +335,7 @@ export async function syncInboundMessages(deps, { dryRun = false, limit = BATCH 
       await d.saveInbound(plan.row);
       if (plan.choice) await d.saveChoice(plan.choice);
       if (plan.reconfirm) await d.saveReconfirmReply(plan.reconfirm);
+      if (plan.changeAsked) await d.saveChangeAsked(plan.changeAsked);
       if (plan.changeRequest) await d.saveChangeRequest(plan.changeRequest);
       await d.setCursor(m.id);
       // The tutor answered the demo time: confirm it, or show they are busy
@@ -482,11 +489,16 @@ export async function defaultDeps() {
     saveInbound: (row) => coll("inbound_messages").insertOne(row),
     saveChoice: (row) => coll("tutor_assignments").insertOne(row),
     saveReconfirmReply: ({ id, reply, repliedAt, inboundOdooMessageId }) => coll("parent_reconfirmations").updateOne(
-      { _id: id }, { $set: { reply, repliedAt, replyOdooMessageId: inboundOdooMessageId } },
+      { _id: id }, { $set: { reply, repliedAt, replyOdooMessageId: inboundOdooMessageId }, $unset: { changeAskedAt: "" } },
     ),
-    // The parent's newest re-confirmation answered "Change some details" lately
+    // "Change some details" after "Yes,Correct": the answer stays Yes
+    saveChangeAsked: ({ id, at }) => coll("parent_reconfirmations").updateOne({ _id: id }, { $set: { changeAskedAt: at } }),
+    // The parent's newest re-confirmation where they tapped "Change some details" lately
     findChangePending: ({ last10: num, days }) => coll("parent_reconfirmations")
-      .find({ sent: true, reply: "Change some details", phone: endsWith(num), repliedAt: { $gte: since(days) } })
+      .find({ sent: true, phone: endsWith(num), $or: [
+        { reply: "Change some details", repliedAt: { $gte: since(days) } },
+        { changeAskedAt: { $gte: since(days) } },
+      ] })
       .sort({ repliedAt: -1 }).limit(1).next(),
     // Added once per Odoo message, however often the sync runs
     saveChangeRequest: ({ id, text, at, inboundOdooMessageId }) => coll("parent_reconfirmations").updateOne(
