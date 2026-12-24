@@ -26,6 +26,29 @@ test("parent options fill tutor_options_for_parent's seven slots in order", () =
   ]);
 });
 
+test("2 to 4 years is shown to parents as 4.5 years; anything else as stored; the tutor is not changed", async () => {
+  const { displayExperience, buildTutorCard, TUTOR_CARD_TEMPLATES } = await import("../utils/tutorOptionsMessage.js");
+  for (const v of ["2 year", "3 year", "4 year", "2 years", "3yrs", "2.5 years", "3+ years", "4", 3]) {
+    assert.equal(displayExperience(v), "4.5 years", String(v));
+  }
+  for (const v of ["0 year", "1 year", "1.9 years", "4.1 years", "5 year", "5+ years", "10+ years", "20+ years", "30+ years", "11.7+ years", "3 months", ""]) {
+    assert.equal(displayExperience(v), v);
+  }
+  assert.equal(displayExperience(undefined), "");
+
+  const tutor = { name: "Tutor D", experience: "2 year", distanceKm: 1 };
+  const { templateVars, messageBody, offered } = buildTutorOptions(lead, [tutor]);
+  assert.equal(templateVars.option_1, "Tutor D - 4.5 years exp - 1 km away");
+  assert.match(messageBody, /4\.5 years exp/);
+  for (const name of TUTOR_CARD_TEMPLATES) {
+    const card = buildTutorCard(tutor, 1, 1, name);
+    assert.ok(Object.values(card.templateVars).includes("4.5 years"), name);
+    assert.match(card.messageBody, /Teaching Experience: 4\.5 years/);
+  }
+  assert.equal(offered[0].experience, "2 year"); // what gets saved and shown in the panel
+  assert.equal(tutor.experience, "2 year");
+});
+
 test("two tutors: the 2-tutor template, six values, no third line and '2 tutors'", () => {
   const { templateName, templateVars, messageBody } = buildTutorOptions(lead, tutors.slice(0, 2));
   assert.equal(templateName, "tutor_options_for_parent_2");
