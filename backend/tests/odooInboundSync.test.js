@@ -221,6 +221,27 @@ test("after 'Yes,Correct', a later message is not treated as a change; a person 
   assert.equal(w.state.inbound[0].replyOutcome, "left_for_a_person");
 });
 
+test("Yes has priority on the re-confirmation; what they want changed is still kept", async () => {
+  const reconf = { _id: "rc1", requirementId: "REQ-00429", leadId: "lead429", phone: `+91${PARENT}`, messageId: 5000, sent: true, reply: "" };
+  const run = async (...texts) => {
+    const rc = { ...reconf };
+    const w = world({ messages: texts.map((t, i) => msg(4100 + i, `<p>${t}</p>`, { phone: PARENT, replyTo: /Yes|Change/.test(t) ? 5000 : null })), reconfirms: [rc] });
+    w.state.changes = [];
+    w.deps.saveReconfirmReply = async (r) => { rc.reply = r.reply; delete rc.changeAskedAt; };
+    w.deps.saveChangeAsked = async (c) => { rc.changeAskedAt = c.at; };
+    w.deps.findChangePending = async () => (rc.reply === "Change some details" || rc.changeAskedAt ? rc : null);
+    w.deps.saveChangeRequest = async (c) => { w.state.changes.push(c.text); };
+    await syncInboundMessages(w.deps);
+    return { rc, w };
+  };
+  const a = await run("Yes,Correct", "Change some details", "Class is 8 not 7");
+  assert.equal(a.rc.reply, "Yes,Correct");
+  assert.equal(a.w.state.inbound[1].replyOutcome, "kept_yes");
+  assert.deepEqual(a.w.state.changes, ["Class is 8 not 7"]);
+  const b = await run("Change some details", "Yes,Correct");
+  assert.equal(b.rc.reply, "Yes,Correct");
+});
+
 test("a preview records no change request", async () => {
   const w = changeWorld({ messages: [msg(4005, "<p>Tutor gender is male</p>", { phone: PARENT })] });
   const r = await syncInboundMessages(w.deps, { dryRun: true });

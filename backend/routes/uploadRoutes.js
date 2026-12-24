@@ -12,7 +12,7 @@ const upload = multer({
   storage: multer.memoryStorage(),
 
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
+    fileSize: 8 * 1024 * 1024, // 8MB, the size the tutor forms allow
   },
 });
 
@@ -33,7 +33,7 @@ const uploadToCloudinary = async (file, folder) => {
   ];
 
   if (!allowedTypes.includes(file.mimetype)) {
-    throw new Error("Invalid file type");
+    throw Object.assign(new Error("This file type is not supported. Please upload a JPG, PNG or PDF."), { status: 400 });
   }
 
   const base64 = `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
@@ -46,15 +46,25 @@ const uploadToCloudinary = async (file, folder) => {
   return result.secure_url;
 };
 
+/** Tutor documents are taken as PDF only (the profile photo stays an image). */
+const DOCUMENTS = { idProof: "ID proof", expCert: "Education certificate", otherDoc: "Resume" };
+const isPdf = (file) => file.mimetype === "application/pdf" && file.buffer.subarray(0, 1024).includes("%PDF-");
+
+const receiveFiles = upload.fields([
+  { name: "image", maxCount: 1 },
+  { name: "idProof", maxCount: 1 },
+  { name: "expCert", maxCount: 1 },
+  { name: "otherDoc", maxCount: 1 },
+  { name: "photo", maxCount: 1 },
+]);
+
 router.post(
   "/",
-  upload.fields([
-    { name: "image", maxCount: 1 },
-    { name: "idProof", maxCount: 1 },
-    { name: "expCert", maxCount: 1 },
-    { name: "otherDoc", maxCount: 1 },
-    { name: "photo", maxCount: 1 },
-  ]),
+  (req, res, next) => receiveFiles(req, res, (err) => {
+    if (!err) return next();
+    const tooBig = err.code === "LIMIT_FILE_SIZE";
+    res.status(400).json({ message: tooBig ? "This file is too big. Please choose one under 8MB." : "We could not read this file. Please try again." });
+  }),
   (req, res, next) => {
     // Only require authorization if uploading a blog cover image
     if (req.files && req.files.image) {
@@ -72,6 +82,13 @@ router.post(
         return res.status(400).json({
           message: "No files received",
         });
+      }
+
+      // Checked before anything is stored
+      for (const [key, label] of Object.entries(DOCUMENTS)) {
+        if (files[key]?.[0] && !isPdf(files[key][0])) {
+          return res.status(400).json({ message: `${label} must be a PDF file. Images are not accepted.` });
+        }
       }
 
       // BLOG IMAGE
@@ -129,7 +146,7 @@ router.post(
         stack: error.stack,
       });
 
-      res.status(500).json({
+      res.status(error.status || 500).json({
         message: error.message || "Upload failed",
       });
     }

@@ -34,7 +34,7 @@ const BECOME = {
     list: [
       "A phone number, a WhatsApp number and an email address",
       "Your qualification, occupation and teaching experience",
-      "Your location, and how far you can travel: 5, 10, 15 or 20+ km",
+      "Your location on the map",
       "A clear profile photo",
       "An ID proof: Aadhaar, PAN, passport or another valid ID",
     ],
@@ -44,9 +44,9 @@ const BECOME = {
   register: {
     heading: "Register in three steps",
     steps: [
-      { title: "Basic details", text: "Your name, phone, WhatsApp, email, qualification, occupation and experience." },
-      { title: "Teaching areas", text: "Your city, your location, and how far you can travel to a student's home." },
-      { title: "Documents", text: "Upload your photo and ID proof, then submit. Your progress is saved as you go, so you can finish later." },
+      { title: "Basic details", text: "Your name, phone, WhatsApp, email and gender." },
+      { title: "Teaching details", text: "Your qualification, experience, and the classes, boards and subjects you teach." },
+      { title: "Address and documents", text: "Add your location and timings, upload your photo, ID proof and education certificate, then submit. Your progress is saved as you go, so you can finish later." },
     ],
   },
   after: {

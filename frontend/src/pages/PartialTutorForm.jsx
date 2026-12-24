@@ -25,6 +25,7 @@ import { API_BASE } from "../config";
 import { draftOf, forgetForm, forgetHandedOverPhone, handedOverPhone, isBlank, keepForm, newDraftId, readSavedForm, sendDraft } from "../utils/partialDraft";
 import { metaTutorFormStarted, metaTutorSignUp } from "../utils/metaPixel";
 import { LocationField } from "../components/LocationPicker";
+import FormErrors, { sendErrorText, showFirstError } from "../components/ui/FormErrors";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import WhatsAppIcon from "../components/WhatsAppIcon";
@@ -106,7 +107,7 @@ function FieldLabel({ htmlFor, step, children, hint }) {
 
 function FieldError({ children }) {
   if (!children) return null;
-  return <p className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{children}</p>;
+  return <p data-field-error className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{children}</p>;
 }
 
 function CommunityCard() {
@@ -270,7 +271,10 @@ export default function PartialTutorForm() {
 
     const nextErrors = validate(form);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      showFirstError();
+      return;
+    }
 
     setSubmitting(true);
     setServerError("");
@@ -299,7 +303,7 @@ export default function PartialTutorForm() {
         setExistsInfo(err.response.data);
         return;
       }
-      setServerError(err.response?.data?.message || "Could not send your details. Please try again.");
+      setServerError(sendErrorText({ status: err.response?.status, message: err.response?.data?.message }));
     } finally {
       setSubmitting(false);
     }
@@ -578,14 +582,14 @@ export default function PartialTutorForm() {
                 </div>
 
                 <div>
-                  <FieldLabel step={5}>Where you can teach</FieldLabel>
+                  <FieldLabel step={5}>Your location</FieldLabel>
                   {/* LocationField's own label is hidden: the numbered label above replaces it */}
                   <div className="[&>div>label:first-child]:hidden dark:[&>div>button]:border-white/10 dark:[&>div>button]:bg-slate-950/50 dark:[&>div>button:hover]:bg-slate-950/80 dark:[&>div>p]:text-rose-400">
                     <LocationField
                       label=""
                       biasCity={form.location?.city || selectedCity}
                       error={errors.location}
-                      emptyText="Pin your area on the map"
+                      emptyText="Add your location on the map"
                       value={form.location}
                       onChange={handleLocation}
                       onProgress={setPendingLocation}
@@ -627,6 +631,7 @@ export default function PartialTutorForm() {
                   <FieldError>{errors.consent}</FieldError>
                 </div>
 
+                <FormErrors messages={Object.values(errors)} />
                 {serverError && (
                   <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
                     {serverError}

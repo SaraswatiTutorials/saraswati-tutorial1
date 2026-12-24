@@ -38,6 +38,9 @@ const tutorSchema = new mongoose.Schema(
     qualification: { type: String, default: "" },
     experience: { type: String, default: "" },
     occupation: { type: String, default: "" },
+    // Where they work. The form promises it is internal, so no query returns it
+    // unless it asks with .select("+organization"), as the admin routes do.
+    organization: { type: String, default: "", trim: true, select: false },
     subject: { type: String, default: "" }, // legacy single-subject field
     expertise: { type: [String], default: [] },
     grades: { type: [String], default: [] },

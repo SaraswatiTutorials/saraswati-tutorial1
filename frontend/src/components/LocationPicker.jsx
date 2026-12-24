@@ -99,7 +99,7 @@ export function LocationField({
           {hasPin ? "Edit" : "Add"}
         </span>
       </button>
-      {error && <p className="mt-2 text-xs font-bold text-red-600">{error}</p>}
+      {error && <p data-field-error className="mt-2 text-xs font-bold text-red-600">{error}</p>}
       {open && (
         <LocationPickerSheet
           homeMode={homeMode}

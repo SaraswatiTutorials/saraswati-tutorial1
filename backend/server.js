@@ -211,6 +211,12 @@ if (
           return;
         }
 
+        // Unfinished tutor forms are kept 150 days: an index made with 30 is updated
+        import("./utils/draftExpiry.js")
+          .then(({ syncDraftExpiry }) => syncDraftExpiry(mongoose.connection.db.collection("tutorregistrationdrafts")))
+          .then((r) => { if (r === "updated") console.log("[TutorDraft] Unfinished forms are now kept for 150 days."); })
+          .catch((err) => console.error("[TutorDraft] Could not update how long unfinished forms are kept:", err.message));
+
         // ── Start background schedulers ────────────────────────────────────
         startReminderScheduler();  // Attendance reminders (every 60 sec)
         startRetryScheduler();     // Retry failed broadcasts (every 5 min)

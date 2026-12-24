@@ -106,6 +106,7 @@ export async function registerTutor(body, { preferredCode } = {}) {
       ? body.locations
       : (body.area ? [body.area] : []),
     maxTravelDistance: body.maxTravelDistance || "",
+    organization: hasOccupation === "yes" ? String(body.organization || "").trim().slice(0, 150) : "",
   };
 
   if (tutor) {

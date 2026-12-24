@@ -150,8 +150,9 @@ export default function DemoParentDashboard({ onClose, selectedPlan = "advance" 
           <div className="flex items-center gap-2.5">
             <button
               onClick={onClose}
-              className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white transition cursor-pointer shrink-0"
+              className="p-2.5 rounded-xl bg-red-600 hover:bg-red-700 border border-red-600 text-white shadow-md transition cursor-pointer shrink-0"
               title="Close Preview"
+              aria-label="Close Preview"
             >
               <X className="h-4.5 w-4.5" />
             </button>

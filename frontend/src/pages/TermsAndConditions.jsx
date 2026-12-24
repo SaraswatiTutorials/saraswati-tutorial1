@@ -861,9 +861,9 @@ export default function TermsConditions() {
                     Decline
                   </button>
                 </div>
-                {!canAccept && flow !== "submitting" && (
+                {!fullName.trim() && flow !== "submitting" && (
                   <p className="-mt-2 text-xs text-slate-400">
-                    {!fullName.trim() ? "Enter your full name and tick the box above to continue." : "Tick the box above to continue."}
+                    Enter your full name to continue.
                   </p>
                 )}
 

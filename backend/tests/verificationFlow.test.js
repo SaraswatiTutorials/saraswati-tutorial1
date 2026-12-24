@@ -21,7 +21,7 @@ function world({ people = [{ _id: "c1", phone: PHONE, name: "Ravi", first: "new"
     findContact: async (id) => contact(id),
     findContactByPhone: async (phone) => w.contacts.find((c) => c.phone === phone) || null,
     findMessagedContact: async (phone, since) => w.contacts.find((c) => c.phone === phone && c.sentAt >= since) || null,
-    updateContact: async (id, change) => { Object.assign(contact(id), change.$set); if (change.$push) contact(id).taps.push(...change.$push.taps.$each); },
+    updateContact: async (id, change) => { Object.assign(contact(id), change.$set || {}); if (change.$push) contact(id).taps.push(...change.$push.taps.$each); },
     updateJob: async (id, set) => Object.assign(w.jobs.find((j) => j._id === id), set),
     recentReplies: async (id) => w.jobs.filter((j) => j.contactId === id && j.kind === "reply"),
     hasWaitingJob: async (id) => w.jobs.some((j) => j.contactId === id && waiting(j)),
@@ -126,6 +126,19 @@ test("every button sends its own template", async () => {
     assert.deepEqual(await w.tap(77, text), expected, `${on}: ${text}`);
     assert.equal(w.contacts[0].lastButton.length > 0, true);
   }
+});
+
+test("Yes has priority: Proceed → No stays Proceed, No → Proceed becomes Proceed", async () => {
+  const a = await started();
+  await a.tap(501, "Yeah! Proceed");
+  assert.deepEqual(await a.tap(501, "No"), []);
+  assert.deepEqual([a.contacts[0].outcome, a.contacts[0].lastButton], ["proceed", "Yeah! Proceed"]);
+  assert.deepEqual(a.contacts[0].taps.map((t) => t.button), ["Yeah! Proceed", "No"], "the No is still in the history");
+  const b = await started();
+  await b.tap(501, "No");
+  assert.equal(b.contacts[0].outcome, "said_no");
+  assert.deepEqual(await b.tap(501, "Yeah! Proceed"), ["verification_2"]);
+  assert.equal(b.contacts[0].outcome, "proceed");
 });
 
 test("going back sends the earlier template again, as often as they like", async () => {

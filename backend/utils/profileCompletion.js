@@ -9,7 +9,6 @@
  */
 
 export const GENDER_OPTIONS = ["Male", "Female", "Other"];
-export const TRAVEL_DISTANCE_OPTIONS = ["5 km", "10 km", "15 km", "20+ km"];
 export const GRADE_OPTIONS = [
   "Class 1-5 (Primary)",
   "Class 6-8 (Middle)",
@@ -35,7 +34,6 @@ export const STILL_NEEDED = [
   { key: "boards", label: "Boards you can teach" },
   { key: "subjects", label: "Subjects you can teach" },
   { key: "hasOccupation", label: "School, college or institute experience" },
-  { key: "maxTravelDistance", label: "How far you can travel" },
   { key: "hasVehicle", label: "Vehicle" },
   { key: "timings", label: "Available timings" },
   { key: "documents", label: "Profile photo, ID proof and education certificate" },
@@ -59,6 +57,7 @@ export function knownFromPartial(p) {
 
 const clip = (value, max) => String(value ?? "").trim().slice(0, max);
 const isUrl = (value) => /^https?:\/\/\S+$/i.test(String(value || "").trim());
+const isPdfUrl = (value) => isUrl(value) && /\.pdf$/i.test(String(value).trim());
 const pickList = (value, allowed) =>
   Array.isArray(value) ? [...new Set(value.filter((v) => allowed.includes(v)))] : [];
 
@@ -88,8 +87,6 @@ export function validateCompletion(body = {}) {
     return { error: "Select your occupation" };
   }
 
-  if (!TRAVEL_DISTANCE_OPTIONS.includes(body.maxTravelDistance)) return { error: "Select how far you can travel" };
-
   if (!["yes", "no"].includes(body.hasVehicle)) return { error: "Say whether you have a vehicle" };
   const vehicleNumber = body.hasVehicle === "yes" ? clip(body.vehicleNumber, 20) : "";
   if (body.hasVehicle === "yes" && !vehicleNumber) return { error: "Enter vehicle number" };
@@ -100,6 +97,9 @@ export function validateCompletion(body = {}) {
   if (!isUrl(body.photo)) return { error: "Profile photo is required" };
   if (!isUrl(body.idProof)) return { error: "ID Proof is required" };
   if (!isUrl(body.expCert)) return { error: "Education Certificate is required" };
+  if (!isPdfUrl(body.idProof)) return { error: "ID Proof must be a PDF file" };
+  if (!isPdfUrl(body.expCert)) return { error: "Education Certificate must be a PDF file" };
+  if (isUrl(body.otherDoc) && !isPdfUrl(body.otherDoc)) return { error: "Resume must be a PDF file" };
   const otherDoc = isUrl(body.otherDoc) ? String(body.otherDoc).trim() : "";
 
   if (body.agreement !== true) return { error: "You must agree to the placement fee terms" };
@@ -109,7 +109,7 @@ export function validateCompletion(body = {}) {
     value: {
       email, gender: body.gender, qualification, grades, boards, subjects,
       hasOccupation: body.hasOccupation, occupation, organization: clip(body.organization, 150),
-      maxTravelDistance: body.maxTravelDistance, hasVehicle: body.hasVehicle, vehicleNumber, timings,
+      hasVehicle: body.hasVehicle, vehicleNumber, timings,
       photo: String(body.photo).trim(), idProof: String(body.idProof).trim(), expCert: String(body.expCert).trim(), otherDoc,
       agreement: true, attendanceAgreement: true,
     },
@@ -138,7 +138,6 @@ export function registrationFromPartial(p, v) {
     boards: v.boards,
     subjects: v.subjects,
     timings: v.timings,
-    maxTravelDistance: v.maxTravelDistance,
     hasVehicle: v.hasVehicle,
     vehicleNumber: v.vehicleNumber,
     city: loc.city || "",

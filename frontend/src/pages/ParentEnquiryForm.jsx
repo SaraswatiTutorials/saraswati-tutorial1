@@ -51,6 +51,7 @@ import RequestTicket from "../components/parents/RequestTicket";
 import "@fontsource-variable/fraunces/standard.css";
 import "@fontsource-variable/fraunces/standard-italic.css";
 import { LocationField } from "../components/LocationPicker";
+import FormErrors, { sendErrorText, showFirstError } from "../components/ui/FormErrors";
 import { API_BASE } from "../config";
 import { trackEvent } from "../utils/analytics";
 import { metaEnquiryStep, metaLead } from "../utils/metaPixel";
@@ -727,6 +728,7 @@ export default function ParentEnquiryForm() {
   const submittingRef = useRef(false);
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState({});
+  const [errorList, setErrorList] = useState([]); // the same errors as sentences, for the box above the button
   const [geoInfo, setGeoInfo] = useState({});
   const [viewingPlanId, setViewingPlanId] = useState(null);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -1081,7 +1083,7 @@ export default function ParentEnquiryForm() {
 
       if (!form.whatsappSameAsPhone) {
         if (!String(form.whatsapp || "").trim()) {
-          newErrors.whatsapp = "Enter your WhatsApp number, or tick the box if it is the same as your phone number";
+          newErrors.whatsapp = "WhatsApp Number is required";
         } else if (!isValidPhone(form.whatsapp) || form.whatsapp.replace(/\D/g, "").length < 10) {
           newErrors.whatsapp = "Please enter a valid WhatsApp number";
         }
@@ -1117,7 +1119,7 @@ export default function ParentEnquiryForm() {
 
         if (!Array.isArray(ward.subjectsNeeded) || ward.subjectsNeeded.length === 0) {
           newErrors[`wards.${index}.subjectsNeeded`] =
-            "Subjects Required is required";
+            "Select at least one subject";
         }
       });
 
@@ -1155,6 +1157,11 @@ export default function ParentEnquiryForm() {
     }
 
     setErrors(newErrors);
+    setErrorList(Object.entries(newErrors).map(([key, text]) => {
+      // With more than one student, say whose field it is
+      const ward = key.match(/^wards\.(\d+)\./);
+      return ward && form.wards.length > 1 ? `Student ${Number(ward[1]) + 1}: ${text}` : text;
+    }));
     return Object.keys(newErrors).length === 0;
   };
 
@@ -1204,8 +1211,9 @@ export default function ParentEnquiryForm() {
 
   const nextStep = () => {
     if (!validateStep()) {
-      setMessage("Please fill all required fields before continuing.");
+      setMessage("");
       setRecheckForm(true);
+      showFirstError();
       return;
     }
 
@@ -1298,17 +1306,19 @@ export default function ParentEnquiryForm() {
     }
 
     // A draft saved before the gender picker moved to step 2 can reach step 3 without it
-    if (!validateStep(2)) {
-      setMessage("Please complete the student details (including preferred tutor gender) before submitting.");
+    const unfinished = [1, 2].find((n) => !validateStep(n));
+    if (unfinished) {
+      setMessage("");
       setRecheckForm(true);
-      setStep(2);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setStep(unfinished);
+      showFirstError(700); // after the other step has slid in
       return;
     }
 
     if (!validateStep(3)) {
-      setMessage("Please fill all required fields and accept the pricing declaration before submitting.");
+      setMessage("");
       setRecheckForm(true);
+      showFirstError();
       return;
     }
 
@@ -1330,7 +1340,9 @@ export default function ParentEnquiryForm() {
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
-        throw new Error(data?.message || "Submission failed");
+        setMessage(sendErrorText({ status: res.status, message: data?.message }));
+        submittingRef.current = false;
+        return;
       }
 
       sessionStorage.setItem("enquiry_form_submitted", "true");
@@ -1349,7 +1361,8 @@ export default function ParentEnquiryForm() {
       setErrors({});
       navigate("/thank-you");
     } catch (error) {
-      setMessage(error.message || "Something went wrong.");
+      console.error("Enquiry submit failed:", error);
+      setMessage(sendErrorText());
       // Submission failed: keep saving the draft while they fix it
       submittingRef.current = false;
     } finally {
@@ -1814,8 +1827,8 @@ export default function ParentEnquiryForm() {
                     })}
                   </div>
                   {errors.preferredGender && (
-                    <p className="mt-1.5 text-xs font-bold text-red-650 flex items-center gap-1">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-650" />
+                    <p data-field-error className="mt-1.5 text-xs font-bold text-red-600 flex items-center gap-1">
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-600" />
                       {errors.preferredGender}
                     </p>
                   )}
@@ -1898,8 +1911,8 @@ export default function ParentEnquiryForm() {
                       })}
                     </div>
                     {errors.preferredMode && (
-                      <p className="mt-1.5 text-xs font-bold text-red-650 flex items-center gap-1">
-                        <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-650" />
+                      <p data-field-error className="mt-1.5 text-xs font-bold text-red-600 flex items-center gap-1">
+                        <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-600" />
                         {errors.preferredMode}
                       </p>
                     )}
@@ -2069,7 +2082,7 @@ export default function ParentEnquiryForm() {
                         </div>
 
                         {errors.preferredDays && (
-                          <p className="mt-3 text-xs font-bold text-red-650">{errors.preferredDays}</p>
+                          <p data-field-error className="mt-3 text-xs font-bold text-red-600">{errors.preferredDays}</p>
                         )}
                       </div>
                     </div>
@@ -2080,7 +2093,7 @@ export default function ParentEnquiryForm() {
                           Choose Your Preferred Plan <span className="text-red-500">*</span>
                         </h3>
                         {errors.planType && (
-                          <span className="text-xs font-bold text-red-500">{errors.planType}</span>
+                          <span data-field-error className="text-xs font-bold text-red-500">{errors.planType}</span>
                         )}
                       </div>
 
@@ -2595,7 +2608,7 @@ export default function ParentEnquiryForm() {
                       </div>
 
                       {errors.classTiming && (
-                        <p className="mt-3 text-xs font-bold text-red-600">{errors.classTiming}</p>
+                        <p data-field-error className="mt-3 text-xs font-bold text-red-600">{errors.classTiming}</p>
                       )}
                     </motion.div>
                   );
@@ -2793,7 +2806,7 @@ export default function ParentEnquiryForm() {
                         Fee is an estimate and may change after the demo on Transport connectivity, Student basics &amp; Parent's Special Requirement. <span className="text-red-500">*</span>
                       </label>
                       {errors.pricingConsent && (
-                        <p className="mt-1.5 text-xs font-bold text-red-600 flex items-center gap-1">
+                        <p data-field-error className="mt-1.5 text-xs font-bold text-red-600 flex items-center gap-1">
                           <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-600 animate-pulse" />
                           {errors.pricingConsent}
                         </p>
@@ -2805,6 +2818,8 @@ export default function ParentEnquiryForm() {
             )}
 
           </AnimatePresence>
+
+          {recheckForm && <FormErrors messages={errorList} />}
 
           {message && (
             <div
@@ -3083,7 +3098,7 @@ function ErrorText({ message }) {
   if (!message) return null;
 
   return (
-    <p className="mt-2 text-xs font-bold text-red-600 flex items-center gap-1">
+    <p data-field-error className="mt-2 text-xs font-bold text-red-600 flex items-center gap-1">
       <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-600" />
       {message}
     </p>

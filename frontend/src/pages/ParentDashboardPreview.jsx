@@ -906,7 +906,7 @@ function Dashboard({ names, onChangeNames, embedded = false, onClose }) {
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {embedded ? (
-                <button type="button" onClick={onClose} aria-label="Close dashboard" className="flex h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer">
+                <button type="button" onClick={onClose} aria-label="Close dashboard" className="flex h-10 items-center gap-1.5 rounded-full border border-red-600 bg-red-600 px-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 cursor-pointer">
                   <X className="h-4 w-4" aria-hidden="true" />
                   Close
                 </button>
