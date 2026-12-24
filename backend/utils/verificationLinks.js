@@ -120,7 +120,7 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
     }
     signed = agreementsByTutor({
       ...signers,
-      tutors: people.map((p) => ({ _id: p.id, phone: p.phone, whatsapp: p.whatsapp, email: p.email })),
+      tutors: people.map((p) => ({ _id: p.id, phone: p.phone, whatsapp: p.whatsapp, email: p.email, odooAgreement: p.odooAgreement })),
     });
   }
 
@@ -257,7 +257,7 @@ export function fullVerificationStatus(offered, { requirementId = "", sends = []
 async function defaultDeps() {
   const [
     { default: mongoose }, { default: Tutor }, { default: PartialTutor }, { default: BroadcastLog },
-    { default: VerificationSend }, { rankInterested }, { makeOdooReader, readOdooSigners },
+    { default: VerificationSend }, { rankInterested }, { makeOdooReader, readOdooSigners, loadAgreementLinks },
     { sendWhatsAppToTutor, validateTemplate, getOdooUid }, { whatsappNumberForPartial },
   ] = await Promise.all([
     import("mongoose"), import("../models/Tutor.js"), import("../models/PartialTutor.js"), import("../models/BroadcastLog.js"),
@@ -267,9 +267,9 @@ async function defaultDeps() {
   const db = () => mongoose.connection.db;
   const asPerson = (t, partial) => (t
     ? { id: String(t._id), source: "tutor", name: t.name || partial?.name || "", phone: t.whatsapp || t.phone || partial?.whatsapp || "",
-        whatsapp: t.whatsapp || "", email: t.email || "", tutorCode: t.tutorCode || partial?.tutorCode || "", fullyVerified: true }
+        whatsapp: t.whatsapp || "", email: t.email || "", tutorCode: t.tutorCode || partial?.tutorCode || "", fullyVerified: true, odooAgreement: t.odooAgreement }
     : { id: String(partial._id), source: "partial", name: partial.name || "", phone: partial.whatsapp || "",
-        whatsapp: partial.whatsapp || "", email: "", tutorCode: partial.tutorCode || "", fullyVerified: false });
+        whatsapp: partial.whatsapp || "", email: "", tutorCode: partial.tutorCode || "", fullyVerified: false, odooAgreement: partial.odooAgreement });
 
   return {
     async groupMembers(lead, group) {
@@ -315,7 +315,7 @@ async function defaultDeps() {
       return { ...person, phone: number, whatsapp: number };
     },
 
-    readSigners: async () => readOdooSigners(await makeOdooReader()),
+    readSigners: async () => ({ ...(await readOdooSigners(await makeOdooReader())), links: await loadAgreementLinks() }),
 
     async isApproved(name) {
       const uid = await getOdooUid();

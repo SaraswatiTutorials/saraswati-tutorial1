@@ -14,6 +14,14 @@
  * One tutor, several agreements: signed beats waiting beats refused beats
  * cancelled; between two of the same kind the newest one is kept.
  *
+ * Once signed, always signed: a tutor who later changes their email or number,
+ * or whose document is deleted in Odoo, stays signed. Only Odoo saying that
+ * same agreement was refused or cancelled undoes it.
+ *
+ * The shared signing link lets a tutor type any email, so some signatures match
+ * nobody. unmatchedAgreements() lists those for the Signed Agreements page, and
+ * an admin's choice (models/AgreementLink.js) is used on every later run.
+ *
  * After each run, tutors who have just signed get the "Agreement signed"
  * WhatsApp confirmation (utils/agreementConfirmation.js).
  */
@@ -55,34 +63,45 @@ function better(a, b) {
   return dateOf(a) > dateOf(b);
 }
 
-/**
- * Works out each tutor's agreement from the Odoo rows.
- * @returns {Map<string, object>} tutor _id → { status, signed, signedAt, sentAt, document, signRequestId }
- *   (tutors with no agreement in Odoo are not in the map)
- */
-export function agreementsByTutor({ items, requests, partners, tutors }) {
-  const reqById = new Map(requests.map((r) => [r.id, r]));
+/** (signer) => the people whose email or phone is the signer's. */
+function matcher({ partners, people }) {
   const partnerById = new Map(partners.map((p) => [p.id, p]));
-
   const byNumber = new Map();
   const byEmail = new Map();
   const add = (map, key, t) => { if (!key) return; if (!map.has(key)) map.set(key, []); map.get(key).push(t); };
-  for (const t of tutors) {
+  for (const t of people) {
     for (const n of new Set([last10(t.phone), last10(t.whatsapp)])) add(byNumber, n, t);
     add(byEmail, mail(t.email), t);
   }
-
-  const result = new Map();
-  for (const it of items) {
-    const req = reqById.get(m2oId(it.sign_request_id)) || {};
+  return (it) => {
     const partner = partnerById.get(m2oId(it.partner_id)) || {};
     const email = mail(it.signer_email || partner.email);
     const numbers = [last10(it.sms_number), last10(partner.mobile), last10(partner.phone)].filter(Boolean);
+    return new Set([...numbers.flatMap((n) => byNumber.get(n) || []), ...(email ? byEmail.get(email) || [] : [])]);
+  };
+}
 
-    const matched = new Set([...numbers.flatMap((n) => byNumber.get(n) || []), ...(email ? byEmail.get(email) || [] : [])]);
-    if (!matched.size) continue;
+/**
+ * Works out each tutor's agreement from the Odoo rows. `links` (signRequestId →
+ * person ids) are the admin's choices, used instead of matching. A tutor's own
+ * stored odooAgreement, when given, is kept if it was signed.
+ * @returns {Map<string, object>} tutor _id → { status, signed, signedAt, sentAt, document, signRequestId }
+ *   (tutors with no agreement in Odoo are not in the map)
+ */
+export function agreementsByTutor({ items, requests, partners, tutors, links = new Map() }) {
+  const reqById = new Map(requests.map((r) => [r.id, r]));
+  const match = matcher({ partners, people: tutors });
 
+  const result = new Map();
+  const undone = new Set(); // sign requests Odoo says were refused or cancelled
+  for (const it of items) {
+    const req = reqById.get(m2oId(it.sign_request_id)) || {};
     const status = statusOf(it.state);
+    if (status === "refused" || status === "cancelled") undone.add(m2oId(it.sign_request_id));
+
+    const linked = links.get(m2oId(it.sign_request_id));
+    const matched = linked?.size ? tutors.filter((t) => linked.has(String(t._id))) : match(it);
+
     const agreement = {
       status,
       signed: status === "signed",
@@ -96,7 +115,73 @@ export function agreementsByTutor({ items, requests, partners, tutors }) {
       if (better(agreement, result.get(id))) result.set(id, agreement);
     }
   }
+
+  for (const t of tutors) {
+    const kept = t.odooAgreement;
+    const id = String(t._id);
+    if (kept?.status !== "signed" || undone.has(kept.signRequestId) || result.get(id)?.status === "signed") continue;
+    result.set(id, {
+      status: "signed", signed: true, signedAt: kept.signedAt || null, sentAt: kept.sentAt || null,
+      document: kept.document || "", signRequestId: kept.signRequestId ?? null,
+    });
+  }
   return result;
+}
+
+const plainName = (v) => String(v || "").toLowerCase().replace(/[^\p{L}\p{M}]+/gu, " ").trim();
+
+/**
+ * Signed agreements that belong to nobody we know: no email or phone match and
+ * no admin decision yet. Newest first, with people of the same full name as
+ * suggestions only (a name is not proof, so nothing is linked by name).
+ */
+export function unmatchedAgreements({ items, requests, partners, people, links = new Map() }) {
+  const reqById = new Map(requests.map((r) => [r.id, r]));
+  const partnerById = new Map(partners.map((p) => [p.id, p]));
+  const match = matcher({ partners, people });
+  const stored = new Set(people.filter((p) => p.odooAgreement?.status === "signed").map((p) => p.odooAgreement.signRequestId));
+  return items
+    .filter((it) => {
+      const id = m2oId(it.sign_request_id);
+      return statusOf(it.state) === "signed" && !links.has(id) && !stored.has(id) && !match(it).size;
+    })
+    .map((it) => {
+      const req = reqById.get(m2oId(it.sign_request_id)) || {};
+      const partner = partnerById.get(m2oId(it.partner_id)) || {};
+      const name = partner.name || m2oName(it.partner_id);
+      const key = plainName(name);
+      return {
+        signRequestId: m2oId(it.sign_request_id),
+        name,
+        email: it.signer_email || partner.email || "",
+        phone: it.sms_number || partner.mobile || partner.phone || "",
+        signedAt: odooDate(it.signing_date) || odooDate(req.completion_date),
+        document: req.reference || m2oName(req.template_id) || "",
+        suggestions: (key ? people.filter((p) => plainName(p.name) === key) : [])
+          .slice(0, 5).map((p) => ({ personId: String(p._id), name: p.name || "", tutorCode: p.tutorCode || "", phone: p.phone || p.whatsapp || "" })),
+      };
+    })
+    .sort((a, b) => (b.signedAt?.getTime() || 0) - (a.signedAt?.getTime() || 0));
+}
+
+/**
+ * The admin's choices: signRequestId → the person ids it belongs to (empty: not
+ * a tutor's). A partial tutor who has since registered counts as both records.
+ */
+export async function loadAgreementLinks() {
+  const [{ default: AgreementLink }, { default: PartialTutor }] = await Promise.all([
+    import("../models/AgreementLink.js"), import("../models/PartialTutor.js"),
+  ]);
+  const rows = await AgreementLink.find({}).lean();
+  const partials = await PartialTutor.find(
+    { _id: { $in: rows.filter((r) => r.source === "partial").map((r) => r.personId) }, registeredTutorId: { $ne: null } },
+    { registeredTutorId: 1 },
+  ).lean();
+  const became = new Map(partials.map((p) => [String(p._id), String(p.registeredTutorId)]));
+  return new Map(rows.map((r) => {
+    const id = r.personId ? String(r.personId) : "";
+    return [r.signRequestId, new Set([id, became.get(id)].filter(Boolean))];
+  }));
 }
 
 const NONE = { status: "none", signed: false, signedAt: null, sentAt: null, document: "", signRequestId: null };
@@ -139,6 +224,7 @@ async function defaultDeps() {
   ]);
   return {
     readOdoo: await makeOdooReader(),
+    loadLinks: loadAgreementLinks,
     findTutors: () => Tutor.find({}, { name: 1, tutorCode: 1, phone: 1, whatsapp: 1, email: 1, odooAgreement: 1, agreementConfirmation: 1 }).lean(),
     // Not a profile change, so updatedAt is left alone
     writeAgreements: (ops) => (ops.length ? Tutor.bulkWrite(ops, { ordered: false, timestamps: false }) : null),
@@ -166,11 +252,12 @@ export async function syncTutorAgreements(deps) {
     await d.setState({ status: "running" });
 
     const { items, requests, partners } = await readOdooSigners(d.readOdoo);
+    const links = d.loadLinks ? await d.loadLinks() : new Map();
     const now = new Date();
     /** The writes for one list of people, and how many signed / are waiting. */
     const latest = []; // everyone with their agreement as it is now, for the confirmations
     const plan = (people, source) => {
-      const found = agreementsByTutor({ items, requests, partners, tutors: people });
+      const found = agreementsByTutor({ items, requests, partners, tutors: people, links });
       const ops = [];
       let signed = 0, sent = 0;
       for (const t of people) {
@@ -220,27 +307,60 @@ export async function syncTutorAgreements(deps) {
 }
 
 /**
+ * A tutor's agreement as the Signed Agreements page shows it. Odoo only knows a
+ * shared link was sent once the tutor opens it and types their name, so the
+ * WhatsApp we sent (`whatsappAt`) makes it "sent" until they sign.
+ */
+export function shownAgreement(stored, whatsappAt) {
+  const a = { ...NONE, ...(stored || {}) };
+  if (!whatsappAt || a.status === "signed") return a;
+  if (a.sentAt && new Date(a.sentAt) >= new Date(whatsappAt)) return a;
+  return { ...a, status: "sent", signed: false, sentAt: new Date(whatsappAt), document: a.status === "sent" ? a.document : "Sent on WhatsApp" };
+}
+
+/**
+ * Tutors and partial tutors (not registered yet) with the agreement to show.
+ * `sends` are the agreements that went out from Panel 2: { personId, createdAt }.
+ * One sent to a partial tutor who has since registered counts for their tutor record.
+ */
+export function withShownAgreements({ tutors, partials, sends }) {
+  const became = new Map(partials.filter((p) => p.registeredTutorId).map((p) => [String(p._id), String(p.registeredTutorId)]));
+  const sentAt = new Map();
+  const note = (id, at) => { if (at && !(new Date(sentAt.get(id) || 0) >= new Date(at))) sentAt.set(id, at); };
+  for (const s of sends) note(became.get(String(s.personId)) || String(s.personId), s.createdAt);
+  for (const t of tutors) note(String(t._id), t.onboardingMessageSentAt);
+  const show = (p) => ({ ...p, odooAgreement: shownAgreement(p.odooAgreement, sentAt.get(String(p._id))) });
+  return { tutors: tutors.map(show), partials: partials.filter((p) => !p.registeredTutorId).map(show) };
+}
+
+/** The same, read from MongoDB. */
+export async function readShownAgreements() {
+  const [{ default: Tutor }, { default: PartialTutor }, { default: VerificationSend }] = await Promise.all([
+    import("../models/Tutor.js"), import("../models/PartialTutor.js"), import("../models/VerificationSend.js"),
+  ]);
+  const [tutors, partials, sends] = await Promise.all([
+    Tutor.find({}, { name: 1, tutorCode: 1, phone: 1, email: 1, status: 1, onboardingCompleted: 1, onboardingMessageSentAt: 1, odooAgreement: 1 }).lean(),
+    PartialTutor.find({}, { name: 1, tutorCode: 1, whatsapp: 1, odooAgreement: 1, registeredTutorId: 1 }).lean(),
+    VerificationSend.find({ kind: "agreement", status: "Sent" }, { personId: 1, createdAt: 1 }).lean(),
+  ]);
+  return withShownAgreements({ tutors, partials, sends });
+}
+
+/**
  * Count per agreement status, plus when the last sync ran. byStatus covers
  * registered tutors and partial tutors who have not registered yet together;
  * tutors / partials split them.
  */
 export async function agreementSummary() {
-  const [{ default: Tutor }, { default: PartialTutor }, { default: SyncState }] = await Promise.all([
-    import("../models/Tutor.js"), import("../models/PartialTutor.js"), import("../models/SyncState.js"),
-  ]);
-  const byAgreement = [{ $group: { _id: { $ifNull: ["$odooAgreement.status", "none"] }, count: { $sum: 1 } } }];
-  const [tutorGroups, partialGroups, state] = await Promise.all([
-    Tutor.aggregate(byAgreement),
-    PartialTutor.aggregate([{ $match: { registeredTutorId: null } }, ...byAgreement]),
-    SyncState.findOne({ key: SYNC_KEY }).lean(),
-  ]);
-  const count = (groups) => {
+  const { default: SyncState } = await import("../models/SyncState.js");
+  const [shown, state] = await Promise.all([readShownAgreements(), SyncState.findOne({ key: SYNC_KEY }).lean()]);
+  const count = (people) => {
     const c = { signed: 0, sent: 0, refused: 0, cancelled: 0, none: 0 };
-    for (const g of groups) c[g._id] = (c[g._id] || 0) + g.count;
+    for (const p of people) c[p.odooAgreement.status] = (c[p.odooAgreement.status] || 0) + 1;
     return c;
   };
-  const tutors = count(tutorGroups);
-  const partials = count(partialGroups);
+  const tutors = count(shown.tutors);
+  const partials = count(shown.partials);
   const byStatus = Object.fromEntries(Object.keys({ ...tutors, ...partials }).map((k) => [k, (tutors[k] || 0) + (partials[k] || 0)]));
   const total = (c) => Object.values(c).reduce((a, b) => a + b, 0);
   return {
