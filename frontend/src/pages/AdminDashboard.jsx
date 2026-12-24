@@ -73,6 +73,7 @@ import SameStudentPanel from "../components/admin/SameStudentPanel";
 import { findSameStudentGroups, groupsByLeadId } from "../utils/sameStudent";
 import HumanInteraction, { HUMAN_TABS, useHumanInteraction } from "../components/admin/HumanInteraction";
 import { formatClassTimeRange, formatTime12, classTimeError, logMinutes, formatHours, plannedClassMinutes } from "../utils/classTime";
+import { BillingCycleSummary } from "../components/portal/PortalParts";
 import TimeInput12 from "../components/TimeInput12";
 import {
   AreaChart,
@@ -622,7 +623,8 @@ export default function AdminDashboard() {
           [leadId]: data.logs || [],
           [`${leadId}_meta`]: {
             cycles: data.cycles || [],
-            studentCard: data.studentCard || null
+            studentCard: data.studentCard || null,
+            billingCycle: data.card?.billingCycle || null
           }
         }));
       }
@@ -5561,6 +5563,8 @@ function AdminAttendanceConsole({
                                     </button>
                                   </div>
                                 </div>
+
+                                <BillingCycleSummary billing={attendanceLogs[`${p._id}_meta`]?.billingCycle} />
 
                                 {fetchingLogsLeadId === p._id ? (
                                   <p className="text-xs font-bold text-slate-500 dark:text-slate-400 animate-pulse text-center py-4">

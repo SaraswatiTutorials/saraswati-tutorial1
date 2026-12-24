@@ -344,6 +344,13 @@ const parentEnquirySchema = new mongoose.Schema(
       default: null,
     },
 
+    // When the current tutor was assigned: the monthly billing cycle starts here
+    // (utils/billingCycle.js). Set by the save hook below.
+    tutorAssignedAt: {
+      type: Date,
+      default: null,
+    },
+
     demoDate: {
       type: String,
       default: "",
@@ -538,6 +545,11 @@ parentEnquirySchema.pre("aggregate", hideArchivedInAggregate);
 parentEnquirySchema.pre("validate", function () {
   const merged = normalizeLeadStatus(this.status);
   if (merged !== this.status) this.status = merged;
+});
+
+// A new tutor starts a new billing cycle; removing the tutor ends it
+parentEnquirySchema.pre("save", function () {
+  if (this.isModified("assignedTutorId")) this.tutorAssignedAt = this.assignedTutorId ? new Date() : null;
 });
 
 // Indexing for scalability and performance

@@ -16,9 +16,9 @@ import TutorShell from "../components/portal/TutorShell";
 import {
   cardClass,
   formatDay,
+  formatDate,
   monthName,
   StatTile,
-  ProgressBar,
   StatusPill,
   ClassHistory,
   EmptyState,
@@ -43,7 +43,7 @@ import {
   Bell,
   Users,
   UserRound,
-  Target,
+  CalendarClock,
   History,
   ClipboardCheck,
   ChevronDown,
@@ -414,12 +414,11 @@ export default function TeacherDashboard() {
   const firstName = tutorName.split(" ")[0];
   const totals = students.reduce(
     (sum, s) => ({
-      done: sum.done + (s.completedClasses || 0),
       missed: sum.missed + (s.missedClasses || 0),
-      left: sum.left + (s.remainingClasses || 0),
     }),
-    { done: 0, missed: 0, left: 0 }
+    { missed: 0 }
   );
+  const nextBilling = students.map((s) => s.billingCycle?.nextBillingDate).filter(Boolean).sort()[0];
   const todayLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
   const toggleHistory = (studentId) => {
@@ -695,11 +694,12 @@ export default function TeacherDashboard() {
               <CompleteProfile token={token} initialStatus={verification} onConverted={onConverted} onRelogin={relogin} />
             )}
 
-            <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <StatTile label="Active students" value={students.length} icon={Users} tone="slate" />
-              <StatTile label="Classes done" value={totals.done} icon={CheckCircle2} tone="emerald" hint="this month" />
               <StatTile label="Missed" value={totals.missed} icon={XCircle} tone="rose" hint="this month" />
-              <StatTile label="Classes left" value={totals.left} icon={Target} tone="indigo" hint="this month" />
+              <div className="col-span-2 sm:col-span-1">
+                <StatTile label="Next billing date" value={nextBilling ? formatDate(nextBilling) : "—"} icon={CalendarClock} tone="indigo" />
+              </div>
             </section>
 
             <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -762,14 +762,10 @@ export default function TeacherDashboard() {
                       <div className="min-w-0">
                         <h3 className="truncate text-base font-bold text-slate-900 dark:text-white">{student.studentName}</h3>
                         <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                          {student.requirementId} · {monthName(student.currentMonthLabel, student.currentPackageCycle)}
-                          {student.cycleDateRange && ` · ${student.cycleDateRange}`}
+                          {student.requirementId}
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
-                      {student.completedClasses}/{student.totalClasses}
-                    </span>
                   </div>
 
                   <dl className="mt-4 space-y-2 text-sm">
@@ -792,14 +788,21 @@ export default function TeacherDashboard() {
                     )}
                   </dl>
 
-                  <div className="mt-5">
-                    <ProgressBar done={student.completedClasses} total={student.totalClasses} />
-                    <div className="mt-1.5 flex justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-                      <span>{student.remainingClasses} classes left</span>
-                      {(student.missedClasses || 0) > 0 && (
-                        <span className="text-rose-600 dark:text-rose-400">{student.missedClasses} missed</span>
+                  <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-indigo-50 px-3.5 py-2.5 dark:bg-indigo-950/40">
+                    <div className="flex items-center gap-2.5">
+                      <CalendarClock className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+                      {student.billingCycle ? (
+                        <div>
+                          <p className="text-sm font-bold text-indigo-800 dark:text-indigo-200">Next billing: {formatDate(student.billingCycle.nextBillingDate)}</p>
+                          <p className="text-xs text-indigo-700/80 dark:text-indigo-300/80">Billing cycle from {formatDate(student.billingCycle.startDate)}</p>
+                        </div>
+                      ) : (
+                        <p className="text-xs font-medium text-indigo-700 dark:text-indigo-300">Billing cycle starts from the first class</p>
                       )}
                     </div>
+                    {(student.missedClasses || 0) > 0 && (
+                      <span className="shrink-0 text-xs font-medium text-rose-600 dark:text-rose-400">{student.missedClasses} missed</span>
+                    )}
                   </div>
                 </div>
 
@@ -821,7 +824,7 @@ export default function TeacherDashboard() {
                     Missed
                   </button>
                   <a
-                    href={`${API_BASE}/attendance/download-history/${student._id}?cycle=all`}
+                    href={`${API_BASE}/attendance/download-history/${student._id}?cycle=all&view=tutor`}
                     title="Download attendance (CSV)"
                     aria-label={`Download attendance for ${student.studentName}`}
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:text-slate-400 dark:hover:text-white"
@@ -854,16 +857,8 @@ export default function TeacherDashboard() {
                     </div>
                     <div className="hidden gap-4 text-center text-xs sm:flex">
                       <div>
-                        <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">{student.completedClasses}</p>
-                        <p className="text-slate-500 dark:text-slate-400">Done</p>
-                      </div>
-                      <div>
                         <p className="text-base font-bold text-rose-600 dark:text-rose-400">{student.missedClasses || 0}</p>
                         <p className="text-slate-500 dark:text-slate-400">Missed</p>
-                      </div>
-                      <div>
-                        <p className="text-base font-bold text-indigo-600 dark:text-indigo-400">{student.remainingClasses}</p>
-                        <p className="text-slate-500 dark:text-slate-400">Left</p>
                       </div>
                     </div>
                     <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -879,6 +874,7 @@ export default function TeacherDashboard() {
                         <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Couldn't load the class history. Close and open it again.</p>
                       ) : (
                         <ClassHistory
+                          hideCounts
                           logs={logs}
                           cycles={historyLogs[`${student._id}_cycles`] || []}
                           currentCycle={student.currentPackageCycle || 1}

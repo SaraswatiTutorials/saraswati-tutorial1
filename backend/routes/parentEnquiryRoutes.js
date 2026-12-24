@@ -749,6 +749,14 @@ router.put("/:id", verifyToken(["admin"]), async (req, res) => {
       if (allowedUpdates[key] === undefined) delete allowedUpdates[key];
     });
 
+    // This update skips the model's save hook, so a change of tutor sets the date here
+    if (allowedUpdates.assignedTutorId !== undefined) {
+      const before = await ParentEnquiry.findById(req.params.id).select("assignedTutorId").lean();
+      if (String(before?.assignedTutorId || "") !== String(allowedUpdates.assignedTutorId || "")) {
+        allowedUpdates.tutorAssignedAt = allowedUpdates.assignedTutorId ? new Date() : null;
+      }
+    }
+
     const enquiry = await ParentEnquiry.findByIdAndUpdate(
       req.params.id,
       allowedUpdates,
