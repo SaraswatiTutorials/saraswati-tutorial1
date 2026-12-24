@@ -14,6 +14,9 @@
 //
 // Never send names, phone numbers, emails, addresses or details about a child: Meta's
 // terms do not allow it, and parents have not agreed to it.
+//
+// To test on this computer: open the site on localhost and the browser console (F12). Each
+// event is written there as "Meta Pixel (local test, not sent)"; nothing goes to Meta.
 const PIXEL_ID = String(import.meta.env.VITE_META_PIXEL_ID || "1836791570706069").trim();
 
 // Only the live site, so local runs and preview copies never add to the numbers.
@@ -28,10 +31,20 @@ const PRIVATE = /^\/(admin|teacher|parent\/|blog-login|tutor-feedback|demo-time|
 // Nor does a page whose address carries someone's details or a code (the pixel sends the address)
 const PERSONAL_QUERY = /[?&](phone|mobile|whatsapp|email|token)=/i;
 
+// localhost only: the console instead of Meta, so local tests never add to the numbers
+const localTest = () => ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
 let loaded = false;
 
 function load() {
-  if (loaded || !PIXEL_ID || !liveSite()) return loaded;
+  if (loaded || !PIXEL_ID) return loaded;
+  if (localTest()) {
+    loaded = true;
+    window.fbq = (...args) => console.info("%cMeta Pixel (local test, not sent)", "color:#1877f2;font-weight:bold", ...args);
+    window.fbq("init", PIXEL_ID);
+    return true;
+  }
+  if (!liveSite()) return false;
   loaded = true;
   // Meta's base code (Events Manager → Install code). Its PageView is sent by metaPageView.
   /* eslint-disable */
