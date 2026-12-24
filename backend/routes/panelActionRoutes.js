@@ -12,6 +12,9 @@
  *   body: { requirementId, dryRun, limit?, tutorId?, force?, resend?, group? }
  *   (group, for "verify" only: "top3" or "invited")
  *
+ * POST /panel2/api/feedback   saves feedback for a parent who did not answer; sends nothing
+ *   body: { requirementId, feedbackId?, demoHappened, overall, ratings, liked, improve, decision, comment }
+ *
  * `dryRun: true` is the safe way to use all of this: the stage does its real
  * work and reports exactly what would be sent, but sends nothing and saves
  * nothing. A real send also needs PANEL_SENDING_ENABLED=true on the server.
@@ -33,7 +36,7 @@ import {
 } from "../utils/pipelineStages.js";
 import { sendVerificationLinks } from "../utils/verificationLinks.js";
 import { demoVerification, demoOverview } from "../utils/demoVerification.js";
-import { sendFeedbackLink } from "../utils/tutorFeedback.js";
+import { sendFeedbackLink, addFeedbackForParent } from "../utils/tutorFeedback.js";
 import { sendDemoCalendar } from "../utils/demoSchedule.js";
 import { testSend, testOverview } from "../utils/testSends.js";
 import { runningStages, stageKey } from "../utils/stageLock.js";
@@ -163,6 +166,26 @@ router.post("/api/stage/:stage", requireLogin, async (req, res) => {
 // POST /panel2/api/demo/verification  body: { phone, name, dryRun }
 // See utils/demoVerification.js. A real send makes a demo partial tutor for a
 // new number, so the same switches as every other send apply.
+router.post("/api/feedback", requireLogin, async (req, res) => {
+  if (LOCAL_SAFE_MODE) return res.status(403).json({ message: "Local safe mode: this server cannot save anything." });
+  const { requirementId, ...body } = req.body || {};
+  if (!requirementId) return res.status(400).json({ message: "requirementId is required." });
+  // The same lock as sending the form, so two presses cannot make two records
+  const lockKey = stageKey(String(requirementId), "feedback", "");
+  if (running.has(lockKey)) return res.status(409).json({ message: "This step is already running for this enquiry." });
+  running.add(lockKey);
+  try {
+    const lead = await ParentEnquiry.findOne({ requirementId: String(requirementId) });
+    const result = await addFeedbackForParent(lead, body);
+    res.status(result.ok ? 200 : result.status).json(result);
+  } catch (err) {
+    console.error("[Panel 2] add feedback failed:", err.message);
+    res.status(500).json({ message: "The feedback could not be saved. Please try again." });
+  } finally {
+    running.delete(lockKey);
+  }
+});
+
 router.get("/api/demo/verification", requireLogin, async (req, res) => {
   try {
     res.json({ ...(await demoOverview()), sendingEnabled: panelSendingEnabled() && !LOCAL_SAFE_MODE });

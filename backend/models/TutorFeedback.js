@@ -55,6 +55,9 @@ const tutorFeedbackSchema = new mongoose.Schema(
     improve: { type: [String], default: [] },
     decision: { type: String, default: "" },
     comment: { type: String, default: "", maxlength: 1000 },
+    // "admin" when our team filled it in for a parent who had not answered (Panel 2);
+    // empty for the parent's own answers, which replace the team's if they come later
+    enteredBy: { type: String, default: "" },
     ipAddress: { type: String, default: "" },
     userAgent: { type: String, default: "" },
   },

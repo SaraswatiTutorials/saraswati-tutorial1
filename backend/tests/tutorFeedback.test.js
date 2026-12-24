@@ -166,3 +166,44 @@ test("sending feedback never assigns a tutor or changes the enquiry", async () =
     assert.deepEqual(lead, before);
   }
 });
+
+/* ── Panel 2: feedback added for a parent who did not answer ── */
+
+const ANSWERS = { demoHappened: "yes", overall: 4, decision: "continue", ratings: { teaching: 5 }, comment: "Told us on a call" };
+function addWorld(record = null) {
+  const w = world({ record });
+  let saved = null;
+  Object.assign(w.deps, {
+    findById: async (id) => (record && record._id === id ? record : null),
+    saveForParent: async (id, set) => {
+      const r = w.rec;
+      if (r.submittedAt) return null;
+      saved = Object.assign(r, set);
+      return saved;
+    },
+  });
+  return { ...w, get saved() { return saved; } };
+}
+
+test("add feedback: saved for the assigned tutor, marked as the team's, nothing sent", async () => {
+  const w = addWorld();
+  const r = await fb.addFeedbackForParent(LEAD, ANSWERS, w.deps);
+  assert.deepEqual([r.ok, r.tutorName], [true, "Ravi Kumar"]);
+  assert.deepEqual([w.saved.enteredBy, w.saved.overall, w.saved.ratings.teaching], ["admin", 4, 5]);
+  assert.ok(w.saved.submittedAt instanceof Date);
+  assert.equal(w.sent.length, 0);
+  assert.match(w.notes[0], /added by our team/);
+  // The parent can still give their own
+  assert.equal(fb.publicView(w.saved).submitted, false);
+  assert.equal((await fb.sendFeedbackLink(LEAD, { dryRun: true }, w.deps)).ok, true);
+});
+
+test("add feedback: never over the parent's own, checked like the parent's form, and only this enquiry's", async () => {
+  const theirs = { _id: "f1", requirementId: "REQ-00500", tutorName: "Ravi Kumar", submittedAt: new Date(), overall: 2, sends: [] };
+  assert.equal((await fb.addFeedbackForParent(LEAD, { ...ANSWERS, feedbackId: "f1" }, addWorld(theirs).deps)).status, 409);
+  assert.equal(theirs.overall, 2);
+  assert.equal((await fb.addFeedbackForParent(LEAD, { demoHappened: "yes" }, addWorld().deps)).status, 400);
+  const other = { _id: "f2", requirementId: "REQ-00999", tutorName: "X", sends: [] };
+  assert.equal((await fb.addFeedbackForParent(LEAD, { ...ANSWERS, feedbackId: "f2" }, addWorld(other).deps)).status, 404);
+  assert.equal((await fb.addFeedbackForParent({ ...LEAD, assignedTutor: "", assignedTutorId: null }, ANSWERS, addWorld().deps)).status, 400);
+});

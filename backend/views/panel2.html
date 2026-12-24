@@ -748,6 +748,21 @@
   .chip.bad { background: var(--warn-soft); color: var(--warn); }
   .fb-quote { padding: 9px 12px; border-left: 3px solid var(--accent); border-radius: 0 7px 7px 0; background: var(--surface-2); color: var(--ink-2); font-style: italic; overflow-wrap: anywhere; }
   .fb-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; border-top: 1px solid var(--line-soft); background: var(--surface-2); color: var(--mut); font-size: 13px; }
+  .fb-foot .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .fb-none { color: var(--mut); }
+  .fb-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--surface); color: var(--ink); }
+  .fb-dialog::backdrop { background: var(--scrim); }
+  .fb-dialog form { display: grid; gap: 14px; padding: 20px; }
+  .fb-dialog h2 { margin: 0; font-size: 18px; }
+  .fb-dialog p { margin: 4px 0 0; color: var(--mut); font-size: 13.5px; }
+  .fb-dialog label.f, .fb-dialog fieldset { display: grid; gap: 5px; margin: 0; padding: 0; border: 0; font-size: 14px; font-weight: 600; }
+  .fb-dialog fieldset { display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 400; }
+  .fb-dialog legend { padding: 0; margin-bottom: 5px; font-weight: 600; }
+  .fb-dialog fieldset label { display: inline-flex; align-items: center; gap: 6px; }
+  .fb-dialog select, .fb-dialog textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
+  .fb-dialog .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .fb-dialog .end { display: flex; justify-content: flex-end; gap: 8px; }
+  .fb-dialog [hidden] { display: none !important; }
   .fb-foot .btn { min-height: 32px; padding: 4px 12px; font-size: 13px; }
   @media (max-width: 480px) { .fb-rates div { grid-template-columns: 110px minmax(0, 1fr) 18px; } }
 
@@ -1480,7 +1495,7 @@ const REPORT_FILTERS = [
 const FB_FILTERS = [
   { key: "all", label: "All feedback", icon: "star" },
   { key: "answered", label: "Answered", icon: "check" },
-  { key: "waiting", label: "Waiting for answer", icon: "clock" },
+  { key: "waiting", label: "Not given yet", icon: "clock" },
   { key: "continue", label: "Wants to continue", icon: "thumb" },
   { key: "another", label: "Wants another tutor", icon: "users", problem: true },
   { key: "low", label: "Low rating (1–2★)", icon: "alert", problem: true },
@@ -2587,6 +2602,7 @@ function stepList(b) {
       // change gets their own link, so earlier tutors' answers stay listed.
       const fb = b.feedback || [];
       const current = b.assignedTutor ? fb.filter((f) => f.tutorName === b.assignedTutor).at(-1) : null;
+      const id0 = idOf(b);
       const line = (f) => "<b>" + esc(f.tutorName) + "</b>: " + (f.submittedAt
         ? (f.demoHappened === "yes"
             ? '<span class="stars">' + "★".repeat(f.overall || 0) + "☆".repeat(5 - (f.overall || 0)) + "</span> " + esc(f.overall) + "/5 · " +
@@ -2595,14 +2611,16 @@ function stepList(b) {
               (f.improve.length ? '<div class="small mut">Could improve: ' + f.improve.map(esc).join(", ") + "</div>" : "")
             : "says the demo has not happened yet") +
           (f.comment ? '<div class="small">"' + esc(f.comment) + '"</div>' : "") +
-          '<div class="small mut">Answered ' + esc(when(f.submittedAt)) + "</div>"
+          '<div class="small mut">' + (f.enteredBy ? "Added by admin " : "Answered ") + esc(when(f.submittedAt)) + "</div>"
         : f.lastStatus === "Failed" ? "last send failed: " + esc(f.lastFailure || "unknown reason")
-        : f.sentAt ? "link sent " + esc(when(f.sentAt)) + (f.openedAt ? ", opened, not answered yet" : ", not opened yet")
-        : "not sent");
+        : f.sentAt ? "link sent " + esc(when(f.sentAt)) + (f.openedAt ? ", opened" : ", not opened yet") + ". <b>Feedback not given yet</b>"
+        : "form not sent. <b>Feedback not given yet</b>");
       return {
         id: "feedback", title: "Tutor feedback from the parent", sends: "Sends WhatsApp to the parent",
         result: (fb.length ? fb.map((f) => '<div class="fb-line">' + line(f) + "</div>").join("")
-          : "Not sent. After the demo, send the parent a short form about the tutor confirmed in step 6.") +
+          : "Feedback not given yet. After the demo, send the parent a short form about the tutor confirmed in step 6.") +
+          (b.assignedTutor && b.requirementId && !(current && current.submittedAt)
+            ? '<div style="margin-top:8px"><button class="btn" data-fb-add="' + esc(id0) + '" data-fb-id="' + esc(current ? current.id : "") + '">Add feedback for the parent</button></div>' : "") +
           '<div class="small" style="margin-top:6px"><a href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">See the form parents get</a></div>',
         state: current && current.submittedAt ? "done" : "",
         actions: [{
@@ -2612,6 +2630,7 @@ function stepList(b) {
         }],
         why: !b.assignedTutor ? "Confirm the tutor chosen for the demo first (step 6)."
           : !b.phone ? "No phone number."
+          : current && current.enteredBy ? "Feedback for " + esc(b.assignedTutor) + " was added by admin."
           : current && current.submittedAt ? "The parent has answered for " + esc(b.assignedTutor) + ". If they move to another tutor, confirm the new one in step 6 and send again." : "",
       };
     })(),
@@ -3332,7 +3351,7 @@ function threadFor(b) {
     if (f.sentAt || f.lastStatus === "Failed") add({ at: f.sentAt, side: "out", party: "parent", title: "How was the demo class?",
       html: "Feedback form about <b>" + esc(f.tutorName) + "</b>", failed: f.lastStatus === "Failed", why: f.lastStatus === "Failed" ? f.lastFailure : "" });
     if (f.openedAt && !f.submittedAt) add({ at: f.openedAt, side: "note", html: "👀 Parent opened the feedback form" });
-    if (f.submittedAt) add({ at: f.submittedAt, side: "in", party: "parent", keep: true, who: "Feedback form", title: "Feedback on " + f.tutorName, html: feedbackSummary(f) });
+    if (f.submittedAt) add({ at: f.submittedAt, side: "in", party: "parent", keep: true, who: f.enteredBy ? "Added by admin" : "Feedback form", title: "Feedback on " + f.tutorName, html: feedbackSummary(f) });
   }
 
   // Oldest first; anything without a time keeps its place at the end.
@@ -3590,7 +3609,14 @@ function openEnquiry(id) {
 /* ---------------- Feedback ---------------- */
 
 const RATING_WORDS = { teaching: "Teaching", knowledge: "Subject knowledge", punctuality: "Punctuality", behaviour: "Behaviour", comfort: "Child’s comfort" };
-const feedbackRows = (rows) => rows.flatMap((b) => (b.feedback || []).map((f) => ({ b, f })));
+// Every form, plus a "not given yet" row for a confirmed tutor with no form at all
+const feedbackRows = (rows) => rows.flatMap((b) => {
+  const list = (b.feedback || []).map((f) => ({ b, f }));
+  if (b.assignedTutor && b.requirementId && !list.some((x) => x.f.tutorName === b.assignedTutor)) {
+    list.push({ b, f: { none: true, tutorName: b.assignedTutor, tutorCode: (b.chosen && b.chosen.code) || "" } });
+  }
+  return list;
+});
 function inFbFilter(f, key) {
   if (key === "answered") return !!f.submittedAt;
   if (key === "waiting") return !f.submittedAt;
@@ -3605,7 +3631,7 @@ function fbCard({ b, f }) {
   const failed = !done && f.lastStatus === "Failed";
   const score = happened ? '<div class="fb-score"><b>' + esc(f.overall) + "/5</b>" + starText(f.overall) + "</div>"
     : '<span class="status ' + (done ? "s-wait" : failed ? "s-bad" : f.openedAt ? "s-act" : "s-none") + '">' +
-      (done ? "Demo not held yet" : failed ? "Send failed" : f.openedAt ? "Opened, not answered" : f.sentAt ? "Not opened yet" : "Not sent") + "</span>";
+      (done ? "Demo not held yet" : failed ? "Send failed" : "Not given yet") + "</span>";
   const rates = happened ? Object.entries(RATING_WORDS).filter(([k]) => f.ratings && f.ratings[k]).map(([k, label]) =>
     "<div><span>" + esc(label) + '</span><span class="bar"><i style="width:' + f.ratings[k] * 20 + '%"></i></span><b>' + f.ratings[k] + "</b></div>").join("") : "";
   const chips = [...(f.liked || []).map((x) => '<span class="chip good">' + esc(x) + "</span>"),
@@ -3618,10 +3644,12 @@ function fbCard({ b, f }) {
       (b.requirementId ? " · " + esc(b.requirementId) : "") + "</div>" +
       decision + (rates ? '<div class="fb-rates">' + rates + "</div>" : "") + (chips ? '<div class="chips">' + chips + "</div>" : "") +
       (f.comment ? '<div class="fb-quote">“' + esc(f.comment) + "”</div>" : "") +
+      (done ? "" : '<div class="fb-none">Feedback not given till now. ' + (f.openedAt ? "The parent opened the form but did not answer." : f.sentAt ? "The parent has not opened the form." : "The form has not been sent.") + "</div>") +
       (failed ? '<div class="alert" style="margin:0">' + esc(f.lastFailure || "The WhatsApp message did not go out.") + "</div>" : "") +
     "</div>" +
-    '<div class="fb-foot"><span>' + esc(done ? "Answered " + when(f.submittedAt) : f.sentAt ? "Sent " + when(f.sentAt) : "Not sent") + "</span>" +
-      '<button class="btn" data-chat-open="' + esc(idOf(b)) + '">' + svg(ICON.chat, 15) + "Open chat</button></div></article>";
+    '<div class="fb-foot"><span>' + esc(done ? (f.enteredBy ? "Added by admin " : "Answered ") + when(f.submittedAt) : f.sentAt ? "Sent " + when(f.sentAt) : "Not sent") + "</span>" +
+      '<span class="acts">' + (done ? "" : '<button class="btn btn-primary" data-fb-add="' + esc(idOf(b)) + '" data-fb-id="' + esc(f.id || "") + '">Add feedback</button>') +
+      '<button class="btn" data-chat-open="' + esc(idOf(b)) + '">' + svg(ICON.chat, 15) + "Open chat</button></span></div></article>";
 }
 
 const statTile = (label, value, icon, tone, sub) => '<div class="stat ' + tone + '"><span class="tile">' + svg(ICON[icon], 19) + '</span><div style="min-width:0">' +
@@ -3638,18 +3666,88 @@ function renderFeedback(rows) {
   const list = all.filter((x) => inFbFilter(x.f, fbFilter))
     .sort((a, z) => new Date(z.f.submittedAt || z.f.sentAt || 0) - new Date(a.f.submittedAt || a.f.sentAt || 0));
   const stats =
-    statTile("Forms sent", all.length, "send", "", (all.length - answered.length) + " not answered yet") +
-    statTile("Answered", answered.length, "check", "st-green", all.length ? percent(answered.length, all.length) + " of forms" : "None yet") +
+    statTile("Not given yet", all.length - answered.length, "clock", "", "Add it yourself, or send the form") +
+    statTile("Answered", answered.length, "check", "st-green", all.length ? percent(answered.length, all.length) + " of confirmed tutors" : "None yet") +
     statTile("Average rating", rated.length ? avg.toFixed(1) + " ★" : "—", "star", "st-amber", rated.length ? "From " + plural(rated.length, "rating") : "No ratings yet") +
     statTile("Want to continue", stay, "thumb", "st-green", change ? '<span class="bad">' + change + " want another tutor</span>" : "Nobody asked for another tutor");
   const body = list.length ? '<div class="fb-grid">' + list.map(fbCard).join("") + "</div>"
     : '<div class="card dash-empty">' + (all.length ? "No feedback under “" + esc(label) + "”."
-      : query ? "No feedback matches your search." : "No feedback forms in this period. They go out from step 8 of an enquiry, after the demo class.") + "</div>";
+      : query ? "No feedback matches your search." : "No confirmed tutors in this period, so there is no feedback to show.") + "</div>";
   if (stats + body === lastFbHtml) return;
   el("fbStats").innerHTML = stats;
   el("fbBody").innerHTML = body;
   lastFbHtml = stats + body;
 }
+
+/* Add feedback for a parent who did not answer. The questions are the parent form's own. */
+async function openAddFeedback(id, feedbackId) {
+  const b = ((lastData && lastData.board) || []).find((x) => idOf(x) === id);
+  if (!b) return;
+  const f = (b.feedback || []).find((x) => x.id === feedbackId);
+  const tutorName = f ? f.tutorName : b.assignedTutor;
+  let o;
+  try {
+    const r = await fetch("/api/tutor-feedback/preview");
+    if (!r.ok) throw new Error();
+    o = (await r.json()).options;
+  } catch { window.alert("The feedback form could not be loaded. Please try again."); return; }
+
+  const stars = [5, 4, 3, 2, 1].map((n) => '<option value="' + n + '">' + "★".repeat(n) + " " + n + "</option>").join("");
+  const pick = (name, list) => list.map((x) => '<label><input type="checkbox" name="' + name + '" value="' + esc(x) + '">' + esc(x) + "</label>").join("");
+  const choose = (list) => '<option value="">Choose</option>' + list.map((x) => '<option value="' + esc(x.key) + '">' + esc(x.label) + "</option>").join("");
+  const box = document.createElement("dialog");
+  box.className = "fb-dialog";
+  box.setAttribute("aria-labelledby", "fbDialogTitle");
+  box.innerHTML = '<form><div><h2 id="fbDialogTitle">Add feedback for ' + esc(tutorName) + "</h2><p>For parent " + esc(b.parentName || "(no name)") + " · " + esc(b.requirementId) +
+      ". Fill in what the parent told you. It is saved as “Added by admin”, and nothing is sent.</p></div>" +
+    '<label class="f">Did the demo class happen?<select name="demoHappened" required>' + choose(o.demoStates) + "</select></label>" +
+    '<div data-happened hidden style="display:grid;gap:14px">' +
+      '<div class="two"><label class="f">Overall rating<select name="overall"><option value="">Choose</option>' + stars + "</select></label>" +
+        '<label class="f">Continue with this tutor?<select name="decision">' + choose(o.decisions) + "</select></label></div>" +
+      '<div class="two">' + o.aspects.map((a) => '<label class="f">' + esc(a.label) + '<select name="r_' + esc(a.key) + '"><option value="">Not rated</option>' + stars + "</select></label>").join("") + "</div>" +
+      "<fieldset><legend>What they liked</legend>" + pick("liked", o.liked) + "</fieldset>" +
+      "<fieldset><legend>What could improve</legend>" + pick("improve", o.improve) + "</fieldset></div>" +
+    '<label class="f">Comment (optional)<textarea name="comment" rows="3" maxlength="' + esc(o.commentMax) + '"></textarea></label>' +
+    '<div class="alert" role="alert" hidden></div>' +
+    '<div class="end"><button type="button" class="btn" data-fb-cancel>Cancel</button><button type="submit" class="btn btn-primary">Save feedback</button></div></form>';
+  document.body.appendChild(box);
+
+  const form = box.querySelector("form"), error = box.querySelector(".alert"), save = box.querySelector("[type=submit]");
+  form.demoHappened.onchange = () => {
+    const yes = form.demoHappened.value === "yes";
+    box.querySelector("[data-happened]").hidden = !yes;
+    form.overall.required = form.decision.required = yes;
+  };
+  box.querySelector("[data-fb-cancel]").onclick = () => box.close();
+  box.addEventListener("close", () => box.remove());
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    save.disabled = true; error.hidden = true;
+    try {
+      const r = await fetch("/panel2/api/feedback", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
+        body: JSON.stringify({
+          requirementId: b.requirementId, feedbackId, demoHappened: d.get("demoHappened"), overall: d.get("overall"), decision: d.get("decision"),
+          ratings: Object.fromEntries(o.aspects.map((a) => [a.key, d.get("r_" + a.key)])),
+          liked: d.getAll("liked"), improve: d.getAll("improve"), comment: d.get("comment"),
+        }),
+      });
+      if (r.status === 401) { box.close(); signOut(); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || "The feedback could not be saved.");
+      box.close();
+      load();
+    } catch (err) {
+      error.textContent = err.message; error.hidden = false; save.disabled = false;
+    }
+  };
+  box.showModal();
+}
+document.addEventListener("click", (e) => {
+  const x = e.target.closest("[data-fb-add]");
+  if (x) openAddFeedback(x.dataset.fbAdd, x.dataset.fbId);
+});
 
 /* ---------------- To do: what is ready to send ---------------- */
 

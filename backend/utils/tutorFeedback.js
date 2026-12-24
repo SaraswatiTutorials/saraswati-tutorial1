@@ -95,8 +95,9 @@ export function publicView(doc, { photo = "", subjects = "", grade = "" } = {}) 
     tutorCode: doc.tutorCode || "",
     tutorPhoto: photo || "",
     subjects, grade,
-    submitted: !!doc.submittedAt,
-    submittedAt: doc.submittedAt || null,
+    // What our team filled in does not stop the parent giving their own answers
+    submitted: !!doc.submittedAt && !doc.enteredBy,
+    submittedAt: (!doc.enteredBy && doc.submittedAt) || null,
     options: { aspects: RATING_ASPECTS, liked: LIKED_OPTIONS, improve: IMPROVE_OPTIONS, decisions: DECISIONS, demoStates: DEMO_STATES, commentMax: COMMENT_MAX },
   };
 }
@@ -104,9 +105,10 @@ export function publicView(doc, { photo = "", subjects = "", grade = "" } = {}) 
 /** One line for Odoo's chatter and the board. */
 export function summarise(doc) {
   if (!doc.submittedAt) return "";
-  if (doc.demoHappened !== "yes") return `Parent says the demo with ${doc.tutorName} has not happened yet.`;
+  const team = doc.enteredBy ? " (added by our team for the parent)" : "";
+  if (doc.demoHappened !== "yes") return `Parent says the demo with ${doc.tutorName} has not happened yet${team}.`;
   const decision = DECISIONS.find((d) => d.key === doc.decision)?.label || doc.decision;
-  return `Parent feedback on ${doc.tutorName}: ${doc.overall}/5 stars. ${decision}.` +
+  return `Parent feedback on ${doc.tutorName}${team}: ${doc.overall}/5 stars. ${decision}.` +
     (doc.comment ? ` "${doc.comment.slice(0, 200)}"` : "");
 }
 
@@ -151,7 +153,7 @@ export async function sendFeedbackLink(lead, { dryRun = true, resend = false, tu
   const parentName = lead.parentName || "";
   let record = await d.findRecord(lead._id, tutor?.id || null, tutorName);
 
-  if (record?.submittedAt) {
+  if (record?.submittedAt && !record.enteredBy) {
     return blocked(`${parentName || "The parent"} already gave feedback on ${tutorName} (${when(record.submittedAt)}). It is shown under step 9.`);
   }
   const lastSent = record?.sends?.filter((s) => s.status === "Sent").at(-1);
@@ -210,6 +212,39 @@ export async function sendFeedbackLink(lead, { dryRun = true, resend = false, tu
   return { ...plan, sent: true, sentAt: send.at };
 }
 
+/**
+ * Panel 2's "Add feedback": our team fills in the form for a parent who has not
+ * answered it (told us on a call, say). Nothing is sent to anyone. It is marked
+ * as the team's, never over the parent's own answers, and if the parent answers
+ * later theirs replaces it. `feedbackId` is a form already sent; without it, the
+ * tutor assigned to the enquiry.
+ */
+export async function addFeedbackForParent(lead, { feedbackId = "", ...body } = {}, deps) {
+  const fail = (status, message) => ({ ok: false, status, message });
+  if (!lead) return fail(404, "No enquiry.");
+  const { answers, error } = cleanAnswers(body);
+  if (error) return fail(400, error);
+
+  const d = deps || (await defaultDeps());
+  let record = feedbackId ? await d.findById(feedbackId) : null;
+  if (feedbackId && (!record || record.requirementId !== lead.requirementId)) return fail(404, "That feedback form was not found.");
+  if (!record) {
+    if (!lead.assignedTutorId && !lead.assignedTutor) return fail(400, "No tutor is confirmed on this enquiry yet.");
+    const tutor = await d.findTutor(lead.assignedTutorId);
+    const tutorName = tutor?.name || lead.assignedTutor;
+    record = await d.findRecord(lead._id, tutor?.id || null, tutorName)
+      || await d.createRecord({
+        token: newToken(), leadId: lead._id, requirementId: lead.requirementId || "", parentName: lead.parentName || "",
+        parentPhone: whatsappNumberOf(lead) || "", studentName: lead.wards?.[0]?.studentName || "",
+        tutorId: tutor?.id || null, tutorSource: tutor?.source || "", tutorName, tutorCode: tutor?.tutorCode || "",
+      });
+  }
+  const saved = await d.saveForParent(record._id, { ...answers, enteredBy: "admin", submittedAt: new Date() });
+  if (!saved) return fail(409, "Feedback for this tutor was already given.");
+  if (lead.odooLeadId) d.note(lead.odooLeadId, summarise(saved)).catch(() => {});
+  return { ok: true, tutorName: saved.tutorName };
+}
+
 /** Real MongoDB and Odoo, loaded only when the step runs. */
 async function defaultDeps() {
   const [{ default: mongoose }, { default: Tutor }, { default: PartialTutor }, { default: TutorFeedback },
@@ -227,6 +262,9 @@ async function defaultDeps() {
     },
     findRecord: (leadId, tutorId, tutorName) =>
       TutorFeedback.findOne(tutorId ? { leadId, tutorId } : { leadId, tutorName }).sort({ createdAt: -1 }),
+    findById: (id) => (mongoose.isValidObjectId(id) ? TutorFeedback.findById(id) : null),
+    // Only while unanswered, so the parent answering at the same moment is never overwritten
+    saveForParent: (id, set) => TutorFeedback.findOneAndUpdate({ _id: id, submittedAt: null }, { $set: set }, { new: true }),
     createRecord: (row) => TutorFeedback.create(row),
     async recordSend(record, send) {
       record.sends.push(send);

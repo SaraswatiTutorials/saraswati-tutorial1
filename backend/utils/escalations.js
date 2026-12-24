@@ -157,24 +157,27 @@ async function syncIssues(d, out) {
   for (const e of stillListed) if (!openIds.has(e.key)) await setStatus(d, e, "done", { by: "admin dashboard" });
 }
 
+// The team's entry and the parent's own later answer are listed separately
+const feedbackKey = (f) => `feedback:${f._id}${f.enteredBy ? ":team" : ""}`;
+
 export function feedbackItem(f) {
   const happened = f.demoHappened === "yes";
   const low = happened && f.overall != null && f.overall <= 2;
   const improve = (f.improve || []).length ? `Could improve: ${f.improve.join(", ")}.` : "";
   return {
-    key: `feedback:${f._id}`, kind: "feedback", at: new Date(f.submittedAt), who: "parent",
+    key: feedbackKey(f), kind: "feedback", at: new Date(f.submittedAt), who: "parent",
     name: f.parentName || "", phone: phoneKey(f.parentPhone) || f.parentPhone || "", requirementId: f.requirementId || "",
     title: happened ? `${f.overall ?? "–"}/5 for ${f.tutorName || "the tutor"}${f.decision ? ` · ${DECISION[f.decision] || f.decision}` : ""}`
       : `Says the demo with ${f.tutorName || "the tutor"} has not happened yet`,
-    detail: [f.comment ? `"${f.comment}"` : "", improve].filter(Boolean).join(" "),
+    detail: [f.enteredBy ? "Added by our team for the parent." : "", f.comment ? `"${f.comment}"` : "", improve].filter(Boolean).join(" "),
     urgent: !happened || low || f.decision === "another",
   };
 }
 
 async function syncFeedback(d, since, out) {
   const rows = (await d.answeredFeedback(since)).filter((f) => f.requirementId !== TEST_REQUIREMENT);
-  const listed = await d.byKeys(rows.map((f) => `feedback:${f._id}`));
-  for (const f of rows) if (!listed.has(`feedback:${f._id}`)) out.added += await d.add(feedbackItem(f));
+  const listed = await d.byKeys(rows.map(feedbackKey));
+  for (const f of rows) if (!listed.has(feedbackKey(f))) out.added += await d.add(feedbackItem(f));
 }
 
 /** One pass. A source that cannot be read does not hold up the others. */
