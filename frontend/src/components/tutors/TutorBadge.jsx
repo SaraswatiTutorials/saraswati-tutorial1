@@ -32,7 +32,6 @@ export function readBadge(form, photo, docs) {
     (form.boards || []).length > 0,
     (form.subjects || []).length > 0,
     !!(place || form.latitude),
-    (form.timings || []).length > 0,
     !!photo,
     !!docs.idProof,
     !!docs.expCert,
@@ -44,7 +43,6 @@ export function readBadge(form, photo, docs) {
     grades: (form.grades || []).map(shortGrade),
     boards: form.boards || [],
     place: place + (place && form.maxTravelDistance ? ` · up to ${form.maxTravelDistance}` : ""),
-    timings: form.timings || [],
     phone: digits(form.phone),
     photo,
     docs,
@@ -144,9 +142,6 @@ function Badge({ b }) {
               </Fact>
               <Fact label="Area" filled={!!b.place} empty="Where you teach">
                 {b.place}
-              </Fact>
-              <Fact label="Free at" filled={b.timings.length > 0} empty="Your free times">
-                {b.timings.length > 2 ? `${b.timings.slice(0, 2).join(", ")} +${b.timings.length - 2} more` : b.timings.join(", ")}
               </Fact>
             </dl>
           </div>

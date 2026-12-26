@@ -24,7 +24,7 @@ const partial = {
 test("asks only what the short form did not", () => {
   const keys = STILL_NEEDED.map((n) => n.key);
   for (const k of ["name", "whatsapp", "phone", "experience", "location", "city"]) assert.ok(!keys.includes(k), k);
-  for (const k of ["email", "gender", "qualification", "grades", "boards", "subjects", "timings", "documents", "agreements"]) assert.ok(keys.includes(k), k);
+  for (const k of ["email", "gender", "qualification", "grades", "boards", "subjects", "documents", "agreements"]) assert.ok(keys.includes(k), k);
 });
 
 test("what the short form gave is shown back", () => {
@@ -55,7 +55,7 @@ test("each missing piece is named, the same way the full form names it", () => {
     [{ occupation: "" }, "Select your occupation"],
     [{ hasVehicle: "maybe" }, "Say whether you have a vehicle"],
     [{ vehicleNumber: "" }, "Enter vehicle number"],
-    [{ timings: [] }, "Select at least one available timing"],
+    [{ photo: "https://res.cloudinary.com/x/a.pdf" }, "Profile photo must be a JPG or PNG image"],
     [{ photo: "" }, "Profile photo is required"],
     [{ idProof: "not a link" }, "ID Proof is required"],
     [{ expCert: "" }, "Education Certificate is required"],

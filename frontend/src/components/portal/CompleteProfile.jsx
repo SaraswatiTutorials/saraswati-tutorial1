@@ -9,7 +9,6 @@ import {
   boardOptions,
   subjectOptions,
   occupationOptions,
-  timingGroups,
 } from "../../data/tutorFormOptions";
 
 // A partial tutor (short sign-up form) completes the full registration here:
@@ -18,8 +17,8 @@ import {
 
 const MAX_FILE = 8 * 1024 * 1024;
 const DOCS = [
-  { key: "photo", label: "Profile photo", accept: "image/*", required: true },
-  { key: "idProof", label: "ID proof (Aadhaar, PAN, passport...)", accept: "application/pdf,.pdf", required: true },
+  { key: "photo", label: "Profile photo", accept: "image/jpeg,image/png", required: true },
+  { key: "idProof", label: "ID proof (Aadhaar or Driving License)", accept: "application/pdf,.pdf", required: true },
   { key: "expCert", label: "Education certificate", accept: "application/pdf,.pdf", required: true },
   { key: "otherDoc", label: "Resume (optional)", accept: "application/pdf,.pdf", required: false },
 ];
@@ -27,7 +26,7 @@ const DOCS = [
 const empty = {
   email: "", gender: "", qualification: "", grades: [], boards: [], subjects: [],
   hasOccupation: "", occupation: "", organization: "",
-  hasVehicle: "", vehicleNumber: "", timings: [],
+  hasVehicle: "", vehicleNumber: "",
   photo: "", idProof: "", expCert: "", otherDoc: "",
   agreement: false, attendanceAgreement: false,
 };
@@ -147,7 +146,6 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
     subjects: form.subjects.length > 0,
     hasOccupation: form.hasOccupation === "no" || (form.hasOccupation === "yes" && !!form.occupation),
     hasVehicle: form.hasVehicle === "no" || (form.hasVehicle === "yes" && !!form.vehicleNumber.trim()),
-    timings: form.timings.length > 0,
     documents: !!(form.photo && form.idProof && form.expCert),
     agreements: form.agreement && form.attendanceAgreement,
   };
@@ -160,6 +158,10 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
     if (!file) return;
     if (key !== "photo" && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
       setError(`${DOCS.find((d) => d.key === key).label}: please upload a PDF file. Images are not accepted.`);
+      return;
+    }
+    if (key === "photo" && !["image/jpeg", "image/png"].includes(file.type)) {
+      setError("Profile photo must be a JPG or PNG image.");
       return;
     }
     if (file.size > MAX_FILE) { setError("Each file should be under 8MB"); return; }
@@ -294,6 +296,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
           </Field>
 
           <Field label="Have you worked or are you working in any school, college, or institute?">
+            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">Your organization name is for internal use only. We do not show or share it.</p>
             <div className="flex flex-wrap gap-2">
               {["yes", "no"].map((v) => (
                 <Chip key={v} active={form.hasOccupation === v} onClick={() => set("hasOccupation", v)}>{v === "yes" ? "Yes" : "No"}</Chip>
@@ -306,7 +309,6 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
                   {occupationOptions.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
                 <input className={inputClass} value={form.organization} onChange={(e) => set("organization", e.target.value)} placeholder="School, college, institute, or company (optional)" aria-label="Organization" />
-                <p className="text-xs text-slate-500 dark:text-slate-400 md:col-span-2">Organization: this is for internal use only. We do not show or share this information.</p>
               </div>
             )}
           </Field>
@@ -324,19 +326,6 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
             </Field>
           </div>
 
-          <Field label="Available timings">
-            <div className="space-y-2">
-              {Object.entries(timingGroups).map(([group, slots]) => (
-                <div key={group}>
-                  <p className="mb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{group}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {slots.map((t) => <Chip key={t} active={form.timings.includes(t)} onClick={() => toggle("timings", t)}>{t}</Chip>)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Field>
-
           <div>
             <span className={labelClass}>Documents</span>
             <div className="grid gap-3 md:grid-cols-2">
@@ -352,7 +341,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
                       {d.label} {d.required && <span className="text-rose-500">*</span>}
                     </span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {uploading[d.key] ? "Uploading..." : form[d.key] ? "Uploaded. Tap to replace." : d.key === "photo" ? "Tap to upload (max 8MB)" : "PDF only (max 8MB)"}
+                      {uploading[d.key] ? "Uploading..." : form[d.key] ? "Uploaded. Tap to replace." : d.key === "photo" ? "JPG or PNG image only (max 8MB)" : "PDF only (max 8MB)"}
                     </span>
                   </span>
                   <input type="file" accept={d.accept} className="sr-only" onChange={(e) => { upload(d.key, e.target.files?.[0]); e.target.value = ""; }} />
@@ -365,7 +354,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
             <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
               <input type="checkbox" className="mt-0.5 h-4 w-4" checked={form.agreement} onChange={(e) => set("agreement", e.target.checked)} />
               <span>
-                I agree to pay a <strong>32% Placement, Facilitation &amp; Coordination/Consulting Fee</strong> for the <em>first two months</em> for each opportunity facilitated by <strong>Saraswati Tutorials</strong>.
+                I agree to pay a <strong>32% Placement, Facilitation &amp; Consulting Fee</strong> for the <em>first two months</em> for each opportunity facilitated by <strong>Saraswati Tutorials</strong>.
               </span>
             </label>
             <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">

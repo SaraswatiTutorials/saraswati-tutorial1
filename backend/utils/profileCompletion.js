@@ -35,7 +35,6 @@ export const STILL_NEEDED = [
   { key: "subjects", label: "Subjects you can teach" },
   { key: "hasOccupation", label: "School, college or institute experience" },
   { key: "hasVehicle", label: "Vehicle" },
-  { key: "timings", label: "Available timings" },
   { key: "documents", label: "Profile photo, ID proof and education certificate" },
   { key: "agreements", label: "Placement fee and attendance agreements" },
 ];
@@ -91,10 +90,11 @@ export function validateCompletion(body = {}) {
   const vehicleNumber = body.hasVehicle === "yes" ? clip(body.vehicleNumber, 20) : "";
   if (body.hasVehicle === "yes" && !vehicleNumber) return { error: "Enter vehicle number" };
 
+  // No longer asked (25 Dec 2026); kept when a page opened before then still sends it
   const timings = pickList(body.timings, TIMING_OPTIONS);
-  if (!timings.length) return { error: "Select at least one available timing" };
 
   if (!isUrl(body.photo)) return { error: "Profile photo is required" };
+  if (isPdfUrl(body.photo)) return { error: "Profile photo must be a JPG or PNG image" };
   if (!isUrl(body.idProof)) return { error: "ID Proof is required" };
   if (!isUrl(body.expCert)) return { error: "Education Certificate is required" };
   if (!isPdfUrl(body.idProof)) return { error: "ID Proof must be a PDF file" };

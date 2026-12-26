@@ -46,7 +46,7 @@ const uploadToCloudinary = async (file, folder) => {
   return result.secure_url;
 };
 
-/** Tutor documents are taken as PDF only (the profile photo stays an image). */
+/** Tutor documents are taken as PDF only, and the profile photo as an image only. */
 const DOCUMENTS = { idProof: "ID proof", expCert: "Education certificate", otherDoc: "Resume" };
 const isPdf = (file) => file.mimetype === "application/pdf" && file.buffer.subarray(0, 1024).includes("%PDF-");
 
@@ -89,6 +89,10 @@ router.post(
         if (files[key]?.[0] && !isPdf(files[key][0])) {
           return res.status(400).json({ message: `${label} must be a PDF file. Images are not accepted.` });
         }
+      }
+
+      if (files.photo?.[0] && !/^image\/(jpe?g|png)$/.test(files.photo[0].mimetype)) {
+        return res.status(400).json({ message: "Profile photo must be a JPG or PNG image." });
       }
 
       // BLOG IMAGE
