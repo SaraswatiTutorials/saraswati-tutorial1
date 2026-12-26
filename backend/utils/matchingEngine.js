@@ -478,6 +478,8 @@ export const RECOMMENDATION_FACTORS = [
     maxWeight: 15,
     calculate: (params, tutor) => {
       if (!params.timing) return 15;
+      // The tutor form no longer asks for timings, so having none is not held against a tutor
+      if (!tutor.timings?.length) return 15;
       return matchTiming(params.timing, tutor.timings || []) ? 15 : 0;
     }
   },
@@ -723,7 +725,7 @@ export function computeMatchReason(params, tutor, scoreInfo) {
     parts.push(`${matched}/${params.subjects.length} subject${matched !== 1 ? "s" : ""}`);
   }
 
-  if (scoreInfo.breakdown.timing > 0 && params.timing) {
+  if (scoreInfo.breakdown.timing > 0 && params.timing && tutor.timings?.length) {
     parts.push("Timing match");
   }
 

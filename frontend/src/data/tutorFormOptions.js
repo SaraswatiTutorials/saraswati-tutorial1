@@ -48,8 +48,3 @@ export const subjectOptions = [
   "Commerce",
   "Social Studies",
 ];
-
-export const timingGroups = {
-  "Morning 5:00 AM – 9:00 AM": ["5:00 AM – 9:00 AM"],
-  "Evening 4 PM – 8 PM": ["4-5 PM", "5-6 PM", "6-7 PM", "7-8 PM"],
-};

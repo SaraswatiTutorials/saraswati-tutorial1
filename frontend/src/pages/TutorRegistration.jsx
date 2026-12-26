@@ -12,7 +12,6 @@ import {
   UploadCloud,
   FileCheck2,
   Camera,
-  Clock3,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -33,7 +32,6 @@ import TutorExistsDialog from "../components/TutorExistsDialog";
 import TutorBadge from "../components/tutors/TutorBadge";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
-import WhatsAppIcon from "../components/WhatsAppIcon";
 import "@fontsource-variable/fraunces/standard.css";
 import "@fontsource-variable/fraunces/standard-italic.css";
 import {
@@ -43,21 +41,21 @@ import {
   gradeOptions,
   boardOptions,
   subjectOptions,
-  timingGroups,
 } from "../data/tutorFormOptions";
 
 const MAX_FILE = 8 * 1024 * 1024;
-// Taken as PDF only; the profile photo stays an image
+// Taken as PDF only; the profile photo is taken as an image only
 const PDF_ONLY = { idProof: "ID proof", expCert: "Education certificate", otherDoc: "Resume" };
 const isPdfFile = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+const PHOTO_TYPES = ["image/jpeg", "image/png"]; // what the server accepts
+const PHOTO_ERROR = "Profile photo must be a JPG or PNG image.";
 const DRAFT_KEY = "tutorRegistrationDraft";
 
 // Same look as the partial tutor form: Plus Jakarta Sans for text, Fraunces for headings
 const BODY_FONT = { fontFamily: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif" };
 const DISPLAY_FONT = { fontFamily: "'Fraunces Variable', Georgia, serif" };
-const COMMUNITY_URL = "https://saraswatitutorial.com/join-community";
 
-// Shared classes for the choice buttons (classes, boards, subjects, timings, yes/no)
+// Shared classes for the choice buttons (classes, boards, subjects, yes/no)
 const chipClass = (active) =>
   `rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 dark:focus-visible:ring-blue-500/30 ${
     active
@@ -87,7 +85,6 @@ const initialFormData = {
   expCert: null,
   otherDoc: null,
   photo: null,
-  timings: [],
   agreement: false,
   gender: "",
   whatsapp: "",
@@ -122,7 +119,7 @@ const steps = [
   {
     number: 3,
     title: "Area & documents",
-    subtitle: "Timings & verification",
+    subtitle: "Address & verification",
     icon: ShieldCheck,
   },
 ];
@@ -167,8 +164,8 @@ export default function TutorRegistration() {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
       const fd = saved?.formData || {};
       return {
-        photo:    fd.photoUrl    || "",
-        // A draft from before may hold an image: that document is asked for again
+        // A draft from before may hold the wrong kind of file: that one is asked for again
+        photo:    pdfUrl(fd.photoUrl) ? "" : fd.photoUrl || "",
         idProof:  pdfUrl(fd.idProofUrl),
         expCert:  pdfUrl(fd.expCertUrl),
         otherDoc: pdfUrl(fd.otherDocUrl),
@@ -430,9 +427,8 @@ export default function TutorRegistration() {
       }
       // Either a file just selected or one already uploaded (a restored draft)
       if (!formData.photo && !uploadedUrls.photo) found.photo = "Upload your profile photo";
-      if (!formData.idProof && !uploadedUrls.idProof) found.idProof = "Upload your ID proof (PDF)";
+      if (!formData.idProof && !uploadedUrls.idProof) found.idProof = "Upload your Aadhaar or Driving License (PDF)";
       if (!formData.expCert && !uploadedUrls.expCert) found.expCert = "Upload your education certificate (PDF)";
-      if (!formData.timings.length) found.timings = "Select at least one available timing";
       if (!formData.agreement) found.agreement = "Agree to the placement fee terms";
       if (!formData.attendanceAgreement) found.attendanceAgreement = "Agree to the attendance guidelines";
     }
@@ -552,6 +548,10 @@ export default function TutorRegistration() {
 
     if (PDF_ONLY[fieldName] && !isPdfFile(file)) {
       setErrors((prev) => ({ ...prev, [fieldName]: `${PDF_ONLY[fieldName]} must be a PDF file. Images are not accepted.` }));
+      return;
+    }
+    if (fieldName === "photo" && !PHOTO_TYPES.includes(file.type)) {
+      setErrors((prev) => ({ ...prev, photo: PHOTO_ERROR }));
       return;
     }
     if (file.size > MAX_FILE) {
@@ -1033,9 +1033,12 @@ export default function TutorRegistration() {
                   </div>
 
                   <div className={PANEL_SOFT}>
-                    <p className="mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                       Have you worked or are you working in any school, college,
                       or institute?
+                    </p>
+                    <p className="mb-3 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      Your organization name is for internal use only. We do not show or share it.
                     </p>
 
                     <SegmentedButtons
@@ -1082,7 +1085,6 @@ export default function TutorRegistration() {
                           value={formData.organization || ""}
                           onChange={handleChange}
                           placeholder="School, college, institute, or company"
-                          hint="This is for internal use only. We do not show or share this information."
                         />
                       </div>
                     )}
@@ -1106,8 +1108,8 @@ export default function TutorRegistration() {
               <section className="animate-fadeIn">
                 <StepHeader
                   eyebrow="Step 3 of 3"
-                  title="Where, when and documents"
-                  description="Add your address, select timings, and upload documents."
+                  title="Address and documents"
+                  description="Add your address and upload your documents."
                 />
 
                 <div className="space-y-6">
@@ -1195,15 +1197,15 @@ export default function TutorRegistration() {
                   {/* Document Upload Section */}
                   <div className={`${PANEL} space-y-5`}>
                     <h3 className={PANEL_TITLE}>Documents</h3>
-                    <div className="grid gap-5 md:grid-cols-2">
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <FileUploadCard
                         icon={Camera}
                         title="Profile Photo"
-                        subtitle="Visible to parents"
+                        subtitle="JPG or PNG image. Visible to parents"
                         required
                         inputId="photo"
                         file={formData.photo}
-                        accept="image/*"
+                        accept="image/jpeg,image/png"
                         preview={previewPhoto}
                         uploadedUrl={uploadedUrls.photo}
                         uploading={uploadingFile.photo}
@@ -1214,7 +1216,7 @@ export default function TutorRegistration() {
                       <FileUploadCard
                         icon={FileCheck2}
                         title="ID Proof"
-                        subtitle="Aadhaar, PAN, Passport, or other valid ID. PDF only"
+                        subtitle="Aadhaar or Driving License. PDF only"
                         required
                         inputId="idProof"
                         file={formData.idProof}
@@ -1228,7 +1230,7 @@ export default function TutorRegistration() {
                       <FileUploadCard
                         icon={GraduationCap}
                         title="Education Certificate"
-                        subtitle="Degree, marksheet, or qualification proof. PDF only"
+                        subtitle="Degree or marksheet. PDF only"
                         required
                         inputId="expCert"
                         file={formData.expCert}
@@ -1242,7 +1244,7 @@ export default function TutorRegistration() {
                       <FileUploadCard
                         icon={UploadCloud}
                         title="Resume"
-                        subtitle="Your CV (optional). PDF only"
+                        subtitle="Your CV. PDF only"
                         inputId="otherDoc"
                         file={formData.otherDoc}
                         accept="application/pdf,.pdf"
@@ -1252,55 +1254,6 @@ export default function TutorRegistration() {
                         onChange={(file) => handleFileSelect("otherDoc", file)}
                       />
                     </div>
-                  </div>
-
-                  {/* Available Timings Section */}
-                  <div className={PANEL}>
-                    <div className="mb-5 flex items-center justify-between">
-                      <div>
-                        <h3 className={PANEL_TITLE}>When you are free</h3>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                          Choose slots where you are generally available for teaching.
-                        </p>
-                      </div>
-                      <Clock3 className="h-6 w-6 text-slate-500" />
-                    </div>
-
-                    <div className="space-y-5">
-                      {Object.entries(timingGroups).map(([group, timings]) => (
-                        <div key={group}>
-                          <p className="mb-2.5 text-sm font-bold text-slate-800 dark:text-slate-100">
-                            {group}
-                          </p>
-
-                          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                            {timings.map((time) => {
-                              const active = formData.timings.includes(time);
-
-                              return (
-                                <button
-                                  type="button"
-                                  key={time}
-                                  onClick={() => handleMulti("timings", time)}
-                                  className={chipClass(active)}
-                                >
-                                  {active ? "\u2713 " : ""}
-                                  {time}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <FieldError message={errorOf("timings")} />
-
-                    {formData.timings.length > 0 && (
-                      <p className="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                        Selected: {formData.timings.join(", ")}
-                      </p>
-                    )}
                   </div>
 
                   {/* Fee Agreement */}
@@ -1329,7 +1282,7 @@ export default function TutorRegistration() {
                       <div className="text-sm leading-7 text-slate-700 dark:text-slate-200">
                         I agree to pay a{" "}
                         <span className="font-bold text-slate-900 dark:text-white">
-                          32% Placement, Facilitation & Coordination/Consulting Fee
+                          32% Placement, Facilitation & Consulting Fee
                         </span>{" "}
                         for the{" "}
                         <span className="font-bold italic">
@@ -1417,27 +1370,6 @@ export default function TutorRegistration() {
             </div>
           </div>
 
-          {/* WhatsApp community, as on the partial tutor form */}
-          <div className="flex flex-col gap-4 rounded-3xl bg-emerald-50/80 p-5 ring-1 ring-emerald-100 dark:bg-emerald-500/[0.07] dark:ring-emerald-500/20 sm:flex-row sm:items-center sm:p-6">
-            <div className="flex flex-1 items-start gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#25D366] text-white shadow-md shadow-emerald-500/30">
-                <WhatsAppIcon className="h-6 w-6" />
-              </span>
-              <span className="text-left">
-                <span className="block text-[15px] font-bold text-slate-900 dark:text-white">Send me tuition leads on WhatsApp</span>
-                <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-400">Join our tutor community. We don't spam, promise!</span>
-              </span>
-            </div>
-            <a
-              href={COMMUNITY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 text-sm font-bold text-white shadow-md shadow-emerald-500/25 transition hover:bg-[#1ebe5b]"
-            >
-              <WhatsAppIcon className="h-[18px] w-[18px]" />
-              Join on WhatsApp
-            </a>
-          </div>
           </div>
         </div>
       </main>
@@ -1585,7 +1517,7 @@ function FileUploadCard({
 
   return (
     <div
-      className={`rounded-2xl border p-4 sm:p-5 transition ${
+      className={`rounded-xl border p-3 transition ${
         uploading
           ? "border-blue-200 dark:border-blue-800/80 bg-blue-50 dark:bg-blue-950/20"
           : done
@@ -1603,74 +1535,53 @@ function FileUploadCard({
         onChange={(e) => onChange(e.target.files?.[0] || null)}
       />
 
-      <label htmlFor={inputId} className="block cursor-pointer">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-4">
-            <div
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                uploading
-                  ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                  : done
-                  ? "bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300"
-                  : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-100 dark:border-slate-700"
-              }`}
-            >
-              {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Icon className="h-6 w-6" />}
-            </div>
-
-            <div>
-              <p className="font-bold text-slate-900 dark:text-slate-100">
-                {title} {required && <span className="text-red-500">*</span>}
-              </p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 dark:text-slate-400">{subtitle}</p>
-            </div>
-          </div>
-
-          {uploading ? (
-            <Loader2 className="h-6 w-6 text-blue-500 animate-spin" />
-          ) : done ? (
-            <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <UploadCloud className="h-6 w-6 text-slate-400 dark:text-slate-500" />
-          )}
-        </div>
-
-        {preview && (
-          <img
-            src={preview}
-            alt="Preview"
-            className="mt-4 h-28 w-28 rounded-2xl object-cover ring-1 ring-slate-200 dark:ring-slate-800"
-          />
+      <label htmlFor={inputId} className="flex cursor-pointer items-center gap-3">
+        {preview ? (
+          <img src={preview} alt="Your profile photo" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-800" />
+        ) : (
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+              uploading
+                ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+                : done
+                ? "bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300"
+                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-100 dark:border-slate-700"
+            }`}
+          >
+            <Icon className="h-5 w-5" />
+          </span>
         )}
 
-        <div className="mt-4 rounded-xl bg-white/80 dark:bg-slate-800/80 px-4 py-2.5 text-sm font-semibold">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
+            {title} {required ? <span className="text-red-500">*</span> : <span className="font-medium text-slate-500 dark:text-slate-400">(optional)</span>}
+          </span>
+          <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{subtitle}</span>
           {uploading ? (
-            <span className="text-blue-600 dark:text-blue-400">Uploading securely…</span>
-          ) : hasUrl && !hasFile ? (
-            // Draft restored — show URL badge + open link
-            <span className="flex items-center justify-between gap-2">
-              <span className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4" /> Previously uploaded — click to replace
-              </span>
-              {/* Cloudinary does not open a PDF from its plain link; the admin opens it with a signed one */}
-              {!/\.pdf$/i.test(uploadedUrl) && <a
-                href={uploadedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="text-xs text-blue-600 dark:text-blue-400 underline font-bold"
-              >
-                Open ↗
-              </a>}
-            </span>
+            <span className="mt-0.5 block text-xs font-semibold text-blue-600 dark:text-blue-400">Uploading securely…</span>
           ) : hasFile ? (
-            <span className="break-all text-emerald-700 dark:text-emerald-300">✓ {file.name}</span>
-          ) : required ? (
-            <span className="text-slate-600 dark:text-slate-300">Required — click to upload</span>
-          ) : (
-            <span className="text-slate-500 dark:text-slate-400">Optional — click to upload</span>
-          )}
-        </div>
+            <span className="mt-0.5 block truncate text-xs font-semibold text-emerald-700 dark:text-emerald-300">✓ {file.name}</span>
+          ) : hasUrl ? (
+            // Draft restored: the file uploaded earlier still counts
+            <span className="mt-0.5 block text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              Uploaded. Click to replace{" "}
+              {/* Cloudinary does not open a PDF from its plain link; the admin opens it with a signed one */}
+              {!/\.pdf$/i.test(uploadedUrl) && (
+                <a href={uploadedUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-blue-600 underline dark:text-blue-400">
+                  Open ↗
+                </a>
+              )}
+            </span>
+          ) : null}
+        </span>
+
+        {uploading ? (
+          <Loader2 className="h-5 w-5 shrink-0 animate-spin text-blue-500" />
+        ) : done ? (
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        ) : (
+          <UploadCloud className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500" />
+        )}
       </label>
       <FieldError message={error} />
     </div>

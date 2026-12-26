@@ -35,6 +35,9 @@ test("PDF documents and an image profile photo are stored; image documents are r
       assert.equal(res.body.message, `${label} must be a PDF file. Images are not accepted.`);
     }
   }
+  const pdfPhoto = await send(["photo", PDF, "application/pdf"]);
+  assert.equal(pdfPhoto.status, 400);
+  assert.equal(pdfPhoto.body.message, "Profile photo must be a JPG or PNG image.");
   const big = await send(["idProof", Buffer.alloc(9 * 1024 * 1024), "application/pdf"]);
   assert.match(big.body.message, /under 8MB/);
   assert.deepEqual(stored, [], "nothing refused was stored");
