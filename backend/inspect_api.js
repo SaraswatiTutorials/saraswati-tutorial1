@@ -39,14 +39,11 @@ async function run() {
 
     const statsData = await statsRes.json();
     console.log("API response summary:");
-    console.log(JSON.stringify(statsData.summary, null, 2));
+    console.log(JSON.stringify(statsData.now, null, 2));
     
     console.log("Location stats returned by API:");
-    console.log(JSON.stringify(statsData.locationStats, null, 2));
+    console.log(JSON.stringify(statsData.cities, null, 2));
 
-    console.log("Unique cities in recentActivity:");
-    const citiesInActivity = new Set(statsData.recentActivity.map(a => a.city));
-    console.log(Array.from(citiesInActivity));
 
   } catch (error) {
     console.error("Error:", error);

@@ -2,12 +2,18 @@ import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { initAnalytics, trackPageChange, updatePageView, trackEvent } from "../utils/analytics";
 import { metaPageView } from "../utils/metaPixel";
+import { startPageInteraction } from "../utils/pageInteraction";
 
 export default function AnalyticsTracker() {
   const location = useLocation();
   const currentPathRef = useRef(location.pathname);
   const maxScrollDepthRef = useRef(0);
+  // Only the time the page is on screen counts, not a tab left open behind others
   const startTimeRef = useRef(Date.now());
+  const shownForRef = useRef(0);
+  const firstPageRef = useRef(true);
+  const secondsShown = () =>
+    Math.round((shownForRef.current + (startTimeRef.current ? Date.now() - startTimeRef.current : 0)) / 1000);
 
   useEffect(() => {
     // 1. Initialize analytics IDs and geo lookup
@@ -159,7 +165,7 @@ export default function AnalyticsTracker() {
 
     // 5. Visibility and beforeunload listener to update time spent on final page
     const handleUnloadOrVisibility = () => {
-      const timeSpent = Math.round((Date.now() - startTimeRef.current) / 1000);
+      const timeSpent = secondsShown();
       if (timeSpent > 0 || maxScrollDepthRef.current > 0) {
         updatePageView(currentPathRef.current, timeSpent, maxScrollDepthRef.current);
       }
@@ -170,6 +176,10 @@ export default function AnalyticsTracker() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         handleUnloadOrVisibility();
+        if (startTimeRef.current) shownForRef.current += Date.now() - startTimeRef.current;
+        startTimeRef.current = 0;
+      } else if (!startTimeRef.current) {
+        startTimeRef.current = Date.now();
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -184,20 +194,21 @@ export default function AnalyticsTracker() {
 
   // Track location/pathname changes
   useEffect(() => {
-    // Report stats for the previous page
-    if (currentPathRef.current) {
-      const timeSpent = Math.round((Date.now() - startTimeRef.current) / 1000);
-      updatePageView(currentPathRef.current, timeSpent, maxScrollDepthRef.current);
-    }
+    // Report stats for the previous page. The first page has none before it: reporting there
+    // saved an extra, empty page view.
+    if (!firstPageRef.current) updatePageView(currentPathRef.current, secondsShown(), maxScrollDepthRef.current);
+    firstPageRef.current = false;
 
     // Reset stats for the new page
     currentPathRef.current = location.pathname;
-    startTimeRef.current = Date.now();
+    startTimeRef.current = document.visibilityState === "hidden" ? 0 : Date.now();
+    shownForRef.current = 0;
     maxScrollDepthRef.current = 0;
 
     // Log new page view
     trackPageChange(location.pathname);
     metaPageView(location.pathname);
+    startPageInteraction(location.pathname);
 
     // Funnel entries
     if (location.pathname === "/") {
