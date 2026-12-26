@@ -74,6 +74,8 @@ html { scroll-padding-top: 98px; }
 .sh-actions .sh-cta svg { display: none; }
 .sh-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 16px; border: 1px solid var(--sh-chip-line); border-radius: 999px; font-size: 14px; font-weight: 750; color: var(--sh-ink); white-space: nowrap; transition: border-color 0.2s ease, color 0.2s ease; }
 .sh-ghost svg { width: 17px; height: 17px; color: var(--sh-on); }
+/* Become a Tutor in the bar: on phones it is in the menu */
+.sh-actions .sh-tutor { display: none; }
 .sh-ghost:hover { border-color: var(--sh-on); color: var(--sh-on); }
 
 /* The menu on phones and tablets: a sheet under the bar, over the page */
@@ -121,6 +123,9 @@ html { scroll-padding-top: 98px; }
   .sh-name b { font-size: 19px; } .sh-name small { font-size: 10.5px; letter-spacing: 0.17em; }
 }
 
+/* Larger tablets: Become a Tutor joins the bar */
+@media (min-width: 960px) { .sh-actions .sh-tutor { display: inline-flex; height: 46px; } }
+
 /* Wide screens: the whole menu in the bar */
 @media (min-width: 1280px) {
   .sh-bar { height: 86px; }
@@ -128,7 +133,7 @@ html { scroll-padding-top: 98px; }
   .sh-menu-button, .sh-panel { display: none; }
 }
 /* Laptops: the links and the name a little closer together */
-@media (min-width: 1280px) and (max-width: 1559px) {
+@media (min-width: 1280px) and (max-width: 1759px) {
   .sh-wrap { gap: 8px; padding: 0 18px; }
   .sh-nav { gap: 0; }
   .sh-link { padding: 0 6px; font-size: 13.5px; }
@@ -136,14 +141,26 @@ html { scroll-padding-top: 98px; }
   .sh-name b { font-size: 16px; } .sh-name small { font-size: 9.5px; letter-spacing: 0.14em; }
   .sh-actions { gap: 6px; }
 }
-/* Small laptops: the short city name and the short button too */
-@media (min-width: 1280px) and (max-width: 1439px) {
-  .sh-city-long { display: none; } .sh-city-tiny { display: inline; }
-  .sh-chip { padding: 0 10px; }
+/* Laptops: the short buttons too, so both fit next to the menu */
+@media (min-width: 1280px) and (max-width: 1759px) {
   .sh-cta-long { display: none; } .sh-cta-short { display: inline; }
   .sh-actions .sh-cta svg { display: none; }
   .sh-cta { padding: 0 15px; }
 }
-/* Big screens: more room around the links */
-@media (min-width: 1760px) { .sh-nav { gap: 4px; } .sh-link { padding: 0 11px; font-size: 14.5px; } }
+/* Small laptops: the short city name, and everything a little closer */
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .sh-city-long { display: none; } .sh-city-tiny { display: inline; }
+  .sh-chip { padding: 0 9px; }
+  .sh-link { padding: 0 5px; }
+  .sh-actions .sh-tutor { padding: 0 12px; }
+  .sh-actions .sh-tutor svg { display: none; }
+}
+/* The smallest: the logo is the way home, so Home leaves the bar */
+@media (min-width: 1280px) and (max-width: 1399px) {
+  .sh-nav > .sh-link:first-child { display: none; }
+  .sh-link { font-size: 13px; }
+  .sh-logo { width: 48px; height: 48px; } .sh-logo-img { width: 44px; height: 44px; }
+}
+/* Big screens: a wider bar */
+@media (min-width: 1760px) { .sh-wrap { max-width: 1840px; } }
 @media (prefers-reduced-motion: reduce) { .sh *, .sh *::before, .sh *::after { transition: none !important; } }
