@@ -1209,29 +1209,36 @@ export default function ParentEnquiryForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recheckForm, form, feeQuote, step]);
 
-  const nextStep = () => {
-    if (!validateStep()) {
-      setMessage("");
-      setRecheckForm(true);
-      showFirstError();
-      return;
+  // Continue, Previous and the step buttons at the top. Going back is always allowed. Going
+  // forward needs every step in between filled in: otherwise the first one with something
+  // missing opens, with the missing fields marked.
+  const goToStep = (target) => {
+    if (submitting || target === step || target < 1 || target > totalSteps) return;
+    setMessage("");
+    for (let n = step; n < target; n += 1) {
+      if (!validateStep(n)) {
+        setRecheckForm(true);
+        if (n !== step) {
+          saveDraft(n, form);
+          setStep(n);
+        }
+        showFirstError(n === step ? undefined : 500); // another step slides in first
+        return;
+      }
+      metaEnquiryStep(n);
     }
 
-    setMessage("");
     setRecheckForm(false);
-    metaEnquiryStep(step);
-    const nextStepVal = step + 1;
-    saveDraft(nextStepVal, form);
-    setStep(nextStepVal);
+    if (target > step) saveDraft(target, form);
+    else {
+      setErrors({});
+      setErrorList([]);
+    }
+    setStep(target);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  const prevStep = () => {
-    setMessage("");
-    setRecheckForm(false);
-    setStep((prev) => prev - 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const nextStep = () => goToStep(step + 1);
+  const prevStep = () => goToStep(step - 1);
 
   const buildPayload = () => {
     const formattedStart = form.startTime ? formatTime12Hr(form.startTime) : "";
@@ -1475,22 +1482,29 @@ export default function ParentEnquiryForm() {
                 const done = step > item.number;
                 return (
                   <li key={item.number} className={`flex min-w-0 items-center gap-2 sm:gap-3 ${i < FORM_STEPS.length - 1 ? "flex-1" : ""}`}>
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
-                        done
-                          ? "bg-emerald-600 text-white"
-                          : active
-                          ? "bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-500/25"
-                          : "bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400"
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => goToStep(item.number)}
                       aria-current={active ? "step" : undefined}
+                      aria-label={`Step ${item.number}: ${item.title}`}
+                      className={`group flex min-w-0 shrink-0 items-center gap-2 rounded-xl text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 dark:focus-visible:ring-blue-500/40 sm:shrink sm:gap-3 ${active ? "" : "cursor-pointer"}`}
                     >
-                      {done ? <Check className="h-5 w-5" strokeWidth={3} /> : item.number}
-                    </span>
-                    <span className="hidden min-w-0 sm:block">
-                      <span className={`block truncate text-sm font-bold ${active ? "text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{item.title}</span>
-                      <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.subtitle}</span>
-                    </span>
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+                          done
+                            ? "bg-emerald-600 text-white"
+                            : active
+                            ? "bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-500/25"
+                            : "bg-slate-100 text-slate-500 group-hover:bg-blue-100 group-hover:text-blue-700 dark:bg-white/5 dark:text-slate-400 dark:group-hover:bg-blue-500/20 dark:group-hover:text-blue-300"
+                        }`}
+                      >
+                        {done ? <Check className="h-5 w-5" strokeWidth={3} /> : item.number}
+                      </span>
+                      <span className="hidden min-w-0 sm:block">
+                        <span className={`block truncate text-sm font-bold ${active ? "text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{item.title}</span>
+                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.subtitle}</span>
+                      </span>
+                    </button>
                     {i < FORM_STEPS.length - 1 && (
                       <span className={`h-0.5 min-w-4 flex-1 rounded-full ${done ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/10"}`} aria-hidden="true" />
                     )}

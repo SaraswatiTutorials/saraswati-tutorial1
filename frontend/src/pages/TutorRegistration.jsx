@@ -697,25 +697,27 @@ export default function TutorRegistration() {
     return false;
   };
 
-  const goNext = async () => {
-    if (checkingExists) return;
-    if (!checkStep(step)) return;
-    if (step === 1 && (await alreadyRegistered())) return;
+  // Next, Previous and the step buttons at the top. Going back is always allowed. Going
+  // forward needs every step in between filled in: otherwise the first one with something
+  // missing opens, with the missing fields marked.
+  const goToStep = async (target) => {
+    if (checkingExists || loading || target === step || target < 1 || target > 3) return;
+    if (target > step) {
+      const between = [1, 2, 3].filter((n) => n >= step && n < target);
+      if (!checkStep(step)) return;
+      if (step === 1 && (await alreadyRegistered())) return;
+      if (!between.every(checkStep)) return;
+    }
 
-    setTried(false);
-    const nextStepVal = Math.min(step + 1, 3);
-    // Sync to backend on every validated step advance (include latest URLs)
-    saveDraftToServer(nextStepVal, formData, sameAsMobile, uploadedUrls);
-    setStep(nextStepVal);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const goBack = () => {
     setTried(false);
     setSubmitError("");
-    setStep((prev) => Math.max(prev - 1, 1));
+    // Sync to backend on every validated step advance (include latest URLs)
+    if (target > step) saveDraftToServer(target, formData, sameAsMobile, uploadedUrls);
+    setStep(target);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const goNext = () => goToStep(step + 1);
+  const goBack = () => goToStep(step - 1);
 
   return (
     <>
@@ -778,22 +780,29 @@ export default function TutorRegistration() {
                   const done = step > item.number;
                   return (
                     <li key={item.number} className={`flex min-w-0 items-center gap-2 sm:gap-3 ${i < steps.length - 1 ? "flex-1" : ""}`}>
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
-                          done
-                            ? "bg-emerald-600 text-white"
-                            : active
-                            ? "bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-500/25"
-                            : "bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400"
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => goToStep(item.number)}
                         aria-current={active ? "step" : undefined}
+                        aria-label={`Step ${item.number}: ${item.title}`}
+                        className={`group flex min-w-0 shrink-0 items-center gap-2 rounded-xl text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 dark:focus-visible:ring-blue-500/40 sm:shrink sm:gap-3 ${active ? "" : "cursor-pointer"}`}
                       >
-                        {done ? <CheckCircle2 className="h-5 w-5" /> : item.number}
-                      </span>
-                      <span className="hidden min-w-0 sm:block">
-                        <span className={`block truncate text-sm font-bold ${active ? "text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{item.title}</span>
-                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.subtitle}</span>
-                      </span>
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${
+                            done
+                              ? "bg-emerald-600 text-white"
+                              : active
+                              ? "bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-500/25"
+                              : "bg-slate-100 text-slate-500 group-hover:bg-blue-100 group-hover:text-blue-700 dark:bg-white/5 dark:text-slate-400 dark:group-hover:bg-blue-500/20 dark:group-hover:text-blue-300"
+                          }`}
+                        >
+                          {done ? <CheckCircle2 className="h-5 w-5" /> : item.number}
+                        </span>
+                        <span className="hidden min-w-0 sm:block">
+                          <span className={`block truncate text-sm font-bold ${active ? "text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{item.title}</span>
+                          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{item.subtitle}</span>
+                        </span>
+                      </button>
                       {i < steps.length - 1 && (
                         <span className={`h-0.5 min-w-4 flex-1 rounded-full ${done ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/10"}`} aria-hidden="true" />
                       )}

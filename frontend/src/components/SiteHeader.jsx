@@ -23,8 +23,11 @@ import "../styles/header.css";
 // coloured band that runs up 118px behind the navbar.
 // city: "Bangalore" | "Mumbai"
 // sticky: false where the page has popups inside its own layers (they would sit under the navbar)
-// audience: "parent" (default) shows Book a free demo; "tutor" leaves it out
+// audience: "parent" (default) shows Book a free demo next to Become a Tutor; "tutor" leaves it out
 // activeSection: on the home page, the section being read
+
+// Become a Tutor opens the short sign-up form; the full form comes after our team's call
+const TUTOR_FORM = "/partial-verification";
 
 const handleLocationRedirect = (city) => {
   localStorage.setItem("userLocation", city);
@@ -169,12 +172,17 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
           <div className="sh-actions">
             <span className="sh-roomy"><LocationSelector activeCity={city} /></span>
             <span className="sh-roomy"><ThemeToggle buttonClassName="sh-icon" /></span>
+            {showBookDemo && (
+              <Link to={TUTOR_FORM} className="sh-ghost sh-tutor" onClick={() => trackEvent("become_tutor")}>
+                <GraduationCap aria-hidden="true" /><span className="sh-cta-long">Become a Tutor</span><span className="sh-cta-short">Be a Tutor</span>
+              </Link>
+            )}
             {showBookDemo ? (
               <Link to="/parent-enquiry" className="sh-cta" onClick={() => trackEvent("book_demo")}>
                 <span className="sh-cta-long">Book a free demo</span><span className="sh-cta-short">Book demo</span> <ArrowRight aria-hidden="true" />
               </Link>
             ) : (
-              <Link to="/tutor-verification" className="sh-cta" onClick={() => trackEvent("become_tutor")}>
+              <Link to={TUTOR_FORM} className="sh-cta" onClick={() => trackEvent("become_tutor")}>
                 <span className="sh-cta-long">Become a Tutor</span><span className="sh-cta-short">Apply now</span> <ArrowRight aria-hidden="true" />
               </Link>
             )}
@@ -214,7 +222,7 @@ export default function SiteHeader({ city = "Bangalore", sticky = true, audience
 
             <div className="sh-panel-actions">
               {showBookDemo && <Link to="/parent-enquiry" onClick={bookDemo} className="sh-cta">Book a free demo <ArrowRight aria-hidden="true" /></Link>}
-              <Link to="/tutor-verification" onClick={() => { close(); trackEvent("become_tutor"); }} className="sh-ghost"><GraduationCap aria-hidden="true" />Become a Tutor</Link>
+              <Link to={TUTOR_FORM} onClick={() => { close(); trackEvent("become_tutor"); }} className="sh-ghost"><GraduationCap aria-hidden="true" />Become a Tutor</Link>
             </div>
             <div className="sh-panel-contact">
               {contact.phones.map((item) => <a key={item.tel} href={`tel:${item.tel}`} onClick={() => trackEvent("call_click")}><Phone aria-hidden="true" />{item.label}</a>)}

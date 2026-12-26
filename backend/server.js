@@ -20,6 +20,7 @@ import blogRoutes from "./routes/blogRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import blogAuthRoutes from "./routes/blogAuthRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import pageInteractionRoutes from "./routes/pageInteractionRoutes.js";
 import attendanceRoutes from "./routes/attendanceRoutes.js";
 import broadcastDashboardRoutes from "./routes/broadcastDashboardRoutes.js";
 import broadcastOdooRoutes from "./routes/broadcastOdooRoutes.js";
@@ -124,6 +125,7 @@ app.use("/api/blogs",            blogRoutes);
 app.use("/api/upload",           uploadRoutes);
 app.use("/api/blog-auth",        blogAuthRoutes);
 app.use("/api/analytics",        analyticsRoutes);
+app.use("/api/page-interactions", pageInteractionRoutes); // panel 1 Insights: sections seen and clicks on each page
 app.use("/api/attendance",       attendanceRoutes);
 app.use("/api/tnc",              tncRoutes);
 app.use("/api/pricing",          pricingRoutes);

@@ -241,6 +241,7 @@ export async function trackPageChange(path) {
 
 // Update time_spent and scroll depth of latest page view
 export async function updatePageView(path, timeSpent, scrollDepth) {
+  if (!timeSpent && !scrollDepth) return;
   const visitorId = localStorage.getItem("visitor_id");
   const sessionId = sessionStorage.getItem("session_id");
   if (!visitorId || !sessionId) return;
@@ -266,8 +267,18 @@ export async function updatePageView(path, timeSpent, scrollDepth) {
   }
 }
 
+// These links report the click themselves and AnalyticsTracker reports every such link too:
+// within a second it is the same click, and it was counted twice here and in Google Analytics
+const REPORTED_TWICE = new Set(["whatsapp_click", "call_click", "become_tutor"]);
+const lastReported = {};
+
 // Track custom user interactions
 export async function trackEvent(action, planClicked = "", enquirySubmitted = false) {
+  if (REPORTED_TWICE.has(action)) {
+    const now = Date.now();
+    if (now - (lastReported[action] || 0) < 1000) return;
+    lastReported[action] = now;
+  }
   const visitorId = localStorage.getItem("visitor_id");
   const sessionId = sessionStorage.getItem("session_id");
   if (!visitorId || !sessionId) return;
