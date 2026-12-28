@@ -1,4 +1,4 @@
-// The Maths, Physics, Chemistry, Biology, English, Science, Social Science and Hindi pages: a dark, glowing page with a 3D scene that moves with
+// The Maths, Physics, Chemistry, Biology, English, Science, Social Science, Hindi and Kannada pages: a dark, glowing page with a 3D scene that moves with
 // the mouse, a small lab to play with, the syllabus as a journey that lights up as you scroll, and
 // cards that tilt under the mouse. Every word about the tuition comes from seo/content.js; SubjectPage
 // hands the page over with its search data.
@@ -17,11 +17,13 @@ import { BookCanvas, MarkingLab, MarksLab, TenseLab } from "./englishLab";
 import { BalanceLab, ChaiLab, CircuitLab, CloudCanvas } from "./scienceLab";
 import { GlobeCanvas, MapLab, SeatsLab, ShirtLab, TimeLab } from "./socialLab";
 import { KiteCanvas, MatraLab, SandhiLab, SentenceLab, TraceLab } from "./hindiLab";
-import { EnglishCards, HindiShelf, IdiomCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
+import { KagunitaLab, KannadaSandhi, KannadaTrace, OttaksharaLab, PalaceCanvas, StreetLab, VerbLab } from "./kannadaLab";
+import { EnglishCards, HindiShelf, IdiomCards, KannadaShelf, ProverbCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
 import { SUBJECT_PHOTOS } from "./photos";
 import "../../styles/stem.css";
 import "../../styles/english-science.css";
 import "../../styles/social-hindi.css";
+import "../../styles/kannada.css";
 
 // Formulas floating round the 3D scene: true statements only.
 // more: labs and lists inside the page. "after" is the section they follow, counted from 0;
@@ -98,6 +100,21 @@ export const STEM_LOOKS = {
       { after: "end", id: "cards", Block: IdiomCards, list: true, tag: "मुहावरे", title: "Six Hindi idioms, and what they really mean", text: "The words say one thing and mean another. Guess the meaning, then turn the card over." },
     ],
     chips: ["अ आ इ ई", "नमस्ते!", "कि ≠ की", "एक, दो, तीन", "स्वर + व्यंजन", "क से कबूतर"],
+  },
+  "/kannada-tuition-bangalore": {
+    id: "kannada", Scene: PalaceCanvas, Lab: KagunitaLab,
+    lab: { tag: "Try it", title: "The kagunita machine", text: "Pick a letter, then a vowel, and see what changes, in gold. The same few marks work on every letter, so there is far less to learn than it looks." },
+    more: [
+      { after: 0, id: "trace", Block: KannadaTrace, tag: "Use your finger", title: "Letters as round as laddoos", text: "Kannada letters are made of curves. The story goes that people wrote on palm leaves, and straight lines would tear them." },
+      { after: 0, id: "ottakshara", Block: OttaksharaLab, tag: "Letter puzzle", title: "Find the letter that hides below", text: "When two consonants meet, the second one goes downstairs. That is ottakshara, and your whole family is written with it." },
+      { after: 1, id: "street", Block: StreetLab, tag: "New to Bangalore?", title: "Take an auto to your first conversations", text: "Four stops, twelve sentences. Learn them this week and use them on the way to school." },
+      { after: 2, id: "verb", Block: VerbLab, tag: "The big secret", title: "The verb already knows who did it", text: "In Kannada the end of the verb changes with the person and the time. Try it, then hide the first word." },
+      { after: 3, id: "shelf", Block: KannadaShelf, list: true, tag: "The Kannada shelf", title: "Eight books and poems to grow up with", text: "Read a little aloud every day. Start with the rhymes, even with an older child: they are the easiest way in." },
+      { after: 4, id: "sandhi", Block: KannadaSandhi, tag: "Word puzzle", title: "Two words walk in, one walks out", text: "Say two words quickly and they join. Kannada has three ways of its own to do it, and borrows a few more from Sanskrit." },
+      { after: "end", id: "cards", Block: ProverbCards, list: true, tag: "ಗಾದೆ", title: "Six Kannada proverbs, and what they really mean", text: "The proverb question asks for the meaning in your own words. Guess first, then turn the card over." },
+    ],
+    chips: ["ಅ ಆ ಇ ಈ", "ನಮಸ್ಕಾರ!", "ಬಲ ≠ ಬಾಲ", "ಒಂದು, ಎರಡು, ಮೂರು", "ಸ್ವರ + ವ್ಯಂಜನ", "ಬನ್ನಿ, ಕಲಿಯೋಣ"],
+    icons: [PenTool, LayoutGrid, BookOpenText, Feather],
   },
 };
 const COVER_ICONS = [PenTool, BookOpenText, PenLine, Feather, Mic];
@@ -268,8 +285,8 @@ function Choice({ section }) {
     <section className="sx-section">
       <Heading tag="Which one is ours?">{section.heading}</Heading>
       <ul className="sx-choice">
-        {section.choice.map(({ label, books, text }, n) => (
-          <li key={label} data-reveal style={{ "--rd": `${n * 0.1}s` }}><div className="sx-card" data-tilt><span aria-hidden="true">{label.slice(-1)}</span><h3>{label}</h3><p className="sx-stage-classes">{books}</p><p>{text}</p></div></li>
+        {section.choice.map(({ label, mark: sign, books, text }, n) => (
+          <li key={label} data-reveal style={{ "--rd": `${n * 0.1}s` }}><div className="sx-card" data-tilt><span aria-hidden="true">{sign || label.slice(-1)}</span><h3>{label}</h3><p className="sx-stage-classes">{books}</p><p>{text}</p></div></li>
         ))}
       </ul>
       {section.paragraphs?.map((text, n) => <p key={n} className="sx-lead" data-reveal><RichText text={text} linkClassName={LINK} /></p>)}
@@ -478,7 +495,7 @@ export default function StemPage({ page, schema, updated }) {
   const root = useRef(null);
   useMotion(root);
   const word = page.linkLabel.replace(/( Home)? Tuition$/, "");
-  const subject = /English|Hindi/.test(word) ? word : word.toLowerCase(); // a language keeps its capital
+  const subject = /English|Hindi|Kannada/.test(word) ? word : word.toLowerCase(); // a language keeps its capital
   const photo = SUBJECT_PHOTOS[page.path];
   const more = [look.more || []].flat();
   const [first, ...rest] = page.h1.split(" ");
