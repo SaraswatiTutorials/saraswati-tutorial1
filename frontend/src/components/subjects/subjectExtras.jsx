@@ -1,4 +1,4 @@
-// The reading and doing parts of the English, Science, Social Science and Hindi pages: shelves of books
+// The reading and doing parts of the English, Science, Social Science, Hindi and Kannada pages: shelves of books
 // that turn to face you, things to do on a Sunday, and question cards that flip over.
 import { useState } from "react";
 import { Bird, Bug, Castle, Cat, Clock, CloudSun, Crown, Droplets, Eye, Feather, Flower2, Footprints, GlassWater, Hand, Home, Landmark, Mountain, PiggyBank, Rainbow, Rocket, RotateCw, Scale, ScrollText, ShoppingBasket, Soup, Sparkles, Spool, Sword, TrainFront, Umbrella, Utensils, WandSparkles, Waves } from "lucide-react";
@@ -14,7 +14,7 @@ const BOOKS = [
   { title: "Wings of Fire", by: "A. P. J. Abdul Kalam with Arun Tiwari", classes: "Classes 9 to 12", Icon: Rocket, cloth: ["#d97706", "#451a03"], why: "The life of a boy from Rameswaram who became President. Plain, honest English." },
 ];
 
-// en: what a Hindi title means
+// en: what a Hindi or Kannada title means
 const HINDI_BOOKS = [
   { title: "पंचतंत्र", en: "Panchatantra", by: "Traditionally Vishnu Sharma", classes: "Classes 1 to 4", Icon: Bird, cloth: ["#16a34a", "#052e16"], why: "Clever crows and foolish lions. Short stories, each with a lesson at the end." },
   { title: "अकबर-बीरबल", en: "Akbar and Birbal", by: "Folk tales", classes: "Classes 2 to 5", Icon: Crown, cloth: ["#d97706", "#451a03"], why: "One question from the king, one witty answer. Easy to read aloud in two voices." },
@@ -26,7 +26,19 @@ const HINDI_BOOKS = [
   { title: "रश्मिरथी", en: "Rashmirathi", by: "Ramdhari Singh Dinkar", classes: "Classes 9 and 10", Icon: Sparkles, cloth: ["#7c3aed", "#2e1065"], why: "Karna’s story in verse. Read it aloud and the difficult words begin to make sense." },
 ];
 
-function Books({ books, label }) {
+const KANNADA_BOOKS = [
+  { title: "ತುತ್ತೂರಿ", en: "The Little Trumpet, rhymes", by: "G. P. Rajarathnam", classes: "Classes 1 to 3", Icon: Bird, cloth: ["#f97316", "#431407"], why: "Rhymes most Kannada children grow up with. Short lines and strong beats, easy to say together." },
+  { title: "ಗೋವಿನ ಹಾಡು", en: "The Song of the Cow", by: "Folk poem", classes: "Classes 2 to 5", Icon: Flower2, cloth: ["#16a34a", "#052e16"], why: "Punyakoti the cow gives her word to a hungry tiger, and keeps it. Best when it is sung." },
+  { title: "ಪಂಚತಂತ್ರ", en: "Panchatantra", by: "Traditional tales", classes: "Classes 3 to 5", Icon: Cat, cloth: ["#ca8a04", "#422006"], why: "Your child may know the stories already, so the new Kannada words are easy to guess." },
+  { title: "ಕಿಂದರಿ ಜೋಗಿ", en: "The Pied Piper, as a poem", by: "Kuvempu", classes: "Classes 4 to 7", Icon: WandSparkles, cloth: ["#7c3aed", "#2e1065"], why: "The rats of Bommanahalli and a man with a magic pipe. Fast, funny lines to read aloud." },
+  { title: "ವಚನಗಳು", en: "Vachanas", by: "Basavanna, Akka Mahadevi and others", classes: "Classes 6 to 10", Icon: Feather, cloth: ["#0d9488", "#042f2e"], why: "Small poems from the 12th century, in words that are still clear today. Learn one by heart." },
+  { title: "ಕರ್ವಾಲೊ", en: "Carvalho, a novel", by: "K. P. Poornachandra Tejaswi", classes: "Classes 8 to 10", Icon: Footprints, cloth: ["#2563eb", "#172554"], why: "A scientist, a farmer and a search for a flying lizard in the Western Ghats." },
+  { title: "ಮಂಕುತಿಮ್ಮನ ಕಗ್ಗ", en: "Mankutimmana Kagga", by: "D. V. Gundappa", classes: "Classes 9 and 10", Icon: ScrollText, cloth: ["#e11d48", "#4c0519"], why: "Verses of four lines about how to live. One a week is enough, and enough to talk about." },
+  { title: "ಚೋಮನ ದುಡಿ", en: "Choma’s Drum, a novel", by: "K. Shivaram Karanth", classes: "Classes 9 and 10", Icon: Home, cloth: ["#92400e", "#1c0a03"], why: "Choma wants a piece of land of his own to farm. A sad, powerful story about fairness." },
+];
+
+// lang: of the titles, when they are not in English
+function Books({ books, label, lang }) {
   return (
     <ul className="sx-shelf" tabIndex={0} aria-label={label}>
       {books.map(({ title, en, by, classes, Icon, cloth, why }, n) => (
@@ -37,7 +49,7 @@ function Books({ books, label }) {
             </div>
           </div>
           <p className="sx-book-class">{classes}</p>
-          <h3 lang={en && "hi"}>{title}</h3>
+          <h3 lang={lang}>{title}</h3>
           {en && <p className="sx-book-en">{en}</p>}
           <p className="sx-book-by">{by}</p>
           <p>{why}</p>
@@ -48,7 +60,8 @@ function Books({ books, label }) {
 }
 
 export const Shelf = () => <Books books={BOOKS} label="Eight books, class by class" />;
-export const HindiShelf = () => <Books books={HINDI_BOOKS} label="Eight Hindi books and poems, class by class" />;
+export const HindiShelf = () => <Books books={HINDI_BOOKS} label="Eight Hindi books and poems, class by class" lang="hi" />;
+export const KannadaShelf = () => <Books books={KANNADA_BOOKS} label="Eight Kannada books and poems, class by class" lang="kn" />;
 
 const TRIPS = [
   { title: "Vidhana Soudha", kind: "Civics", Icon: Landmark, tint: "#5eead4", need: "It is the home of Karnataka’s legislature: the Assembly and the Council.", todo: "Who is our MLA, and how is an MLA different from an MP?", why: "The state makes laws here on subjects such as police and farming. Parliament in Delhi makes them for the whole country." },
@@ -122,6 +135,15 @@ const IDIOM_CARDS = [
   { tag: "ऊँट के मुँह में जीरा", Icon: Sparkles, q: "“A cumin seed in a camel’s mouth.” How much is that?", a: "Far too little", more: "पहलवान के लिए एक रोटी ऊँट के मुँह में जीरा है। One roti is nothing for a wrestler." },
   { tag: "घी के दीये जलाना", Icon: Flower2, q: "“To light lamps of ghee.” What has happened?", a: "Great happiness", more: "बेटी के पास होने पर घर में घी के दीये जले। The daughter passed, and the whole house celebrated." },
 ];
+// Kannada proverbs: what the words say, then what they mean
+const PROVERB_CARDS = [
+  { tag: "ಕೈ ಕೆಸರಾದರೆ ಬಾಯಿ ಮೊಸರು", Icon: Hand, q: "“If the hand has mud, the mouth has curd.” What should you do?", a: "Work hard, and eat well", more: "Kai kesaraadare baayi mosaru. The mud is from the field. Those who are not afraid of work are the ones who enjoy the meal." },
+  { tag: "ಹನಿ ಹನಿ ಕೂಡಿದರೆ ಹಳ್ಳ", Icon: Droplets, q: "“Drop joins drop, and there is a stream.” What is it about?", a: "Small things add up", more: "Hani hani koodidare halla. Ten minutes of reading a day is a whole book by the end of term." },
+  { tag: "ಹಾಸಿಗೆ ಇದ್ದಷ್ಟು ಕಾಲು ಚಾಚು", Icon: Footprints, q: "“Stretch your legs only as far as your mat.” Why?", a: "Spend only what you have", more: "Haasige iddashtu kaalu chaachu. Beyond the mat, the floor is cold." },
+  { tag: "ಮಾತು ಬೆಳ್ಳಿ, ಮೌನ ಬಂಗಾರ", Icon: Sparkles, q: "“Talk is silver.” Then what is gold?", a: "Silence", more: "Maatu belli, mauna bangaara. Good words are worth a lot. Knowing when to stop is worth more." },
+  { tag: "ಗಿಡವಾಗಿ ಬಗ್ಗದ್ದು ಮರವಾಗಿ ಬಗ್ಗೀತೇ?", Icon: Flower2, q: "“If it did not bend as a sapling, will it bend as a tree?” Who is the tree?", a: "All of us", more: "Gidavaagi baggaddu maravaagi baggeete? Good habits are easiest to learn when you are young." },
+  { tag: "ಕುಂಬಳಕಾಯಿ ಕಳ್ಳ ಅಂದರೆ ಹೆಗಲು ಮುಟ್ಟಿ ನೋಡಿಕೊಂಡ", Icon: Eye, q: "Someone shouted “Pumpkin thief!” and one man touched his shoulder. Why?", a: "He was the thief", more: "Kumbalakaayi kalla andare hegalu mutti nodikonda. A guilty person gives himself away." },
+];
 
 function Flips({ cards }) {
   const [turned, setTurned] = useState([]);
@@ -152,3 +174,4 @@ export const EnglishCards = () => <Flips cards={ENGLISH_CARDS} />;
 export const ScienceCards = () => <Flips cards={SCIENCE_CARDS} />;
 export const SocialCards = () => <Flips cards={SOCIAL_CARDS} />;
 export const IdiomCards = () => <Flips cards={IDIOM_CARDS} />;
+export const ProverbCards = () => <Flips cards={PROVERB_CARDS} />;

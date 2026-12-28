@@ -1,0 +1,90 @@
+/* The Kannada page: what it adds to the subject pages' look (stem.css, english-science.css, social-hindi.css) */
+@import "@fontsource-variable/anek-kannada/standard.css";
+
+/* Dasara night in Mysuru: dark wine, palace gold, vermilion, parrot green */
+.sx.is-kannada { --bg: #17050b; --bg-2: #3a0d18; --a: #e23b2e; --b: #ffc93c; --c: #86e07a; --edge: rgba(255, 214, 170, 0.17); --muted: rgba(255, 234, 218, 0.79); font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Anek Kannada Variable", "Nirmala UI", ui-sans-serif, system-ui, sans-serif; }
+.sx.is-kannada :is(.sx-hero h1, .sx-head h2, .sx-end h2) { font-family: "Anek Kannada Variable", "Plus Jakarta Sans Variable", sans-serif; font-weight: 750; font-stretch: 112%; letter-spacing: -0.03em; }
+.sx.is-kannada .sx-hero h1 { font-size: clamp(40px, 5.7vw, 76px); line-height: 1; }
+.sx.is-kannada .sx-floor { opacity: 0.08; }
+.sx [lang="kn"] { font-family: "Anek Kannada Variable", "Nirmala UI", "Tunga", "Plus Jakarta Sans Variable", sans-serif; }
+.sx.is-kannada .sx-chips li { font-size: 15px; }
+.sx.is-kannada .sx-chips li:nth-child(1) { top: 1%; }
+.sx.is-kannada .sx-chips li:nth-child(2) { top: 3%; }
+.sx.is-kannada .sx-chips li:nth-child(3) { bottom: 0; }
+.sx.is-kannada .sx-chips li:nth-child(4) { bottom: 0; }
+.sx.is-kannada .sx-chips li:nth-child(5) { top: 20%; right: 0; }
+.sx.is-kannada .sx-chips li:nth-child(6) { top: 16%; left: 0; }
+
+/* ---- Kagunita and ottakshara: the word on its canvas ---- */
+.sx-gold { display: block; width: 100%; height: clamp(230px, 25vw, 310px); }
+.sx.is-kannada .sx-matra-big { line-height: 1; }
+.sx-letters.is-kagunita { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sx.is-kannada .sx-letters button { align-content: center; padding: 9px 0 3px; font-size: 23px; line-height: 1.3; }
+.sx.is-kannada .sx-chips-pick button [lang="kn"] { position: relative; top: 2px; }
+.sx.is-kannada .sx-letters button.is-on { color: #2a0710; background: linear-gradient(135deg, var(--b), #ff9d5c); }
+.sx-ott { display: grid; justify-items: center; align-content: center; min-height: 400px; text-align: center; }
+.sx-ott.is-found .sx-gold { animation: sx-ott-land 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes sx-ott-land { from { opacity: 0.3; transform: translateY(-26px) scale(0.94); } }
+.sx.is-kannada .sx-trace { background: rgba(255, 255, 255, 0.05); }
+.sx.is-kannada .sx-vakya-line { font-size: clamp(29px, 3.5vw, 45px); }
+.sx.is-kannada .sx-join { font-size: clamp(28px, 3.7vw, 47px); }
+.sx.is-kannada .sx-join > b { font-family: "Anek Kannada Variable", "Nirmala UI", sans-serif; font-weight: 700; }
+.sx.is-kannada .sx-places.is-joins button { padding: 15px 4px 8px; font-size: 20px; }
+
+/* ---- The street ---- */
+.sx .sx-lab-graph.is-street { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 18px; }
+.sx-street { border-radius: 18px !important; background: linear-gradient(#2b0d2e, #7a2436 58%, #d9603a); }
+.sx-moon { fill: #ffe9b8; filter: drop-shadow(0 0 12px #ffc93c); }
+.sx-far { fill: rgba(30, 8, 26, 0.55); }
+.sx-wall { fill: #f1d3a4; stroke: none; }
+.sx-street g:not(.sx-auto, .sx-wheel) > .sx-wall { transition: fill 0.5s ease; }
+.sx-street .is-here .sx-wall { fill: #fff1d0; filter: drop-shadow(0 0 9px rgba(255, 201, 60, 0.9)); }
+.sx-lamp { fill: #7c2d12; transition: fill 0.5s ease; }
+.sx-street .is-here .sx-lamp { fill: #ffc93c; }
+.sx-street text { font-family: "Anek Kannada Variable", "Nirmala UI", sans-serif; font-size: 10.5px; font-weight: 750; text-anchor: middle; fill: #3a0d18; }
+.sx-dashes { fill: none; stroke: rgba(255, 233, 184, 0.6); stroke-width: 2; stroke-dasharray: 16 12; }
+.sx-auto { transition: transform 1.3s cubic-bezier(0.45, 0.05, 0.25, 1); }
+.sx-wheel { transform-box: fill-box; transform-origin: center; animation: sx-wheel 1.3s cubic-bezier(0.45, 0.05, 0.25, 1); }
+.sx-wheel circle { fill: #0c0a09; stroke: #d6d3d1; stroke-width: 1.6; }
+.sx-wheel path { stroke: #a8a29e; stroke-width: 1.2; }
+@keyframes sx-wheel { from { transform: rotate(-900deg); } }
+.sx-talk { display: grid; gap: 10px; }
+.sx-talk li { display: flex; align-items: center; gap: 8px; max-width: 88%; animation: sx-talk 0.45s cubic-bezier(0.3, 1.3, 0.5, 1) both; animation-delay: calc(0.75s + var(--n) * 0.4s); }
+.sx-talk li.is-me { justify-self: end; flex-direction: row-reverse; }
+.sx-talk p { display: grid; padding: 10px 16px 11px; border-radius: 18px 18px 18px 5px; color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+.sx-talk .is-me p { border-radius: 18px 18px 5px 18px; color: #2a0710; background: linear-gradient(135deg, var(--b), #ffa95c); }
+.sx-talk b { font-size: 20px; line-height: 1.4; font-weight: 700; }
+.sx-talk span { font-size: 14px; font-weight: 700; }
+.sx-talk small { font-size: 13.5px; font-weight: 600; opacity: 0.86; }
+.sx-talk button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--edge); border-radius: 50%; color: var(--b); background: rgba(255, 255, 255, 0.06); cursor: pointer; }
+.sx-talk button svg { width: 18px; height: 18px; }
+@keyframes sx-talk { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+.sx-stops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sx-stops button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 16px; font: inherit; font-size: 15px; font-weight: 750; text-align: left; color: #ffffff; background: rgba(255, 255, 255, 0.05); cursor: pointer; transition: border-color 0.2s ease, transform 0.2s ease; }
+.sx-stops button:hover { transform: translateY(-2px); border-color: var(--b); }
+.sx-stops button.is-on { border-color: transparent; color: #2a0710; background: linear-gradient(135deg, var(--b), #ff9d5c); }
+.sx-stops svg { flex: none; width: 23px; height: 23px; }
+
+/* ---- Text parts ---- */
+.sx.is-kannada .sx-choice .sx-card > span { font-family: "Anek Kannada Variable", sans-serif; font-weight: 800; }
+.sx.is-kannada :is(.sx-shelf h3, .sx-book-front b) { font-family: "Anek Kannada Variable", "Nirmala UI", sans-serif; font-weight: 750; }
+.sx.is-kannada .sx-shelf h3 { font-size: 23px; line-height: 1.35; }
+.sx.is-kannada .sx-book-front b { font-size: 21px; line-height: 1.3; }
+.sx.is-kannada .sx-shelf .sx-book-by { color: var(--muted); }
+.sx.is-kannada .sx-flip-top { gap: 14px; align-items: flex-start; }
+.sx.is-kannada .sx-flip-top svg { flex: none; }
+.sx.is-kannada .sx-flip-top small { font-size: 16.5px; line-height: 1.4; text-align: right; }
+
+/* Small screens: the words in lights need the bottom of the picture for themselves */
+@media (max-width: 639px) { .sx.is-kannada .sx-chips li:nth-child(n + 3) { display: none; } }
+@media (max-width: 420px) {
+  .sx-ott { min-height: 320px; }
+  .sx-gold { height: 210px; }
+  .sx.is-kannada .sx-letters button { font-size: 20px; }
+  .sx-stops button { padding: 8px 10px; font-size: 14px; }
+  .sx.is-kannada .sx-places.is-joins button { font-size: 16.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx :is(.sx-wheel, .sx-talk li, .sx-ott .sx-gold) { animation: none; }
+  .sx-auto { transition: none; }
+}

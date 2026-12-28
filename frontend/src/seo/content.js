@@ -745,7 +745,7 @@ const subjectPages = [
     description: `Kannada tuition in Bangalore for Classes 1–10: letters, reading, grammar (vyakarana) and writing for State Board, CBSE and ICSE students. Home or online, from ${FEES.primary} a month.`,
     eyebrow: "Language tuition",
     h1: "Kannada Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-28",
     intro: [
       "Schools in Karnataka teach Kannada on every board, so CBSE and ICSE students in Bangalore study it too, as a first, second or third language. For a child whose family has moved here from another state, that can mean starting a new script in the middle of school. Our Kannada tutors teach one-to-one at home or online, from Class 1 to Class 10.",
       "For many State Board students, Kannada is the first language and a full paper in the SSLC exam. Either way, the tutor starts where your child is, whether that is the first letters or the grammar of the board paper.",
@@ -768,26 +768,31 @@ const subjectPages = [
       },
       {
         heading: "First, second or third language",
+        choice: [
+          { label: "First language", mark: "1", books: "Common in State Board schools", text: "The textbooks and grammar go deep, with old Kannada (ಹಳೆಗನ್ನಡ) poems in the higher classes." },
+          { label: "Second or third language", mark: "2", books: "Usual in CBSE and ICSE schools", text: "The focus is on reading, everyday words and simple writing." },
+        ],
         paragraphs: [
-          "How much Kannada your child needs depends on how the school teaches it. As a first language, common in State Board schools, the textbooks and grammar go deep, with old Kannada (ಹಳೆಗನ್ನಡ) poems in the higher classes. As a second or third language, the focus is on reading, everyday words and simple writing.",
-          "Tell us the class, the board and the language level on the [enquiry form](/parent-enquiry), and we look for a tutor who teaches that level.",
+          "How much Kannada your child needs depends on how the school teaches it. Tell us the class, the board and the language level on the [enquiry form](/parent-enquiry), and we look for a tutor who teaches that level.",
         ],
       },
       {
         heading: "Where students usually lose marks in Kannada",
         mistakes: [
-          { label: "Short and long vowels", text: "ಬಲ is strength and ಬಾಲ is a tail. One vowel sign changes the word." },
-          { label: "ಲ and ಳ", text: "ಹಾಲು is milk and ಹಾಳು is ruin. The two letters sound close but are never swapped." },
-          { label: "The missing double letter", text: "ಅಕ್ಕ (elder sister) written as ಅಕ. Ottakshara errors are the most common slip in writing." },
-          { label: "Aspirated letters", text: "ಕ and ಖ, ತ and ಥ. Words that need the aspirated letter (ಮಹಾಪ್ರಾಣ) lose marks when written with the plain one." },
-          { label: "A one-line proverb expansion", text: "Expanding a ಗಾದೆ needs its meaning, an example from life and a closing line. A single sentence scores little." },
+          { label: "Short and long vowels", text: "ಬಲ is strength and ಬಾಲ is a tail. One vowel sign changes the word.", fix: "read the word aloud after writing it. A long sound needs its long sign." },
+          { label: "ಲ and ಳ", text: "ಹಾಲು is milk and ಹಾಳು is ruin. The two letters sound close but are never swapped.", fix: "for ಳ, curl the tongue back. Say ಹಾಲು and ಹಾಳು one after the other until you hear the difference." },
+          { label: "The missing double letter", text: "ಅಕ್ಕ (elder sister) written as ಅಕ. Ottakshara errors are the most common slip in writing.", fix: "clap the word in parts: ak-ka. If the sound is held in the middle, a letter is hiding below." },
+          { label: "Aspirated letters", text: "ಕ and ಖ, ತ and ಥ. Words that need the aspirated letter (ಮಹಾಪ್ರಾಣ) lose marks when written with the plain one.", fix: "keep a list of words with ಖ, ಥ, ಧ and ಭ from every lesson, and write each one three times." },
+          { label: "A one-line proverb expansion", text: "Expanding a ಗಾದೆ needs its meaning, an example from life and a closing line. A single sentence scores little.", fix: "write three short parts every time: what it means, one example, and what we learn." },
         ],
         tip: "label a few things at home in Kannada for some weeks: ಬಾಗಿಲು on the door, ಕಿಟಕಿ on the window. Seeing the words every day makes the script familiar much faster.",
       },
       {
         heading: "How Kannada classes are taught",
         paragraphs: [
-          "For new learners, the tutor goes letter by letter, with reading aloud in every class and a few new words each week. Older students practise grammar the way the board paper asks for it, and write letters and essays that the tutor corrects line by line.",
+          "Begin. For new learners, the tutor goes letter by letter, with a few new words each week.",
+          "Read. There is reading aloud in every class, so the eye and the ear learn the script together.",
+          "Write. Older students practise grammar the way the board paper asks for it, and write letters and essays that the tutor corrects line by line.",
         ],
       },
       PLANS_SECTION,
