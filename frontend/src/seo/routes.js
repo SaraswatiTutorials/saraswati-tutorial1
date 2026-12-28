@@ -118,4 +118,6 @@ export const SUBJECT_PATHS = [
   "/social-science-tuition-bangalore",
   "/hindi-tuition-bangalore",
   "/kannada-tuition-bangalore",
+  "/accounts-tuition-bangalore",
+  "/economics-tuition-bangalore",
 ];

@@ -1,7 +1,7 @@
-// The reading and doing parts of the English, Science, Social Science, Hindi and Kannada pages: shelves of books
+// The reading and doing parts of the English, Science, Social Science, Hindi, Kannada, Accounts and Economics pages: shelves of books
 // that turn to face you, things to do on a Sunday, and question cards that flip over.
 import { useState } from "react";
-import { Bird, Bug, Castle, Cat, Clock, CloudSun, Crown, Droplets, Eye, Feather, Flower2, Footprints, GlassWater, Hand, Home, Landmark, Mountain, PiggyBank, Rainbow, Rocket, RotateCw, Scale, ScrollText, ShoppingBasket, Soup, Sparkles, Spool, Sword, TrainFront, Umbrella, Utensils, WandSparkles, Waves } from "lucide-react";
+import { Banknote, Bird, BookOpenCheck, Bug, Building2,  Castle, Cat, ClipboardList, Clock, CloudSun, Coins, Crown, Droplets, Eye, Feather, Flower2, Footprints, Gem, GlassWater, Hand, Handshake, Home, Landmark, Mountain, Newspaper, NotebookPen, PiggyBank, Rainbow, Rocket, ReceiptText, RotateCw, Scale, ScrollText, ShoppingBasket, Soup, Sparkles, Spool, Sword, Ticket, TrainFront, TrendingDown, Umbrella, UsersRound, Utensils, WandSparkles, Waves, Wheat } from "lucide-react";
 
 const BOOKS = [
   { title: "The Very Hungry Caterpillar", by: "Eric Carle", classes: "Classes 1 and 2", Icon: Bug, cloth: ["#65a30d", "#1a2e05"], why: "Days of the week, counting and food words, in a story children soon know by heart." },
@@ -77,6 +77,20 @@ const TRIALS = [
   { title: "A rainbow on the wall", kind: "Physics", Icon: Rainbow, tint: "#a78bfa", need: "A glass of water, white paper, morning sun", todo: "Hold the glass in the sunlight near a window, above the paper. Tilt it slowly until the colours appear.", why: "Water bends each colour in sunlight by a slightly different angle, so white light opens out into seven colours." },
 ];
 
+const TASKS = [
+  { title: "Keep a cash book for a month", kind: "Cash book", Icon: NotebookPen, tint: "#5fe3b4", need: "A notebook and your pocket money", todo: "Money in on the left, money out on the right. Every Sunday, balance it, then count what is really in your purse.", why: "The book and the purse should agree. When they do not, you have a missing entry to hunt for, just like in the exam." },
+  { title: "Tick off a bank statement", kind: "Bank reconciliation", Icon: Landmark, tint: "#8fb4ff", need: "One month’s statement, and a parent beside you", todo: "Write down what you think went in and out. Then tick each line of the statement against your list.", why: "What is left without a tick is the reconciliation: bank charges, interest, a payment that has not cleared yet." },
+  { title: "Value the kitchen shelf", kind: "Closing stock", Icon: ClipboardList, tint: "#f5c451", need: "Ten packets, and their bills if you have them", todo: "List each one with what it cost. Then ask what you could sell it for today, and write the lower of the two.", why: "This is how a shop values its stock: at cost or net realisable value, whichever is lower." },
+  { title: "Open a real annual report", kind: "Company accounts", Icon: Building2, tint: "#ff8a75", need: "The website of any listed company you know", todo: "Download the annual report and find the balance sheet. Check that total assets equal total equity and liabilities.", why: "It is the same equation as your textbook, only with crores in it. Then find the cash flow statement in the same report." },
+];
+
+const ECONOMICS_TASKS = [
+  { title: "Follow one tomato", kind: "Supply and demand", Icon: ShoppingBasket, tint: "#ffa24d", need: "A notebook, and the same vegetable shop each week", todo: "Write down the price of a kilo of tomatoes every Sunday for two months. When it jumps, ask the seller why.", why: "Rain, transport, festivals: each answer is a curve that moved. Decide whether it was supply or demand." },
+  { title: "Make your own price index", kind: "Index numbers", Icon: ReceiptText, tint: "#d4f25a", need: "One old grocery bill and one new one", todo: "Pick ten things that are on both bills. Add up what the same basket cost then, and what it costs now.", why: "New total ÷ old total × 100 is a simple index number. If it says 118, your basket costs 18% more." },
+  { title: "Because, therefore", kind: "Long answers", Icon: Newspaper, tint: "#6fc3ff", need: "One headline about prices, jobs or the budget", todo: "Explain it in three sentences. Each one must have the word “because” or “therefore” in it.", why: "This is exactly what a long answer needs: a chain of reasons, not a list of facts." },
+  { title: "Ask about life before 1991", kind: "Indian economic development", Icon: UsersRound, tint: "#ff9bbe", need: "A grandparent, or a neighbour of that age", todo: "Ask how long they waited for a telephone or a scooter, and how many brands of car they could choose from.", why: "Licences, few choices and long waits: that is the economy the 1991 reforms set out to change." },
+];
+
 function Doing({ list, labels }) {
   return (
     <ol className="sx-trials">
@@ -99,6 +113,8 @@ function Doing({ list, labels }) {
 }
 
 export const Trials = () => <Doing list={TRIALS} labels={["You need", "Do this", "Why it works"]} />;
+export const AccountsTasks = () => <Doing list={TASKS} labels={["You need", "Do this", "What it teaches"]} />;
+export const EconomicsTasks = () => <Doing list={ECONOMICS_TASKS} labels={["You need", "Do this", "What it teaches"]} />;
 export const Trips = () => <Doing list={TRIPS} labels={["What you will see", "Ask on the way", "What it teaches"]} />;
 
 const ENGLISH_CARDS = [
@@ -144,6 +160,22 @@ const PROVERB_CARDS = [
   { tag: "ಗಿಡವಾಗಿ ಬಗ್ಗದ್ದು ಮರವಾಗಿ ಬಗ್ಗೀತೇ?", Icon: Flower2, q: "“If it did not bend as a sapling, will it bend as a tree?” Who is the tree?", a: "All of us", more: "Gidavaagi baggaddu maravaagi baggeete? Good habits are easiest to learn when you are young." },
   { tag: "ಕುಂಬಳಕಾಯಿ ಕಳ್ಳ ಅಂದರೆ ಹೆಗಲು ಮುಟ್ಟಿ ನೋಡಿಕೊಂಡ", Icon: Eye, q: "Someone shouted “Pumpkin thief!” and one man touched his shoulder. Why?", a: "He was the thief", more: "Kumbalakaayi kalla andare hegalu mutti nodikonda. A guilty person gives himself away." },
 ];
+const ACCOUNTS_CARDS = [
+  { tag: "The bank", Icon: Landmark, q: "You deposit cash and the bank’s message says “credited”. In your own books, is the bank account debited or credited?", a: "Debited", more: "The bank writes from its own side: it now owes you money. In your books, the bank balance is an asset, and it went up." },
+  { tag: "Capital", Icon: Handshake, q: "The owner put the money in. So why does capital stand with the liabilities?", a: "Because the business owes it to the owner", more: "In accounts, the owner and the business are two separate people. That is the business entity concept." },
+  { tag: "Profit", Icon: Coins, q: "A shop made a profit of ₹1 lakh. Must it have ₹1 lakh more in cash?", a: "No", more: "It may have sold on credit, bought new stock or paid back a loan. That is why Class 12 has a cash flow statement." },
+  { tag: "Trial balance", Icon: BookOpenCheck, q: "The trial balance tallies. Does that prove there are no mistakes?", a: "No", more: "An entry left out completely, or a debit posted to the wrong account, leaves both totals equal. It only proves that debits equal credits." },
+  { tag: "Depreciation", Icon: TrendingDown, q: "A ₹50,000 machine will last five years and be worth nothing after that. What is one year’s expense?", a: "₹10,000", more: "By the straight line method, the cost is shared equally over the years that use the machine." },
+  { tag: "History", Icon: ScrollText, q: "How old is the first printed book to explain double entry?", a: "It came out in 1494", more: "Luca Pacioli printed it in Venice. He was a friar and a maths teacher, and a friend of Leonardo da Vinci. He described what merchants already did." },
+];
+const ECONOMICS_CARDS = [
+  { tag: "Marginal utility", Icon: Gem, q: "We cannot live without water, and we can live without diamonds. So why is water so cheap?", a: "Because there is so much of it", more: "Price follows the last unit, not the first. One more glass of water adds very little. One more diamond adds a lot." },
+  { tag: "Opportunity cost", Icon: Ticket, q: "A friend gives you a free ticket to a concert on the night before your exam. Is it free?", a: "No", more: "It costs you the evening of revision. What you give up is the opportunity cost, even when no money changes hands." },
+  { tag: "Money", Icon: Banknote, q: "Why not print more notes and make everybody rich?", a: "Prices would rise", more: "The number of mangoes, buses and houses stays the same. More money chasing the same goods only makes them dearer." },
+  { tag: "National income", Icon: Soup, q: "A cook’s salary is counted in GDP. Is the dinner your father cooks at home counted too?", a: "No", more: "Nobody pays for it, so it is left out. That is one reason GDP is not a full measure of how well people live." },
+  { tag: "Giffen goods", Icon: Wheat, q: "Can people buy more of something because its price went up?", a: "In rare cases, yes", more: "If rice gets dearer, a very poor family may give up vegetables and fill up on even more rice. This is called a Giffen good." },
+  { tag: "Utility", Icon: Sparkles, q: "The first laddoo is wonderful. What about the sixth?", a: "Each one gives you less", more: "This is the law of diminishing marginal utility. At some point one more laddoo makes you feel worse: its marginal utility is negative." },
+];
 
 function Flips({ cards }) {
   const [turned, setTurned] = useState([]);
@@ -175,3 +207,5 @@ export const ScienceCards = () => <Flips cards={SCIENCE_CARDS} />;
 export const SocialCards = () => <Flips cards={SOCIAL_CARDS} />;
 export const IdiomCards = () => <Flips cards={IDIOM_CARDS} />;
 export const ProverbCards = () => <Flips cards={PROVERB_CARDS} />;
+export const AccountsCards = () => <Flips cards={ACCOUNTS_CARDS} />;
+export const EconomicsCards = () => <Flips cards={ECONOMICS_CARDS} />;

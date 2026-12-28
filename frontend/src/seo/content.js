@@ -823,7 +823,7 @@ const subjectPages = [
     description: `Accountancy tuition in Bangalore for Class 11 and 12 (CBSE, ISC and PUC) and B.Com: journal to final accounts, partnership and company accounts. Home or online, from ${FEES.class11} a month.`,
     eyebrow: "Commerce tuition",
     h1: "Accounts Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-28",
     intro: [
       "Accountancy is new to most students in Class 11, and it builds fast. If the journal and the ledger aren't clear, nothing after them balances. Our accounts tutors teach one-to-one at home or online, for Class 11 and 12 on CBSE, ISC and the Karnataka PUC board, and for B.Com students.",
       "It is a subject of practice more than reading. The tutor sets questions in every class, checks every entry, and shows exactly where a figure went wrong.",
@@ -858,18 +858,20 @@ const subjectPages = [
       {
         heading: "Where students usually lose marks in accounts",
         mistakes: [
-          { label: "Debit and credit swapped", text: "Usually from guessing. First ask which accounts are involved and what kind they are; the rule then gives the side." },
-          { label: "Adjustments used only once", text: "In final accounts, every adjustment goes in two places. Outstanding salary is added to salary in the profit and loss account and shown as a liability in the balance sheet." },
-          { label: "No working notes", text: "When the final figure is wrong, the working notes still earn step marks. Without them, the whole answer is lost." },
-          { label: "Ledgers balanced carelessly", text: "Balance c/d and b/d on the right sides, with dates. The format carries marks." },
-          { label: "The wrong ratio in partnership", text: "Mixing up the sacrificing and gaining ratios sends goodwill to the wrong partners." },
+          { label: "Debit and credit swapped", text: "Usually from guessing. First ask which accounts are involved and what kind they are; the rule then gives the side.", fix: "write the two accounts and their kinds in the margin before you write the entry." },
+          { label: "Adjustments used only once", text: "In final accounts, every adjustment goes in two places. Outstanding salary is added to salary in the profit and loss account and shown as a liability in the balance sheet.", fix: "put a small tick beside the adjustment each time you use it. Every one needs two ticks." },
+          { label: "No working notes", text: "When the final figure is wrong, the working notes still earn step marks. Without them, the whole answer is lost.", fix: "number each note and write the same number beside the figure it explains." },
+          { label: "Ledgers balanced carelessly", text: "Balance c/d and b/d on the right sides, with dates. The format carries marks.", fix: "total the bigger side first, write the same total on the other side, and the gap is the balance." },
+          { label: "The wrong ratio in partnership", text: "Mixing up the sacrificing and gaining ratios sends goodwill to the wrong partners.", fix: "sacrifice is old share minus new share. Gain is new share minus old share. Work out one line for each partner." },
         ],
         tip: "when a trial balance doesn't tally, halve the difference and look for that amount. It is often a figure posted on the wrong side.",
       },
       {
         heading: "How accounts classes are taught",
         paragraphs: [
-          "Tutors teach each idea with a short example, then set similar questions straight away, each a little harder. Formats (journal, ledger, final accounts) are drawn neatly from the start, because presentation carries marks. Before exams, students work through full papers against the clock.",
+          "Learn. Tutors teach each idea with a short example, then set similar questions straight away, each a little harder.",
+          "Set out. Formats (journal, ledger, final accounts) are drawn neatly from the start, because presentation carries marks.",
+          "Practise. Before exams, students work through full papers against the clock.",
         ],
       },
       PLANS_SECTION,
@@ -900,7 +902,7 @@ const subjectPages = [
     description: `Economics tuition in Bangalore for Class 11 and 12 (CBSE, ISC and PUC) and degree students: micro, macro, statistics and the Indian economy. Home or online, from ${FEES.class11} a month.`,
     eyebrow: "Commerce tuition",
     h1: "Economics Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-28",
     intro: [
       "Economics explains prices, jobs, budgets and the news, and it asks students to think in graphs and numbers as well as words. Our economics tutors teach one-to-one at home or online, for Class 11 and 12 on CBSE, ISC and the Karnataka PUC board, and for degree students.",
       "Students often follow the ideas in class and still lose marks in the exam, because the answer needs the right diagram, the right term and a clear chain of reasons. That is what the tutor practises.",
@@ -931,18 +933,20 @@ const subjectPages = [
       {
         heading: "Where students usually lose marks in economics",
         mistakes: [
-          { label: "Diagrams without labels", text: "Every graph needs labelled axes, named curves and the equilibrium point marked." },
-          { label: "Double counting in national income", text: "Counting intermediate goods as well as final goods. The value added method avoids it." },
-          { label: "Numericals without steps", text: "Statistics and national income sums carry step marks. Write the formula, then the values, then the answer." },
-          { label: "Statements without reasons", text: "\"Price rises\" is a statement. An economics answer needs \"because\" and \"therefore\"." },
-          { label: "Loose definitions", text: "\"Marginal\" means one more unit. Leave the word out, and the definition means something else." },
+          { label: "Diagrams without labels", text: "Every graph needs labelled axes, named curves and the equilibrium point marked.", fix: "before you leave a diagram, point at each line and each axis and say its name. If you cannot, the label is missing." },
+          { label: "Double counting in national income", text: "Counting intermediate goods as well as final goods. The value added method avoids it.", fix: "for each item ask: is it bought to be used, or to be made into something else? Count only the first kind." },
+          { label: "Numericals without steps", text: "Statistics and national income sums carry step marks. Write the formula, then the values, then the answer.", fix: "give each step its own line, and write the unit (₹ crore, %) with the answer." },
+          { label: "Statements without reasons", text: "\"Price rises\" is a statement. An economics answer needs \"because\" and \"therefore\".", fix: "after each sentence, ask yourself why. If the answer is not on the page, add it." },
+          { label: "Loose definitions", text: "\"Marginal\" means one more unit. Leave the word out, and the definition means something else.", fix: "learn each definition with one example of your own. The example shows you which word matters." },
         ],
         tip: "once a week, ask your child to explain a news headline with the chapter they are on: a petrol price rise, a budget announcement, a change in the repo rate. It makes the chapter real and the answers sharper.",
       },
       {
         heading: "How economics classes are taught",
         paragraphs: [
-          "Every idea comes with a diagram and an everyday example. Numericals are practised step by step, and long answers are written to the length the marks ask for. Before exams, the tutor works through full papers, case-based questions included.",
+          "See. Every idea comes with a diagram and an everyday example.",
+          "Work. Numericals are practised step by step, and long answers are written to the length the marks ask for.",
+          "Revise. Before exams, the tutor works through full papers, case-based questions included.",
         ],
       },
       PLANS_SECTION,
