@@ -591,7 +591,7 @@ const subjectPages = [
     description: `Social science tuition in Bangalore for Classes 6–10: history, geography, civics and economics for CBSE, ICSE and State Board. Home or online, from ${FEES.class6} a month.`,
     eyebrow: "Subject tuition",
     h1: "Social Science Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-28",
     intro: [
       "Social science is four subjects in one: history, geography, civics (political science) and economics. There is a lot to read and a lot to remember, and children who find it boring have usually only been asked to memorise it. Our tutors teach social science one-to-one at home or online, for Classes 6 to 10.",
       "Taught well, it is the subject that explains the news, the map on the wall and the city your child lives in. That interest is what makes the facts stay.",
@@ -623,18 +623,20 @@ const subjectPages = [
       {
         heading: "Where students usually lose marks in social science",
         mistakes: [
-          { label: "Dates and names mixed up", text: "Keep a timeline for each history chapter, one page, in order. It is the quickest thing to revise from." },
-          { label: "One long paragraph for a long answer", text: "Examiners look for points. Five clear points, each with a short heading, score better than a block of text." },
-          { label: "Careless map work", text: "A dot in the wrong state, no label, or the wrong symbol. Map questions are some of the easiest marks in the paper, and the easiest to lose." },
-          { label: "Missing the key term", text: "Federalism, sovereign, GDP, the Green Revolution. The answer needs the word and what it means." },
-          { label: "Answering a different question", text: "\"Causes\" and \"effects\" need different answers. Read the question word first." },
+          { label: "Dates and names mixed up", text: "Dandi in 1942, or Plassey before Panipat. One wrong date can spoil a good answer.", fix: "keep a timeline for each history chapter, one page, in order. It is the quickest thing to revise from." },
+          { label: "One long paragraph for a long answer", text: "Examiners look for points, and they are hard to find in a block of text.", fix: "write five clear points, each with a short heading." },
+          { label: "Careless map work", text: "A dot in the wrong state, no label, or the wrong symbol. Map questions are some of the easiest marks in the paper, and the easiest to lose.", fix: "mark five places on a blank map every week, with labels, from memory." },
+          { label: "Missing the key term", text: "Federalism, sovereign, GDP, the Green Revolution. The answer needs the word and what it means.", fix: "keep a list of key terms at the back of the notebook, each with one line of meaning." },
+          { label: "Answering a different question", text: "\"Causes\" and \"effects\" need different answers, and so do \"describe\" and \"explain\".", fix: "underline the question word before you write anything." },
         ],
         tip: "link each chapter to something your child has seen: the Vidhana Soudha for the chapters on government, the Cauvery for rivers and water, an election in the news for democracy. A fact with a picture behind it is not forgotten.",
       },
       {
         heading: "How social science classes are taught",
         paragraphs: [
-          "Tutors turn each chapter into a timeline, a flowchart or a map, so the whole chapter fits on one page. Answers are practised to the length the marks ask for, and map work is done every week, not in the week before the exam.",
+          "Picture it. Every chapter starts as a story, a place or something in the news, so the facts have somewhere to stay.",
+          "Shrink it. Tutor and child turn the chapter into a timeline, a flowchart or a map, so the whole chapter fits on one page.",
+          "Answer it. Answers are practised to the length the marks ask for, and map work is done every week, not in the week before the exam.",
         ],
       },
       PLANS_SECTION,
@@ -665,7 +667,7 @@ const subjectPages = [
     description: `Hindi tuition in Bangalore for Classes 1–10: reading, grammar and writing for CBSE (Course A and B), ICSE and State Board. Home or online, from ${FEES.primary} a month.`,
     eyebrow: "Language tuition",
     h1: "Hindi Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-28",
     intro: [
       "In Bangalore, many children study Hindi at school without speaking it at home. For them, Hindi is a school subject to learn like any other: the script, the grammar, the words and the formats the exam asks for. Our Hindi tutors teach one-to-one at home or online, from Class 1 to Class 10.",
       "Children who do speak Hindi at home lose marks too, in matras, spellings and grammar rules they have never had to think about. A tutor helps both.",
@@ -688,26 +690,31 @@ const subjectPages = [
       },
       {
         heading: "CBSE Hindi: Course A or Course B?",
+        choice: [
+          { label: "Course A", books: "Textbooks: Kshitij and Kritika", text: "The more literary and demanding of the two. It suits students who are at ease in Hindi and enjoy its stories and poems." },
+          { label: "Course B", books: "Textbooks: Sparsh and Sanchayan", text: "Simpler. It suits students who have learnt Hindi mainly at school and do not speak it at home." },
+        ],
         paragraphs: [
-          "CBSE offers two Hindi courses in Classes 9 and 10. Course A (textbooks Kshitij and Kritika) is the more literary and demanding of the two, and suits students who are at ease in Hindi. Course B (textbooks Sparsh and Sanchayan) is simpler and suits students who have learnt Hindi mainly at school.",
-          "The school usually decides which course it offers. The tutor teaches whichever one your child takes, with the grammar and writing tasks of that course.",
+          "CBSE offers these two Hindi courses in Classes 9 and 10. The school usually decides which course it offers. The tutor teaches whichever one your child takes, with the grammar and writing tasks of that course.",
         ],
       },
       {
         heading: "Where students usually lose marks in Hindi",
         mistakes: [
-          { label: "Short and long matras", text: "कि and की, दिन (day) and दीन (poor). One wrong matra changes the word." },
-          { label: "Gender in the verb", text: "लड़का जाता है, but लड़की जाती है. The verb follows the gender, and this is the most common slip for children who don't speak Hindi at home." },
-          { label: "Bindu and chandrabindu", text: "हंस is a swan and हँस is to laugh. The dot and the moon-dot are not the same." },
-          { label: "The missing ने", text: "मैंने खाना खाया, not मैं खाना खाया. In the past tense, many verbs need ने after the subject." },
-          { label: "Letters without the format", text: "A formal letter needs the address, date, subject, greeting and closing, each in its place. The format has its own marks." },
+          { label: "Short and long matras", text: "कि and की, दिन (day) and दीन (poor). One wrong matra changes the word.", fix: "say the word slowly while writing it. A long sound needs a long matra." },
+          { label: "Gender in the verb", text: "लड़का जाता है, but लड़की जाती है. The verb follows the gender, and this is the most common slip for children who don't speak Hindi at home.", fix: "learn every new noun with its verb, रोटी अच्छी है, आम अच्छा है, and never alone." },
+          { label: "Bindu and chandrabindu", text: "हंस is a swan and हँस is to laugh. The dot and the moon-dot are not the same.", fix: "keep a page of pairs like this one and read it aloud once a week." },
+          { label: "The missing ने", text: "मैंने खाना खाया, not मैं खाना खाया. In the past tense, many verbs need ने after the subject.", fix: "for eat, read, write, see and do in the past, put ने first, then write the rest." },
+          { label: "Letters without the format", text: "A formal letter needs the address, date, subject, greeting and closing, each in its place. The format has its own marks.", fix: "copy one empty letter format every week until your hand knows it." },
         ],
         tip: "read one page of Hindi aloud every day, a story or a newspaper. Hearing the words is how children learn the right gender and matra without a rule.",
       },
       {
         heading: "How Hindi classes are taught",
         paragraphs: [
-          "For children who don't speak Hindi at home, the tutor teaches words before rules: a short list of new words every week, used in sentences, and then the grammar. Written work is corrected line by line for matras and gender. In Classes 9 and 10, the tutor works through papers in the board's format.",
+          "Speak. For children who don't speak Hindi at home, words come before rules: a short list of new words every week, used in sentences about their own day.",
+          "Read. A page is read aloud in class. The ear learns the right gender and matra long before the rule makes sense.",
+          "Write. Written work is corrected line by line for matras and gender. In Classes 9 and 10, the tutor works through papers in the board's format.",
         ],
       },
       PLANS_SECTION,

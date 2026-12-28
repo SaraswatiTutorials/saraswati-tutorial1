@@ -7,7 +7,7 @@ import MumbaiPage from "./pages/MumbaiPage";
 import ParentOnboarding from "./pages/ParentOnboarding";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import { NoIndex, SiteDefaults } from "./components/seo/Seo";
-import { ABOUT_PATHS, AREAS_PATH, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, ONLINE_TUITION_PATH, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
+import { ABOUT_PATHS, AREAS_PATH, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, ONLINE_TUITION_PATH, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, SUBJECT_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { APP_SHELL_CLASS } from "./appShell";
 
 
@@ -71,6 +71,7 @@ const ParentPortal = lazyPage(() => import("./pages/ParentPortal"));
 const ParentDashboardPreview = lazyPage(() => import("./pages/ParentDashboardPreview"));
 // Subject, class, area and hub pages (content in seo/content.js)
 const SeoPage = lazyPage(() => import("./pages/SeoPage"));
+const SubjectPage = lazyPage(() => import("./pages/SubjectPage"));
 // Boards menu (content in seo/boards.js). Each board has its own page design.
 const BOARD_COMPONENTS = {
   "/cbse-tuition-bangalore": lazyPage(() => import("./pages/boards/CbsePage")),
@@ -126,6 +127,7 @@ export function preloadRoute(pathname) {
   if (PARENT_COMPONENTS[path]) return PARENT_COMPONENTS[path].preload();
   if (CONTACT_PATHS.includes(path)) return CONTACT_COMPONENTS[path].preload();
   if (path === AREAS_PATH) return AreasPage.preload();
+  if (SUBJECT_PATHS.includes(path)) return SubjectPage.preload();
   if (path === BOARDS_HUB_PATH) return BoardsCompare.preload();
   if (BOARD_PATHS.includes(path)) return BOARD_COMPONENTS[path].preload();
   if (path === "/blogs") return BlogPage.preload();
@@ -205,7 +207,7 @@ export default function App() {
           <Route path="/mumbai" element={<MumbaiPage />} />
 
           {SEO_PATHS.filter((path) => !PARENT_COMPONENTS[path] && path !== AREAS_PATH).map((path) => (
-            <Route key={path} path={path} element={<SeoPage />} />
+            <Route key={path} path={path} element={SUBJECT_PATHS.includes(path) ? <SubjectPage /> : <SeoPage />} />
           ))}
 
           <Route path={BOARDS_HUB_PATH} element={<BoardsCompare />} />

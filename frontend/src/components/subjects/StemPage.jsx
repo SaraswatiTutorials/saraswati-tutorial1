@@ -1,10 +1,10 @@
-// The Maths, Physics, Chemistry, Biology, English and Science pages: a dark, glowing page with a 3D scene that moves with
+// The Maths, Physics, Chemistry, Biology, English, Science, Social Science and Hindi pages: a dark, glowing page with a 3D scene that moves with
 // the mouse, a small lab to play with, the syllabus as a journey that lights up as you scroll, and
-// cards that tilt under the mouse. Every word about the tuition comes from seo/content.js; SeoPage
+// cards that tilt under the mouse. Every word about the tuition comes from seo/content.js; SubjectPage
 // hands the page over with its search data.
 import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpenText, Calculator, Check, ChevronRight, Feather, GraduationCap, Hexagon, LayoutGrid, Lightbulb, MessageCircle, Mic, PenLine, PenTool, Phone, Plus, Rocket, Sparkles, Target, X } from "lucide-react";
+import { ArrowRight, BookOpenText, Calculator, Check, ChevronRight, Feather, GraduationCap, Hexagon, IndianRupee, Landmark, LayoutGrid, Lightbulb, MessageCircle, Mic, Mountain, PenLine, PenTool, Phone, Plus, Rocket, Scale, Sparkles, Target, X } from "lucide-react";
 import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
@@ -15,10 +15,13 @@ import { trackEvent } from "../../utils/analytics";
 import { AtomCanvas, CellLab, ElementsLab, HelixCanvas, LatticeCanvas, ParabolaLab, PendulumLab, PhLab, PunnettLab, SurfaceCanvas, TricksLab } from "./stemLab";
 import { BookCanvas, MarkingLab, MarksLab, TenseLab } from "./englishLab";
 import { BalanceLab, ChaiLab, CircuitLab, CloudCanvas } from "./scienceLab";
-import { EnglishCards, ScienceCards, Shelf, Trials } from "./subjectExtras";
+import { GlobeCanvas, MapLab, SeatsLab, ShirtLab, TimeLab } from "./socialLab";
+import { KiteCanvas, MatraLab, SandhiLab, SentenceLab, TraceLab } from "./hindiLab";
+import { EnglishCards, HindiShelf, IdiomCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
 import { SUBJECT_PHOTOS } from "./photos";
 import "../../styles/stem.css";
 import "../../styles/english-science.css";
+import "../../styles/social-hindi.css";
 
 // Formulas floating round the 3D scene: true statements only.
 // more: labs and lists inside the page. "after" is the section they follow, counted from 0;
@@ -72,6 +75,30 @@ export const STEM_LOOKS = {
     ],
     chips: ["V = IR", "2H₂ + O₂ → 2H₂O", "Leaf + sunlight → food", "speed = distance ÷ time", "pH 7 is neutral", "The cell: the unit of life"],
   },
+  "/social-science-tuition-bangalore": {
+    id: "social", Scene: GlobeCanvas, Lab: TimeLab, icons: [Landmark, Mountain, Scale, IndianRupee],
+    lab: { tag: "History, live", title: "Walk through 4,500 years of India", text: "Slide through time and watch the story move across the map, from the reservoirs of Dholavira to the first Republic Day." },
+    more: [
+      { after: 0, id: "map", Block: MapLab, tag: "Geography, live", title: "Can you pin it on the map?", text: "The map question has some of the easiest marks in the paper. Eight places, no labels. Only the rivers and two lines are there to help you." },
+      { after: 1, id: "seats", Block: SeatsLab, tag: "Civics, live", title: "Win the Lok Sabha", text: "No party has a majority. Bring partners together, cross the line, and see why coalitions happen, and why they break." },
+      { after: 2, id: "shirt", Block: ShirtLab, tag: "Economics, live", title: "Follow a shirt from the field to the shop", text: "Everyone on the way adds something. So how much did the country really make? This is the idea behind GDP, in one shirt." },
+      { after: 3, id: "trips", Block: Trips, list: true, tag: "Sunday outings", title: "Your textbook is all over Bangalore", text: "Four places, one for each part of the subject. Go early, carry water, and ask the question on the way." },
+      { after: "end", id: "cards", Block: SocialCards, list: true, tag: "Guess first", title: "Six questions that make you look at a map again", text: "Make a guess, then turn the card over." },
+    ],
+    chips: ["1857 · 1930 · 1947", "We, the people of India", "23½° N", "Why there? Why then?", "One person, one vote", "₹ in → ₹ out"],
+  },
+  "/hindi-tuition-bangalore": {
+    id: "hindi", Scene: KiteCanvas, Lab: MatraLab,
+    lab: { tag: "Try it", title: "The matra machine", text: "Pick a letter, then a matra, and see the sound change. Once a child knows the letters and these twelve, most Hindi words can be read aloud." },
+    more: [
+      { after: 0, id: "trace", Block: TraceLab, tag: "Use your finger", title: "Trace your first letters", text: "Hindi letters hang from a line, like clothes on a rope. Draw over the letter and fill it with colour." },
+      { after: 1, id: "shelf", Block: HindiShelf, list: true, tag: "The Hindi shelf", title: "Eight stories and poems worth reading aloud", text: "Ten minutes of reading aloud a day does more than a page of rules. Start with the one your child laughs at." },
+      { after: 2, id: "sentence", Block: SentenceLab, tag: "The big secret", title: "Who does the verb listen to?", text: "In Hindi the verb changes for a boy, a girl, or many. Then the past tense comes, and it listens to someone else. Try all three days." },
+      { after: 3, id: "sandhi", Block: SandhiLab, tag: "Word puzzle", title: "Two words walk in, one walks out", text: "Sandhi looks like a list of rules. It is really just what happens when you say two words quickly." },
+      { after: "end", id: "cards", Block: IdiomCards, list: true, tag: "मुहावरे", title: "Six Hindi idioms, and what they really mean", text: "The words say one thing and mean another. Guess the meaning, then turn the card over." },
+    ],
+    chips: ["अ आ इ ई", "नमस्ते!", "कि ≠ की", "एक, दो, तीन", "स्वर + व्यंजन", "क से कबूतर"],
+  },
 };
 const COVER_ICONS = [PenTool, BookOpenText, PenLine, Feather, Mic];
 const BRANCH_ICONS = [Calculator, LayoutGrid, Hexagon];
@@ -97,7 +124,8 @@ function mark(label) {
 }
 
 function kindOf(section, photo) {
-  if (section.stages) return "journey";
+  if (section.choice) return "choice";
+  if (section.stages) return section.stages[0].classes ? "journey" : "covers";
   if (section.mistakes) return "pitfalls";
   if (/^How .* taught$/.test(section.heading) && photo) return "taught";
   if (/tuition covers$/.test(section.heading)) return "covers";
@@ -216,21 +244,35 @@ function Pitfalls({ section }) {
 }
 
 // What the tuition covers, each part with its own sign
-function Covers({ section }) {
+function Covers({ section, icons = COVER_ICONS }) {
   return (
     <section className="sx-section">
       <Heading tag="What we teach">{section.heading}</Heading>
       <ul className="sx-covers">
-        {section.list.map((item, n) => {
-          const [label, text] = splitLabel(item);
-          const Icon = COVER_ICONS[n % COVER_ICONS.length];
+        {(section.stages || section.list.map((item) => { const [label, text] = splitLabel(item); return { label, text }; })).map(({ label, text }, n) => {
+          const Icon = icons[n % icons.length];
           return (
-            <li key={item} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
+            <li key={label} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
               <div className="sx-card" data-tilt><Icon aria-hidden="true" /><div><h3>{label}</h3><p><RichText text={capital(text)} linkClassName={LINK} /></p></div></div>
             </li>
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+// Two courses side by side: "Which one is ours?"
+function Choice({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="Which one is ours?">{section.heading}</Heading>
+      <ul className="sx-choice">
+        {section.choice.map(({ label, books, text }, n) => (
+          <li key={label} data-reveal style={{ "--rd": `${n * 0.1}s` }}><div className="sx-card" data-tilt><span aria-hidden="true">{label.slice(-1)}</span><h3>{label}</h3><p className="sx-stage-classes">{books}</p><p>{text}</p></div></li>
+        ))}
+      </ul>
+      {section.paragraphs?.map((text, n) => <p key={n} className="sx-lead" data-reveal><RichText text={text} linkClassName={LINK} /></p>)}
     </section>
   );
 }
@@ -435,8 +477,8 @@ export default function StemPage({ page, schema, updated }) {
   const { Scene, Lab } = look;
   const root = useRef(null);
   useMotion(root);
-  const word = page.linkLabel.split(" ")[0];
-  const subject = word === "English" ? word : word.toLowerCase(); // a language keeps its capital
+  const word = page.linkLabel.replace(/( Home)? Tuition$/, "");
+  const subject = /English|Hindi/.test(word) ? word : word.toLowerCase(); // a language keeps its capital
   const photo = SUBJECT_PHOTOS[page.path];
   const more = [look.more || []].flat();
   const [first, ...rest] = page.h1.split(" ");
@@ -505,7 +547,8 @@ export default function StemPage({ page, schema, updated }) {
             let part;
             if (kind === "plans") part = <Plans section={section} />;
             else if (kind === "boards") part = <Boards section={section} />;
-            else if (kind === "covers") part = <Covers section={section} />;
+            else if (kind === "covers") part = <Covers section={section} icons={look.icons} />;
+            else if (kind === "choice") part = <Choice section={section} />;
             else if (kind === "taught") part = <Taught section={section} photo={photo} />;
             else if (kind === "branches") part = <Branches section={section} />;
             else if (kind === "pitfalls") part = <Pitfalls section={section} />;

@@ -27,7 +27,7 @@ export function useCanvas(draw) {
     const paint = (now) => {
       pointer.x += (pointer.tx - pointer.x) * 0.06; pointer.y += (pointer.ty - pointer.y) * 0.06;
       ctx.clearRect(0, 0, width, height);
-      draw(ctx, width, height, (now - start) / 1000, pointer);
+      draw(ctx, width, height, Math.max(0, now - start) / 1000, pointer);
     };
     const loop = (now) => { paint(now); frame = seen ? requestAnimationFrame(loop) : 0; };
     const move = (event) => { pointer.tx = (event.clientX / window.innerWidth) * 2 - 1; pointer.ty = (event.clientY / window.innerHeight) * 2 - 1; };
