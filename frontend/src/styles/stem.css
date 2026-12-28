@@ -9,7 +9,7 @@
 .sx.is-physics { --bg: #06031a; --bg-2: #140b38; --a: #8b5cf6; --b: #22d3ee; --c: #f472b6; }
 .sx.is-biology { --bg: #03100a; --bg-2: #0a2616; --a: #16a34a; --b: #4ade80; --c: #f472b6; --edge: rgba(170, 255, 200, 0.15); --muted: rgba(220, 245, 228, 0.76); }
 .sx.is-chemistry { --bg: #02110f; --bg-2: #062621; --a: #10b981; --b: #2dd4bf; --c: #a3e635; --edge: rgba(150, 255, 220, 0.15); --muted: rgba(214, 245, 236, 0.76); }
-.sx a { color: inherit; text-decoration: none; }
+.sx main a { color: inherit; text-decoration: none; }
 .sx :where(h1, h2, h3, p, ol, ul, dl, dd) { margin: 0; }
 .sx :where(ol, ul) { padding: 0; list-style: none; }
 .sx-link { font-weight: 700; color: var(--b); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--b) 40%, transparent); }

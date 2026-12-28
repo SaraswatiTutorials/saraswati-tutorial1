@@ -421,7 +421,7 @@ const subjectPages = [
     description: `English tuition in Bangalore for Classes 1–12: grammar, writing and literature for every board, plus spoken English. Home or online, from ${FEES.primary} a month.`,
     eyebrow: "Subject tuition",
     h1: "English Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-28",
     intro: [
       "After maths and science, English is the subject parents ask us about most. Some students need grammar and writing to stop costing them marks. Others need help with the prescribed literature, and others want to speak more confidently. Our English tutors teach one-to-one at home or online, from Class 1 to Class 12.",
       "Good English shows in every other subject too. A child who reads a question carefully and writes a clear answer scores better in science and social science as well.",
@@ -465,18 +465,20 @@ const subjectPages = [
       {
         heading: "Where students usually lose marks in English",
         mistakes: [
-          { label: "Writing without the format", text: "A letter or notice without the date, subject line or sign-off loses the format marks, however good the content is." },
-          { label: "Going over the word limit", text: "Longer answers don't score more. They lose marks and the time needed for the rest of the paper." },
-          { label: "Tense slips", text: "Starting a story in the past tense and drifting into the present. Examiners notice it in every paragraph." },
-          { label: "Literature answers with no evidence", text: "Saying a character is brave without a line or an incident from the text that shows it." },
-          { label: "Spelling and small words", text: "Its and it's, their and there, capital letters for names. Small slips, but they add up across a paper." },
+          { label: "Writing without the format", text: "A letter or notice without the date, subject line or sign-off loses the format marks, however good the content is.", fix: "draw the empty format first, then fill it in. After ten letters it becomes a habit." },
+          { label: "Going over the word limit", text: "Longer answers don't score more. They cost the time needed for the rest of the paper.", fix: "learn what 100 words look like in your own handwriting, and stop there." },
+          { label: "Tense slips", text: "Starting a story in the past tense and drifting into the present. Examiners notice it in every paragraph.", fix: "at the end, read only the verbs, one after another. The odd one jumps out." },
+          { label: "Literature answers with no evidence", text: "Saying a character is brave without a line or an incident from the text that shows it.", fix: "make a point, prove it from the text, then explain it. Three steps, every answer." },
+          { label: "Spelling and small words", text: "Its and it's, their and there, capital letters for names. Small slips, but they add up across a paper.", fix: "keep a list of your own ten mistakes, and check the paper for those ten." },
         ],
         tip: "read for fifteen minutes every day, out loud for younger children. It does more for grammar and vocabulary than any worksheet.",
       },
       {
         heading: "How English classes are taught",
         paragraphs: [
-          "Younger students build reading habits, phonics, handwriting and sentence formation. Older students practise answer writing: the tutor marks their work the way a board examiner would, and shows exactly where marks are lost. Literature is discussed, not just summarised, so students can handle any question on a chapter.",
+          "Read. Every class starts with reading, aloud for younger children. They build phonics, handwriting and sentences. Older students read the way an examiner does, looking for tone, clues and meaning.",
+          "Write. Your child writes in every class, even if it is only one paragraph. The tutor marks it the way a board examiner would, and shows exactly where the marks were lost.",
+          "Talk. Literature is discussed, not just summarised: why did she lie, was he right to leave? A child who can argue about a story can answer any question on it.",
         ],
       },
       PLANS_SECTION,
@@ -511,7 +513,7 @@ const subjectPages = [
     description: `Science tuition in Bangalore for Classes 1–10: EVS, then physics, chemistry and biology together, for CBSE, ICSE and State Board. Home or online, from ${FEES.primary} a month.`,
     eyebrow: "Subject tuition",
     h1: "Science Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-28",
     intro: [
       "Until Class 10, science is one subject with three parts: physics, chemistry and biology. A good science tutor teaches all three and shows how they connect. Our tutors teach science one-to-one at home or online, from the first EVS lessons in primary school to the Class 10 board exam.",
       "Science is also where many children first fall behind. Miss one idea, and the next chapter makes no sense. Regular classes with a tutor catch that early, before it shows in the marks.",
@@ -544,18 +546,20 @@ const subjectPages = [
       {
         heading: "Where students usually lose marks in science",
         mistakes: [
-          { label: "Diagrams without labels", text: "A neat diagram of the eye or a circuit scores little without labels, arrows and a title." },
-          { label: "Unbalanced equations", text: "A chemical equation with the right formulas but a different number of atoms on each side is marked wrong." },
-          { label: "Numericals without units", text: "5 is incomplete; 5 ohms is the answer. Write the formula, put in the values, then give the answer with its unit." },
-          { label: "Loose definitions", text: "Science definitions have key words, such as \"per unit time\" in the definition of speed. Leaving them out costs the mark." },
-          { label: "Mixing up look-alike ideas", text: "Reflection and refraction, series and parallel circuits, mitosis and meiosis. A side-by-side table in the notebook settles them." },
+          { label: "Diagrams without labels", text: "A neat diagram of the eye or a circuit scores little without labels, arrows and a title.", fix: "draw with a sharp pencil, rule every label line, and write the title before you start." },
+          { label: "Unbalanced equations", text: "A chemical equation with the right formulas but a different number of atoms on each side is marked wrong.", fix: "count each kind of atom on both sides, and change only the numbers in front." },
+          { label: "Numericals without units", text: "5 is incomplete; 5 ohms is the answer. Write the formula, put in the values, then give the answer with its unit.", fix: "write the unit beside every value from the first line, not only at the end." },
+          { label: "Loose definitions", text: "Science definitions have key words, such as \"per unit time\" in the definition of speed. Leaving them out costs the mark.", fix: "underline the two or three key words in each definition, and learn those first." },
+          { label: "Mixing up look-alike ideas", text: "Reflection and refraction, series and parallel circuits, plant and animal cells. They blur together the night before the exam.", fix: "make a two-column table in the notebook, one difference on each line." },
         ],
         tip: "after each chapter, ask your child to explain one idea to you in two minutes, with a drawing. If they can teach it, they know it.",
       },
       {
         heading: "How science classes are taught",
         paragraphs: [
-          "Tutors start from what the child can see: a torch and a mirror for light, a magnet for magnetic fields, a leaf for photosynthesis. Then come the definitions, diagrams and numericals the exam asks for. Each chapter ends with board-style questions, and the tutor goes through the answers line by line.",
+          "See it. Tutors start from what the child can see and touch: a torch and a mirror for light, a magnet for magnetic fields, a leaf for photosynthesis.",
+          "Say it. The child explains the idea back in their own words. Then come the exact definitions, diagrams and numericals the exam asks for.",
+          "Solve it. Each chapter ends with board-style questions, and the tutor goes through the answers line by line.",
           "From Class 9, if one of the three sciences needs more time, you can also choose a separate [physics](/physics-home-tuition-bangalore), [chemistry](/chemistry-home-tuition-bangalore) or [biology](/biology-home-tuition-bangalore) tutor.",
         ],
       },

@@ -12,7 +12,7 @@ import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema
 import { trackEvent } from "../utils/analytics";
 
 // One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
-// at build time, so search engines and AI crawlers read it without running JavaScript. The Maths, Physics and Chemistry pages
+// at build time, so search engines and AI crawlers read it without running JavaScript. The Maths, Physics, Chemistry, Biology, English and Science pages
 // have their own layout (components/subjects/StemPage.jsx). The other subject pages add a photo (components/subjects/photos.js),
 // and their sections can have stages (class by class), mistakes (where marks are lost) and a tip from our tutors.
 
