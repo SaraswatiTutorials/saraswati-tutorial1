@@ -1,10 +1,10 @@
-// The Maths, Physics, Chemistry and Biology pages: a dark, glowing page with a 3D scene that moves with
+// The Maths, Physics, Chemistry, Biology, English and Science pages: a dark, glowing page with a 3D scene that moves with
 // the mouse, a small lab to play with, the syllabus as a journey that lights up as you scroll, and
 // cards that tilt under the mouse. Every word about the tuition comes from seo/content.js; SeoPage
 // hands the page over with its search data.
 import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Calculator, Check, ChevronRight, GraduationCap, Hexagon, LayoutGrid, Lightbulb, MessageCircle, Phone, Plus, Rocket, Sparkles, Target, X } from "lucide-react";
+import { ArrowRight, BookOpenText, Calculator, Check, ChevronRight, Feather, GraduationCap, Hexagon, LayoutGrid, Lightbulb, MessageCircle, Mic, PenLine, PenTool, Phone, Plus, Rocket, Sparkles, Target, X } from "lucide-react";
 import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
@@ -13,9 +13,16 @@ import { LINK_PAGES } from "../../seo/content";
 import { CONTACT } from "../../seo/site";
 import { trackEvent } from "../../utils/analytics";
 import { AtomCanvas, CellLab, ElementsLab, HelixCanvas, LatticeCanvas, ParabolaLab, PendulumLab, PhLab, PunnettLab, SurfaceCanvas, TricksLab } from "./stemLab";
+import { BookCanvas, MarkingLab, MarksLab, TenseLab } from "./englishLab";
+import { BalanceLab, ChaiLab, CircuitLab, CloudCanvas } from "./scienceLab";
+import { EnglishCards, ScienceCards, Shelf, Trials } from "./subjectExtras";
+import { SUBJECT_PHOTOS } from "./photos";
 import "../../styles/stem.css";
+import "../../styles/english-science.css";
 
-// Formulas floating round the 3D scene: true statements only
+// Formulas floating round the 3D scene: true statements only.
+// more: labs and lists inside the page. "after" is the section they follow, counted from 0;
+// without it, the first; "end" puts it just before the questions. list: its parts reveal by themselves.
 export const STEM_LOOKS = {
   "/maths-home-tuition-bangalore": {
     id: "maths", Scene: SurfaceCanvas, Lab: ParabolaLab,
@@ -43,7 +50,30 @@ export const STEM_LOOKS = {
     more: { Block: CellLab, tag: "Tap a part", title: "Inside a plant cell and an animal cell", text: "Switch between the two cells and tap any part to see what it does. Can you spot the three things a plant cell has that an animal cell does not?" },
     chips: ["DNA → RNA → protein", "A–T · G–C", "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂", "Tt × Tt → 3 : 1", "46 chromosomes per body cell", "ATP: the cell's energy"],
   },
+  "/english-tuition-bangalore": {
+    id: "english", Scene: BookCanvas, Lab: TenseLab,
+    lab: { tag: "Try it", title: "Step into the tense time machine", text: "Tenses are only about time. Move one sentence through all twelve, make it say no, turn it into a question, and watch where it lands on the line." },
+    more: [
+      { after: 0, id: "marks", Block: MarksLab, tag: "One small mark", title: "A comma can save Grandma", text: "The words stay the same. One mark moves, and the meaning turns upside down. This is why examiners look so closely at punctuation." },
+      { after: 1, id: "shelf", Block: Shelf, list: true, tag: "The reading shelf", title: "Eight books worth reading, class by class", text: "Nothing builds English like a good book. These eight have been loved by children, parents and teachers for years." },
+      { after: 3, id: "marking", Block: MarkingLab, tag: "Be the examiner", title: "Pick up the red pen", text: "A child wrote this page, and a few marks are leaking out of it. Tap every word you would correct." },
+      { after: "end", id: "cards", Block: EnglishCards, list: true, tag: "Word secrets", title: "Six small secrets of the English language", text: "Read the question, make a guess, then turn the card over." },
+    ],
+    chips: ["Once upon a time…", "their · there · they’re", "Who? What? Why?", "“Read it aloud.”", "noun + verb = sentence", "Show, don’t tell"],
+  },
+  "/science-tuition-bangalore": {
+    id: "science", Scene: CloudCanvas, Lab: CircuitLab,
+    lab: { tag: "Physics, live", title: "Build a circuit. Then break it.", text: "Join the bulbs in series or in parallel, add cells, and take a bulb out. The numbers follow Ohm's law, the same way they do in the Class 10 paper." },
+    more: [
+      { after: 0, id: "chai", Block: ChaiLab, tag: "All three together", title: "One pan of chai, three sciences", text: "Physics, chemistry and biology are not three separate books. They are all at work in your kitchen every morning. Tap the dots and find them." },
+      { after: 2, id: "balance", Block: BalanceLab, tag: "Chemistry, live", title: "Balance it, and watch the scale go level", text: "Unbalanced equations are one of the easiest ways to lose a mark. Change the numbers until every atom that goes in also comes out." },
+      { after: 3, id: "trials", Block: Trials, list: true, tag: "Sunday science", title: "Four experiments with things you already have", text: "Each one takes a few minutes to set up, and each one explains a chapter. Do them together with your child." },
+      { after: "end", id: "cards", Block: ScienceCards, list: true, tag: "Guess first", title: "Six questions children ask, answered", text: "Good scientists guess before they look. Make your guess, then turn the card over." },
+    ],
+    chips: ["V = IR", "2H₂ + O₂ → 2H₂O", "Leaf + sunlight → food", "speed = distance ÷ time", "pH 7 is neutral", "The cell: the unit of life"],
+  },
 };
+const COVER_ICONS = [PenTool, BookOpenText, PenLine, Feather, Mic];
 const BRANCH_ICONS = [Calculator, LayoutGrid, Hexagon];
 
 const PLANS_HEADING = "Plans and tutor experience";
@@ -66,7 +96,11 @@ function mark(label) {
   return one ? one[1] : null;
 }
 
-function kindOf(section) {
+function kindOf(section, photo) {
+  if (section.stages) return "journey";
+  if (section.mistakes) return "pitfalls";
+  if (/^How .* taught$/.test(section.heading) && photo) return "taught";
+  if (/tuition covers$/.test(section.heading)) return "covers";
   if (section.heading === PLANS_HEADING && section.list) return "plans";
   if (/board/i.test(section.heading) && section.list) return "boards";
   if (/branches/i.test(section.heading) && section.list) return "branches";
@@ -92,14 +126,14 @@ function Journey({ section }) {
       <div className="sx-path">
         <span className="sx-path-line" aria-hidden="true"><i /></span>
         <ol>
-          {section.list.map((item, n) => {
-            const [label, text] = splitLabel(item);
-            const big = mark(label);
+          {(section.stages || section.list.map((item) => { const [label, text] = splitLabel(item); return { label, text }; })).map(({ label, classes, text }, n) => {
+            const big = mark(classes || label);
             return (
-              <li key={item} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
+              <li key={label + text} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
                 <span className="sx-stop" aria-hidden="true">{big || <GraduationCap />}</span>
                 <div className="sx-card" data-tilt>
                   <h3>{label}</h3>
+                  {classes && <p className="sx-stage-classes">{classes}</p>}
                   <p><RichText text={capital(text)} linkClassName={LINK} /></p>
                 </div>
               </li>
@@ -164,11 +198,9 @@ function Pitfalls({ section }) {
       <Heading tag="Exam sense">{section.heading}</Heading>
       {section.paragraphs?.map((text, n) => <p key={n} className="sx-lead" data-reveal><RichText text={text} linkClassName={LINK} /></p>)}
       <ul className="sx-pitfalls">
-        {section.list.map((item, n) => {
-          const [label, text] = splitLabel(item);
-          const [slip, fix] = text.split(/\s*The fix:\s*/);
+        {(section.mistakes || section.list.map((item) => { const [label, text] = splitLabel(item), [slip, fix] = text.split(/\s*The fix:\s*/); return { label, text: slip, fix }; })).map(({ label, text: slip, fix }, n) => {
           return (
-            <li key={item} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
+            <li key={label} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
               <div className="sx-card" data-tilt>
                 <h3><span className="sx-slip-mark" aria-hidden="true"><X /></span>{label}</h3>
                 <p><RichText text={capital(slip)} linkClassName={LINK} /></p>
@@ -178,21 +210,62 @@ function Pitfalls({ section }) {
           );
         })}
       </ul>
+      {section.tip && <p className="sx-tip" data-reveal><Lightbulb aria-hidden="true" /><span><b>A tip from our tutors: </b><RichText text={section.tip} linkClassName={LINK} /></span></p>}
+    </section>
+  );
+}
+
+// What the tuition covers, each part with its own sign
+function Covers({ section }) {
+  return (
+    <section className="sx-section">
+      <Heading tag="What we teach">{section.heading}</Heading>
+      <ul className="sx-covers">
+        {section.list.map((item, n) => {
+          const [label, text] = splitLabel(item);
+          const Icon = COVER_ICONS[n % COVER_ICONS.length];
+          return (
+            <li key={item} data-reveal style={{ "--rd": `${(n % 2) * 0.08}s` }}>
+              <div className="sx-card" data-tilt><Icon aria-hidden="true" /><div><h3>{label}</h3><p><RichText text={capital(text)} linkClassName={LINK} /></p></div></div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// How a class runs, beside a photo
+function Taught({ section, photo }) {
+  return (
+    <section className="sx-section sx-taught">
+      <figure data-reveal>
+        <img src={photo.src} srcSet={photo.srcSet} sizes="(min-width: 880px) 520px, calc(100vw - 36px)" width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" decoding="async" />
+        <figcaption>{photo.caption}</figcaption>
+      </figure>
+      <div>
+        <Heading tag="In the class">{section.heading}</Heading>
+        <ol>{section.paragraphs.map((text, n) => {
+          const [, lead, rest] = text.match(/^(.{2,12}\.)\s([\s\S]+)$/) || [null, "", text]; // "See it. Tutors start…"
+          return <li key={n} data-reveal><b aria-hidden="true">{n + 1}</b><span>{lead && <strong>{lead} </strong>}<RichText text={rest} linkClassName={LINK} /></span></li>;
+        })}</ol>
+      </div>
     </section>
   );
 }
 
 // A second thing to play with, inside the page
 function More({ more }) {
-  const { Block } = more;
+  const { Block, id = "more" } = more;
   return (
-    <section className="sx-section sx-more" aria-labelledby="sx-more-title">
+    <section className="sx-section sx-more" aria-labelledby={`sx-${id}-title`}>
       <div className="sx-head is-center" data-reveal>
         <p className="sx-kicker" aria-hidden="true"><Sparkles />{more.tag}</p>
-        <h2 id="sx-more-title">{more.title}</h2>
+        <h2 id={`sx-${id}-title`}>{more.title}</h2>
         <p className="sx-lead">{more.text}</p>
       </div>
-      <div data-reveal><Block /></div>
+      {/* The shelf and the cards reveal one by one, by themselves */}
+      {more.list ? <Block /> : <div data-reveal><Block /></div>}
     </section>
   );
 }
@@ -362,7 +435,10 @@ export default function StemPage({ page, schema, updated }) {
   const { Scene, Lab } = look;
   const root = useRef(null);
   useMotion(root);
-  const subject = page.linkLabel.split(" ")[0];
+  const word = page.linkLabel.split(" ")[0];
+  const subject = word === "English" ? word : word.toLowerCase(); // a language keeps its capital
+  const photo = SUBJECT_PHOTOS[page.path];
+  const more = [look.more || []].flat();
   const [first, ...rest] = page.h1.split(" ");
 
   return (
@@ -425,17 +501,20 @@ export default function StemPage({ page, schema, updated }) {
 
         <div className="sx-body">
           {page.sections.map((section, n) => {
-            const kind = kindOf(section);
+            const kind = kindOf(section, photo);
             let part;
             if (kind === "plans") part = <Plans section={section} />;
             else if (kind === "boards") part = <Boards section={section} />;
+            else if (kind === "covers") part = <Covers section={section} />;
+            else if (kind === "taught") part = <Taught section={section} photo={photo} />;
             else if (kind === "branches") part = <Branches section={section} />;
             else if (kind === "pitfalls") part = <Pitfalls section={section} />;
             else if (kind === "journey") part = <Journey section={section} />;
             else if (kind === "steps") part = <Steps section={section} />;
             else part = <Spotlight section={section} />;
-            return <Fragment key={section.heading}>{part}{n === 0 && look.more && <More more={look.more} />}</Fragment>;
+            return <Fragment key={section.heading}>{part}{more.filter((x) => (x.after || 0) === n).map((x) => <More key={x.title} more={x} />)}</Fragment>;
           })}
+          {more.filter((x) => x.after === "end").map((x) => <More key={x.title} more={x} />)}
           {page.faqs.length > 0 && <Questions faqs={page.faqs} />}
           <Related paths={page.related} />
         </div>
@@ -445,7 +524,7 @@ export default function StemPage({ page, schema, updated }) {
             <span className="sx-orb is-one" aria-hidden="true" />
             <span className="sx-orb is-two" aria-hidden="true" />
             <p className="sx-kicker" aria-hidden="true"><Sparkles />Start here</p>
-            <h2 id="sx-end-title">Find the right {subject.toLowerCase()} tutor</h2>
+            <h2 id="sx-end-title">Find the right {subject} tutor</h2>
             <ol className="sx-plan3">
               <li><b>1</b>Tell us the class, the board and your area</li>
               <li><b>2</b>See up to three tutor profiles</li>

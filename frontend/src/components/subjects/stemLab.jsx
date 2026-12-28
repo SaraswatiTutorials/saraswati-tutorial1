@@ -8,7 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 const lessMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Runs draw(ctx, width, height, seconds, pointer) on every frame while the canvas is on screen
-function useCanvas(draw) {
+export function useCanvas(draw) {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;

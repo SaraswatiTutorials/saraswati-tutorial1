@@ -1,4 +1,4 @@
-// The photo at the top of each language, science, social science and commerce page.
+// The photo at the top of each language, science (on English and Science, beside "How classes are taught"), social science and commerce page.
 // English, Hindi and Kannada use photos already on the site (Unsplash licence, listed in
 // components/resources/photos.js and components/boards/photos.js). The others are free of
 // copyright, no credit needed, and came from:
