@@ -1,0 +1,91 @@
+/* The Economics page: what it adds to the subject pages' look (stem.css, english-science.css, social-hindi.css,
+   and the towers and buttons in accounts.css) */
+@import "@fontsource/barlow-condensed/latin-700.css";
+
+/* A market town at night: olive dark, lime light. Demand is mango, supply is sky blue, balance is lime */
+.sx.is-economics { --bg: #0b1006; --bg-2: #1b2610; --a: #5d8a17; --b: #d4f25a; --c: #ffa24d; --demand: #ffa24d; --supply: #6fc3ff; --edge: rgba(224, 245, 170, 0.17); --muted: rgba(238, 244, 222, 0.79); }
+.sx.is-economics :is(.sx-hero h1, .sx-head h2, .sx-end h2) { font-family: "Barlow Condensed", "Plus Jakarta Sans Variable", sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 0.98; }
+.sx.is-economics .sx-hero h1 { font-size: clamp(50px, 6vw, 86px); line-height: 0.95; }
+.sx.is-economics :is(.sx-head h2, .sx-end h2) { font-size: clamp(38px, 5vw, 62px); }
+.sx.is-economics .sx-floor { display: none; }
+.sx.is-economics .sx-stats dt { color: rgba(238, 244, 222, 0.66); }
+.sx.is-economics .sx-chips li { color: #ffffff; }
+.sx.is-economics .sx-chips li:nth-child(1) { top: 2%; left: 0; }
+.sx.is-economics .sx-chips li:nth-child(2) { top: 0; right: 0; color: var(--demand); }
+.sx.is-economics .sx-chips li:nth-child(3) { top: 74%; bottom: auto; left: 0; }
+.sx.is-economics .sx-chips li:nth-child(4) { top: 79%; bottom: auto; right: 0; color: var(--supply); }
+.sx.is-economics .sx-chips li:nth-child(5) { display: none; }
+.sx.is-economics .sx-chips li:nth-child(6) { display: none; }
+.sx.is-economics .sx-note.is-big b { color: var(--b); }
+.sx.is-economics .sx-row { grid-template-columns: 84px minmax(0, 1fr); }
+.sx.is-economics .sx-readout dt { color: var(--muted); }
+.sx.is-economics .sx-readout dd { font-size: 18px; }
+.sx.is-economics :is(.is-demand, .is-supply, .is-level):is(dd) { color: var(--ink); }
+.is-economics .is-demand { --ink: var(--demand); } .is-economics .is-supply { --ink: var(--supply); } .is-economics .is-level { --ink: var(--b); }
+.sx.is-economics .sx-shuffle:disabled { opacity: 0.6; cursor: default; transform: none; }
+.sx.is-economics .sx-events button.is-on, .sx.is-economics .sx-chips-pick button.is-on { color: #1a2208; }
+
+/* ---- Graphs ---- */
+.sx-ec-axis { font-size: 13px; font-weight: 700; fill: rgba(255, 255, 255, 0.75); }
+.sx-ec-tick { font-size: 12.5px; font-weight: 700; text-anchor: middle; fill: rgba(255, 255, 255, 0.7); }
+.sx-ec-tick.is-strong { font-size: 14.5px; font-weight: 800; fill: #ffffff; }
+.is-economics svg .is-end { text-anchor: end; }
+.sx-ec-line { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--ink) 55%, transparent)); }
+.sx-ec-line.is-ghost { opacity: 0.45; stroke-width: 2.5; stroke-dasharray: 3 8; filter: none; }
+.sx-ec-slide { transition: transform 0.8s cubic-bezier(0.3, 1.1, 0.4, 1), opacity 0.2s ease; }
+.sx-ec-name { font-size: 15.5px; font-weight: 800; fill: var(--ink); }
+.sx-ec-dot { fill: var(--ink); stroke: #ffffff; stroke-width: 2.5; }
+.sx-ec-price { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.sx-ec-gap { stroke-width: 11; opacity: 0.42; }
+.sx-ec-gap.is-short { stroke: var(--demand); } .sx-ec-gap.is-extra { stroke: var(--supply); }
+.sx-ec-drop { fill: none; stroke: rgba(255, 255, 255, 0.32); stroke-width: 1.4; stroke-dasharray: 2 5; }
+.sx-ec-meet { fill: var(--b); stroke: #ffffff; stroke-width: 3; filter: drop-shadow(0 0 14px var(--b)); transform-box: fill-box; transform-origin: center; animation: sx-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.sx-ec-old circle { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 2; stroke-dasharray: 3 3; }
+.sx-ec-ball { transition: transform 0.8s cubic-bezier(0.3, 1.1, 0.4, 1); }
+.sx-ec-ball circle { fill: var(--b); stroke: #ffffff; stroke-width: 3; filter: drop-shadow(0 0 12px var(--b)); }
+.sx-ec-news { min-height: 2.6em; }
+.sx-ec-moves { display: grid; gap: 8px; }
+.sx-ec-moves button { min-height: 48px; padding: 8px 16px; border: 1px solid var(--edge); border-radius: 13px; font: inherit; font-size: 15.5px; font-weight: 750; text-align: left; color: #ffffff; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
+.sx-ec-moves button:hover { border-color: var(--b); }
+.sx-ec-moves button.is-on { border-color: transparent; color: #1a2208; background: var(--b); }
+.sx-ec-moves button.is-no { border-color: #f87171; background: rgba(248, 113, 113, 0.18); }
+.sx-ec-was { fill: rgba(255, 255, 255, 0.05); stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.sx-ec-now { fill: rgba(212, 242, 90, 0.24); stroke: var(--b); stroke-width: 2; transition: d 0.45s ease; }
+
+/* ---- The chai shop ---- */
+.sx-ec-shop { position: relative; height: clamp(270px, 27vw, 330px); margin-top: 34px; border-bottom: 2px solid rgba(255, 255, 255, 0.5); }
+.sx-ec-bars { display: flex; align-items: flex-end; gap: 4%; height: 100%; overflow: hidden; }
+.sx-ec-bars > div { flex: 1; border-radius: 7px 7px 0 0; background: linear-gradient(#8fae35, #55701c); transition: height 0.7s cubic-bezier(0.3, 1, 0.4, 1); }
+.sx-ec-bars > .is-star { background: linear-gradient(#fff0b8, #ffa24d); }
+.sx-ec-mark { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid var(--ink); transition: bottom 0.7s cubic-bezier(0.3, 1, 0.4, 1); }
+.sx-ec-mark.is-mean { --ink: var(--demand); } .sx-ec-mark.is-median { --ink: var(--b); }
+.sx-ec-mark span { position: absolute; left: 0; bottom: 6px; padding: 3px 11px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap; color: #1a2208; background: var(--ink); }
+.sx-ec-mark.is-median span { left: 39%; }
+.sx-ec-people { display: flex; gap: 4%; margin-top: 9px !important; }
+.sx-ec-people li { flex: 1; display: grid; justify-items: center; gap: 3px; min-width: 0; font-size: 13px; font-weight: 750; color: var(--muted); }
+.sx-lab-graph .sx-ec-people svg { width: 22px; height: 22px; border-radius: 0; }
+.sx-ec-people .is-star { color: var(--c); }
+
+/* ---- The bank ---- */
+.sx-ec-limit { stroke: var(--b); stroke-width: 2; stroke-dasharray: 7 6; }
+.sx-ec-step { opacity: 0.13; transition: opacity 0.35s ease; }
+.sx-ec-step.is-on { opacity: 1; }
+.sx-ec-step .is-under { fill: rgba(212, 242, 90, 0.2); }
+.sx-ec-step .is-fresh { fill: var(--b); }
+.sx-ec-step text { font-size: 13px; font-weight: 750; text-anchor: middle; fill: rgba(255, 255, 255, 0.8); }
+
+.sx.is-economics .sx-flip-side.is-back { background: linear-gradient(140deg, #eefaa9, var(--b)); }
+.sx.is-economics .sx-tower-stack > div { flex-wrap: nowrap; text-align: left; }
+
+@media (max-width: 639px) { .sx.is-economics .sx-chips { display: none; } }
+@media (max-width: 480px) {
+  .sx.is-economics .sx-row { grid-template-columns: 1fr; }
+  .sx.is-economics .sx-readout dd { font-size: 16px; }
+  .sx-ec-axis, .sx-ec-tick { font-size: 14.5px; }
+  .sx-ec-name { font-size: 17px; }
+  .sx-ec-people li { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx :is(.sx-ec-slide, .sx-ec-ball, .sx-ec-bars > div, .sx-ec-mark, .sx-ec-now) { transition: none; }
+  .sx-ec-meet { animation: none; }
+}

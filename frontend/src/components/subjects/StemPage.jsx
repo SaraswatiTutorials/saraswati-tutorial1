@@ -1,10 +1,10 @@
-// The Maths, Physics, Chemistry, Biology, English, Science, Social Science, Hindi and Kannada pages: a dark, glowing page with a 3D scene that moves with
+// The Maths, Physics, Chemistry, Biology, English, Science, Social Science, Hindi, Kannada, Accounts and Economics pages: a dark, glowing page with a 3D scene that moves with
 // the mouse, a small lab to play with, the syllabus as a journey that lights up as you scroll, and
 // cards that tilt under the mouse. Every word about the tuition comes from seo/content.js; SubjectPage
 // hands the page over with its search data.
 import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpenText, Calculator, Check, ChevronRight, Feather, GraduationCap, Hexagon, IndianRupee, Landmark, LayoutGrid, Lightbulb, MessageCircle, Mic, Mountain, PenLine, PenTool, Phone, Plus, Rocket, Scale, Sparkles, Target, X } from "lucide-react";
+import { ArrowRight, BookOpenText, Calculator, Check, ChevronRight, Feather, GraduationCap, Hexagon, IndianRupee, Landmark, LayoutGrid, Lightbulb, MessageCircle, Mic, Mountain, Package, PenLine, PenTool, Phone, Plus, ReceiptText, Rocket, Scale, Sparkles, Target, UserRound, X } from "lucide-react";
 import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
@@ -18,12 +18,16 @@ import { BalanceLab, ChaiLab, CircuitLab, CloudCanvas } from "./scienceLab";
 import { GlobeCanvas, MapLab, SeatsLab, ShirtLab, TimeLab } from "./socialLab";
 import { KiteCanvas, MatraLab, SandhiLab, SentenceLab, TraceLab } from "./hindiLab";
 import { KagunitaLab, KannadaSandhi, KannadaTrace, OttaksharaLab, PalaceCanvas, StreetLab, VerbLab } from "./kannadaLab";
-import { EnglishCards, HindiShelf, IdiomCards, KannadaShelf, ProverbCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
+import { AdjustLab, CoinCanvas, DetectiveLab, EquationLab, PartnerLab, RulesLab, TrailLab } from "./accountsLab";
+import { AverageLab, BankLab, BudgetLab, CityCanvas, ElasticLab, MarketLab, ShiftLab } from "./economicsLab";
+import { AccountsCards, AccountsTasks, EconomicsCards, EconomicsTasks, EnglishCards, HindiShelf, IdiomCards, KannadaShelf, ProverbCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
 import { SUBJECT_PHOTOS } from "./photos";
 import "../../styles/stem.css";
 import "../../styles/english-science.css";
 import "../../styles/social-hindi.css";
 import "../../styles/kannada.css";
+import "../../styles/accounts.css";
+import "../../styles/economics.css";
 
 // Formulas floating round the 3D scene: true statements only.
 // more: labs and lists inside the page. "after" is the section they follow, counted from 0;
@@ -116,6 +120,34 @@ export const STEM_LOOKS = {
     chips: ["ಅ ಆ ಇ ಈ", "ನಮಸ್ಕಾರ!", "ಬಲ ≠ ಬಾಲ", "ಒಂದು, ಎರಡು, ಮೂರು", "ಸ್ವರ + ವ್ಯಂಜನ", "ಬನ್ನಿ, ಕಲಿಯೋಣ"],
     icons: [PenTool, LayoutGrid, BookOpenText, Feather],
   },
+  "/accounts-tuition-bangalore": {
+    id: "accounts", Scene: CoinCanvas, Lab: EquationLab, branches: { tag: "Three rules", icons: [UserRound, Package, ReceiptText] },
+    lab: { tag: "Try to break it", title: "The equation that is always equal", text: "Assets = liabilities + capital. Tap anything that can happen in a small business, in any order, and try to make the two sides differ." },
+    more: [
+      { after: 0, id: "trail", Block: TrailLab, tag: "Ledgers to balance sheets", title: "Follow one bill through all the books", text: "Six pages, one figure. Once you see how it travels, the whole of Class 11 has a map." },
+      { after: 1, id: "rules", Block: RulesLab, tag: "Play it", title: "Which account is debited?", text: "Eight things that happen in a real business. Decide, and the entry writes itself in the journal." },
+      { after: 2, id: "detective", Block: DetectiveLab, tag: "Be the detective", title: "This trial balance will not tally", text: "Three pages, one mistake on each. The size of the difference tells you where to look." },
+      { after: 2, id: "adjust", Block: AdjustLab, tag: "Final accounts", title: "Every adjustment has two homes", text: "Marks are easy to lose here in Class 11. Add the adjustments one by one, then forget one on purpose." },
+      { after: 3, id: "partner", Block: PartnerLab, tag: "Class 12", title: "A new partner wants a slice", text: "Who gives it up? The outer ring is the old share, the inner ring is the new one. The answer decides who gets the goodwill money." },
+      { after: 4, id: "tasks", Block: AccountsTasks, list: true, tag: "Real money", title: "Four things to try at home", text: "Accounts was made for real life. Each of these takes a chapter out of the book and puts it in your hand." },
+      { after: "end", id: "cards", Block: AccountsCards, list: true, tag: "Guess first", title: "Six questions that catch out new students", text: "Make a guess, then turn the card over." },
+    ],
+    chips: ["Dr = Cr", "To Cash A/c", "Balance c/d", "Journal → Ledger", "1,00,000", "A = L + C"],
+  },
+  "/economics-tuition-bangalore": {
+    id: "economics", Scene: CityCanvas, Lab: MarketLab,
+    lab: { tag: "Try it", title: "Who decides the price of a mango?", text: "Not the seller alone, and not the buyer alone. Pick what happened this week, set a price, and then let the market settle." },
+    more: [
+      { after: 0, id: "average", Block: AverageLab, tag: "Statistics, live", title: "A film star walks into a chai shop", text: "Suddenly the average customer is rich. Mean, median and mode all say “average”, and they can tell very different stories." },
+      { after: 1, id: "shift", Block: ShiftLab, tag: "Play it", title: "Does the curve shift, or do we move along it?", text: "Eight pieces of news about one cup of filter coffee. Decide what each one does to demand, and watch the graph." },
+      { after: 2, id: "elastic", Block: ElasticLab, tag: "Micro, live", title: "Raise the price. Do you earn more?", text: "For salt, yes. For one brand of soap, no. This is elasticity, and every shopkeeper knows it without the word." },
+      { after: 3, id: "bank", Block: BankLab, tag: "Macro, live", title: "How ₹1,000 turns into thousands", text: "A bank keeps a part of each deposit and lends the rest. The rest comes back as a new deposit. Follow it round by round." },
+      { after: 3, id: "budget", Block: BudgetLab, tag: "Class 12", title: "You are the finance minister", text: "Every plan costs money or brings it in. Make your choices, and see what happens to the three deficits." },
+      { after: 4, id: "tasks", Block: EconomicsTasks, list: true, tag: "Out in the world", title: "Four ways to see economics this week", text: "It is all around you: in the vegetable market, in old bills, in the news and in your family’s stories." },
+      { after: "end", id: "cards", Block: EconomicsCards, list: true, tag: "Guess first", title: "Six questions that make you think like an economist", text: "Make a guess, then turn the card over." },
+    ],
+    chips: ["Demand = supply", "Price ↑ → quantity ↓", "C + I + G + (X − M)", "Mean ≠ median", "MU ÷ P", "1 ÷ LRR"],
+  },
 };
 const COVER_ICONS = [PenTool, BookOpenText, PenLine, Feather, Mic];
 const BRANCH_ICONS = [Calculator, LayoutGrid, Hexagon];
@@ -148,7 +180,7 @@ function kindOf(section, photo) {
   if (/tuition covers$/.test(section.heading)) return "covers";
   if (section.heading === PLANS_HEADING && section.list) return "plans";
   if (/board/i.test(section.heading) && section.list) return "boards";
-  if (/branches/i.test(section.heading) && section.list) return "branches";
+  if (/branches|golden rules/i.test(section.heading) && section.list) return "branches";
   if (/lose marks/i.test(section.heading) && section.list) return "pitfalls";
   if (section.list && !section.paragraphs && section.list.every((item) => splitLabel(item)[0])) return "journey";
   if ((section.paragraphs?.length || 0) > 1) return "steps";
@@ -212,15 +244,15 @@ function Boards({ section }) {
 }
 
 // The parts of a subject, side by side, each with its own sign
-function Branches({ section }) {
+function Branches({ section, look: { tag = "Three subjects in one", icons = BRANCH_ICONS } = {} }) {
   return (
     <section className="sx-section">
-      <Heading tag="Three subjects in one">{section.heading}</Heading>
+      <Heading tag={tag}>{section.heading}</Heading>
       {section.paragraphs?.map((text, n) => <p key={n} className="sx-lead" data-reveal><RichText text={text} linkClassName={LINK} /></p>)}
       <ul className="sx-branches">
         {section.list.map((item, n) => {
           const [label, text] = splitLabel(item);
-          const Icon = BRANCH_ICONS[n % BRANCH_ICONS.length];
+          const Icon = icons[n % icons.length];
           return (
             <li key={item} data-reveal style={{ "--rd": `${n * 0.1}s` }}>
               <div className="sx-card" data-tilt>
@@ -567,7 +599,7 @@ export default function StemPage({ page, schema, updated }) {
             else if (kind === "covers") part = <Covers section={section} icons={look.icons} />;
             else if (kind === "choice") part = <Choice section={section} />;
             else if (kind === "taught") part = <Taught section={section} photo={photo} />;
-            else if (kind === "branches") part = <Branches section={section} />;
+            else if (kind === "branches") part = <Branches section={section} look={look.branches} />;
             else if (kind === "pitfalls") part = <Pitfalls section={section} />;
             else if (kind === "journey") part = <Journey section={section} />;
             else if (kind === "steps") part = <Steps section={section} />;
