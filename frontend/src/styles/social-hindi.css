@@ -1,0 +1,156 @@
+/* The Social Science and Hindi pages: what they add to the subject pages' look (stem.css, english-science.css) */
+@import "@fontsource/rozha-one/latin-400.css";
+@import "@fontsource/rozha-one/devanagari-400.css";
+@import "@fontsource/mukta/devanagari-600.css";
+@import "@fontsource/mukta/devanagari-700.css";
+@import "@fontsource/libre-caslon-text/latin-700.css";
+
+/* An old atlas: dark leather, brass and sea green */
+.sx.is-social { --bg: #150d05; --bg-2: #2c1c0b; --a: #d97706; --b: #f0c987; --c: #5eead4; --edge: rgba(255, 220, 165, 0.17); --muted: rgba(255, 238, 214, 0.78); }
+.sx.is-social :is(.sx-hero h1, .sx-head h2, .sx-end h2, .sx-event-title, .sx-event-year) { font-family: "Libre Caslon Text", Georgia, serif; font-weight: 700; letter-spacing: -0.03em; }
+.sx.is-social .sx-hero h1 { font-size: clamp(36px, 5.2vw, 68px); line-height: 1.08; }
+/* A festival night: indigo sky, marigold, rani pink */
+.sx.is-hindi { --bg: #0c0725; --bg-2: #20124c; --a: #ec4899; --b: #fbbf24; --c: #2dd4bf; --edge: rgba(230, 210, 255, 0.17); --muted: rgba(238, 230, 255, 0.78); }
+.sx.is-hindi { font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Mukta", ui-sans-serif, system-ui, sans-serif; }
+.sx.is-hindi :is(.sx-hero h1, .sx-head h2, .sx-end h2) { font-family: "Rozha One", "Mukta", Georgia, serif; font-weight: 400; letter-spacing: -0.012em; }
+.sx.is-hindi .sx-chips li { font-size: 16px; }
+.sx.is-hindi .sx-chips li:nth-child(2) { top: 1%; right: 1%; }
+.sx.is-hindi .sx-chips li:nth-child(3) { bottom: 1%; }
+.sx.is-hindi .sx-chips li:nth-child(6) { top: 54%; left: 0; }
+@media (min-width: 640px) { .sx.is-social .sx-chips li:nth-child(5) { top: 72%; } }
+.sx.is-hindi .sx-floor, .sx.is-social .sx-floor { opacity: 0.12; }
+.sx [lang="hi"] { font-family: "Mukta", "Nirmala UI", "Plus Jakarta Sans Variable", sans-serif; }
+.sx-shuffle { display: inline-flex; align-items: center; gap: 8px; }
+.sx-shuffle svg { width: 17px; height: 17px; }
+
+/* ---- The map ---- */
+.sx-india { max-width: 500px; margin: 0 auto; overflow: visible !important; }
+.sx-india-glow { fill: none; stroke: var(--b); stroke-width: 7; opacity: 0.28; filter: blur(6px); }
+.sx-india-land { fill: #5b3a16; stroke: #f0c987; stroke-width: 1.2; stroke-linejoin: round; }
+.sx-india-isle { fill: #f0c987; }
+.sx-india-river { fill: none; stroke: #5eead4; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.65; }
+.sx-india.is-open { cursor: crosshair; }
+.sx-india-guide path { stroke: rgba(255, 255, 255, 0.4); stroke-dasharray: 5 5; }
+.sx-india-guide text { paint-order: stroke; stroke: #1b1108; stroke-width: 4px; stroke-linejoin: round; font-size: 9.5px; font-weight: 700; fill: rgba(255, 255, 255, 0.72); }
+.sx-trail { fill: none; stroke: #fb923c; stroke-width: 1.8; stroke-dasharray: 3 5; stroke-linecap: round; opacity: 0.8; }
+.sx-stop-dot { fill: rgba(255, 255, 255, 0.4); cursor: pointer; }
+.sx-stop-dot.is-past { fill: #fb923c; }
+.sx-here { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
+.sx-here-dot, .sx-truth circle:last-child { fill: #ffffff; stroke: #fb923c; stroke-width: 4; }
+.sx-here-ring { fill: none; stroke: #ffffff; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: sx-ring 1.8s ease-out infinite; }
+.sx-here text { font-size: 15px; font-weight: 800; fill: #ffffff; paint-order: stroke; stroke: #150d05; stroke-width: 5; stroke-linejoin: round; }
+.sx-guess { fill: #f87171; stroke: #ffffff; stroke-width: 2; }
+.sx-miss { fill: none; stroke: #ffffff; stroke-width: 1.6; stroke-dasharray: 4 5; }
+.sx-event { min-height: 218px; animation: sx-step-in 0.45s ease both; }
+.sx-event-year { font-size: clamp(38px, 4.6vw, 58px); line-height: 1.1; background: linear-gradient(100deg, var(--b), var(--c)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sx-event-title { margin: 8px 0 12px !important; font-size: 23px; line-height: 1.25; color: #ffffff; }
+.sx.is-social .sx-lab-controls > .sx-shuffle { align-self: flex-start; }
+
+/* ---- The house ---- */
+.sx-house circle { transition: fill 0.35s ease, opacity 0.35s ease; }
+.sx-house .is-out { opacity: 0.2; }
+.sx-half { stroke: #ffffff; stroke-width: 2.5; stroke-dasharray: 5 5; }
+.sx-house-count { font-size: 54px; font-weight: 800; letter-spacing: -0.03em; text-anchor: middle; fill: #ffffff; transition: fill 0.3s ease; }
+.sx-house.is-won .sx-house-count { fill: var(--c); filter: drop-shadow(0 0 14px var(--c)); }
+.sx-parties { display: grid; gap: 7px; }
+.sx-parties button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 16px; border: 1.5px solid var(--edge); border-radius: 14px; font: inherit; font-size: 15.5px; font-weight: 750; text-align: left; color: #ffffff; background: rgba(255, 255, 255, 0.04); cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
+.sx-parties button:hover { border-color: var(--ink); }
+.sx-parties button.is-on { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.sx-parties i { width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; }
+.sx-parties .is-on i { background: var(--ink); }
+.sx-parties b { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
+
+/* ---- The shirt ---- */
+.sx-old { fill: rgba(255, 255, 255, 0.3); transition: opacity 0.4s ease, y 0.3s ease, height 0.3s ease; }
+.sx-old.is-off { opacity: 0.18; }
+.sx-fresh { transition: y 0.3s ease, height 0.3s ease; }
+.sx-fresh.is-primary { fill: #34d399; } .sx-fresh.is-secondary { fill: #fbbf24; } .sx-fresh.is-tertiary { fill: #38bdf8; }
+.sx-chain-price { font-size: 17px; font-weight: 800; text-anchor: middle; fill: #ffffff; }
+.sx-chain-who { font-size: 14.5px; font-weight: 800; text-anchor: middle; fill: #ffffff; }
+.sx-chain-does { font-size: 10.5px; font-weight: 650; text-anchor: middle; fill: rgba(255, 255, 255, 0.72); }
+.sx-chain-arrow { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sx-sectors { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+.sx-sectors li::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 3px; background: #34d399; }
+.sx-sectors .is-secondary::before { background: #fbbf24; } .sx-sectors .is-tertiary::before { background: #38bdf8; }
+
+/* ---- Hindi: the matra machine ---- */
+.sx-matra { display: grid; justify-items: center; align-content: center; min-height: 420px; text-align: center; }
+.sx-matra-sum { font-size: 25px; font-weight: 700; color: var(--muted); }
+.sx-matra-big { font-weight: 700; font-size: clamp(170px, 21vw, 250px); line-height: 1.42; color: var(--b); animation: sx-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.sx-matra-big span { position: relative; display: inline-block; text-shadow: 0 0 60px color-mix(in srgb, var(--b) 60%, transparent); }
+/* The letter again in white on top, so only the matra keeps the marigold colour */
+.sx-matra-big span::after { content: attr(data-letter); position: absolute; top: 0; left: 0; color: #ffffff; text-shadow: none; }
+.sx-matra-big span.is-first::after { left: auto; right: 0; }
+.sx-matra-say { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; color: #ffffff; }
+.sx-matra-word { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 14px; margin-top: 14px !important; padding: 10px 20px; border-radius: 16px; background: rgba(255, 255, 255, 0.08); }
+.sx-matra-word.is-left { align-self: flex-start; margin-top: 0 !important; }
+.sx-matra-word b { font-size: 29px; line-height: 1.4; color: var(--c); }
+.sx-matra-word span { font-size: 16px; font-weight: 650; color: #ffffff; }
+.sx-letters { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; }
+.sx-letters.is-matras, .sx-letters.is-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.sx-letters button { display: grid; justify-items: center; min-height: 48px; padding: 5px 0 3px; border: 1px solid var(--edge); border-radius: 13px; font: inherit; font-size: 25px; font-weight: 700; line-height: 1.35; color: #ffffff; background: rgba(255, 255, 255, 0.05); cursor: pointer; transition: transform 0.2s ease, border-color 0.2s ease; }
+.sx-letters button small { font-family: "Plus Jakarta Sans Variable", sans-serif; font-size: 12px; line-height: 1.3; color: var(--muted); }
+.sx-letters button:hover { transform: translateY(-2px); border-color: var(--b); }
+.sx-letters button.is-on { border-color: transparent; color: #1b0b2e; background: linear-gradient(135deg, var(--b), #f9a8d4); }
+.sx-letters button.is-on small { color: rgba(27, 11, 46, 0.78); }
+.sx-lab-controls > .sx-shuffle { align-self: flex-start; }
+
+/* ---- Hindi: trace ---- */
+.sx-trace { display: block; width: min(100%, 440px); aspect-ratio: 1; margin: 0 auto; border-radius: 26px; background: linear-gradient(transparent 29%, rgba(251, 191, 36, 0.28) 29%, rgba(251, 191, 36, 0.28) 29.6%, transparent 29.6%), rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1.5px var(--edge); cursor: crosshair; touch-action: none; transition: box-shadow 0.4s ease; }
+.sx-trace.is-done { box-shadow: inset 0 0 0 3px var(--c), 0 0 50px color-mix(in srgb, var(--c) 45%, transparent); }
+.sx-meter { height: 11px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.sx-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--b), var(--a), var(--c)); transition: width 0.5s ease; }
+
+/* ---- Hindi: the sentence ---- */
+.sx-vakya { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 380px; padding: clamp(6px, 2vw, 22px); }
+.sx-vakya-line { font-size: clamp(33px, 4.1vw, 53px); font-weight: 700; line-height: 1.5; color: rgba(255, 255, 255, 0.82); animation: sx-step-in 0.4s ease both; }
+.sx-vakya-line .is-boss { padding: 0 0.18em; border-radius: 12px; color: #ffffff; background: rgba(236, 72, 153, 0.42); box-shadow: inset 0 0 0 1.5px var(--a); }
+.sx-vakya-line .is-verb { white-space: nowrap; color: #ffffff; }
+.sx-vakya-line em { font-style: normal; color: var(--b); text-shadow: 0 0 24px var(--b); }
+.sx-vakya-roman { font-size: 17px; font-weight: 650; color: var(--c); }
+.sx-vakya-en { font-size: 18px; font-weight: 650; color: #ffffff; }
+.sx-vakya-rule { margin-top: 10px !important; padding: 14px 17px; border-radius: 16px; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.08); }
+.sx-vakya-rule b { font-size: 1.14em; color: #f9a8d4; }
+.is-hindi.sx-chips-pick button { display: inline-flex; align-items: baseline; gap: 7px; min-height: 42px; padding: 5px 13px; font-size: 18px; }
+.is-hindi.sx-chips-pick small { font-size: 12px; font-weight: 700; opacity: 0.8; }
+
+/* ---- Hindi: sandhi ---- */
+.sx-join { position: relative; display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 340px; font-size: clamp(34px, 4.6vw, 58px); font-weight: 700; color: #ffffff; }
+.sx-join > span { padding: 14px 22px 8px; border-radius: 20px; line-height: 1.4; background: rgba(236, 72, 153, 0.3); box-shadow: inset 0 0 0 1.5px var(--a); transition: transform 0.55s cubic-bezier(0.5, 0, 0.9, 0.6), opacity 0.2s ease 0.4s; animation: sx-step-in 0.4s ease both; }
+.sx-join .sx-join-b { background: rgba(45, 212, 191, 0.22); box-shadow: inset 0 0 0 1.5px var(--c); }
+.sx-join > i { font-style: normal; color: var(--b); transition: opacity 0.2s ease; }
+.sx-join.is-joined > i { opacity: 0; }
+.sx-join.is-joined .sx-join-a { opacity: 0; transform: translateX(55%); } .sx-join.is-joined .sx-join-b { opacity: 0; transform: translateX(-55%); }
+.sx-join > b { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Rozha One", "Mukta", serif; font-size: 1.55em; font-weight: 400; color: #fff4d9; text-shadow: 0 0 40px var(--b); animation: sx-answer 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.45s both; }
+.sx-places.is-joins button { padding: 11px 4px 7px; font-size: 21px; }
+.sx-places button.is-no { border-color: #f87171; background: rgba(248, 113, 113, 0.18); }
+
+/* ---- Text parts ---- */
+.sx-choice { display: grid; gap: 18px; margin-top: 38px; }
+.sx-choice .sx-card { min-height: 210px; padding: 30px; }
+.sx-choice .sx-card > span { position: absolute; right: 18px; bottom: -34px; z-index: 0; font-family: "Rozha One", serif; font-size: 190px; line-height: 1; color: color-mix(in srgb, var(--b) 24%, transparent); }
+.sx-choice li:nth-child(2) .sx-card > span { color: color-mix(in srgb, var(--c) 24%, transparent); }
+.sx-choice h3 { font-size: 27px; }
+.sx-choice .sx-card > p:last-child { max-width: 25em; font-size: 16.5px; }
+.sx-shelf .sx-book-en { font-size: 14.5px; font-weight: 700; color: #ffffff; }
+.sx.is-hindi :is(.sx-shelf h3, .sx-book-front b) { font-family: "Rozha One", "Mukta", serif; font-weight: 400; }
+.sx.is-hindi .sx-shelf h3 { font-size: 26px; line-height: 1.35; }
+.sx.is-hindi .sx-book-front b { font-size: 25px; line-height: 1.3; }
+.sx.is-hindi .sx-shelf .sx-book-by { color: var(--muted); }
+.sx.is-hindi .sx-flip-top { gap: 12px; }
+.sx.is-hindi .sx-flip-top small { font-family: "Mukta", sans-serif; font-size: 18px; text-align: right; }
+
+@media (min-width: 720px) { .sx-choice { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 420px) {
+  .sx-matra { min-height: 350px; }
+  .sx-letters.is-matras { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sx-letters button { font-size: 22px; }
+  .sx-join { gap: 8px; min-height: 230px; }
+  .sx-join > span { padding: 10px 14px 6px; }
+  .sx-vakya { min-height: 0; }
+  .sx-places.is-joins button { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx :is(.sx-here-ring, .sx-event, .sx-matra-big, .sx-vakya-line, .sx-join > *) { animation: none; }
+  .sx :is(.sx-here, .sx-join > span, .sx-fresh, .sx-old) { transition: none; }
+}

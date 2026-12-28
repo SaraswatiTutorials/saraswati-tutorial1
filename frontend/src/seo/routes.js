@@ -106,3 +106,15 @@ export const FOOTER_AREA_LINKS = [
   { path: "/home-tuition-electronic-city", label: "Electronic City" },
   { path: "/home-tuition-yelahanka", label: "Yelahanka" },
 ];
+
+// The subjects with a 3D scene and labs (pages/SubjectPage.jsx)
+export const SUBJECT_PATHS = [
+  "/maths-home-tuition-bangalore",
+  "/physics-home-tuition-bangalore",
+  "/chemistry-home-tuition-bangalore",
+  "/biology-home-tuition-bangalore",
+  "/english-tuition-bangalore",
+  "/science-tuition-bangalore",
+  "/social-science-tuition-bangalore",
+  "/hindi-tuition-bangalore",
+];

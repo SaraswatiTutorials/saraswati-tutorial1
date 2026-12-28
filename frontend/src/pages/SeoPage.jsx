@@ -2,48 +2,18 @@ import { Link, useLocation } from "react-router-dom";
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Lightbulb, Mail, MessageCircle, Phone } from "lucide-react";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
-import StemPage, { STEM_LOOKS } from "../components/subjects/StemPage";
 import { SUBJECT_PHOTOS } from "../components/subjects/photos";
 import Seo from "../components/seo/Seo";
-import RichText, { plainText } from "../components/seo/RichText";
-import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
-import { feeFrom } from "../seo/fees";
-import { CONTACT, breadcrumbSchema, faqSchema, organizationSchema, serviceSchema, webPageSchema } from "../seo/site";
+import RichText from "../components/seo/RichText";
+import { LINK_PAGES, SEO_PAGES } from "../seo/content";
+import { pageSchema, updatedOn } from "../seo/pageSchema";
+import { CONTACT } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
 
 // One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
-// at build time, so search engines and AI crawlers read it without running JavaScript. The Maths, Physics, Chemistry, Biology, English and Science pages
-// have their own layout (components/subjects/StemPage.jsx). The other subject pages add a photo (components/subjects/photos.js),
+// at build time, so search engines and AI crawlers read it without running JavaScript. The subjects in SUBJECT_PATHS
+// (seo/routes.js) have their own layout instead: pages/SubjectPage.jsx. The other subject pages add a photo (components/subjects/photos.js),
 // and their sections can have stages (class by class), mistakes (where marks are lost) and a tip from our tutors.
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const formatDate = (iso) => {
-  const [year, month, day] = iso.split("-").map(Number);
-  return `${day} ${MONTHS[month - 1]} ${year}`;
-};
-
-function pageSchema(page) {
-  const schema = [
-    organizationSchema(),
-    breadcrumbSchema(page.crumbs),
-    webPageSchema({ path: page.path, name: page.title, description: page.description, dateModified: page.updated || CONTENT_UPDATED }),
-  ];
-  if (page.service) {
-    schema.push(
-      serviceSchema({
-        name: page.h1,
-        description: page.description,
-        path: page.path,
-        serviceType: page.service.serviceType,
-        area: page.service.area,
-        audience: page.service.audience,
-        feeFrom: feeFrom(page.service.feeClass, "CBSE", page.service.online),
-      })
-    );
-  }
-  if (page.faqs.length) schema.push(faqSchema(page.faqs.map((faq) => ({ q: faq.q, a: plainText(faq.a) }))));
-  return schema;
-}
 
 function Breadcrumbs({ crumbs }) {
   return (
@@ -257,7 +227,6 @@ export default function SeoPage() {
   const { pathname } = useLocation();
   const page = SEO_PAGES[pathname.replace(/\/+$/, "") || "/"];
   if (!page) return null;
-  if (STEM_LOOKS[page.path]) return <StemPage page={page} schema={pageSchema(page)} updated={formatDate(page.updated || CONTENT_UPDATED)} />;
   const photo = SUBJECT_PHOTOS[page.path];
 
   return (
@@ -335,7 +304,7 @@ export default function SeoPage() {
                 <LinkCards paths={page.related} />
               </section>
             )}
-            <p className="text-xs font-semibold text-slate-400">Last updated {formatDate(page.updated || CONTENT_UPDATED)}</p>
+            <p className="text-xs font-semibold text-slate-400">Last updated {updatedOn(page)}</p>
           </div>
           <AtAGlance page={page} />
         </div>

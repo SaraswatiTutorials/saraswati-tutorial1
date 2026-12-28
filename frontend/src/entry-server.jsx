@@ -8,6 +8,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { APP_SHELL_CLASS } from "./appShell";
 import HomePage from "./pages/HomePage";
 import SeoPage from "./pages/SeoPage";
+import SubjectPage from "./pages/SubjectPage";
 import StudyTips from "./pages/StudyTips";
 import ExamPreparation from "./pages/ExamPreparation";
 import CbsePage from "./pages/boards/CbsePage";
@@ -48,7 +49,7 @@ import { ABOUT_PAGE_LIST, ABOUT_UPDATED } from "./seo/about";
 import { TUTOR_PAGE_LIST, TUTORS_UPDATED } from "./seo/tutors";
 import { PARENT_PAGE_LIST, PARENTS_UPDATED } from "./seo/parents";
 import { CONTACT_PAGE_LIST, CONTACT_UPDATED } from "./seo/contact";
-import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, INFO_PATHS, INFO_UPDATED, MUMBAI_PATH, MUMBAI_UPDATED, MUMBAI_URL, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, TUTOR_PATHS } from "./seo/routes";
+import { ABOUT_PATHS, BOARDS_HUB_PATH, BOARD_PATHS, CONTACT_PATHS, INFO_PATHS, INFO_UPDATED, MUMBAI_PATH, MUMBAI_UPDATED, MUMBAI_URL, PARENT_PATHS, RESOURCE_PATHS, SEO_PATHS, SUBJECT_PATHS, TUTOR_PATHS } from "./seo/routes";
 import { CONTACT, OFFER, SITE_NAME, SITE_URL, breadcrumbSchema, organizationSchema, webPageSchema } from "./seo/site";
 import { plainText } from "./components/seo/RichText";
 import { listItem, readNext } from "./utils/blog";
@@ -88,6 +89,7 @@ const PAGES = {
   "/privacy-policy": PrivacyPolicy,
   "/disclaimer": Disclaimer,
   [MUMBAI_PATH]: MumbaiPage,
+  ...Object.fromEntries(SUBJECT_PATHS.map((path) => [path, SubjectPage])),
 };
 const unbuilt = [...BOARD_PATHS, ...ABOUT_PATHS, ...TUTOR_PATHS, ...PARENT_PATHS, ...CONTACT_PATHS, ...INFO_PATHS].filter((path) => !PAGES[path]);
 if (unbuilt.length) throw new Error(`entry-server.jsx has no page for ${unbuilt.join(", ")}`);
@@ -116,6 +118,7 @@ export const PAGE_SOURCES = {
   "/contact-details": "src/pages/contact/ContactDetailsPage.jsx",
   "/general-enquiry": "src/pages/contact/GeneralEnquiryPage.jsx",
   "/areas-we-serve": "src/pages/AreasPage.jsx",
+  ...Object.fromEntries(SUBJECT_PATHS.map((path) => [path, "src/pages/SubjectPage.jsx"])),
 };
 
 // Returns the page's HTML and its <head> tags (title, meta, canonical, JSON-LD).

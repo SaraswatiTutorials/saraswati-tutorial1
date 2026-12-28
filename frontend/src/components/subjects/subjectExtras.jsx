@@ -1,7 +1,7 @@
-// The reading and doing parts of the English and Science pages: a shelf of books that turn to face
-// you, four experiments for a Sunday at home, and question cards that flip over.
+// The reading and doing parts of the English, Science, Social Science and Hindi pages: shelves of books
+// that turn to face you, things to do on a Sunday, and question cards that flip over.
 import { useState } from "react";
-import { Bug, Cat, CloudSun, Droplets, Feather, Flower2, GlassWater, Hand, Home, PiggyBank, Rainbow, Rocket, RotateCw, Sparkles, Spool, Umbrella, WandSparkles } from "lucide-react";
+import { Bird, Bug, Castle, Cat, Clock, CloudSun, Crown, Droplets, Eye, Feather, Flower2, Footprints, GlassWater, Hand, Home, Landmark, Mountain, PiggyBank, Rainbow, Rocket, RotateCw, Scale, ScrollText, ShoppingBasket, Soup, Sparkles, Spool, Sword, TrainFront, Umbrella, Utensils, WandSparkles, Waves } from "lucide-react";
 
 const BOOKS = [
   { title: "The Very Hungry Caterpillar", by: "Eric Carle", classes: "Classes 1 and 2", Icon: Bug, cloth: ["#65a30d", "#1a2e05"], why: "Days of the week, counting and food words, in a story children soon know by heart." },
@@ -14,10 +14,22 @@ const BOOKS = [
   { title: "Wings of Fire", by: "A. P. J. Abdul Kalam with Arun Tiwari", classes: "Classes 9 to 12", Icon: Rocket, cloth: ["#d97706", "#451a03"], why: "The life of a boy from Rameswaram who became President. Plain, honest English." },
 ];
 
-export function Shelf() {
+// en: what a Hindi title means
+const HINDI_BOOKS = [
+  { title: "पंचतंत्र", en: "Panchatantra", by: "Traditionally Vishnu Sharma", classes: "Classes 1 to 4", Icon: Bird, cloth: ["#16a34a", "#052e16"], why: "Clever crows and foolish lions. Short stories, each with a lesson at the end." },
+  { title: "अकबर-बीरबल", en: "Akbar and Birbal", by: "Folk tales", classes: "Classes 2 to 5", Icon: Crown, cloth: ["#d97706", "#451a03"], why: "One question from the king, one witty answer. Easy to read aloud in two voices." },
+  { title: "तोत्तो-चान", en: "Totto-chan, in Hindi", by: "Tetsuko Kuroyanagi", classes: "Classes 5 to 7", Icon: TrainFront, cloth: ["#db2777", "#500724"], why: "A little girl and a school inside old train coaches. Simple, warm sentences." },
+  { title: "ईदगाह", en: "Idgah", by: "Premchand", classes: "Classes 5 to 8", Icon: Utensils, cloth: ["#0d9488", "#042f2e"], why: "Hamid has three paise at the fair, and buys his grandmother a pair of tongs." },
+  { title: "झाँसी की रानी", en: "The Queen of Jhansi, a poem", by: "Subhadra Kumari Chauhan", classes: "Classes 6 to 8", Icon: Sword, cloth: ["#e11d48", "#4c0519"], why: "A poem that marches. Learn one verse by heart and the rhythm teaches the matras." },
+  { title: "गिल्लू", en: "Gillu", by: "Mahadevi Verma", classes: "Classes 6 to 9", Icon: Feather, cloth: ["#ca8a04", "#422006"], why: "The true story of a squirrel the writer saved. Lovely, gentle describing words." },
+  { title: "दो बैलों की कथा", en: "The Story of Two Bullocks", by: "Premchand", classes: "Classes 8 to 10", Icon: Home, cloth: ["#2563eb", "#172554"], why: "Heera and Moti want to be free. A story about friendship, and about more than bullocks." },
+  { title: "रश्मिरथी", en: "Rashmirathi", by: "Ramdhari Singh Dinkar", classes: "Classes 9 and 10", Icon: Sparkles, cloth: ["#7c3aed", "#2e1065"], why: "Karna’s story in verse. Read it aloud and the difficult words begin to make sense." },
+];
+
+function Books({ books, label }) {
   return (
-    <ul className="sx-shelf" tabIndex={0} aria-label="Eight books, class by class">
-      {BOOKS.map(({ title, by, classes, Icon, cloth, why }, n) => (
+    <ul className="sx-shelf" tabIndex={0} aria-label={label}>
+      {books.map(({ title, en, by, classes, Icon, cloth, why }, n) => (
         <li key={title} data-reveal style={{ "--rd": `${(n % 4) * 0.08}s`, "--cloth": cloth[0], "--deep": cloth[1] }}>
           <div className="sx-book-stage" aria-hidden="true">
             <div className="sx-book"><span className="sx-book-back" /><span className="sx-book-pages" /><span className="sx-book-spine" />
@@ -25,7 +37,8 @@ export function Shelf() {
             </div>
           </div>
           <p className="sx-book-class">{classes}</p>
-          <h3>{title}</h3>
+          <h3 lang={en && "hi"}>{title}</h3>
+          {en && <p className="sx-book-en">{en}</p>}
           <p className="sx-book-by">{by}</p>
           <p>{why}</p>
         </li>
@@ -34,6 +47,16 @@ export function Shelf() {
   );
 }
 
+export const Shelf = () => <Books books={BOOKS} label="Eight books, class by class" />;
+export const HindiShelf = () => <Books books={HINDI_BOOKS} label="Eight Hindi books and poems, class by class" />;
+
+const TRIPS = [
+  { title: "Vidhana Soudha", kind: "Civics", Icon: Landmark, tint: "#5eead4", need: "It is the home of Karnataka’s legislature: the Assembly and the Council.", todo: "Who is our MLA, and how is an MLA different from an MP?", why: "The state makes laws here on subjects such as police and farming. Parliament in Delhi makes them for the whole country." },
+  { title: "Lalbagh Rock", kind: "Geography", Icon: Mountain, tint: "#fbbf24", need: "The hill in Lalbagh with Kempe Gowda’s watchtower on it is one single, very old rock.", todo: "How old is the ground under Bengaluru?", why: "This gneiss is about 3,000 million years old, among the oldest rock in India. The Deccan plateau stands on rock like this." },
+  { title: "Bangalore Fort", kind: "History", Icon: Castle, tint: "#fb923c", need: "A small stone part of the old fort still stands near the City Market.", todo: "Who built it first, and who built it again in stone?", why: "Kempe Gowda’s mud fort of 1537 was rebuilt in stone under Hyder Ali. The British took it in 1791, in the third Mysore war." },
+  { title: "KR Market at sunrise", kind: "Economics", Icon: ShoppingBasket, tint: "#f472b6", need: "Flowers and vegetables arrive from farms around the city before most of us wake up.", todo: "What did the farmer get for this, and what do we pay?", why: "Between the two prices are transport, loading, waste and the seller’s work. That is a supply chain, seen with your own eyes." },
+];
+
 const TRIALS = [
   { title: "Turmeric that turns red", kind: "Chemistry", Icon: Droplets, tint: "#fbbf24", need: "Turmeric, water, paper, soap", todo: "Paint a paper with turmeric paste and let it dry. Now draw on it with a wet bar of soap.", why: "Turmeric is an indicator. Soap is a base, and it turns yellow turmeric reddish brown. Lemon juice brings the yellow back." },
   { title: "A flower that drinks colour", kind: "Biology", Icon: Flower2, tint: "#f472b6", need: "A white flower, water, food colour", todo: "Cut the stem at a slant, stand it in strongly coloured water, and leave it overnight.", why: "Thin tubes called xylem carry water up the stem to the petals. The colour shows you the way it went." },
@@ -41,19 +64,19 @@ const TRIALS = [
   { title: "A rainbow on the wall", kind: "Physics", Icon: Rainbow, tint: "#a78bfa", need: "A glass of water, white paper, morning sun", todo: "Hold the glass in the sunlight near a window, above the paper. Tilt it slowly until the colours appear.", why: "Water bends each colour in sunlight by a slightly different angle, so white light opens out into seven colours." },
 ];
 
-export function Trials() {
+function Doing({ list, labels }) {
   return (
     <ol className="sx-trials">
-      {TRIALS.map(({ title, kind, Icon, tint, need, todo, why }, n) => (
+      {list.map(({ title, kind, Icon, tint, need, todo, why }, n) => (
         <li key={title} data-reveal style={{ "--rd": `${(n % 2) * 0.1}s`, "--tint": tint }}>
           <div className="sx-card" data-tilt>
             <span className="sx-trial-icon" aria-hidden="true"><Icon /></span>
             <p className="sx-trial-kind">{kind}</p>
             <h3>{title}</h3>
             <dl>
-              <div><dt>You need</dt><dd>{need}</dd></div>
-              <div><dt>Do this</dt><dd>{todo}</dd></div>
-              <div className="is-why"><dt>Why it works</dt><dd>{why}</dd></div>
+              <div><dt>{labels[0]}</dt><dd>{need}</dd></div>
+              <div><dt>{labels[1]}</dt><dd>{todo}</dd></div>
+              <div className="is-why"><dt>{labels[2]}</dt><dd>{why}</dd></div>
             </dl>
           </div>
         </li>
@@ -61,6 +84,9 @@ export function Trials() {
     </ol>
   );
 }
+
+export const Trials = () => <Doing list={TRIALS} labels={["You need", "Do this", "Why it works"]} />;
+export const Trips = () => <Doing list={TRIPS} labels={["What you will see", "Ask on the way", "What it teaches"]} />;
 
 const ENGLISH_CARDS = [
   { tag: "Word origins", Icon: Droplets, q: "Which word for hair wash came to English from Hindi?", a: "Shampoo", more: "From chāmpo, to press or massage. Bungalow, pyjamas, jungle and loot came from India too." },
@@ -77,6 +103,24 @@ const SCIENCE_CARDS = [
   { tag: "Physics", Icon: Rocket, q: "A hammer and a feather are dropped on the Moon. Which lands first?", a: "Both together", more: "An Apollo 15 astronaut tried it in 1971. With no air to hold the feather back, they landed at the same moment." },
   { tag: "Chemistry", Icon: GlassWater, q: "Why does a cut apple turn brown?", a: "Oxygen and an enzyme", more: "Cutting lets air reach an enzyme inside the apple, and brown compounds form. Lemon juice slows it down." },
   { tag: "Biology", Icon: Hand, q: "Which clear part of your body has no blood vessels?", a: "The cornea", more: "The front window of your eye must stay clear. It gets most of its oxygen straight from the air." },
+];
+
+const SOCIAL_CARDS = [
+  { tag: "Geography", Icon: Waves, q: "Why do most rivers of the Deccan flow east?", a: "The land tilts that way", more: "The Western Ghats are high and the plateau slopes down to the east. The Narmada and the Tapi are the big exceptions: they run west." },
+  { tag: "Civics", Icon: Hand, q: "Where does the ink on a voter’s finger come from?", a: "Mysuru", more: "Mysore Paints and Varnish, owned by the Karnataka government, has made it for India’s elections since the 1960s." },
+  { tag: "Geography", Icon: Clock, q: "The sun rises in Arunachal long before it does in Gujarat. How big is the gap?", a: "About two hours", more: "Yet every clock in India shows the same time. It is set by the 82½° E line, which passes near Prayagraj." },
+  { tag: "History", Icon: ScrollText, q: "Which river gave India its name?", a: "The Sindhu", more: "The Persians said Hindu, the Greeks said Indos, and from there came India. In English the river is the Indus." },
+  { tag: "Civics", Icon: Scale, q: "Which country has the longest written constitution?", a: "India", more: "It was written in a little under three years, and came into force on 26 January 1950." },
+  { tag: "Economics", Icon: PiggyBank, q: "A ₹500 note is only paper. Why does everyone accept it?", a: "Because of a promise", more: "The Reserve Bank’s promise is printed on the note, and the law says it must be accepted. Money works on trust." },
+];
+// Idioms: what the words say, then what they mean
+const IDIOM_CARDS = [
+  { tag: "नौ दो ग्यारह होना", Icon: Footprints, q: "“To become nine, two, eleven.” What did the thief do?", a: "He ran away", more: "चोर पुलिस को देखकर नौ दो ग्यारह हो गया। The thief saw the police and ran." },
+  { tag: "दाल में कुछ काला होना", Icon: Soup, q: "“There is something black in the dal.” What does it mean?", a: "Something is not right", more: "वह बहुत चुप है, दाल में कुछ काला है। He is too quiet. Something is going on." },
+  { tag: "पेट में चूहे कूदना", Icon: Utensils, q: "“Mice are jumping in my stomach.” How do I feel?", a: "Very hungry", more: "जल्दी खाना दो, पेट में चूहे कूद रहे हैं। Bring the food soon, I am starving." },
+  { tag: "आँखों का तारा", Icon: Eye, q: "“The star of my eyes.” Who is that?", a: "Someone very dear", more: "राजू अपनी माँ की आँखों का तारा है। Raju is the apple of his mother’s eye." },
+  { tag: "ऊँट के मुँह में जीरा", Icon: Sparkles, q: "“A cumin seed in a camel’s mouth.” How much is that?", a: "Far too little", more: "पहलवान के लिए एक रोटी ऊँट के मुँह में जीरा है। One roti is nothing for a wrestler." },
+  { tag: "घी के दीये जलाना", Icon: Flower2, q: "“To light lamps of ghee.” What has happened?", a: "Great happiness", more: "बेटी के पास होने पर घर में घी के दीये जले। The daughter passed, and the whole house celebrated." },
 ];
 
 function Flips({ cards }) {
@@ -106,3 +150,5 @@ function Flips({ cards }) {
 }
 export const EnglishCards = () => <Flips cards={ENGLISH_CARDS} />;
 export const ScienceCards = () => <Flips cards={SCIENCE_CARDS} />;
+export const SocialCards = () => <Flips cards={SOCIAL_CARDS} />;
+export const IdiomCards = () => <Flips cards={IDIOM_CARDS} />;
