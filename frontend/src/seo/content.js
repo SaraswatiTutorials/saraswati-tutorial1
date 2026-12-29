@@ -977,7 +977,7 @@ const subjectPages = [
     description: `Business studies tuition in Bangalore for Class 11 and 12 (CBSE, ISC and PUC): management, marketing, finance and case-study answers. Home or online, from ${FEES.class11} a month.`,
     eyebrow: "Commerce tuition",
     h1: "Business Studies Tuition in Bangalore",
-    updated: "2026-12-22",
+    updated: "2026-12-29",
     intro: [
       "Business studies is the theory paper of commerce: how businesses are set up, managed, financed and run. It looks easy to read, but the exam asks students to apply each idea to a case, and that is where marks are lost. Our tutors teach business studies one-to-one at home or online, for Class 11 and 12 on CBSE, ISC and the Karnataka PUC board.",
       "The tutor teaches each idea with a real example, then practises the case studies and long answers the board asks for.",
@@ -999,7 +999,7 @@ const subjectPages = [
       },
       {
         heading: "How to answer a case study",
-        list: [
+        paragraphs: [
           "Read the question first, so you know which idea to look for.",
           "Find the lines in the case that point to it, and quote them.",
           "Name the idea clearly, for example: \"This is the principle of unity of command.\"",
@@ -1009,17 +1009,19 @@ const subjectPages = [
       {
         heading: "Where students usually lose marks in business studies",
         mistakes: [
-          { label: "Points without explanation", text: "A heading alone earns little. Each point needs a line or two that explains it." },
-          { label: "Look-alike ideas", text: "Unity of command and unity of direction, formal and informal organisation, planning and controlling. A side-by-side table settles them." },
-          { label: "Not quoting the case", text: "In case studies, marks often go to the lines from the case that show the idea." },
-          { label: "Long answers that are too short", text: "A long answer needs enough points to match its marks, each with its explanation." },
+          { label: "Points without explanation", text: "A heading alone earns little. Each point needs a line or two that explains it.", fix: "cover your explanation and read only the heading. If a stranger would ask \"so what?\", the line below must answer it." },
+          { label: "Look-alike ideas", text: "Unity of command and unity of direction, formal and informal organisation, planning and controlling. A side-by-side table settles them.", fix: "make the table with three rows: what it means, who it is about, and one example. Test yourself on the examples." },
+          { label: "Not quoting the case", text: "In case studies, marks often go to the lines from the case that show the idea.", fix: "underline the clue before you write a word, then copy it into the answer inside quotation marks." },
+          { label: "Long answers that are too short", text: "A long answer needs enough points to match its marks, each with its explanation.", fix: "before you start, look at the marks and list your points in the margin. Then explain them one by one." },
         ],
         tip: "make a one-page chart for each chapter: the idea, its features, and one example from a business your child knows, like the kirana shop down the road or a delivery app. Revising from charts is much faster than from the book.",
       },
       {
         heading: "How business studies classes are taught",
         paragraphs: [
-          "Tutors teach each chapter with examples from businesses students know. Answers are written to the marks, with headings and a line of explanation under each, and case studies are practised every week. Before the board exam, the tutor works through full papers against the clock.",
+          "See. Each chapter is taught with examples from businesses students know.",
+          "Write. Answers are written to the marks, with headings and a line of explanation under each, and case studies are practised every week.",
+          "Revise. Before the board exam, the tutor works through full papers against the clock.",
         ],
       },
       PLANS_SECTION,
