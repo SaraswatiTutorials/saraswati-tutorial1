@@ -7,16 +7,16 @@ const courseStructure = {
         name: "Classes 6–8",
         courses: [
           {
-            name: "Maths Tuition",
+            name: "Maths Home Tuition",
             slug: "maths",
-            seoTitle: "Class 6-8 Maths Tuition in Bangalore",
+            seoTitle: "Class 6-8 Maths Home Tuition in Bangalore",
             seoDesc:
               "Get best maths tuition for class 6 to 8 in Bangalore with expert tutors.",
           },
           {
-            name: "Science Tuition",
+            name: "Science Home Tuition",
             slug: "science",
-            seoTitle: "Class 6-8 Science Tuition in Bangalore",
+            seoTitle: "Class 6-8 Science Home Tuition in Bangalore",
             seoDesc:
               "Expert science tutors for class 6 to 8 in Bangalore.",
           },
@@ -27,9 +27,9 @@ const courseStructure = {
         name: "Classes 9–10",
         courses: [
           {
-            name: "Maths Tuition",
+            name: "Maths Home Tuition",
             slug: "maths",
-            seoTitle: "Class 10 Maths Tuition in Bangalore",
+            seoTitle: "Class 10 Maths Home Tuition in Bangalore",
             seoDesc: "Top maths tutors for class 10 in Bangalore.",
           },
         ],

@@ -112,7 +112,7 @@ const ICSE = {
       "Most subjects carry 80 marks in the written paper and 20 marks for internal assessment. Practical subjects such as Computer Applications are split 50 and 50. The pass mark is 33% in ICSE and 35% in ISC, and English is compulsory in both.",
       "Physics, Chemistry and Biology are separate papers. So are English Language and English Literature, and History and Geography.",
     ],
-    photo: { name: "writing-exam", caption: "Two English papers, so plenty of writing" },
+    photo: { name: "board-icse-2", caption: "Two English papers, so plenty of reading" },
   },
   paper: {
     title: "How the Class 10 Maths paper is set",

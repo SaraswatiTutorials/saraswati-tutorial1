@@ -218,7 +218,7 @@ const WHY_CHOOSE_US = {
   description: "Why Bangalore parents choose Saraswati Tutorials for home and online tuition: one-to-one classes, verified tutors, a free first demo and every class logged.",
   h1: "Why parents choose Saraswati Tutorials",
   intro: "A school report says how a student did. This one is about us. Each reason comes with a way for you to check it yourself, before you pay a rupee.",
-  photo: { name: "why-school", caption: "Ready for the first period" },
+  photo: { name: "why-group", caption: "Learning with a smile" },
   // The report card: what parents look for, what we do, and how to check
   report: [
     { subject: "Attention", wants: "Attention for one child", we: "One student, one tutor. Lessons follow your child's school syllabus and pace.", check: "Sit in on the demo class." },
