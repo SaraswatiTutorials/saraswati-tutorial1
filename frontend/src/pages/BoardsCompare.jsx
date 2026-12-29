@@ -48,7 +48,7 @@ function NoticeBoard() {
           <figure className="desk-pinned">
             <Pin color="#f2b92c" />
             <img src={PHOTO.src} srcSet={PHOTO.srcSet} sizes="(min-width: 900px) 440px, 80vw" width={PHOTO.width} height={PHOTO.height} alt={PHOTO.alt} fetchpriority="high" decoding="async" />
-            <figcaption className="desk-hand">Everyone has an answer</figcaption>
+            <figcaption className="desk-hand">The right teacher makes the difference</figcaption>
           </figure>
         </div>
         <ul className="desk-notes">

@@ -147,6 +147,15 @@
 }
 
 /* ── The gate register ── */
+/* The group picture, framed on the wall: beside the words on a wide screen, so all of it fits */
+.hm-group { padding: 80px 0 84px; background: var(--tint); }
+.hm-group > div { display: grid; gap: 28px; }
+.hm-group-words .hm-button { margin-top: 24px; }
+.hm-group-frame { padding: clamp(8px, 1.2vw, 16px); border-radius: 8px; background: linear-gradient(135deg, var(--teak), var(--teak-dark) 45%, var(--teak)); box-shadow: 0 26px 44px -22px rgba(16, 26, 51, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.hm-group-frame img { display: block; width: 100%; height: auto; border-radius: 3px; }
+@media (max-width: 599px) { .hm-group { padding: 52px 0 56px; } }
+@media (min-width: 1000px) { .hm-group > div { grid-template-columns: 4fr 9fr; gap: 48px; align-items: center; } .hm-group-words h2 { font-size: clamp(34px, 3.3vw, 46px); } }
+
 .hm-gate { padding: 92px 0 96px; background: var(--page); }
 .hm-gate > div { display: grid; gap: 44px; }
 .hm-gate-words > p:first-of-type { margin-top: 16px; font-size: 18.5px; line-height: 1.55; color: var(--soft); }
@@ -304,35 +313,76 @@
 .hm-rise > section.hm-shown:not(:first-child) > * { animation: hm-rise-in 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .hm-rise .hm-shown .hm-id { animation: hm-rise-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
 
-/* ── Subjects: a card for each, with its own picture and colour ── */
+/* ── Subjects: a small poster for each, with its own drawing (home/SubjectArt.jsx) and colours ── */
 .hm-subjects { padding: 92px 0 88px; background: var(--tint); }
 .hm-subjects header p, .hm-plans header p { max-width: 39em; margin-top: 14px; font-size: 18.5px; line-height: 1.55; color: var(--soft); }
 .hm-sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 34px; }
-.hm-sub { position: relative; display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 16px 14px 18px; border-radius: 16px; color: var(--ink); background: var(--page); box-shadow: inset 0 0 0 1.5px var(--line), 0 2px 6px rgba(16, 26, 51, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease; }
-.dark .hm-sub { background: #151f38; box-shadow: inset 0 0 0 1.5px #26324f; }
-.hm-sub:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 2px var(--c), 0 14px 28px rgba(16, 26, 51, 0.12); }
-.dark .hm-sub:hover { box-shadow: inset 0 0 0 2px var(--c), 0 14px 28px rgba(0, 0, 0, 0.4); }
-.hm .hm-subjects .hm-sub:focus-visible { border-radius: 16px; }
-.hm-sub-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 13px; color: var(--c); background: var(--bg); }
-.hm-sub-icon svg { width: 25px; height: 25px; stroke-width: 2.1; }
-.hm-sub-icon b { font-size: 22px; line-height: 1; font-weight: 800; }
-.hm-sub-icon b:not([lang="en"]) { font-size: 26px; font-weight: 700; }
-.hm-sub-words { min-width: 0; }
+.hm-sub { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 18px; color: var(--on, #ffffff); background: var(--card); box-shadow: 0 10px 22px -12px rgba(16, 26, 51, 0.5); transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s ease; }
+.dark .hm-sub { box-shadow: 0 10px 22px -12px #000000, inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.hm .hm-subjects .hm-sub:focus-visible { border-radius: 18px; }
+.hm-sub-art { display: block; width: 100%; height: auto; aspect-ratio: 240 / 140; overflow: hidden; }
+.hm-sub-words { display: block; flex: 1; padding: 12px 14px 18px; }
 .hm-sub strong { display: block; font-size: 18px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
-.hm-sub small { display: block; margin-top: 5px; font-size: 15px; line-height: 1.4; color: var(--soft); }
-.hm-sub-go { position: absolute; top: 18px; right: 14px; width: 20px; height: 20px; color: var(--soft); opacity: 0.6; transition: transform 0.2s ease, color 0.2s ease, opacity 0.2s ease; }
-.hm-sub:hover .hm-sub-go { color: var(--c); opacity: 1; transform: translateX(3px); }
-.hm-sub.is-blue { --c: #1d4fd0; --bg: #e3ebff; } .hm-sub.is-violet { --c: #6236c9; --bg: #eee7ff; } .hm-sub.is-teal { --c: #0b6f7a; --bg: #d8f1f3; } .hm-sub.is-green { --c: #187a3e; --bg: #dcf3e3; }
-.hm-sub.is-amber { --c: #8a5a00; --bg: #ffefc2; } .hm-sub.is-orange { --c: #b24a06; --bg: #ffe7d3; } .hm-sub.is-rose { --c: #b8204b; --bg: #ffe1e9; }
-.dark .hm-sub.is-blue { --c: #9dbbff; --bg: rgba(93, 138, 255, 0.18); } .dark .hm-sub.is-violet { --c: #c4a9ff; --bg: rgba(150, 110, 255, 0.18); } .dark .hm-sub.is-teal { --c: #6fd6e0; --bg: rgba(60, 190, 205, 0.16); } .dark .hm-sub.is-green { --c: #79d99b; --bg: rgba(70, 190, 110, 0.16); }
-.dark .hm-sub.is-amber { --c: #ffcf5c; --bg: rgba(255, 190, 50, 0.16); } .dark .hm-sub.is-orange { --c: #ffaa70; --bg: rgba(255, 140, 60, 0.16); } .dark .hm-sub.is-rose { --c: #ff92ad; --bg: rgba(255, 90, 130, 0.16); }
-@media (min-width: 700px) {
-  .hm-sub-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .hm-sub { flex-direction: row; align-items: center; padding: 18px 44px 18px 16px; }
-  .hm-sub-go { top: 50%; right: 16px; margin-top: -10px; }
+.hm-sub small { display: block; margin-top: 5px; font-size: 15px; line-height: 1.4; }
+.hm-sub-go { display: none; }
+.hm-sub.is-maths { --card: #1d4fd0; --hi: #ffd34d; }
+.hm-sub.is-physics { --card: #171a45; }
+.hm-sub.is-chemistry { --card: #086571; --hi: #5ff0cf; --lt: #c5fff1; }
+.hm-sub.is-biology { --card: #17693a; --hi: #c3f266; --lt: #ffd76a; }
+.hm-sub.is-english { --card: #ffc637; --on: #2a1a00; --hi: #c22a1b; }
+.hm-sub.is-science { --card: #5a33c2; --hi: #ffd34d; --lt: #ffffff; }
+.hm-sub.is-social-science { --card: #f3dfba; --on: #3a2410; --hi: #c4321f; --lt: #a9d8d4; }
+.hm-sub.is-hindi { --card: #b8420a; --hi: #ffe6b0; }
+.hm-sub.is-kannada { --card: #a81a28; --hi: #ffd23f; }
+.hm-sub.is-accounts { --card: #0f4a42; --hi: #f3c955; }
+.hm-sub.is-economics { --card: #d8ee6c; --on: #1c2a08; --hi: #1d4fd0; --two: #b3245c; }
+.hm-sub.is-business-studies { --card: #a3205a; --hi: #ffb91f; --lt: #ffe9d6; }
+.hm-sub-art :is(.sa-pop, .sa-pen, .sa-pin) { transform-box: fill-box; transform-origin: 50% 50%; }
+.hm-sub-art .sa-pin { transform-origin: 50% 100%; }
+.hm-sub-art .sa-orbit { transform-origin: 120px 70px; }
+.hm-sub-art .sa-beam { transform-origin: 120px 34px; }
+.hm-sub-art .sa-sign { transform-origin: 91px 66px; }
+@keyframes sa-draw { from { stroke-dashoffset: 1; } }
+@keyframes sa-redraw { from { stroke-dashoffset: 1; } }
+@keyframes sa-pop { 40% { transform: scale(1.16); } }
+@keyframes sa-orbit { to { transform: rotate(360deg); } }
+@keyframes sa-helix { to { transform: translateX(-120px); } }
+@keyframes sa-bubbles { 50% { transform: translateY(-9px); } }
+@keyframes sa-beam { 20% { transform: rotate(-7deg); } 50% { transform: rotate(5deg); } 78% { transform: rotate(-2deg); } }
+@keyframes sa-sign { 20% { transform: rotate(11deg); } 50% { transform: rotate(-8deg); } 78% { transform: rotate(4deg); } }
+@keyframes sa-pin { 35% { transform: translateY(-13px); } 65% { transform: translateY(0) scaleY(0.9); } }
+@keyframes sa-pen { 0% { transform: translate(-118px, 7px); } 100% { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hm-sub-art .sa-draw { stroke-dasharray: 1; }
+  /* The lines draw themselves once when the section comes into view, card after card */
+  .hm-rise .hm-shown .sa-draw { animation: sa-draw 1s calc(var(--i) * 70ms + 300ms) ease-out backwards; }
+  .hm-rise .hm-shown .sa-draw.is-late { animation-delay: calc(var(--i) * 70ms + 800ms); }
+  .hm-sub:active { transform: scale(0.98); }
+  /* sa-draw stays in the list, or it would play again when the pointer leaves */
+  .hm-rise .hm-shown .hm-sub:is(:hover, :focus-visible) .sa-draw { animation: sa-draw 1s calc(var(--i) * 70ms + 300ms) ease-out backwards, sa-redraw 0.9s ease-out backwards; }
+  .hm-rise .hm-shown .hm-sub:is(:hover, :focus-visible) .sa-draw.is-late { animation-delay: calc(var(--i) * 70ms + 800ms), 0.45s; }
+  .hm-sub:is(:hover, :focus-visible) .sa-pop { animation: sa-pop 0.8s ease-in-out; }
+  .hm-sub:is(:hover, :focus-visible) .sa-orbit { animation: sa-orbit 5s linear infinite; }
+  .hm-sub:is(:hover, :focus-visible) .sa-orbit.is-slow { animation-duration: 9s; }
+  .hm-sub:is(:hover, :focus-visible) .sa-orbit.is-slower { animation-duration: 15s; }
+  .hm-sub:is(:hover, :focus-visible) .sa-helix { animation: sa-helix 4s linear infinite; }
+  .hm-sub:is(:hover, :focus-visible) .sa-bubbles { animation: sa-bubbles 1.2s ease-in-out infinite; }
+  .hm-sub:is(:hover, :focus-visible) .sa-bubbles.is-late { animation-delay: 0.3s; }
+  .hm-sub:is(:hover, :focus-visible) .sa-beam { animation: sa-beam 1.8s ease-in-out; }
+  .hm-sub:is(:hover, :focus-visible) .sa-sign { animation: sa-sign 1.6s ease-in-out; }
+  .hm-sub:is(:hover, :focus-visible) .sa-pin { animation: sa-pin 0.8s ease-in-out; }
+  .hm-sub:is(:hover, :focus-visible) .sa-pen { animation: sa-pen 0.9s ease-out; }
 }
-@media (min-width: 1000px) { .hm-sub-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; } .hm-sub { padding: 20px 44px 20px 18px; } }
-@media (prefers-reduced-motion: reduce) { .hm-sub:hover, .hm-sub:hover .hm-sub-go { transform: none; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .hm-sub:hover { transform: translateY(-6px); box-shadow: 0 24px 34px -16px rgba(16, 26, 51, 0.55); } }
+@media (min-width: 700px) {
+  .hm-sub-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .hm-sub-words { padding: 14px 60px 20px 18px; }
+  .hm-sub strong { font-size: 21px; }
+  .hm-sub-go { position: absolute; right: 16px; bottom: 20px; display: grid; place-items: center; width: 36px; height: 36px; border: 2px solid currentColor; border-radius: 50%; transition: color 0.2s ease, background 0.2s ease; }
+  .hm-sub-go svg { width: 18px; height: 18px; }
+  .hm-sub:is(:hover, :focus-visible) .hm-sub-go { color: var(--card); border-color: var(--on, #ffffff); background: var(--on, #ffffff); }
+}
+@media (min-width: 1000px) { .hm-sub-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
 
 /* ── The name board ── */
 .hm-boards { padding: 88px 0; }

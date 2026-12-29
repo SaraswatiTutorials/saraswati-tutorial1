@@ -123,7 +123,7 @@ function Game() {
 
 export default function HowItWorksPage() {
   return (
-    <ParentShell page={page} look="bg">
+    <ParentShell page={page} look="bg" photo="tutor-home">
       <header className="bg-hero">
         <div className="bg-wrap bg-hero-grid">
           <div className="bg-box">
@@ -137,7 +137,7 @@ export default function HowItWorksPage() {
             </div>
           </div>
           <figure className="bg-photo">
-            <ParentPhoto name={page.photo} priority sizes="(min-width: 980px) 460px, 90vw" />
+            <ParentPhoto name={page.photo} priority sizes="(min-width: 980px) 390px, 86vw" />
             <figcaption>Every match starts with a demo class</figcaption>
           </figure>
         </div>

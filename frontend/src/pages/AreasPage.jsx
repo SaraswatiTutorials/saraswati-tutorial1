@@ -7,7 +7,7 @@ import Seo from "../components/seo/Seo";
 import RichText from "../components/seo/RichText";
 import CityModel from "../components/areas/CityModel";
 import { LOCAL_NAMES } from "../components/areas/names";
-import { SHARE_PHOTO, blockOf } from "../components/areas/photos";
+import { SHARE_PHOTO, AREA_PHOTOS, placeOf } from "../components/areas/photos";
 import { MAP_CITIES } from "../components/about/serviceAreas";
 import { CONTENT_UPDATED, LINK_PAGES, SEO_PAGES } from "../seo/content";
 import { AREAS_PATH } from "../seo/routes";
@@ -15,8 +15,8 @@ import { absoluteUrl, breadcrumbSchema, itemListSchema, organizationSchema, serv
 import { trackEvent } from "../utils/analytics";
 import "../styles/areas.css";
 
-// Areas We Serve: a 3D model of the city you can turn, then every area as a block cut out of
-// it. The page's text stays in seo/content.js, as one of the tuition pages.
+// Areas We Serve: a 3D model of the city you can turn, then a photo card for
+// every area. The page's text stays in seo/content.js, as one of the tuition pages.
 const page = SEO_PAGES[AREAS_PATH];
 const bangalore = MAP_CITIES[0];
 const zones = page.sections.filter((section) => section.links);
@@ -39,7 +39,7 @@ function Block({ path, onShow }) {
   const localities = target.glance.find((fact) => fact.label === "Localities").value;
   return (
     <li className={`nc-block${area.busy ? " is-busy" : ""}`}>
-      <img src={blockOf(area.name)} width="640" height="520" alt={`${area.name} in our 3D model of Bangalore`} loading="lazy" decoding="async" />
+      <figure><img src={placeOf(area.name)} width="960" height="720" alt={AREA_PHOTOS[area.name].alt} loading="lazy" decoding="async" /></figure>
       <div className="nc-block-text">
         <p lang="kn">{LOCAL_NAMES[area.name]}</p>
         <h3><Link to={path}>{area.name}</Link></h3>
@@ -105,6 +105,15 @@ export default function AreasPage() {
             <Link key={path} to={path}><b>{LINK_PAGES[path].linkLabel}</b><ArrowRight aria-hidden="true" /></Link>
           ))}
         </nav>
+
+        <details className="nc-wrap nc-credits">
+          <summary>Photo credits</summary>
+          <ul>
+            {Object.entries(AREA_PHOTOS).map(([name, { title, by, licence, page: source, terms }]) => (
+              <li key={name}>{name}: <a href={source} target="_blank" rel="noopener noreferrer">{title}</a> by {by}, Wikimedia Commons, {terms ? <a href={terms} target="_blank" rel="noopener noreferrer license">{licence}</a> : licence}. Cropped.</li>
+            ))}
+          </ul>
+        </details>
       </main>
       <SiteFooter city="Bangalore" />
     </div>

@@ -94,7 +94,7 @@ const FIND = {
   description: "Tell us your child's class, board, subjects and area. We send up to three tutor profiles and arrange a free demo class. Home or online, Classes 1 to 12.",
   h1: "Find a tutor",
   intro: "Write down what your child needs, the way you would put an ad in the paper. We read it, and send you up to three tutors who fit.",
-  photo: "why-thinking",
+  photo: "sign-boy",
   next: {
     heading: "What happens when you send it",
     steps: [
@@ -145,7 +145,7 @@ const HOW = {
   description: "How we find your home or online tutor: share your needs, get up to three tutor profiles, take a free demo class, then follow every class in the Parents Portal.",
   h1: "How it works",
   intro: "Seven steps, from your first message to classes that run every week. Roll the dice or tap a square to see what you do, and what we do, at each one.",
-  photo: "about-home",
+  photo: "sign-girl",
   steps: [
     { id: "ask", mark: "Tell us", title: "You tell us what your child needs", you: "Share the class, board, subjects, your locality and the days and times that suit you, on the [enquiry form](/parent-enquiry), by phone or on WhatsApp.", we: "Read it, and look for tutors who teach that subject and board." },
     { id: "shortlist", mark: "Shortlist", title: "We send up to three profiles", you: "Compare the profiles, and pick one.", we: "Shortlist tutors who teach that subject and board and can reach your home, or teach online." },

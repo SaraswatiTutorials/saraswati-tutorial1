@@ -40,7 +40,7 @@ const CBSE = {
   description: `CBSE home tutors in Bangalore for Classes 1–12: NCERT-based teaching, board exam practice and regular tests, at home or online. From ${fee("3", "CBSE")} a month.`,
   h1: ["CBSE", "home tuition in Bangalore"],
   intro: "About two in three students who write to us study in CBSE schools. Our tutors teach one-to-one, at your home or online, from the same NCERT books your child carries to school.",
-  photo: { name: "board-cbse" },
+  photo: { name: "exam-hall" },
   about: {
     title: "What CBSE is",
     text: [
@@ -48,7 +48,7 @@ const CBSE = {
       "Most Class 10 subjects carry 80 marks in the written paper and 20 marks for work done in school during the year. The pass mark is 33%.",
       "Class 10 students now get two chances in a year. The first exam, in February, is compulsory. The second, in May, is optional, and lets a student improve in up to three subjects.",
     ],
-    photo: { name: "board-cbse-2", caption: "Front row, first period" },
+    photo: { name: "desk-study", caption: "Two friends, one lesson" },
   },
   paper: {
     title: "How the Class 10 Maths paper is set",
@@ -112,7 +112,7 @@ const ICSE = {
       "Most subjects carry 80 marks in the written paper and 20 marks for internal assessment. Practical subjects such as Computer Applications are split 50 and 50. The pass mark is 33% in ICSE and 35% in ISC, and English is compulsory in both.",
       "Physics, Chemistry and Biology are separate papers. So are English Language and English Literature, and History and Geography.",
     ],
-    photo: { name: "board-icse-2", caption: "Two English papers, so plenty of reading" },
+    photo: { name: "writing-exam", caption: "Two English papers, so plenty of writing" },
   },
   paper: {
     title: "How the Class 10 Maths paper is set",
@@ -174,7 +174,7 @@ const IGCSE = {
       "Students choose from more than 70 subjects, in any combination their school offers. Exams come at the end of the course, and depending on the subject they can include written, oral, coursework and practical parts.",
       "Results are grades from A* to G, not a total out of 500. Schools in India can enter students in March as well as in June and November.",
     ],
-    photo: { name: "board-igcse-2", caption: "Notes after school" },
+    photo: { name: "quiet-desk", caption: "Notes after school" },
   },
   paper: {
     title: "How the IGCSE Maths exam is set",
@@ -235,7 +235,7 @@ const IB = {
       "Diploma students take six subjects, three or four of them at Higher Level and the rest at Standard Level. They also write an Extended Essay of up to 4,000 words, study Theory of Knowledge, and complete Creativity, Activity and Service.",
       "Each subject is marked from 1 to 7. The essay and Theory of Knowledge can add three points, so the highest score is 45. A student needs at least 24 points, along with some other conditions, to get the diploma.",
     ],
-    photo: { name: "board-ib-2", caption: "Getting the draft done early" },
+    photo: { name: "board-ib-2", caption: "Talking the draft through with a tutor" },
   },
   paper: {
     title: "How IB Maths is marked",

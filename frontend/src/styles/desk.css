@@ -368,3 +368,7 @@
 @media print {
   .desk-scatter, .desk-trail, .desk-tabs { display: none; }
 }
+
+/* The photographer, where the licence asks for it */
+.desk-photo .desk-credit { padding: 2px 16px 6px; font-size: 13px; line-height: 1.4; text-align: center; color: #5b6472; }
+.desk-photo .desk-credit a { text-decoration: underline; text-underline-offset: 2px; }

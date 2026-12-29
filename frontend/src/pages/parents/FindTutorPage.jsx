@@ -144,7 +144,7 @@ function AdWriter() {
 
 export default function FindTutorPage() {
   return (
-    <ParentShell page={page} look="cl">
+    <ParentShell page={page} look="cl" photo="tutor-home">
       <header className="cl-hero">
         <div className="cl-wrap">
           <div className="cl-masthead">
@@ -164,7 +164,7 @@ export default function FindTutorPage() {
               </div>
             </div>
             <figure className="cl-photo">
-              <ParentPhoto name={page.photo} priority sizes="(min-width: 980px) 440px, 90vw" />
+              <ParentPhoto name={page.photo} priority sizes="(min-width: 980px) 390px, 90vw" />
               <figcaption>Looking for the right tutor? Start with what your child needs.</figcaption>
             </figure>
           </div>

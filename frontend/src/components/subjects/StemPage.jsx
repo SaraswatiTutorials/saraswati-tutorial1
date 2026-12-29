@@ -23,6 +23,7 @@ import { AverageLab, BankLab, BudgetLab, CityCanvas, ElasticLab, MarketLab, Shif
 import { CaseLab, FormsLab, LaunchLab, LoanLab, OfficeCanvas, SpanLab, WeddingLab } from "./businessLab";
 import { AccountsCards, AccountsTasks, BusinessCards, BusinessTasks, EconomicsCards, EconomicsTasks, EnglishCards, HindiShelf, IdiomCards, KannadaShelf, ProverbCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
 import { SUBJECT_PHOTOS } from "./photos";
+import PhotoCredit from "../PhotoCredit";
 import "../../styles/stem.css";
 import "../../styles/english-science.css";
 import "../../styles/social-hindi.css";
@@ -348,7 +349,7 @@ function Taught({ section, photo }) {
     <section className="sx-section sx-taught">
       <figure data-reveal>
         <img src={photo.src} srcSet={photo.srcSet} sizes="(min-width: 880px) 520px, calc(100vw - 36px)" width={photo.width} height={photo.height} alt={photo.alt} loading="lazy" decoding="async" />
-        <figcaption>{photo.caption}</figcaption>
+        <figcaption>{photo.caption}<PhotoCredit credit={photo.credit} className="mt-1" /></figcaption>
       </figure>
       <div>
         <Heading tag="In the class">{section.heading}</Heading>

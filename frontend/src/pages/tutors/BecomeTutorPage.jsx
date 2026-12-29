@@ -1,3 +1,5 @@
+import PhotoCredit from "../../components/PhotoCredit";
+import { TUTOR_PHOTOS } from "../../components/tutors/photos";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LoginLink, RegisterLink, RichText, TutorPhoto, TutorShell, otherTutorPages } from "../../components/tutors/shared";
@@ -48,6 +50,7 @@ function Hero() {
         <figure className="cr-frame">
           <TutorPhoto name={page.photo} priority sizes="(min-width: 980px) 360px, 80vw" />
           <figcaption>Your subjects. Your students. Your class.</figcaption>
+          <PhotoCredit credit={TUTOR_PHOTOS[page.photo].credit} className="cr-credit" />
         </figure>
       </div>
     </header>

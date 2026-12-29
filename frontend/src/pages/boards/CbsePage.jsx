@@ -136,7 +136,7 @@ export default function CbsePage() {
             </aside>
             <figure className="tb-figure is-side">
               <BoardPhoto name={about.photo.name} sizes="(min-width: 1100px) 640px, 94vw" />
-              <figcaption><b>Fig. 1.2</b> Primary classes are where the reading habit starts.</figcaption>
+              <figcaption><b>Fig. 1.2</b> Two friends, one lesson.</figcaption>
             </figure>
           </Section>
 
