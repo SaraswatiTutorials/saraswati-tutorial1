@@ -3,12 +3,16 @@
 // from (unsplash.com/photos/<id>):
 //   board-compare: I4lLt9g8i3k, CIMT Hooghly (topic-tutors, resources)
 //   board-icse: if9LFoDcAd0, Greater Noida
+//   board-icse-2: the reading picture of the tutor pages (tutor-reading)
 //   board-igcse: AQGJ8dF-MTU, Sanket Mishra
 //   board-ib: YhfxJpa_Ch0, Praveen Gupta (library, resources)
 //   board-ib-2: the lesson picture of the home page. CBSE, ICSE and IGCSE also use resources/photos.js
 //   board-karnataka: 5791iBUb8xg, State Central Library, Bengaluru
 //   board-nios: 0sxfygVgCHY, Anik Mandal, Mumbai
 //   board-nios-2: mGDUKNkIs6w, Shantanu Kumar
+import reading640 from "../../assets/tutors/tutor-reading-640.webp";
+import reading1280 from "../../assets/tutors/tutor-reading-1280.webp";
+
 const files = import.meta.glob("../../assets/boards/board-*.webp", { eager: true, import: "default" });
 const file = (name, width) => files[`../../assets/boards/${name}-${width}.webp`];
 const photo = (name, height, alt) => ({ src: file(name, 1280), srcSet: `${file(name, 640)} 640w, ${file(name, 1280)} 1280w`, width: 1280, height, alt });
@@ -16,6 +20,7 @@ const photo = (name, height, alt) => ({ src: file(name, 1280), srcSet: `${file(n
 export const BOARD_PHOTOS = {
   "board-compare": photo("board-compare", 960, "A teacher in a sari with students in uniform at their desks"),
   "board-icse": photo("board-icse", 960, "A girl reading a book between library shelves"),
+  "board-icse-2": { src: reading1280, srcSet: `${reading640} 640w, ${reading1280} 1280w`, width: 1280, height: 960, alt: "A smiling girl in glasses reading a book" },
   "board-igcse": photo("board-igcse", 960, "A student with headphones working on a laptop on a campus bench"),
   "board-ib": photo("board-ib", 960, "A student reading a book under the lamps of a library"),
   "board-ib-2": photo("board-ib-2", 853, "A tutor and a teenage student working through a book together"),
