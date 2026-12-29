@@ -120,4 +120,5 @@ export const SUBJECT_PATHS = [
   "/kannada-tuition-bangalore",
   "/accounts-tuition-bangalore",
   "/economics-tuition-bangalore",
+  "/business-studies-tuition-bangalore",
 ];

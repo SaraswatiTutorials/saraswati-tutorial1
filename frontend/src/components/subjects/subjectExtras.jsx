@@ -1,7 +1,7 @@
-// The reading and doing parts of the English, Science, Social Science, Hindi, Kannada, Accounts and Economics pages: shelves of books
+// The reading and doing parts of the English, Science, Social Science, Hindi, Kannada, Accounts, Economics and Business Studies pages: shelves of books
 // that turn to face you, things to do on a Sunday, and question cards that flip over.
 import { useState } from "react";
-import { Banknote, Bird, BookOpenCheck, Bug, Building2,  Castle, Cat, ClipboardList, Clock, CloudSun, Coins, Crown, Droplets, Eye, Feather, Flower2, Footprints, Gem, GlassWater, Hand, Handshake, Home, Landmark, Mountain, Newspaper, NotebookPen, PiggyBank, Rainbow, Rocket, ReceiptText, RotateCw, Scale, ScrollText, ShoppingBasket, Soup, Sparkles, Spool, Sword, Ticket, TrainFront, TrendingDown, Umbrella, UsersRound, Utensils, WandSparkles, Waves, Wheat } from "lucide-react";
+import { Banknote, Bird, BookOpenCheck, Bug, Building2, Castle, Cat, ClipboardList, Clock, CloudSun, Coins, Crown, Droplets, Eye, Feather, Flower2, Footprints, Gem, GlassWater, Hand, Handshake, HardHat, HeartPulse, Home, Landmark, Megaphone, Mountain, Network, Newspaper, NotebookPen, Package, PiggyBank, Rainbow, ReceiptText, Rocket, RotateCw, Scale, ScrollText, ShoppingBasket, Soup, Sparkles, Spool, Store, Sword, Ticket, TrainFront, TrendingDown, Umbrella, UsersRound, Utensils, WandSparkles, Waves, Wheat } from "lucide-react";
 
 const BOOKS = [
   { title: "The Very Hungry Caterpillar", by: "Eric Carle", classes: "Classes 1 and 2", Icon: Bug, cloth: ["#65a30d", "#1a2e05"], why: "Days of the week, counting and food words, in a story children soon know by heart." },
@@ -91,6 +91,13 @@ const ECONOMICS_TASKS = [
   { title: "Ask about life before 1991", kind: "Indian economic development", Icon: UsersRound, tint: "#ff9bbe", need: "A grandparent, or a neighbour of that age", todo: "Ask how long they waited for a telephone or a scooter, and how many brands of car they could choose from.", why: "Licences, few choices and long waits: that is the economy the 1991 reforms set out to change." },
 ];
 
+const BUSINESS_TASKS = [
+  { title: "Interview a shopkeeper", kind: "Forms of business", Icon: Store, tint: "#ff7d55", need: "A shop where they know you, at a quiet hour", todo: "Ask who owns it, who decides the prices, and what happens on a day when the owner is ill.", why: "In ten minutes you hear the good and the hard side of being a sole proprietor, in the owner’s own words." },
+  { title: "Read a packet like a lawyer", kind: "Consumer protection", Icon: Package, tint: "#7cc8ff", need: "Three packets from the kitchen", todo: "Find the price, the date, the weight, the maker’s address and a mark such as FSSAI, AGMARK or ISI on each.", why: "Labelling and consumer rights are in the syllabus. You have been holding them at breakfast every day." },
+  { title: "Draw your school as a company", kind: "Organising", Icon: Network, tint: "#ffd166", need: "A sheet of paper", todo: "Put the principal at the top. Draw a line to each person who reports to them, and go on down to the class monitor.", why: "You have just drawn an organisation structure. Now find the scalar chain, and one manager’s span." },
+  { title: "Take apart one advertisement", kind: "The marketing mix", Icon: Megaphone, tint: "#7fe3b0", need: "Any advertisement you saw today", todo: "Write one line for each P: what is the product, the price, the place to buy it, and the promise it makes?", why: "If one P is missing from the advertisement, ask why. That question is worth more than the definition." },
+];
+
 function Doing({ list, labels }) {
   return (
     <ol className="sx-trials">
@@ -115,6 +122,7 @@ function Doing({ list, labels }) {
 export const Trials = () => <Doing list={TRIALS} labels={["You need", "Do this", "Why it works"]} />;
 export const AccountsTasks = () => <Doing list={TASKS} labels={["You need", "Do this", "What it teaches"]} />;
 export const EconomicsTasks = () => <Doing list={ECONOMICS_TASKS} labels={["You need", "Do this", "What it teaches"]} />;
+export const BusinessTasks = () => <Doing list={BUSINESS_TASKS} labels={["You need", "Do this", "What it teaches"]} />;
 export const Trips = () => <Doing list={TRIPS} labels={["What you will see", "Ask on the way", "What it teaches"]} />;
 
 const ENGLISH_CARDS = [
@@ -176,6 +184,14 @@ const ECONOMICS_CARDS = [
   { tag: "Giffen goods", Icon: Wheat, q: "Can people buy more of something because its price went up?", a: "In rare cases, yes", more: "If rice gets dearer, a very poor family may give up vegetables and fill up on even more rice. This is called a Giffen good." },
   { tag: "Utility", Icon: Sparkles, q: "The first laddoo is wonderful. What about the sixth?", a: "Each one gives you less", more: "This is the law of diminishing marginal utility. At some point one more laddoo makes you feel worse: its marginal utility is negative." },
 ];
+const BUSINESS_CARDS = [
+  { tag: "Company", Icon: Building2, q: "It has no body and no birthday cake. Can a company own land and be taken to court?", a: "Yes, both", more: "In law a company is an artificial person, separate from its owners. It even goes on living when all its first owners are gone." },
+  { tag: "History", Icon: Landmark, q: "Where did the brokers of Asia’s oldest stock exchange first meet?", a: "Under banyan trees in Mumbai", more: "They formed an association in 1875. Today it is the BSE, and buying a share takes less than a second." },
+  { tag: "Taylor", Icon: HardHat, q: "What did F. W. Taylor study to make steelworkers faster?", a: "Their shovels", more: "He tried different loads and found that about 21 pounds a scoop, near 9.5 kg, moved the most in a day. That is scientific management." },
+  { tag: "Fayol", Icon: Mountain, q: "Was Henri Fayol, the father of general management, a professor?", a: "No, a mining engineer", more: "He ran a large French mining and steel company for years. His 14 principles came out of that work." },
+  { tag: "Marketing", Icon: Megaphone, q: "Is marketing just another word for advertising?", a: "No, advertising is one small part", more: "Marketing begins before the product exists, by asking what people need. It goes on after the sale, with service and complaints." },
+  { tag: "Management", Icon: HeartPulse, q: "A charity hospital makes no profit. Does it need management?", a: "As much as any company", more: "It has goals, people and money to use well. Textbooks say management is pervasive: it is needed in every organisation." },
+];
 
 function Flips({ cards }) {
   const [turned, setTurned] = useState([]);
@@ -208,4 +224,5 @@ export const SocialCards = () => <Flips cards={SOCIAL_CARDS} />;
 export const IdiomCards = () => <Flips cards={IDIOM_CARDS} />;
 export const ProverbCards = () => <Flips cards={PROVERB_CARDS} />;
 export const AccountsCards = () => <Flips cards={ACCOUNTS_CARDS} />;
+export const BusinessCards = () => <Flips cards={BUSINESS_CARDS} />;
 export const EconomicsCards = () => <Flips cards={ECONOMICS_CARDS} />;

@@ -1,10 +1,10 @@
-// The Maths, Physics, Chemistry, Biology, English, Science, Social Science, Hindi, Kannada, Accounts and Economics pages: a dark, glowing page with a 3D scene that moves with
+// The Maths, Physics, Chemistry, Biology, English, Science, Social Science, Hindi, Kannada, Accounts, Economics and Business Studies pages: a dark, glowing page with a 3D scene that moves with
 // the mouse, a small lab to play with, the syllabus as a journey that lights up as you scroll, and
 // cards that tilt under the mouse. Every word about the tuition comes from seo/content.js; SubjectPage
 // hands the page over with its search data.
 import { Fragment, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpenText, Calculator, Check, ChevronRight, Feather, GraduationCap, Hexagon, IndianRupee, Landmark, LayoutGrid, Lightbulb, MessageCircle, Mic, Mountain, Package, PenLine, PenTool, Phone, Plus, ReceiptText, Rocket, Scale, Sparkles, Target, UserRound, X } from "lucide-react";
+import { ArrowRight, BookOpenText, Calculator, Check, ChevronRight, Feather, GraduationCap, Hexagon, IndianRupee, Landmark, LayoutGrid, Lightbulb, MessageCircle, Mic, Mountain, Package, PenLine, PenTool, Phone, Plus, ReceiptText, Rocket, Scale, Search, Sparkles, Target, UserRound, X } from "lucide-react";
 import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
@@ -20,7 +20,8 @@ import { KiteCanvas, MatraLab, SandhiLab, SentenceLab, TraceLab } from "./hindiL
 import { KagunitaLab, KannadaSandhi, KannadaTrace, OttaksharaLab, PalaceCanvas, StreetLab, VerbLab } from "./kannadaLab";
 import { AdjustLab, CoinCanvas, DetectiveLab, EquationLab, PartnerLab, RulesLab, TrailLab } from "./accountsLab";
 import { AverageLab, BankLab, BudgetLab, CityCanvas, ElasticLab, MarketLab, ShiftLab } from "./economicsLab";
-import { AccountsCards, AccountsTasks, EconomicsCards, EconomicsTasks, EnglishCards, HindiShelf, IdiomCards, KannadaShelf, ProverbCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
+import { CaseLab, FormsLab, LaunchLab, LoanLab, OfficeCanvas, SpanLab, WeddingLab } from "./businessLab";
+import { AccountsCards, AccountsTasks, BusinessCards, BusinessTasks, EconomicsCards, EconomicsTasks, EnglishCards, HindiShelf, IdiomCards, KannadaShelf, ProverbCards, ScienceCards, Shelf, SocialCards, Trials, Trips } from "./subjectExtras";
 import { SUBJECT_PHOTOS } from "./photos";
 import "../../styles/stem.css";
 import "../../styles/english-science.css";
@@ -28,6 +29,7 @@ import "../../styles/social-hindi.css";
 import "../../styles/kannada.css";
 import "../../styles/accounts.css";
 import "../../styles/economics.css";
+import "../../styles/business.css";
 
 // Formulas floating round the 3D scene: true statements only.
 // more: labs and lists inside the page. "after" is the section they follow, counted from 0;
@@ -147,6 +149,20 @@ export const STEM_LOOKS = {
       { after: "end", id: "cards", Block: EconomicsCards, list: true, tag: "Guess first", title: "Six questions that make you think like an economist", text: "Make a guess, then turn the card over." },
     ],
     chips: ["Demand = supply", "Price ↑ → quantity ↓", "C + I + G + (X − M)", "Mean ≠ median", "MU ÷ P", "1 ÷ LRR"],
+  },
+  "/business-studies-tuition-bangalore": {
+    id: "business", Scene: OfficeCanvas, Lab: SpanLab, steps: { tag: "Case studies", icons: [BookOpenText, Search, Target, PenLine] },
+    lab: { tag: "Try it", title: "64 workers. How many bosses?", text: "Decide how many people each manager looks after. The company grows tall or flat in front of you. Then send a message down, and count the steps." },
+    more: [
+      { after: 0, id: "forms", Block: FormsLab, tag: "Class 11", title: "The business fails. Does the family lose its home?", text: "The red water is debt. Some forms of business have a wall between the shop and the house. Some do not." },
+      { after: 0, id: "wedding", Block: WeddingLab, tag: "Class 12", title: "Every wedding has a management team", text: "Eight moments from one family wedding, and five functions of management. Match each moment to its floor." },
+      { after: 1, id: "case", Block: CaseLab, tag: "Play it", title: "Find the clue, name the idea, write the answer", text: "Four short cases. In each, one line gives the answer away. Find it, and a full answer writes itself." },
+      { after: 2, id: "loan", Block: LoanLab, tag: "Finance, live", title: "Borrow money, or sell shares?", text: "A loan can double what each share earns, or turn it into a loss. It all depends on one number." },
+      { after: 3, id: "launch", Block: LaunchLab, tag: "Marketing, live", title: "Launch a ragi cookie", text: "Pick your customer, then the product, the price, the place and the promotion. A good mix speaks to one person." },
+      { after: 4, id: "tasks", Block: BusinessTasks, list: true, tag: "Out in the city", title: "Four ways to meet a real business", text: "Bangalore is the best textbook for this subject. Each of these takes less than an hour." },
+      { after: "end", id: "cards", Block: BusinessCards, list: true, tag: "Guess first", title: "Six questions about the world of business", text: "Make a guess, then turn the card over." },
+    ],
+    chips: ["Plan → organise → staff", "Unity of command", "4 Ps", "EPS = profit ÷ shares", "Fayol: 14 principles", "SEBI"],
   },
 };
 const COVER_ICONS = [PenTool, BookOpenText, PenLine, Feather, Mic];
@@ -361,13 +377,13 @@ function More({ more }) {
   );
 }
 
-function Steps({ section }) {
+function Steps({ section, look: { tag = "In the class", icons = STEP_ICONS } = {} }) {
   return (
     <section className="sx-section">
-      <Heading tag="In the class">{section.heading}</Heading>
+      <Heading tag={tag}>{section.heading}</Heading>
       <ol className="sx-steps">
         {section.paragraphs.map((text, n) => {
-          const Icon = STEP_ICONS[n] || Lightbulb;
+          const Icon = icons[n] || Lightbulb;
           return (
             <li key={n} data-reveal style={{ "--rd": `${n * 0.12}s` }}>
               <div className="sx-card" data-tilt>
@@ -602,7 +618,7 @@ export default function StemPage({ page, schema, updated }) {
             else if (kind === "branches") part = <Branches section={section} look={look.branches} />;
             else if (kind === "pitfalls") part = <Pitfalls section={section} />;
             else if (kind === "journey") part = <Journey section={section} />;
-            else if (kind === "steps") part = <Steps section={section} />;
+            else if (kind === "steps") part = <Steps section={section} look={look.steps} />;
             else part = <Spotlight section={section} />;
             return <Fragment key={section.heading}>{part}{more.filter((x) => (x.after || 0) === n).map((x) => <More key={x.title} more={x} />)}</Fragment>;
           })}
