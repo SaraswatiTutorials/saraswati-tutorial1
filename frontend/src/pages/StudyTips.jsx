@@ -81,7 +81,7 @@ const STEP_ART = {
   recall: <Photo name="writing-notes" caption="Book closed, pencil moving" tilt={1.4} taped sizes="(min-width: 900px) 480px, 92vw" />,
   mark: <MarkedPage />,
   return: <RevisionMonth />,
-  teach: <Photo name="blackboard" caption="If you can teach it, you know it" tilt={-1.4} taped sizes="(min-width: 900px) 480px, 92vw" />,
+  teach: <Photo name="learn-together" caption="If you can teach it, you know it" tilt={-1.4} taped sizes="(min-width: 900px) 480px, 92vw" />,
 };
 
 function FiveSteps() {

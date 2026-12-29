@@ -1,26 +1,12 @@
 // The lobby: a card for every subject, and the IN / OUT name board with the six boards.
 import { Link } from "react-router-dom";
-import { ArrowRight, Atom, Briefcase, Calculator, Dna, FlaskConical, Globe, IndianRupee, Microscope, TrendingUp } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { BOARD_LINKS } from "../boards/links";
 import { SUBJECTS } from "../../seo/home";
+import SubjectArt from "./SubjectArt";
 
-// Each subject's picture. The languages show their own first letter.
-const PICTURES = {
-  Maths: Calculator,
-  Physics: Atom,
-  Chemistry: FlaskConical,
-  Biology: Dna,
-  English: { letter: "Aa", lang: "en" },
-  Science: Microscope,
-  "Social Science": Globe,
-  Hindi: { letter: "\u0905", lang: "hi" },
-  Kannada: { letter: "\u0C85", lang: "kn" },
-  Accounts: IndianRupee,
-  Economics: TrendingUp,
-  "Business Studies": Briefcase,
-};
-// Seven colours in turn, so no two cards side by side or one above the other share one
-const COLOURS = ["blue", "violet", "teal", "green", "amber", "orange", "rose"];
+// "Social Science" is .is-social-science, which sets the colours of its card
+const slug = (name) => name.toLowerCase().replace(/ /g, "-");
 
 export function Subjects() {
   return (
@@ -31,21 +17,18 @@ export function Subjects() {
           <p>Home and online tuition in Bangalore for school and college subjects. Tap a subject to see what we teach.</p>
         </header>
         <ul className="hm-sub-grid">
-          {SUBJECTS.map((subject, n) => {
-            const Picture = PICTURES[subject.name] || Calculator;
-            return (
-              <li key={subject.name}>
-                <Link to={subject.to} className={`hm-sub is-${COLOURS[n % COLOURS.length]}`}>
-                  <span className="hm-sub-icon" aria-hidden="true">{Picture.letter ? <b lang={Picture.lang}>{Picture.letter}</b> : <Picture />}</span>
-                  <span className="hm-sub-words">
-                    <strong>{subject.name}</strong>
-                    <small>{subject.text}</small>
-                  </span>
-                  <ArrowRight className="hm-sub-go" aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
+          {SUBJECTS.map((subject, n) => (
+            <li key={subject.name} style={{ "--i": n }}>
+              <Link to={subject.to} className={`hm-sub is-${slug(subject.name)}`}>
+                <SubjectArt name={subject.name} />
+                <span className="hm-sub-words">
+                  <strong>{subject.name}</strong>
+                  <small>{subject.text}</small>
+                </span>
+                <span className="hm-sub-go" aria-hidden="true"><ArrowRight /></span>
+              </Link>
+            </li>
+          ))}
         </ul>
         <p className="hm-links"><Link to="/tuition-services">All subjects and classes <ArrowRight aria-hidden="true" /></Link></p>
       </div>

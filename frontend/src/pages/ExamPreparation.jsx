@@ -268,8 +268,8 @@ function LostMarks() {
           ))}
         </ol>
         <div className="relative max-w-[460px]">
-          <Photo name="writing-exam" caption="Neat steps, clear units" captionSide="right" tilt={1.8} taped sizes="(min-width: 900px) 460px, 92vw" />
-          <Doodle name="pen" className="absolute -bottom-4 -left-6 w-48" style={{ transform: "rotate(-18deg)" }} />
+          <Photo name="class-doubts" caption="Clear every doubt before exam day" captionSide="right" tilt={1.8} taped sizes="(min-width: 900px) 460px, 92vw" />
+          <Doodle name="pen" className="absolute -bottom-16 -left-6 w-48" style={{ transform: "rotate(-18deg)" }} />
         </div>
       </div>
     </DeskSection>

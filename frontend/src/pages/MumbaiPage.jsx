@@ -6,6 +6,8 @@ import PlansSection from "../components/PlansSection";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import CountUp from "../components/CountUp";
+import PhotoCredit from "../components/PhotoCredit";
+import { MUMBAI_CREDITS, MUMBAI_PHOTOS } from "../components/mumbaiPhotos";
 import {
   Star,
   MapPin,
@@ -30,6 +32,12 @@ const MotionLink = motion(Link);
 
 // "10623" → "10,623" for the hero parents count
 const formatCount = (n) => n.toLocaleString("en-IN");
+
+// The photo at the top of a subject or class card
+function CardPhoto({ title }) {
+  const { src, srcSet, width, height, alt } = MUMBAI_PHOTOS[title];
+  return <img src={src} srcSet={srcSet} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" width={width} height={height} alt={alt} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" decoding="async" />;
+}
 
 export default function MumbaiPage() {
   const [activeFaq, setActiveFaq] = useState(null);
@@ -147,61 +155,50 @@ export default function MumbaiPage() {
   const schoolSubjects = [
     {
       title: "Mathematics Tuition",
-      desc: "Master algebra, calculus, and geometry with step-by-step guidance from expert maths home tutors in Mumbai.",
-      image: "https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&q=80&w=600"
+      desc: "Master algebra, calculus, and geometry with step-by-step guidance from expert maths home tutors in Mumbai."
     },
     {
       title: "Science Tuition",
-      desc: "Build a strong foundation in physics, chemistry, and biology for classes 6 to 10 with interactive home tutoring.",
-      image: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80&w=600"
+      desc: "Build a strong foundation in physics, chemistry, and biology for classes 6 to 10 with interactive home tutoring."
     },
     {
       title: "Physics Tuition",
-      desc: "Simplify complex equations, mechanics, and electricity concepts for board exams and competitive entrance tests.",
-      image: "https://images.unsplash.com/photo-1507668077129-56e32842fceb?auto=format&fit=crop&q=80&w=600"
+      desc: "Simplify complex equations, mechanics, and electricity concepts for board exams and competitive entrance tests."
     },
     {
       title: "Chemistry Tuition",
-      desc: "Understand chemical equations, periodic tables, organic chemistry, and reactions with clear personal guidance.",
-      image: "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?auto=format&fit=crop&q=80&w=600"
+      desc: "Understand chemical equations, periodic tables, organic chemistry, and reactions with clear personal guidance."
     },
     {
       title: "Biology Tuition",
-      desc: "Excel in life sciences, anatomy, and plant physiology with detailed diagrams, memory aids, and expert tutoring.",
-      image: "https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&q=80&w=600"
+      desc: "Excel in life sciences, anatomy, and plant physiology with detailed diagrams, memory aids, and expert tutoring."
     },
     {
       title: "English Tuition",
-      desc: "Improve grammar, literature understanding, essays, and communication skills with patient native educators.",
-      image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&q=80&w=600"
+      desc: "Improve grammar, literature understanding, essays, and communication skills with patient native educators."
     },
     {
       title: "Hindi Tuition",
-      desc: "Enhance vocabulary, grammar rules, script writing, and comprehension scores with professional Hindi tutors.",
-      image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=600"
+      desc: "Enhance vocabulary, grammar rules, script writing, and comprehension scores with professional Hindi tutors."
     },
     {
       title: "Social Science Tuition",
-      desc: "Score high in history, geography, civics, and economics with structured note-taking and concept maps.",
-      image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=600"
+      desc: "Score high in history, geography, civics, and economics with structured note-taking and concept maps."
     }
   ];
 
   const commerceSubjects = [
     {
       title: "Accounts Tuition",
-      desc: "Demystify ledger entries, balance sheets, and financial statements for class 11, 12, and college levels.",
-      image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=600"
+      desc: "Demystify ledger entries, balance sheets, and financial statements for class 11, 12, and college levels."
     },
     {
       title: "Economics Tuition",
-      desc: "Analyze micro and macroeconomics principles, supply-demand curves, and statistics with expert assistance.",
-      image: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&q=80&w=600"
+      desc: "Analyze micro and macroeconomics principles, supply-demand curves, and statistics with expert assistance."
     },
     {
       title: "Business Studies Tuition",
-      desc: "Understand business operations, management theories, case studies, and trade practices with home tuition.",
-      image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=600"
+      desc: "Understand business operations, management theories, case studies, and trade practices with home tuition."
     }
   ];
 
@@ -216,43 +213,35 @@ export default function MumbaiPage() {
   const classesList = [
     {
       title: "Class 6 Home Tuition",
-      desc: "Strengthening basics in Maths, Science, and English to transition smoothly to secondary levels.",
-      image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&q=80&w=400"
+      desc: "Strengthening basics in Maths, Science, and English to transition smoothly to secondary levels."
     },
     {
       title: "Class 7 Home Tuition",
-      desc: "Developing analytical and problem-solving skills for growing academic curriculums.",
-      image: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=400"
+      desc: "Developing analytical and problem-solving skills for growing academic curriculums."
     },
     {
       title: "Class 8 Home Tuition",
-      desc: "Focusing on conceptual depth to prepare a solid launchpad for high school boards.",
-      image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&q=80&w=400"
+      desc: "Focusing on conceptual depth to prepare a solid launchpad for high school boards."
     },
     {
       title: "Class 9 Home Tuition",
-      desc: "Crucial concept building mapping directly to class 10 boards and foundation exams.",
-      image: "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&q=80&w=400"
+      desc: "Crucial concept building mapping directly to class 10 boards and foundation exams."
     },
     {
       title: "Class 10 Home Tuition",
-      desc: "Rigorous mock tests, revision cycles, and board paper solving to secure top grades.",
-      image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&q=80&w=400"
+      desc: "Rigorous mock tests, revision cycles, and board paper solving to secure top grades."
     },
     {
       title: "Class 11 Home Tuition",
-      desc: "Specialized guidance for Science (PCM/B) and Commerce streams during the board transition.",
-      image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&q=80&w=400"
+      desc: "Specialized guidance for Science (PCM/B) and Commerce streams during the board transition."
     },
     {
       title: "Class 12 Home Tuition",
-      desc: "Dedicated syllabus completion, revision, and practice to score maximum percentages.",
-      image: "https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?auto=format&fit=crop&q=80&w=400"
+      desc: "Dedicated syllabus completion, revision, and practice to score maximum percentages."
     },
     {
       title: "Graduation Tuition",
-      desc: "Expert guidance for university courses, engineering, commerce, sciences, and degree syllabus matching.",
-      image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400"
+      desc: "Expert guidance for university courses, engineering, commerce, sciences, and degree syllabus matching."
     }
   ];
 
@@ -670,12 +659,7 @@ export default function MumbaiPage() {
                   className="overflow-hidden group rounded-3xl border border-white/60 dark:border-slate-700/60 bg-white/30 dark:bg-slate-900/80 backdrop-blur-md shadow-sm shadow-slate-100/20 dark:shadow-none transition hover:bg-white/50 dark:hover:bg-slate-800/80 hover:shadow-xl dark:hover:shadow-blue-900/10 hover:scale-[1.03] duration-300"
                 >
                   <div className="h-44 w-full overflow-hidden">
-                    <img
-                      src={subj.image}
-                      alt={subj.title}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      loading="lazy"
-                    />
+                    <CardPhoto title={subj.title} />
                   </div>
                   <div className="p-6">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/20 font-black text-blue-600 dark:text-blue-400 transition group-hover:bg-blue-100 dark:group-hover:bg-blue-500/30">
@@ -703,12 +687,7 @@ export default function MumbaiPage() {
                   className="overflow-hidden group rounded-3xl border border-white/60 dark:border-slate-700/60 bg-white/30 dark:bg-slate-900/80 backdrop-blur-md shadow-sm shadow-slate-100/20 dark:shadow-none transition hover:bg-white/50 dark:hover:bg-slate-800/80 hover:shadow-xl dark:hover:shadow-indigo-900/10 hover:scale-[1.03] duration-300"
                 >
                   <div className="h-44 w-full overflow-hidden">
-                    <img
-                      src={subj.image}
-                      alt={subj.title}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      loading="lazy"
-                    />
+                    <CardPhoto title={subj.title} />
                   </div>
                   <div className="p-6">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-500/20 font-black text-indigo-600 dark:text-indigo-400 transition group-hover:bg-indigo-100 dark:group-hover:bg-indigo-500/30">
@@ -774,12 +753,7 @@ export default function MumbaiPage() {
               className="overflow-hidden group rounded-3xl border border-white/60 dark:border-slate-700/60 bg-white/30 dark:bg-slate-900/80 backdrop-blur-md shadow-sm shadow-slate-100/20 dark:shadow-none transition hover:bg-white/50 dark:hover:bg-slate-800/80 hover:shadow-xl dark:hover:shadow-blue-900/10 hover:scale-[1.03] duration-300"
             >
               <div className="h-32 w-full overflow-hidden">
-                <img
-                  src={cls.image}
-                  alt={cls.title}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  loading="lazy"
-                />
+                <CardPhoto title={cls.title} />
               </div>
               <div className="p-6">
                 <h4 className="mt-4 text-lg font-black text-slate-950 dark:text-white">{cls.title}</h4>
@@ -788,6 +762,13 @@ export default function MumbaiPage() {
             </div>
           ))}
         </div>
+
+        <details className="mt-10 text-sm text-slate-600 dark:text-slate-400">
+          <summary className="cursor-pointer font-semibold">Photo credits</summary>
+          <ul className="mt-3 space-y-1">
+            {MUMBAI_CREDITS.map(({ title, credit }) => <li key={title}>{title}<PhotoCredit credit={credit} /></li>)}
+          </ul>
+        </details>
       </section>
 
       {/* Areas We Serve */}

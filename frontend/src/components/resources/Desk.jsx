@@ -39,11 +39,12 @@ export function DeskPage({ children, city: fixedCity }) {
 // tilt: degrees. priority: the first photo on a page, loaded straight away.
 // captionSide: "left" or "right" when a drawing lies over the other end of the caption.
 export function Photo({ name, caption, captionSide, tilt = 0, taped = false, priority = false, sizes = "(min-width: 900px) 520px, 92vw", className = "", style }) {
-  const { src, srcSet, width, height, alt } = PHOTOS[name];
+  const { src, srcSet, width, height, alt, credit } = PHOTOS[name];
   return (
     <figure className={`desk-photo ${taped ? "is-taped" : ""} ${className}`} style={{ transform: `rotate(${tilt}deg)`, ...style }}>
       <img src={src} srcSet={srcSet} sizes={srcSet ? sizes : undefined} width={width} height={height} alt={alt} loading={priority ? "eager" : "lazy"} fetchpriority={priority ? "high" : undefined} decoding="async" />
       <figcaption className="desk-hand" style={captionSide ? { textAlign: captionSide, paddingInline: 16 } : undefined}>{caption}</figcaption>
+      {credit && <p className="desk-credit" style={captionSide ? { textAlign: captionSide } : undefined}>Photo: <a href={credit.page} target="_blank" rel="noopener noreferrer">{credit.by}</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license">CC BY-SA 4.0</a></p>}
     </figure>
   );
 }

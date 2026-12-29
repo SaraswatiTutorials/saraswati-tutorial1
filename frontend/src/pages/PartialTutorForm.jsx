@@ -1,3 +1,4 @@
+import { BOARD_PHOTOS } from "../components/boards/photos";
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -59,8 +60,7 @@ const benefits = [
   { icon: ShieldCheck, title: "Your details stay private", text: "Seen only by the Saraswati Tutorials team." },
 ];
 
-// Photo from Unsplash (free to use)
-const HERO_PHOTO = "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=1100&q=80";
+const HERO_PHOTO = BOARD_PHOTOS["board-compare"];
 
 // This page has its own type: Plus Jakarta Sans for text, Fraunces for the large headings
 const BODY_FONT = { fontFamily: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif" };
@@ -421,8 +421,10 @@ export default function PartialTutorForm() {
               <div className="mt-8 hidden lg:block">
                 <div className="relative overflow-hidden rounded-3xl shadow-xl shadow-slate-300/40 dark:shadow-black/40 dark:ring-1 dark:ring-white/10">
                   <img
-                    src={HERO_PHOTO}
-                    alt="A teacher with students in a classroom"
+                    src={HERO_PHOTO.src}
+                    srcSet={HERO_PHOTO.srcSet}
+                    sizes="600px"
+                    alt={HERO_PHOTO.alt}
                     className="h-64 w-full object-cover"
                     loading="eager"
                   />

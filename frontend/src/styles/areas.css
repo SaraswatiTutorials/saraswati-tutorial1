@@ -156,41 +156,38 @@
 .nc-intro dd { font-size: 19px; line-height: 1.35; font-weight: 650; }
 @media (min-width: 900px) { .nc-intro { grid-template-columns: 1.5fr 1fr; gap: 72px; } }
 
-/* ── Blocks cut out of the model ── */
+/* ── A photo card for each area ── */
 .nc-zone { padding: 56px 0 10px; }
-.nc-blocks { display: grid; gap: 64px 26px; margin-top: 76px; }
-.nc-block { position: relative; display: flex; flex-direction: column; padding: 0 22px 18px; border-radius: 14px; background: var(--tint); }
-.nc-block img { width: calc(100% + 20px); max-width: 440px; height: auto; margin: -62px auto -14px; align-self: center; transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
-.nc-block:hover img { transform: translateY(-10px) rotate(-1.2deg); }
-.nc-block-text { position: relative; display: flex; flex: 1; flex-direction: column; align-items: flex-start; }
+.nc-blocks { display: grid; gap: 26px; margin-top: 28px; }
+.nc-block { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: var(--tint); }
+.nc-block figure { flex: none; overflow: hidden; aspect-ratio: 4 / 3; }
+.nc-block img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.nc-block:hover img { transform: scale(1.05); }
+.nc-block-text { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 18px 22px 14px; }
 .nc-block-text > p:first-child { font-size: 19px; color: var(--green); }
 .nc-block.is-busy .nc-block-text > p:first-child { color: var(--purple); }
 .nc-block h3 { font-size: 29px; line-height: 1.1; font-weight: 750; letter-spacing: -0.015em; }
 .nc-block h3 a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color 0.2s ease; }
-.nc-block h3 a::after { content: ""; position: absolute; inset: -260px -22px 48px; }
+.nc-block h3 a::after { content: ""; position: absolute; inset: 0; }
 .nc-block:hover h3 a { text-decoration-color: currentColor; }
 .nc-block-places { margin: 6px 0 8px; font-size: 17px; line-height: 1.45; color: var(--soft); }
-.nc-block button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: auto; font-size: 17px; font-weight: 650; color: var(--ink); }
+.nc-block button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: auto; font-size: 17px; font-weight: 650; color: var(--ink); }
 .nc-block button:hover { color: var(--pink); }
 .nc-block button svg { width: 19px; height: 19px; margin-top: -4px; }
+/* The photographers, as their licences ask */
+.nc-credits { padding-bottom: 60px; font-size: 16px; line-height: 1.6; color: var(--soft); }
+.nc-credits summary { min-height: 44px; padding: 8px 0; font-weight: 650; cursor: pointer; }
+.nc-credits a { text-decoration: underline; text-underline-offset: 3px; }
+.nc-credits li { padding: 3px 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .nc-blocks { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 640px) and (max-width: 999px) {
-  .nc-block:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px; padding: 20px 26px 20px 12px; }
-  .nc-block:last-child:nth-child(odd) img { width: 100%; margin: -54px 0 -20px; }
-  .nc-block:last-child:nth-child(odd) h3 a::after { inset: -60px -26px 46px -380px; }
+  .nc-block:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 1000px) {
   .nc-blocks { grid-template-columns: repeat(6, 1fr); }
   .nc-block { grid-column: span 2; }
-  .nc-blocks.is-4 .nc-block { grid-column: span 3; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 12px; padding: 22px 26px 22px 10px; }
-  .nc-blocks.is-4 .nc-block img { width: calc(100% + 24px); margin: -54px 0 -20px -10px; }
-  .nc-blocks.is-4 .nc-block h3 a::after { inset: -60px -26px 46px -330px; }
-  .nc-blocks.is-5 .nc-block:nth-child(n + 4) { grid-column: span 3; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 12px; padding: 22px 26px 22px 10px; }
-  .nc-blocks.is-5 .nc-block:nth-child(n + 4) img { width: calc(100% + 24px); margin: -54px 0 -20px -10px; }
-  .nc-blocks.is-5 .nc-block:nth-child(n + 4) h3 a::after { inset: -60px -26px 46px -330px; }
-  .nc-blocks.is-1 .nc-block { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 30px; padding: 22px 40px; }
-  .nc-blocks.is-1 .nc-block img { max-width: 520px; margin: -80px auto -40px; }
-  .nc-blocks.is-1 .nc-block h3 a::after { inset: -60px -40px 46px -560px; }
+  .nc-blocks.is-4 .nc-block, .nc-blocks.is-5 .nc-block:nth-child(n + 4) { grid-column: span 3; display: grid; grid-template-columns: 1.15fr 1fr; }
+  .nc-blocks.is-1 .nc-block { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
   .nc-blocks:not(.is-5) .nc-block-text, .nc-blocks.is-5 .nc-block:nth-child(n + 4) .nc-block-text { justify-content: center; }
   .nc-blocks:not(.is-5) .nc-block button, .nc-blocks.is-5 .nc-block:nth-child(n + 4) button { margin-top: 0; }
 }

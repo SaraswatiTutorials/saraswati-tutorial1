@@ -8,6 +8,7 @@ import { plainText } from "../components/seo/RichText";
 import { faqSchema, organizationSchema, websiteSchema } from "../seo/site";
 import { FOOTER_SERVICE_LINKS } from "../seo/routes";
 import FrontDoor from "../components/home/FrontDoor";
+import GroupPhoto from "../components/home/GroupPhoto";
 import Gate from "../components/home/Gate";
 import Tutors, { getInitials, getTutorImage, tutorSubject } from "../components/home/Tutors";
 import { NameBoard, Subjects } from "../components/home/Lobby";
@@ -241,6 +242,7 @@ export default function HomePage() {
 
       <main className="hm">
       <FrontDoor want={want} change={change} />
+      <GroupPhoto />
 
       <Tutors
         tutors={tutors}

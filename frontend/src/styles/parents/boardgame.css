@@ -28,8 +28,8 @@
 .dark .bg-box h1 { color: #ff7b72; text-shadow: 4px 4px 0 #6b5103; }
 .bg-box-sub { margin-top: 10px; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; }
 .bg-intro { margin-top: 14px; }
-.bg-photo { justify-self: center; width: min(460px, 92%); padding: 12px; border-radius: 8px; background: var(--cream); box-shadow: 0 30px 40px -24px var(--shadow); transform: rotate(2.5deg); }
-.bg-photo img { display: block; width: 100%; height: auto; border-radius: 4px; aspect-ratio: 4 / 3; object-fit: cover; }
+.bg-photo { justify-self: center; width: min(410px, 92%); padding: 12px; border-radius: 8px; background: var(--cream); box-shadow: 0 30px 40px -24px var(--shadow); transform: rotate(2.5deg); }
+.bg-photo img { display: block; width: 100%; height: auto; border-radius: 4px; }
 .bg-photo figcaption { padding: 10px 4px 2px; font-family: "Kalam", cursive; font-size: 20px; text-align: center; }
 
 /* ── The game ── */

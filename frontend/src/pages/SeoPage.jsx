@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Lig
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import { SUBJECT_PHOTOS } from "../components/subjects/photos";
+import PhotoCredit from "../components/PhotoCredit";
 import Seo from "../components/seo/Seo";
 import RichText from "../components/seo/RichText";
 import { LINK_PAGES, SEO_PAGES } from "../seo/content";
@@ -286,7 +287,7 @@ export default function SeoPage() {
                   fetchpriority="high"
                   className="aspect-[4/3] w-full rounded-[1.75rem] border border-white/10 object-cover shadow-2xl shadow-black/40"
                 />
-                <figcaption className="mt-3 text-[13px] leading-relaxed text-slate-400">{photo.caption}</figcaption>
+                <figcaption className="mt-3 text-[13px] leading-relaxed text-slate-400">{photo.caption}<PhotoCredit credit={photo.credit} className="mt-1" /></figcaption>
               </figure>
             )}
           </div>
