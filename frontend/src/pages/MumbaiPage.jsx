@@ -154,50 +154,50 @@ export default function MumbaiPage() {
 
   const schoolSubjects = [
     {
-      title: "Mathematics Tuition",
+      title: "Mathematics Home Tuition",
       desc: "Master algebra, calculus, and geometry with step-by-step guidance from expert maths home tutors in Mumbai."
     },
     {
-      title: "Science Tuition",
+      title: "Science Home Tuition",
       desc: "Build a strong foundation in physics, chemistry, and biology for classes 6 to 10 with interactive home tutoring."
     },
     {
-      title: "Physics Tuition",
+      title: "Physics Home Tuition",
       desc: "Simplify complex equations, mechanics, and electricity concepts for board exams and competitive entrance tests."
     },
     {
-      title: "Chemistry Tuition",
+      title: "Chemistry Home Tuition",
       desc: "Understand chemical equations, periodic tables, organic chemistry, and reactions with clear personal guidance."
     },
     {
-      title: "Biology Tuition",
+      title: "Biology Home Tuition",
       desc: "Excel in life sciences, anatomy, and plant physiology with detailed diagrams, memory aids, and expert tutoring."
     },
     {
-      title: "English Tuition",
+      title: "English Home Tuition",
       desc: "Improve grammar, literature understanding, essays, and communication skills with patient native educators."
     },
     {
-      title: "Hindi Tuition",
+      title: "Hindi Home Tuition",
       desc: "Enhance vocabulary, grammar rules, script writing, and comprehension scores with professional Hindi tutors."
     },
     {
-      title: "Social Science Tuition",
+      title: "Social Science Home Tuition",
       desc: "Score high in history, geography, civics, and economics with structured note-taking and concept maps."
     }
   ];
 
   const commerceSubjects = [
     {
-      title: "Accounts Tuition",
+      title: "Accounts Home Tuition",
       desc: "Demystify ledger entries, balance sheets, and financial statements for class 11, 12, and college levels."
     },
     {
-      title: "Economics Tuition",
+      title: "Economics Home Tuition",
       desc: "Analyze micro and macroeconomics principles, supply-demand curves, and statistics with expert assistance."
     },
     {
-      title: "Business Studies Tuition",
+      title: "Business Studies Home Tuition",
       desc: "Understand business operations, management theories, case studies, and trade practices with home tuition."
     }
   ];
