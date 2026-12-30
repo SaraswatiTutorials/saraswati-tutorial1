@@ -23,7 +23,7 @@ import { getOdooCalls, maskText } from "./odooCallLog.js";
 import { REQUIREMENT_TEMPLATES, templateLookupDomain, toOdooDatetime } from "./whatsappService.js";
 import { TUTOR_OPTIONS_TEMPLATES, TUTOR_CARD_TEMPLATES } from "./tutorOptionsMessage.js";
 import { RECONFIRM_TEMPLATE, SELECTION_TEMPLATE } from "./pipelineStages.js";
-import { PROFILE_TEMPLATE, AGREEMENT_TEMPLATE } from "./verificationLinks.js";
+import { PROFILE_TEMPLATE, AGREEMENT_TEMPLATE, FULL_FORM_AGREEMENT_TEMPLATE } from "./verificationLinks.js";
 import { termsTemplateName } from "./termsTemplate.js";
 import { DEMO_BOOKED_TEMPLATE, CHANGE_DETAILS_TEMPLATE } from "./reconfirmReply.js";
 
@@ -224,6 +224,7 @@ export function templateChecklist(env = process.env) {
       names: env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME ? [env.WHATSAPP_TUTOR_OPTIONS_TEMPLATE_NAME] : TUTOR_OPTIONS_TEMPLATES, anyOf: true, core: true },
     { key: "selected", use: "Step 6: tell the selected tutor", names: [SELECTION_TEMPLATE], core: true },
     { key: "agreementLink", use: "Step 7: agreement to sign, to tutors who have not signed", names: [AGREEMENT_TEMPLATE] },
+    { key: "agreementFullForm", use: "Agreement sent by itself after full verification", names: [FULL_FORM_AGREEMENT_TEMPLATE, AGREEMENT_TEMPLATE] },
     { key: "demoLink", use: "Step 8: link for the parent to pick the demo day and time", names: [env.WHATSAPP_DEMO_LINK_TEMPLATE || "demo_time_request"] },
     { key: "demoConfirm", use: "Step 8: tutor confirms the demo time the parent picked", names: [env.WHATSAPP_DEMO_CONFIRM_TEMPLATE || "demo_time_tutor_confirm"] },
     { key: "demoConfirmed", use: "Step 8: demo time confirmed, to the parent", names: [env.WHATSAPP_DEMO_CONFIRMED_TEMPLATE || "demo_time_confirmed"] },

@@ -1,7 +1,9 @@
 /**
  * A tutor who submits full verification gets the agreement on WhatsApp by itself:
- * the same message as Panel 2's "Agreement" step (verificationLinks.js), recorded
- * in the same place, so the board and the Signed Agreements page show it.
+ * template FULL_FORM_AGREEMENT_TEMPLATE ("tutor_agreement4"), recorded in the same
+ * place as Panel 2's "Agreement" step (verificationLinks.js), so the board and the
+ * Signed Agreements page show it. Panel 2 itself keeps its own template, which also
+ * goes here while tutor_agreement4 can't be used (see fullFormTemplate).
  * Called by registerTutor() in tutorRegistration.js, for the website's form and
  * for a partial tutor completing theirs in the Tutor Portal.
  *
@@ -11,12 +13,25 @@
  *    that the tutor stays under "Never sent" on the Signed Agreements page
  *  • AUTO_AGREEMENT_ON_FULL_FORM=off switches it off
  */
-import { sendVerificationLinks, RECENT_HOURS } from "./verificationLinks.js";
+import { sendVerificationLinks, RECENT_HOURS, AGREEMENT_TEMPLATE, FULL_FORM_AGREEMENT_TEMPLATE } from "./verificationLinks.js";
 
 export const RETRY_AFTER_MINUTES = [5, 30];
 
 export const autoAgreementEnabled = (env = process.env) =>
   String(env.AUTO_AGREEMENT_ON_FULL_FORM || "on").toLowerCase() !== "off";
+
+/**
+ * Which template goes. `lookup` gives an approved template's variables, or null.
+ * {{1}} must be free text: filled from an Odoo field it would be the name on the
+ * shared agreement's request, the same wrong name for every tutor.
+ */
+export async function fullFormTemplate(lookup) {
+  const t = await lookup(FULL_FORM_AGREEMENT_TEMPLATE);
+  const body = (t?.vars || []).filter((v) => v.line_type === "body");
+  if (body.length === 1 && body[0].name === "{{1}}" && body[0].field_type === "free_text") return FULL_FORM_AGREEMENT_TEMPLATE;
+  console.warn(`[Agreement] ${FULL_FORM_AGREEMENT_TEMPLATE} ${t ? "needs {{1}} as Free Text, its only variable" : "is not approved"} in Odoo; sending ${AGREEMENT_TEMPLATE}`);
+  return AGREEMENT_TEMPLATE;
+}
 
 const running = new Set(); // a double click on Submit sends it once
 
@@ -69,6 +84,10 @@ async function defaultDeps() {
       }));
     },
     // `once` keeps the 24-hour rule
-    send: (tutorId) => sendVerificationLinks(null, { tutorId, kind: "agreement", once: true, dryRun: false }),
+    send: async (tutorId) => {
+      const { knownTemplate } = await import("./whatsappService.js");
+      const agreementTemplate = await fullFormTemplate((name) => knownTemplate(name, { maxAgeMs: 0 }));
+      return sendVerificationLinks(null, { tutorId, kind: "agreement", once: true, dryRun: false, agreementTemplate });
+    },
   };
 }
