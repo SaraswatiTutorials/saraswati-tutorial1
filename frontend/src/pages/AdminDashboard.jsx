@@ -2693,7 +2693,7 @@ export default function AdminDashboard() {
                                 { label: "Qualification", value: fd.qualification },
                                 { label: "Experience", value: fd.experience },
                                 { label: "Occupation Status", value: fd.hasOccupation === "yes" ? `Working - ${fd.occupation || ""}` : "Not Working" },
-                                { label: "School Name", value: fd.hasOccupation === "yes" ? fd.organization : "" },
+                                { label: "School Name / Other", value: fd.hasOccupation === "yes" ? fd.organization : "" },
                                 { label: "Other Workplace", value: fd.hasOccupation === "yes" ? fd.otherOrganization : "" },
                                 { label: "City", value: fd.city },
                                 { label: "Area", value: fd.area },
@@ -4099,7 +4099,7 @@ export default function AdminDashboard() {
                                   t.hasOccupation === "yes" ? t.occupation : "No"
                                 }
                               />
-                              <InfoRow icon={Building2} label="School name" value={t.organization} />
+                              <InfoRow icon={Building2} label="School name / Other" value={t.organization} />
                               <InfoRow icon={Building2} label="Other workplace" value={t.otherOrganization} />
                               <InfoRow icon={Award} label="Experience" value={t.experience} />
                               <InfoRow

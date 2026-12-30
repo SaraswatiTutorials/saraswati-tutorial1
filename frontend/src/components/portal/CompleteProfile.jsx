@@ -26,7 +26,7 @@ const DOCS = [
 
 const empty = {
   email: "", gender: "", qualification: "", grades: [], boards: [], subjects: [],
-  hasOccupation: "", occupation: "", organization: "", otherOrganization: "",
+  hasOccupation: "", occupation: "", organization: "",
   hasVehicle: "", vehicleNumber: "",
   photo: "", idProof: "", expCert: "", otherDoc: "",
   agreement: false, attendanceAgreement: false,
@@ -310,8 +310,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
                   <option value="">Select occupation</option>
                   {occupationOptions.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
-                <input className={inputClass} value={form.organization} onChange={(e) => set("organization", e.target.value)} placeholder="School name (optional)" aria-label="School name" />
-                <input className={inputClass} value={form.otherOrganization} onChange={(e) => set("otherOrganization", e.target.value)} placeholder="Other: college, institute, or company (optional)" aria-label="Other college, institute, or company" />
+                <input className={inputClass} value={form.organization} onChange={(e) => set("organization", e.target.value)} placeholder="School name / other (optional)" aria-label="School name or other workplace" />
               </div>
             )}
           </Field>

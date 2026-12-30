@@ -13,6 +13,7 @@ import {
   completeCycle,
 } from "./packageCycle.js";
 import { usualClassTime } from "./classTime.js";
+import { checkTutorDayReminders } from "./tutorDayReminders.js";
 import { approveTeachingTutors } from "./tutorApproval.js";
 import {
   scheduledDayIndexes,
@@ -407,6 +408,7 @@ export function startReminderScheduler() {
     checkPackageCompletionAlerts();
     checkParentRenewalReminders();
     checkMonthlyCycleRollover();
+    checkTutorDayReminders(); // day 15 and day 24 after a tutor is assigned
     approveTeachingTutors().catch((err) => console.error("[Tutor Approval Error]:", err.message));
   }, 60 * 1000);
 }
