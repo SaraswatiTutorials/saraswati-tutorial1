@@ -70,7 +70,7 @@ const BENEFITS = {
   description: "Why tutors teach with Saraswati Tutorials: students near your home, home or online classes, one-to-one teaching, and a dashboard for attendance and tests.",
   h1: "Tutor Benefits",
   intro: "What you get when you teach with Saraswati Tutorials.",
-  photo: "tutor-laptop",
+  photo: "tutor-suit",
   why: {
     heading: "Why tutors teach with us",
     items: [

@@ -7,6 +7,7 @@ import {
   Mail,
   Phone,
   Briefcase,
+  Building2,
   MapPin,
   Car,
   UploadCloud,
@@ -26,6 +27,7 @@ import { API_BASE } from "../config";
 import Seo from "../components/seo/Seo";
 import { FORM_PAGES } from "../seo/forms";
 import { LocationField } from "../components/LocationPicker";
+import DegreeInput from "../components/ui/DegreeInput";
 import FormErrors, { sendErrorText, showFirstError } from "../components/ui/FormErrors";
 import FeedbackWidget from "../components/FeedbackWidget";
 import TutorExistsDialog from "../components/TutorExistsDialog";
@@ -76,7 +78,8 @@ const initialFormData = {
   experience: "",
   hasOccupation: "",
   occupation: "",
-  organization: "",
+  organization: "", // the school's name
+  otherOrganization: "",
   phone: "",
   locations: [],
   hasVehicle: "",
@@ -957,17 +960,22 @@ export default function TutorRegistration() {
                       placeholder="Select Experience"
                     />
 
-                    <InputField
-                      icon={GraduationCap}
-                      label="Qualification"
-                      required
-                      name="qualification"
-                      value={formData.qualification}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      placeholder="e.g. B.Ed, M.Sc in Physics, B.Tech"
-                      error={errorOf("qualification")}
-                    />
+                    <div>
+                      <FieldLabel label="Qualification" required />
+                      <div className={`relative h-14 ${fieldShell(errorOf("qualification"))}`}>
+                        <GraduationCap className="h-5 w-5 shrink-0 text-slate-400" />
+                        <DegreeInput
+                          name="qualification"
+                          aria-label="Qualification"
+                          value={formData.qualification}
+                          onValue={(value) => handleChange({ target: { name: "qualification", value } })}
+                          onBlur={handleBlur}
+                          placeholder="e.g. B.Ed, M.Sc in Physics, B.Tech"
+                          className={fieldText}
+                        />
+                      </div>
+                      <FieldError message={errorOf("qualification")} />
+                    </div>
                   </div>
 
                   <div className={`${PANEL} space-y-5`}>
@@ -1042,12 +1050,8 @@ export default function TutorRegistration() {
                   </div>
 
                   <div className={PANEL_SOFT}>
-                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                      Have you worked or are you working in any school, college,
-                      or institute?
-                    </p>
-                    <p className="mb-3 mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Your organization name is for internal use only. We do not show or share it.
+                    <p className="mb-3 text-sm font-bold text-slate-800 dark:text-slate-100">
+                      Worked at a school, college or institute? <span className="font-medium text-slate-500 dark:text-slate-400">(Stored privately)</span>
                     </p>
 
                     <SegmentedButtons
@@ -1062,6 +1066,7 @@ export default function TutorRegistration() {
                           hasOccupation: value,
                           occupation: value === "no" ? "" : prev.occupation,
                           organization: value === "no" ? "" : prev.organization,
+                          otherOrganization: value === "no" ? "" : prev.otherOrganization,
                         }));
                         setErrors((prev) => ({
                           ...prev,
@@ -1089,11 +1094,20 @@ export default function TutorRegistration() {
 
                         <InputField
                           icon={Briefcase}
-                          label="Organization / Company Name"
+                          label="School Name"
                           name="organization"
                           value={formData.organization || ""}
                           onChange={handleChange}
-                          placeholder="School, college, institute, or company"
+                          placeholder="Name of the school"
+                        />
+
+                        <InputField
+                          icon={Building2}
+                          label="Other"
+                          name="otherOrganization"
+                          value={formData.otherOrganization || ""}
+                          onChange={handleChange}
+                          placeholder="College, institute, or company"
                         />
                       </div>
                     )}

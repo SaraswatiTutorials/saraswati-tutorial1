@@ -65,7 +65,7 @@ import PartialDrafts from "../components/admin/PartialDrafts";
 import TutorVerification from "../components/admin/TutorVerification";
 import SameStudentPanel from "../components/admin/SameStudentPanel";
 import { findSameStudentGroups, groupsByLeadId } from "../utils/sameStudent";
-import HumanInteraction, { HUMAN_TABS, useHumanInteraction } from "../components/admin/HumanInteraction";
+import HumanInteraction, { HUMAN_TABS, humanRed, useHumanInteraction } from "../components/admin/HumanInteraction";
 import { formatClassTimeRange, formatTime12, classTimeError, logMinutes, formatHours, plannedClassMinutes } from "../utils/classTime";
 import { BillingCycleSummary } from "../components/portal/PortalParts";
 import TimeInput12 from "../components/TimeInput12";
@@ -89,6 +89,7 @@ const ADMIN_PAGES = {
   humanSlots: { title: "Tutor chosen", section: "Human interaction" },
   humanFiles: { title: "Files sent", section: "Human interaction" },
   humanFloods: { title: "No reply (4+)", section: "Human interaction" },
+  humanReferrals: { title: "Referral, no screenshot", section: "Human interaction" },
   humanChecked: { title: "Files checked", section: "Human interaction" },
   tncAcceptances: { title: "T&C Acceptances", section: "Compliance" },
   account: { title: "Change Password", section: "Account" },
@@ -1809,7 +1810,8 @@ export default function AdminDashboard() {
       window.scrollTo({ top: 0 });
       return;
     }
-    setCurrentMainTab(key);
+    // The one Human interaction entry opens the first of its menus
+    setCurrentMainTab(key === "human" ? humanTab?.page || HUMAN_TABS[0].page : key);
     if (key === "attendance") fetchData();
     if (key === "tncAcceptances") fetchTncRecords(tncFilter);
     if (key === "feedback") fetchFeedback(feedbackFilter);
@@ -1833,10 +1835,9 @@ export default function AdminDashboard() {
       ],
     },
     {
+      // One entry; its menus are inside the page. The badge counts the red ones only.
       label: "Human interaction",
-      items: HUMAN_TABS.map((t) => ({
-        key: t.page, label: t.label, icon: t.icon, badge: human.data?.counts?.[t.key], badgeTone: t.tone,
-      })),
+      items: [{ key: "human", label: "Human", icon: Users, badge: humanRed(human.data?.counts), badgeTone: "red" }],
     },
     {
       label: "Tutors",
@@ -2016,7 +2017,8 @@ export default function AdminDashboard() {
     <AdminLayout
       navGroups={navGroups}
       activeKey={
-        currentMainTab !== "leads" ? currentMainTab
+        humanTab ? "human"
+          : currentMainTab !== "leads" ? currentMainTab
           : leadTab === "same" ? "leads:same"
           : leadFilter.startsWith("phase:") ? `leads:${leadFilter.slice(6)}`
           : leadFilter === "All Leads" ? "leads"
@@ -2378,13 +2380,24 @@ export default function AdminDashboard() {
 
                       <div className="mt-3">
                         {pt.consent?.accepted ? (
-                          <span
-                            title={pt.consent.text}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                          >
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            Consent given · {formatSubmittedDate(pt.consent.acceptedAt)}
-                          </span>
+                          // The box as the tutor saw it on the form, with who ticked it and when
+                          <details className="text-xs">
+                            <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                              <ShieldCheck className="h-3.5 w-3.5" />
+                              Consent given · {formatSubmittedDate(pt.consent.acceptedAt)} · View
+                            </summary>
+                            <div className="mt-2 max-w-xl rounded-2xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-500/40 dark:bg-blue-500/10">
+                              <p className="flex items-start gap-3 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">
+                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white">
+                                  <Check className="h-3.5 w-3.5" strokeWidth={3.5} aria-hidden="true" />
+                                </span>
+                                {pt.consent.text}
+                              </p>
+                              <p className="mt-2 pl-8 text-slate-500 dark:text-slate-400">
+                                Ticked by {pt.name}, {pt.whatsapp}
+                              </p>
+                            </div>
+                          </details>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                             <AlertCircle className="h-3.5 w-3.5" />
@@ -2680,7 +2693,8 @@ export default function AdminDashboard() {
                                 { label: "Qualification", value: fd.qualification },
                                 { label: "Experience", value: fd.experience },
                                 { label: "Occupation Status", value: fd.hasOccupation === "yes" ? `Working - ${fd.occupation || ""}` : "Not Working" },
-                                { label: "Organization", value: fd.hasOccupation === "yes" ? fd.organization : "" },
+                                { label: "School Name", value: fd.hasOccupation === "yes" ? fd.organization : "" },
+                                { label: "Other Workplace", value: fd.hasOccupation === "yes" ? fd.otherOrganization : "" },
                                 { label: "City", value: fd.city },
                                 { label: "Area", value: fd.area },
                                 { label: "Full Address", value: fd.fullAddress },
@@ -4085,7 +4099,8 @@ export default function AdminDashboard() {
                                   t.hasOccupation === "yes" ? t.occupation : "No"
                                 }
                               />
-                              <InfoRow icon={Building2} label="Organization" value={t.organization} />
+                              <InfoRow icon={Building2} label="School name" value={t.organization} />
+                              <InfoRow icon={Building2} label="Other workplace" value={t.otherOrganization} />
                               <InfoRow icon={Award} label="Experience" value={t.experience} />
                               <InfoRow
                                 icon={MapPin}
@@ -4918,7 +4933,8 @@ function AdminAttendanceConsole({
   const [tTotalClasses, setTTotalClasses] = useState("");
   const [tCompletedClasses, setTCompletedClasses] = useState("");
   const [tSchedule, setTSchedule] = useState("");
-  const [startNewCycle, setStartNewCycle] = useState(false);
+  const [tCycle, setTCycle] = useState(1);
+  const [tBillingDate, setTBillingDate] = useState(null); // null until the admin changes it
   const [tuitionUpdating, setTuitionUpdating] = useState(false);
   const [tuitionError, setTuitionError] = useState("");
 
@@ -4987,7 +5003,8 @@ function AdminAttendanceConsole({
       setTTotalClasses(p.totalClasses !== null && p.totalClasses !== undefined ? p.totalClasses : "");
       setTCompletedClasses(p.completedClasses || 0);
       setTSchedule(p.classSchedule || "");
-      setStartNewCycle(false);
+      setTCycle(p.currentPackageCycle || 1);
+      setTBillingDate(null);
       setTuitionError("");
     }
   };
@@ -5009,13 +5026,23 @@ function AdminAttendanceConsole({
           totalClasses: Number(tTotalClasses),
           completedClasses: Number(tCompletedClasses),
           classSchedule: tSchedule,
-          startNewCycle,
+          cycle: tCycle,
+          ...(tBillingDate && { nextBillingDate: tBillingDate }),
         }),
       });
 
       const data = await res.json();
       if (res.ok) {
         alert("✅ Tuition configuration updated successfully!");
+        const card = data.studentCard;
+        if (card) {
+          setTCycle(card.currentPackageCycle);
+          setTTotalClasses(card.totalClasses);
+          setTCompletedClasses(card.completedClasses);
+        }
+        setTBillingDate(null);
+        setActiveCycleFilter((prev) => ({ ...prev, [leadId]: undefined })); // show the month they are in now
+        fetchLeadAttendanceLogs(leadId);
         fetchData();
       } else {
         setTuitionError(data.message || "Failed to update tuition details.");
@@ -5945,18 +5972,46 @@ function AdminAttendanceConsole({
                                     />
                                   </div>
 
-                                  <div className="flex items-center gap-2 py-1.5 px-3 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 rounded-xl">
-                                    <input
-                                      type="checkbox"
-                                      id={`startNewCycle-${p._id}`}
-                                      checked={startNewCycle}
-                                      onChange={(e) => setStartNewCycle(e.target.checked)}
-                                      className="w-4 h-4 text-indigo-600 dark:text-indigo-400 rounded focus:ring-indigo-500 border-slate-300 dark:border-slate-700 cursor-pointer"
-                                    />
-                                    <label htmlFor={`startNewCycle-${p._id}`} className="text-xs font-bold text-indigo-900 dark:text-indigo-300 cursor-pointer">
-                                      Start New Package Cycle #{ (p.currentPackageCycle || 1) + 1 } (Resets counter to 0, keeps history)
-                                    </label>
+                                  <div className="space-y-3.5">
+                                    <div>
+                                      <label htmlFor={`cycle-${p._id}`} className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Month / Cycle</label>
+                                      <select
+                                        id={`cycle-${p._id}`}
+                                        value={tCycle}
+                                        onChange={(e) => setTCycle(Number(e.target.value))}
+                                        className="w-full h-10 px-3.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                                      >
+                                        {Array.from({ length: (p.currentPackageCycle || 1) + 1 }, (_, i) => i + 1).map((n) => (
+                                          <option key={n} value={n}>
+                                            Month {n}{n === (p.currentPackageCycle || 1) ? " (now)" : n > (p.currentPackageCycle || 1) ? " (start)" : ""}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                    <div>
+                                      <label htmlFor={`billing-${p._id}`} className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Next Billing Date</label>
+                                      <input
+                                        id={`billing-${p._id}`}
+                                        type="date"
+                                        disabled={!p.assignedTutorId}
+                                        value={tBillingDate ?? attendanceLogs[`${p._id}_meta`]?.billingCycle?.nextBillingDate ?? ""}
+                                        onChange={(e) => setTBillingDate(e.target.value)}
+                                        className="w-full h-10 px-3.5 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 disabled:opacity-60"
+                                      />
+                                    </div>
                                   </div>
+                                  {tCycle !== (p.currentPackageCycle || 1) && (
+                                    <p className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-900 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
+                                      {tCycle > (p.currentPackageCycle || 1)
+                                        ? `Month ${p.currentPackageCycle || 1} will close and Month ${tCycle} will start from 0 classes. Old classes stay in the history.`
+                                        : `The student goes back to Month ${tCycle}. Classes already marked stay in the month they were marked in.`}
+                                    </p>
+                                  )}
+                                  {tBillingDate && (
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                      After this date, billing repeats every month on the same day. The parent and the tutor see the new date.
+                                    </p>
+                                  )}
 
                                   <button
                                     type="submit"

@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarCheck, CheckCircle2, FileText, MessagesSquare, Paperclip, RefreshCw, RotateCcw, Search } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Clock, FileText, MessagesSquare, Paperclip, RefreshCw, RotateCcw, Search } from "lucide-react";
 import { API_BASE } from "../../config";
 
 // Human interaction (backend utils/humanInteraction.js, GET /api/human-interaction):
 //   slots    green: a parent chose a tutor; both people's numbers and details
 //   files    red: a tutor or parent sent us a screenshot or a PDF on WhatsApp
 //   floods   red: 4+ messages in a row from somebody, and nothing from us since
+//   referrals red: a tutor chose "Verify via Referrals" and sent no screenshot in 24 hours
 //   checked  files somebody has looked at
 export const HUMAN_TABS = [
   { key: "slots", page: "humanSlots", label: "Tutor chosen", icon: CalendarCheck, tone: "green", hint: "A parent chose a tutor. Both numbers, until the student is enrolled." },
   { key: "files", page: "humanFiles", label: "Files sent", icon: Paperclip, tone: "red", hint: "A tutor or parent sent us a screenshot or a PDF on WhatsApp." },
   { key: "floods", page: "humanFloods", label: "No reply (4+)", icon: MessagesSquare, tone: "red", hint: "4 or more messages in a row, and we have not written back." },
+  { key: "referrals", page: "humanReferrals", label: "Referral, no screenshot", icon: Clock, tone: "red", hint: "Tapped “Verify via Referrals” and sent no screenshot in 24 hours." },
   { key: "checked", page: "humanChecked", label: "Files checked", icon: CheckCircle2, hint: "Files somebody has already looked at." },
 ];
 
@@ -343,6 +345,59 @@ function FloodRow({ flood, days }) {
   );
 }
 
+/* ---------- red: chose referrals, no screenshot in 24 hours ---------- */
+
+const waited = (d) => {
+  const h = Math.floor((Date.now() - new Date(d)) / 3600000);
+  return h < 48 ? `${h} hours` : `${Math.floor(h / 24)} days`;
+};
+
+function ReferralRow({ row, onMark, busy }) {
+  const [note, setNote] = useState(row.note || "");
+  return (
+    <Row>
+      <WhenCell
+        tag={row.done ? <Tag tone="green">Done</Tag> : <Tag tone="red">No screenshot in {waited(row.chosenAt)}</Tag>}
+        day={dayOf(row.chosenAt)}
+        time={timeOf(row.chosenAt)}
+        lines={["Chose referrals at this time", row.done && join(`Done ${fmt(row.doneAt)}`, row.doneBy && `by ${row.doneBy}`)]}
+      />
+      <SenderCell person={row.person} phone={row.phone} />
+      <div className="min-w-0">
+        <Label>Follow up</Label>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {row.willComplete && <Tag tone="amber">Tapped “I'll Complete”</Tag>}
+          {row.sendFailed && <Tag tone="red">Referral message did not reach them</Tag>}
+        </div>
+        {(row.texts || []).map((t, i) => <Quote key={i}>{t}</Quote>)}
+        {row.done ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {row.note && <p className="text-sm text-slate-600 dark:text-slate-300">Note: {row.note}</p>}
+            <button type="button" disabled={busy} onClick={() => onMark(row.key, false)} className={BTN}>
+              <RotateCcw className="h-3.5 w-3.5" /> Open again
+            </button>
+          </div>
+        ) : (
+          <div className="mt-2 flex gap-1.5">
+            <input
+              value={note}
+              maxLength={1000}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") onMark(row.key, true, note); }}
+              aria-label="Note"
+              placeholder="Note: called, will send today…"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+            <button type="button" disabled={busy} onClick={() => onMark(row.key, true, note)} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Done
+            </button>
+          </div>
+        )}
+      </div>
+    </Row>
+  );
+}
+
 function Empty({ title, text }) {
   return (
     <div className="flex flex-col items-center gap-1 rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-slate-500 dark:border-slate-800 dark:bg-slate-900">
@@ -368,7 +423,42 @@ const ICON_TONE = {
   grey: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
 };
 
-export default function HumanInteraction({ tab = "slots", state }) {
+const COUNT_TONE = {
+  green: "bg-emerald-600 text-white",
+  red: "bg-rose-600 text-white",
+  grey: "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200",
+};
+
+/** The menus inside the page, each with its count. */
+function PageTabs({ current, counts, onTab }) {
+  return (
+    <nav aria-label="Human interaction" className="mb-5 flex flex-wrap gap-2">
+      {HUMAN_TABS.map((t) => {
+        const on = t.key === current;
+        const n = counts?.[t.key] || 0;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            aria-current={on ? "page" : undefined}
+            onClick={() => onTab(t.page)}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${on
+              ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-200"
+              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+          >
+            <t.icon className="h-4 w-4" /> {t.label}
+            {n > 0 && <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums ${COUNT_TONE[t.tone || "grey"]}`}>{n}</span>}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** What still needs somebody, for the badge on the one menu entry. */
+export const humanRed = (counts) => HUMAN_TABS.filter((t) => t.tone === "red").reduce((n, t) => n + (counts?.[t.key] || 0), 0);
+
+export default function HumanInteraction({ tab = "slots", onTab, state }) {
   const { data, error: loadError, loading, reload } = state;
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -384,19 +474,19 @@ export default function HumanInteraction({ tab = "slots", state }) {
     return parts.some((x) => String(x || "").toLowerCase().includes(q) || (n.length >= 4 && String(x || "").replace(/\D/g, "").includes(n)));
   }, [query]);
 
-  const mark = async (ids, done, note = "") => {
+  const save = async (path, change, done) => {
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const res = await fetch(`${API_BASE}/human-interaction/files`, {
+      const res = await fetch(`${API_BASE}/human-interaction/${path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...auth() },
-        body: JSON.stringify({ ids, done, note }),
+        body: JSON.stringify({ ...change, done }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || body.ok === false) throw new Error(body.reason || body.message || "Not saved.");
-      setNotice(done ? "Marked checked." : "Opened again.");
+      setNotice(!done ? "Opened again." : path === "files" ? "Marked checked." : "Marked done.");
       await reload();
     } catch (err) {
       setError(err.message);
@@ -405,10 +495,14 @@ export default function HumanInteraction({ tab = "slots", state }) {
     }
   };
 
+  const mark = (ids, done, note = "") => save("files", { ids, note }, done);
+  const markReferral = (key, done, note = "") => save("referrals", { key, note }, done);
+
   const shown = useMemo(() => {
     if (!data) return [];
     if (tab === "slots") return (data.slots || []).filter((s) => match(s.parent.name, s.parent.phone, s.parent.whatsapp, s.parent.requirementId, s.parent.area, s.tutor.name, s.tutor.phone, s.tutor.code));
     if (tab === "floods") return (data.floods || []).filter((f) => match(f.phone, f.person?.name, f.person?.code, f.person?.requirementId));
+    if (tab === "referrals") return (data.referrals || []).filter((r) => match(r.phone, r.name, r.person?.name, r.person?.code));
     return (tab === "checked" ? data.checked || [] : data.files || []).filter((g) => match(g.phone, g.number, g.person?.name, g.person?.code, g.person?.requirementId));
   }, [data, tab, match]);
 
@@ -422,6 +516,7 @@ export default function HumanInteraction({ tab = "slots", state }) {
       slots: ["No open slots", "When a parent chooses a tutor, both show here."],
       files: ["No new files", "Screenshots and PDFs from tutors and parents show here."],
       floods: ["Nobody is waiting", `Nobody wrote ${data.floodAt || 4} or more messages in a row without an answer.`],
+      referrals: data.error ? ["Could not check right now", "It tries again every minute."] : ["Nobody is late", "Tutors who chose referrals and sent no screenshot in 24 hours show here."],
       checked: ["Nothing checked yet", ""],
     }[tab];
     body = searching ? <Empty title="Nothing found" text="Try another name or number." /> : <Empty title={empty[0]} text={empty[1]} />;
@@ -444,6 +539,23 @@ export default function HumanInteraction({ tab = "slots", state }) {
         {shown.map((f) => <FloodRow key={f.phone} flood={f} days={days} />)}
       </Group>
     );
+  } else if (tab === "referrals") {
+    const open = shown.filter((r) => !r.done);
+    const done = shown.filter((r) => r.done);
+    body = (
+      <div className="space-y-5">
+        {open.length > 0 && (
+          <Group title="Needs a call" text="Longest wait first. A screenshot from the tutor clears it." count={open.length} tone="red">
+            {open.map((r) => <ReferralRow key={r.key} row={r} onMark={markReferral} busy={busy} />)}
+          </Group>
+        )}
+        {done.length > 0 && (
+          <Group title="Done" count={done.length} tone="grey">
+            {done.map((r) => <ReferralRow key={r.key} row={r} onMark={markReferral} busy={busy} />)}
+          </Group>
+        )}
+      </div>
+    );
   } else {
     const done = tab === "checked";
     body = (
@@ -455,6 +567,7 @@ export default function HumanInteraction({ tab = "slots", state }) {
 
   return (
     <div className="animate-slideFade">
+      <PageTabs current={current.key} counts={data?.counts} onTab={(page) => { setError(""); setNotice(""); onTab(page); }} />
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${ICON_TONE[current.tone || "grey"]}`}>

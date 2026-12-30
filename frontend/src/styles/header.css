@@ -77,6 +77,11 @@ html { scroll-padding-top: 98px; }
 /* Become a Tutor in the bar: on phones it is in the menu */
 .sh-actions .sh-tutor { display: none; }
 .sh-ghost:hover { border-color: var(--sh-on); color: var(--sh-on); }
+/* Become a Tutor is yellow, so it stands apart from the blue Book a free demo */
+.sh-yellow, .sh-yellow:hover { border-color: #eab308; color: #2a1e00; background: linear-gradient(#ffdc52, #f9b912); box-shadow: 0 6px 16px rgba(234, 179, 8, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.5); font-weight: 800; }
+.sh-yellow { transition: filter 0.2s ease; }
+.sh-yellow:hover { filter: brightness(1.05); }
+.sh-yellow svg { color: #2a1e00; }
 
 /* The menu on phones and tablets: a sheet under the bar, over the page */
 .sh-panel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 72px); padding: 4px clamp(16px, 4vw, 32px) 84px; overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid var(--sh-line); border-radius: 0 0 22px 22px; background: var(--sh-bg); box-shadow: 0 24px 48px rgba(15, 30, 80, 0.2); }

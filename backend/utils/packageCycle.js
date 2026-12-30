@@ -120,6 +120,38 @@ export function advanceToNextCycle(lead, doneCount) {
   return lead.currentPackageCycle;
 }
 
+/**
+ * An admin puts the student in another cycle (caller saves the lead): the next one, or an
+ * earlier one opened by mistake. The classes stay in the cycle they were marked in.
+ * Returns an error message, or "" when done.
+ */
+export async function moveToCycle(lead, target) {
+  const current = lead.currentPackageCycle || 1;
+  if (!Number.isInteger(target) || target < 1) return "Choose a valid month.";
+  if (target === current) return "";
+  if (target > current + 1) return `Only Month ${current + 1} can be started now.`;
+
+  const doneIn = (cycle) => Attendance.countDocuments({ parentEnquiryId: lead._id, ...cycleFilterFor(cycle), status: "Done" });
+  if (target > current) {
+    advanceToNextCycle(lead, await doneIn(current));
+    lead.completedClasses = await doneIn(target); // classes left there if an admin had gone back
+    return "";
+  }
+
+  const total = (lead.packageHistory || []).find((h) => h.cycle === target)?.totalClasses || lead.totalClasses || 12;
+  const done = await doneIn(target);
+  // A full month moves on by itself, and would ask the parent for the fee a second time
+  if (done >= total) {
+    return `All ${total} classes of Month ${target} are marked, so it can't be opened again. Delete a wrong class of that month first.`;
+  }
+  lead.packageHistory = (lead.packageHistory || []).filter((h) => h.cycle < target);
+  lead.currentPackageCycle = target;
+  lead.totalClasses = total;
+  lead.completedClasses = done;
+  lead.packageStatus = "active";
+  return "";
+}
+
 // Close the current cycle automatically and save the lead
 export async function completeCycle(lead, doneCount) {
   const nextCycle = advanceToNextCycle(lead, doneCount);

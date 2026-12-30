@@ -9,6 +9,7 @@ import Tutor from "../models/Tutor.js";
 import TutorRegistrationDraft from "../models/TutorRegistrationDraft.js";
 import { upsertMasterTutor } from "./odooService.js";
 import { firstAfterFullForm } from "./verificationFlow.js";
+import { agreementAfterFullForm } from "./agreementAfterFullForm.js";
 import { partialTutorCodes, registeredTutorCodes, existingCodeForPhone } from "./tutorCodes.js";
 
 export function toCoordinate(value) {
@@ -107,6 +108,7 @@ export async function registerTutor(body, { preferredCode } = {}) {
       : (body.area ? [body.area] : []),
     maxTravelDistance: body.maxTravelDistance || "",
     organization: hasOccupation === "yes" ? String(body.organization || "").trim().slice(0, 150) : "",
+    otherOrganization: hasOccupation === "yes" ? String(body.otherOrganization || "").trim().slice(0, 150) : "",
   };
 
   if (tutor) {
@@ -131,6 +133,11 @@ export async function registerTutor(body, { preferredCode } = {}) {
   firstAfterFullForm(tutor)
     .then((r) => console.log(`[VerificationFlow] Full form ${tutor._id}: ${r.queued ? "first message queued" : r.why}`))
     .catch((err) => console.error("[VerificationFlow] Could not queue the first message after the full form:", err.message));
+
+  // The agreement to sign, as Panel 2's Agreement step sends it. Not waited for either.
+  agreementAfterFullForm(tutor)
+    .then((r) => console.log(`[Agreement] Full form ${tutor._id}: ${r.sent ? "agreement sent" : r.why}`))
+    .catch((err) => console.error("[Agreement] Could not send the agreement after the full form:", err.message));
 
   return tutor;
 }

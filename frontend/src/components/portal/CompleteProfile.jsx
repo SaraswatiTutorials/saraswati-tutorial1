@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, FileUp, Loader2, ShieldCheck, Clock, XCircle } from "lucide-react";
 import { API_BASE } from "../../config";
+import DegreeInput from "../ui/DegreeInput";
 import FormErrors from "../ui/FormErrors";
 import { cardClass } from "./PortalParts";
 import {
@@ -25,7 +26,7 @@ const DOCS = [
 
 const empty = {
   email: "", gender: "", qualification: "", grades: [], boards: [], subjects: [],
-  hasOccupation: "", occupation: "", organization: "",
+  hasOccupation: "", occupation: "", organization: "", otherOrganization: "",
   hasVehicle: "", vehicleNumber: "",
   photo: "", idProof: "", expCert: "", otherDoc: "",
   agreement: false, attendanceAgreement: false,
@@ -269,7 +270,9 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
               <input type="email" className={inputClass} value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@email.com" autoComplete="email" />
             </Field>
             <Field label="Qualification">
-              <input className={inputClass} value={form.qualification} onChange={(e) => set("qualification", e.target.value)} placeholder="e.g. B.Ed, M.Sc in Physics, B.Tech" />
+              <div className="relative">
+                <DegreeInput className={inputClass} aria-label="Qualification" value={form.qualification} onValue={(v) => set("qualification", v)} placeholder="e.g. B.Ed, M.Sc in Physics, B.Tech" />
+              </div>
             </Field>
           </div>
 
@@ -295,8 +298,7 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
             </div>
           </Field>
 
-          <Field label="Have you worked or are you working in any school, college, or institute?">
-            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">Your organization name is for internal use only. We do not show or share it.</p>
+          <Field label="Worked at a school, college or institute? (Stored privately)">
             <div className="flex flex-wrap gap-2">
               {["yes", "no"].map((v) => (
                 <Chip key={v} active={form.hasOccupation === v} onClick={() => set("hasOccupation", v)}>{v === "yes" ? "Yes" : "No"}</Chip>
@@ -308,7 +310,8 @@ export default function CompleteProfile({ token, onConverted, onRelogin, initial
                   <option value="">Select occupation</option>
                   {occupationOptions.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
-                <input className={inputClass} value={form.organization} onChange={(e) => set("organization", e.target.value)} placeholder="School, college, institute, or company (optional)" aria-label="Organization" />
+                <input className={inputClass} value={form.organization} onChange={(e) => set("organization", e.target.value)} placeholder="School name (optional)" aria-label="School name" />
+                <input className={inputClass} value={form.otherOrganization} onChange={(e) => set("otherOrganization", e.target.value)} placeholder="Other: college, institute, or company (optional)" aria-label="Other college, institute, or company" />
               </div>
             )}
           </Field>

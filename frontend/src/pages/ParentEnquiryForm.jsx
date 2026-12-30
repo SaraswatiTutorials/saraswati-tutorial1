@@ -35,12 +35,14 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/plus-jakarta-sans";
 import { PLANS, getDefaultOption, sortOptionsForDisplay } from "../data/plansConfig";
+import { isParentPhone } from "../utils/parentPhone";
 import {
   calculateListPrice,
   calculatePlanPrice,
   calculateQuote,
   getAvailableOptions,
   getEffectiveHourlyRate,
+  getGradeGroup,
   getStruckListPrice,
   isPlanAvailable,
   toEnquiryFields,
@@ -673,6 +675,13 @@ const FORM_STEPS = [
   { number: 3, title: "Classes & plan", subtitle: "Mode, time & fee" },
 ];
 
+// Every student in Class 6 or below: the Advance plan comes first. Otherwise Elite does.
+const YOUNG_GROUPS = ["Grades 1–5", "Grade 6"];
+const plansInOrder = (wards) =>
+  wards.length > 0 && wards.every((ward) => YOUNG_GROUPS.includes(getGradeGroup(ward.classGrade)))
+    ? [...PLANS].sort((a, b) => (b.id === "advance") - (a.id === "advance"))
+    : PLANS;
+
 // Server drafts are keyed by the parent's phone (required on step 1) once it has 10+ digits,
 // so a half-typed number or email never creates a stray draft
 function draftKeyFor(form) {
@@ -975,11 +984,6 @@ export default function ParentEnquiryForm() {
     return regex.test(String(email || "").trim());
   };
 
-  const isValidPhone = (phone) => {
-    const regex = /^[0-9+\-\s]{8,15}$/;
-    return regex.test(String(phone || "").trim());
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -1077,15 +1081,15 @@ export default function ParentEnquiryForm() {
 
       if (!form.phone.trim()) {
         newErrors.phone = "Phone Number is required";
-      } else if (!isValidPhone(form.phone)) {
-        newErrors.phone = "Please enter a valid phone number";
+      } else if (!isParentPhone(form.phone)) {
+        newErrors.phone = "Please enter a valid 10-digit phone number";
       }
 
       if (!form.whatsappSameAsPhone) {
         if (!String(form.whatsapp || "").trim()) {
           newErrors.whatsapp = "WhatsApp Number is required";
-        } else if (!isValidPhone(form.whatsapp) || form.whatsapp.replace(/\D/g, "").length < 10) {
-          newErrors.whatsapp = "Please enter a valid WhatsApp number";
+        } else if (!isParentPhone(form.whatsapp)) {
+          newErrors.whatsapp = "Please enter a valid 10-digit WhatsApp number";
         }
       }
 
@@ -1547,11 +1551,12 @@ export default function ParentEnquiryForm() {
                   <div>
                     <Input
                       label={requiredLabel("Phone Number")}
+                      type="tel"
                       name="phone"
                       value={form.phone}
                       onChange={handleChange}
                       error={errors.phone}
-                      placeholder="Enter phone number"
+                      placeholder="10-digit phone number"
                       icon={Phone}
                     />
                     <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -2117,8 +2122,8 @@ export default function ParentEnquiryForm() {
                         </p>
                       )}
 
-                      <div className="flex w-full gap-5 overflow-x-auto pt-3 pb-4 snap-x md:grid md:grid-cols-3 md:overflow-x-visible md:pb-0 scrollbar-thin">
-                        {PLANS.map((plan) => {
+                      <div className="grid w-full grid-cols-1 gap-5 pt-3 md:grid-cols-3">
+                        {plansInOrder(form.wards).map((plan) => {
                           // Plans with no schedule available for every student are hidden
                           // (e.g. Foundation below Class 6).
                           if (!isPlanAvailable(plan.id, form.wards, form.preferredMode)) {
@@ -2132,7 +2137,7 @@ export default function ParentEnquiryForm() {
                               key={plan.id}
                               data-own-colors
                               onClick={() => handleOpenPlanModal(plan)}
-                              className={`plan-font relative overflow-hidden supports-[overflow:clip]:overflow-clip premium-shine-card w-[290px] sm:w-[320px] md:w-full flex-shrink-0 snap-center rounded-[1.75rem] border p-5 lg:p-6 flex flex-col min-h-[300px] cursor-pointer transition-all duration-300 group hover:scale-[1.02] ${look.card}`}
+                              className={`plan-font relative overflow-hidden supports-[overflow:clip]:overflow-clip premium-shine-card w-full min-w-0 rounded-[1.75rem] border p-5 lg:p-6 flex flex-col md:min-h-[300px] cursor-pointer transition-all duration-300 group hover:scale-[1.02] ${look.card}`}
                             >
                               {/* Subtle shine effect overlay on hover */}
                               <div className="shine-overlay pointer-events-none" />

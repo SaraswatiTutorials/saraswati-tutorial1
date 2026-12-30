@@ -69,3 +69,56 @@ test("saving a new tutor on an enquiry saves the assign date; other saves leave 
   await runSaveHooks(same);
   assert.equal(same.tutorAssignedAt, null);
 });
+
+/* ── The admin moves the next billing date ── */
+
+const { moveBillingDate } = await import("../../utils/billingCycle.js");
+const classOn = (date, status = "Done") => ({ date, status });
+
+test("a moved billing date keeps the month's first day, then renews from the new day", () => {
+  const moved = { ...lead };
+  const logs = [classOn("2026-12-26"), classOn("2027-01-30"), classOn("2027-02-06")];
+  assert.equal(moveBillingDate(moved, logs, "2027-02-05", "2026-12-30"), "");
+
+  const now = billingCycleOf(moved, logs, "2027-01-31");
+  assert.deepEqual([now.startDate, now.nextBillingDate, now.done, now.previous], ["2026-12-24", "2027-02-05", 2, null]);
+
+  const after = billingCycleOf(moved, logs, "2027-02-10");
+  assert.deepEqual([after.startDate, after.nextBillingDate, after.done], ["2027-02-05", "2027-03-05", 1]);
+  assert.deepEqual([after.previous.startDate, after.previous.nextBillingDate, after.previous.done], ["2026-12-24", "2027-02-05", 2]);
+});
+
+test("moving the date does not invent a second billing date, and keeps the month before", () => {
+  const moved = { ...lead };
+  const logs = [classOn("2026-12-26"), classOn("2027-01-25")];
+  assert.equal(moveBillingDate(moved, logs, "2027-03-01", "2027-01-26"), "");
+  const now = billingCycleOf(moved, logs, "2027-01-26");
+  assert.deepEqual([now.startDate, now.nextBillingDate, now.done], ["2027-01-24", "2027-03-01", 1]);
+  assert.deepEqual([now.previous.startDate, now.previous.nextBillingDate, now.previous.done], ["2026-12-24", "2027-01-24", 1]);
+});
+
+test("wrong billing dates are refused and change nothing", () => {
+  for (const day of ["", "2027-02-31", "05-02-2027", "2026-12-29", "2028-06-01"]) {
+    const same = { ...lead };
+    assert.notEqual(moveBillingDate(same, [], day, "2026-12-30"), "", day);
+    assert.equal(same.billingOverride, undefined);
+  }
+  assert.match(moveBillingDate({ assignedTutorId: null }, [], "2027-01-05", "2026-12-30"), /Assign a tutor/);
+  assert.match(moveBillingDate({ ...lead }, [], "2026-12-24", "2026-12-24"), /after this billing month's first day/);
+});
+
+test("a new tutor clears the moved date", async () => {
+  const { default: ParentEnquiry } = await import("../../models/ParentEnquiry.js");
+  const { default: mongoose } = await import("mongoose");
+  // The real save(), with only the database write faked (as above)
+  ParentEnquiry.collection.updateOne = async () => ({ acknowledged: true, matchedCount: 1, modifiedCount: 1 });
+  ParentEnquiry.collection.findOne = async () => ({ _id: 1 });
+  const doc = ParentEnquiry.hydrate({
+    _id: new mongoose.Types.ObjectId(), assignedTutorId: new mongoose.Types.ObjectId(),
+    billingOverride: { startDate: "2026-12-24", nextBillingDate: "2027-02-05" },
+  });
+  assert.equal(doc.billingOverride.nextBillingDate, "2027-02-05");
+  doc.assignedTutorId = new mongoose.Types.ObjectId();
+  await doc.save({ validateBeforeSave: false });
+  assert.equal(doc.billingOverride, null);
+});
