@@ -7,7 +7,6 @@ import {
   Mail,
   Phone,
   Briefcase,
-  Building2,
   MapPin,
   Car,
   UploadCloud,
@@ -79,7 +78,6 @@ const initialFormData = {
   hasOccupation: "",
   occupation: "",
   organization: "", // the school's name
-  otherOrganization: "",
   phone: "",
   locations: [],
   hasVehicle: "",
@@ -146,10 +144,12 @@ export default function TutorRegistration() {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
       if (saved?.formData) {
         // File objects cannot be stored in localStorage — restored as null
-        const { photo, idProof, expCert, otherDoc, ...rest } = saved.formData;
+        const { photo, idProof, expCert, otherDoc, otherOrganization, ...rest } = saved.formData;
         return {
           ...initialFormData,
           ...rest,
+          // A draft from when "Other" was its own box
+          organization: [rest.organization, otherOrganization].filter(Boolean).join(", "),
           city: rest.city || (defaultIsMumbai ? "Mumbai" : "Bangalore"),
           photo: null,
           idProof: null,
@@ -1066,7 +1066,6 @@ export default function TutorRegistration() {
                           hasOccupation: value,
                           occupation: value === "no" ? "" : prev.occupation,
                           organization: value === "no" ? "" : prev.organization,
-                          otherOrganization: value === "no" ? "" : prev.otherOrganization,
                         }));
                         setErrors((prev) => ({
                           ...prev,
@@ -1094,20 +1093,11 @@ export default function TutorRegistration() {
 
                         <InputField
                           icon={Briefcase}
-                          label="School Name"
+                          label="School Name / Other"
                           name="organization"
                           value={formData.organization || ""}
                           onChange={handleChange}
-                          placeholder="Name of the school"
-                        />
-
-                        <InputField
-                          icon={Building2}
-                          label="Other"
-                          name="otherOrganization"
-                          value={formData.otherOrganization || ""}
-                          onChange={handleChange}
-                          placeholder="College, institute, or company"
+                          placeholder="School, college, institute, or company"
                         />
                       </div>
                     )}

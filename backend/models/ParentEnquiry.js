@@ -49,6 +49,12 @@ const wardSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// The day 15 / day 24 reminder to the tutor (utils/tutorDayReminders.js), for the assignment of `assignedAt`
+const tutorReminderSchema = new mongoose.Schema(
+  { assignedAt: Date, at: Date, tries: Number, result: String, reason: String }, // result: sending / sent / failed
+  { _id: false }
+);
+
 const parentEnquirySchema = new mongoose.Schema(
   {
     parentName: {
@@ -357,6 +363,9 @@ const parentEnquirySchema = new mongoose.Schema(
       type: new mongoose.Schema({ startDate: String, nextBillingDate: String }, { _id: false }),
       default: null,
     },
+
+    tutorReminder15: { type: tutorReminderSchema, default: null },
+    tutorReminder24: { type: tutorReminderSchema, default: null },
 
     demoDate: {
       type: String,
