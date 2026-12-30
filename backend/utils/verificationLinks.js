@@ -39,6 +39,15 @@ export const AGREEMENT_TEMPLATE = process.env.WHATSAPP_AGREEMENT_LINK_TEMPLATE |
 export const AGREEMENT_LINK = process.env.TUTOR_AGREEMENT_SIGN_LINK ||
   "https://odoo.saraswatitutorial.com/sign/document/mail/242/08a6535e-f877-49a0-a066-8cbab5ca8694";
 
+/**
+ * The agreement message that goes by itself after full verification
+ * (agreementAfterFullForm.js). In Odoo it applies to Signature Request, so it is
+ * sent from the shared agreement's own request: on any other one, a button filled
+ * by Odoo would open somebody else's document.
+ */
+export const FULL_FORM_AGREEMENT_TEMPLATE = process.env.WHATSAPP_FULL_FORM_AGREEMENT_TEMPLATE || "tutor_agreement4";
+export const AGREEMENT_REQUEST_ID = Number(/\/mail\/(\d+)\//.exec(AGREEMENT_LINK)?.[1]) || null;
+
 /** Tutor Portal login; the tutor ID (or number) is added to the end and fills the box. */
 export const PORTAL_LOGIN_URL = process.env.TUTOR_PORTAL_LOGIN_URL || "https://saraswatitutorial.com/teacher/login?id=";
 
@@ -79,7 +88,7 @@ const when = (d) => new Date(d).toLocaleString("en-IN", {
  * Works out, sends (unless dryRun) and records the messages for one group.
  * `deps` are the outside world; see defaultDeps for the real ones.
  */
-export async function sendVerificationLinks(lead, { group = "top3", dryRun = true, resend = false, tutorId = "", kind = "", forceAll = false, once = false } = {}, deps) {
+export async function sendVerificationLinks(lead, { group = "top3", dryRun = true, resend = false, tutorId = "", kind = "", forceAll = false, once = false, agreementTemplate = AGREEMENT_TEMPLATE } = {}, deps) {
   const stage = "verify";
   const requirementId = lead?.requirementId || "";
   const blocked = (reason) => ({ stage, ok: false, blocked: true, reason, dryRun });
@@ -126,7 +135,7 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
 
   const approved = {
     profile: await d.isApproved(PROFILE_TEMPLATE),
-    agreement: await d.isApproved(AGREEMENT_TEMPLATE),
+    agreement: await d.isApproved(agreementTemplate),
   };
   const recent = await d.recentSends(people.map((p) => p.id), requirementId, RECENT_HOURS);
 
@@ -138,7 +147,7 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
       if (!p.phone) return { needed: true, willSend: false, reason: "No WhatsApp number" };
       if (!approved[k]) {
         return { needed: true, willSend: false,
-          reason: `Template ${k === "profile" ? PROFILE_TEMPLATE : AGREEMENT_TEMPLATE} is not approved in Odoo yet` };
+          reason: `Template ${k === "profile" ? PROFILE_TEMPLATE : agreementTemplate} is not approved in Odoo yet` };
       }
       const prev = !resend && recent.find((r) => r.personId === p.id && r.kind === k);
       if (prev) return { needed: true, willSend: false, reason: `Already sent ${when(prev.at)}` };
@@ -168,7 +177,7 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
     stage, ok: true, dryRun, requirementId, group, groupLabel: GROUPS[group], kind: kind || "",
     templates: {
       profile: { name: PROFILE_TEMPLATE, approved: approved.profile },
-      agreement: { name: AGREEMENT_TEMPLATE, approved: approved.agreement },
+      agreement: { name: agreementTemplate, approved: approved.agreement },
     },
     agreementLink: AGREEMENT_LINK,
     notFound: missing,
@@ -187,13 +196,16 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
     for (const kind of ["profile", "agreement"]) {
       if (!row[kind].willSend) continue;
       const link = kind === "profile" ? loginLinkFor(p) : AGREEMENT_LINK;
-      const templateName = kind === "profile" ? PROFILE_TEMPLATE : AGREEMENT_TEMPLATE;
+      const templateName = kind === "profile" ? PROFILE_TEMPLATE : agreementTemplate;
+      const fromRequest = templateName === FULL_FORM_AGREEMENT_TEMPLATE && templateName !== AGREEMENT_TEMPLATE;
       const result = await d.send({
         phoneNumber: p.phone,
         messageBody: kind === "profile" ? profileMessage(p.name, link) : agreementMessage(p.name, link),
         templateName,
         templateLang: "en",
-        templateVars: { tutor_name: p.name || "Tutor", button_dynamic_url_1: link },
+        // "{{1}}" by name: the send is refused if Odoo would fill it with something else
+        templateVars: { [fromRequest ? "{{1}}" : "tutor_name"]: p.name || "Tutor", button_dynamic_url_1: link },
+        ...(fromRequest && { resId: AGREEMENT_REQUEST_ID }),
         // Always the approved template with its button, never the plain-text
         // version (which WhatsApp allows within 24 hours of the tutor writing).
         forceTemplate: true,

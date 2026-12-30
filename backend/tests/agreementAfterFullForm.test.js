@@ -2,8 +2,8 @@
 // in memory; no Odoo call or WhatsApp message can happen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agreementAfterFullForm, RETRY_AFTER_MINUTES } from "../utils/agreementAfterFullForm.js";
-import { sendVerificationLinks, AGREEMENT_TEMPLATE } from "../utils/verificationLinks.js";
+import { agreementAfterFullForm, fullFormTemplate, RETRY_AFTER_MINUTES } from "../utils/agreementAfterFullForm.js";
+import { sendVerificationLinks, AGREEMENT_TEMPLATE, AGREEMENT_LINK, FULL_FORM_AGREEMENT_TEMPLATE } from "../utils/verificationLinks.js";
 
 const tutor = { _id: "t1", name: "Asha" };
 const sentOk = { ok: true, sent: 1, tutors: [{ agreement: { willSend: true, sent: true } }] };
@@ -17,7 +17,7 @@ const world = (answers = [sentOk], over = {}) => {
   return w;
 };
 
-test("full verification sends the agreement, with the Panel 2 template and record", async () => {
+test("full verification sends the agreement, from the shared agreement, with the Panel 2 record", async () => {
   const sent = [];
   const recorded = [];
   const linkDeps = {
@@ -27,10 +27,21 @@ test("full verification sends the agreement, with the Panel 2 template and recor
     send: async (o) => { sent.push(o); return { success: true, messageId: "1", usedTemplate: true }; },
     record: async (r) => { recorded.push(r); },
   };
-  const w = world([], { send: (tutorId) => sendVerificationLinks(null, { tutorId, kind: "agreement", once: true, dryRun: false }, linkDeps) });
+  const w = world([], { send: (tutorId) => sendVerificationLinks(null, { tutorId, kind: "agreement", once: true, dryRun: false, agreementTemplate: FULL_FORM_AGREEMENT_TEMPLATE }, linkDeps) });
   assert.deepEqual(await agreementAfterFullForm(tutor, w.deps), { sent: true });
-  assert.deepEqual(sent.map((s) => [s.phoneNumber, s.templateName]), [["9000000001", AGREEMENT_TEMPLATE]]);
+  assert.deepEqual(sent.map((s) => [s.phoneNumber, s.templateName]), [["9000000001", "tutor_agreement4"]]);
+  assert.deepEqual(sent[0].templateVars, { "{{1}}": "Asha", button_dynamic_url_1: AGREEMENT_LINK });
+  assert.equal(sent[0].resId, 242);
   assert.deepEqual(recorded.map((r) => [r.personId, r.kind, r.status]), [["t1", "agreement", "Sent"]]);
+});
+
+test("tutor_agreement4 goes only when the tutor's own name can be put in it", async () => {
+  const v = (name, field_type, line_type = "body") => ({ name, field_type, line_type });
+  const pick = (t) => fullFormTemplate(async () => t);
+  assert.equal(await pick({ vars: [v("{{1}}", "free_text"), v("{{1}}", "field", "button")] }), FULL_FORM_AGREEMENT_TEMPLATE);
+  for (const t of [null, { vars: [] }, { vars: [v("{{1}}", "field")] }, { vars: [v("{{1}}", "free_text"), v("{{2}}", "free_text")] }]) {
+    assert.equal(await pick(t), AGREEMENT_TEMPLATE);
+  }
 });
 
 test("a double click sends it once", async () => {
