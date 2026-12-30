@@ -108,7 +108,7 @@ export function validateCompletion(body = {}) {
   return {
     value: {
       email, gender: body.gender, qualification, grades, boards, subjects,
-      hasOccupation: body.hasOccupation, occupation, organization: clip(body.organization, 150),
+      hasOccupation: body.hasOccupation, occupation, organization: clip(body.organization, 150), otherOrganization: clip(body.otherOrganization, 150),
       hasVehicle: body.hasVehicle, vehicleNumber, timings,
       photo: String(body.photo).trim(), idProof: String(body.idProof).trim(), expCert: String(body.expCert).trim(), otherDoc,
       agreement: true, attendanceAgreement: true,
@@ -134,6 +134,7 @@ export function registrationFromPartial(p, v) {
     occupation,
     hasOccupation: v.hasOccupation,
     organization: v.organization,
+    otherOrganization: v.otherOrganization,
     grades: v.grades,
     boards: v.boards,
     subjects: v.subjects,

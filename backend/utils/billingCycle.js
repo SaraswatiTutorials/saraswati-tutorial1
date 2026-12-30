@@ -1,6 +1,7 @@
 // The monthly billing cycle of a tuition: it starts the day the tutor is assigned and
 // renews on the same day of every month (assigned 24 Dec → next billing 24 Jan).
 // The month's tuition fee becomes payable on the billing date, however many classes were done.
+// An admin can move the next billing date (lead.billingOverride); it then renews on that day.
 // This is by date only. Package cycles (packageCycle.js) are by class count and are separate.
 
 import { todayIST } from "./packageCycle.js";
@@ -30,14 +31,10 @@ export function addMonths(day, months) {
 export function billingCycleOf(lead, logs = [], today = todayIST()) {
   const firstClass = logs.map((l) => l.date).filter(Boolean).sort()[0] || "";
   const anchor = toDay(lead?.tutorAssignedAt) || (lead?.assignedTutorId ? firstClass : "");
-  if (!anchor) return null;
+  const moved = lead?.billingOverride?.nextBillingDate ? lead.billingOverride : null;
+  if (!anchor && !moved) return null;
 
-  let n = 0;
-  while (addMonths(anchor, n + 1) <= today) n += 1;
-
-  const period = (k) => {
-    const startDate = addMonths(anchor, k);
-    const nextBillingDate = addMonths(anchor, k + 1);
+  const between = (startDate, nextBillingDate) => {
     const inside = logs.filter((l) => l.date >= startDate && l.date < nextBillingDate);
     return {
       startDate,
@@ -46,7 +43,39 @@ export function billingCycleOf(lead, logs = [], today = todayIST()) {
       missed: inside.filter((l) => l.status === "Missed").length,
     };
   };
-  return { ...period(n), previous: n > 0 ? period(n - 1) : null };
+  const from = moved ? moved.nextBillingDate : anchor;
+  const period = (k) => between(addMonths(from, k), addMonths(from, k + 1));
+
+  // The month whose billing date was moved: it keeps its own first day
+  if (moved && today < from) {
+    const monthBefore = addMonths(moved.startDate, -1);
+    const first = anchor > monthBefore ? anchor : monthBefore;
+    return {
+      ...between(moved.startDate, from),
+      previous: first < moved.startDate ? between(first, moved.startDate) : null,
+    };
+  }
+
+  let n = 0;
+  while (addMonths(from, n + 1) <= today) n += 1;
+  const beforeFirst = moved ? between(moved.startDate, from) : null;
+  return { ...period(n), previous: n > 0 ? period(n - 1) : beforeFirst };
+}
+
+/** Moves the next billing date (caller saves the lead). Returns an error message, or "" when done. */
+export function moveBillingDate(lead, logs, nextBillingDate, today = todayIST()) {
+  const day = String(nextBillingDate || "");
+  const real = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
+  if (!real) return "Enter a valid billing date.";
+  if (!lead.assignedTutorId) return "Assign a tutor first. Billing starts when a tutor is assigned.";
+  const current = billingCycleOf(lead, logs, today);
+  if (current?.nextBillingDate === day) return "";
+  const startDate = current?.startDate || today;
+  if (day < today) return "The next billing date can't be in the past.";
+  if (day <= startDate) return "The next billing date must be after this billing month's first day.";
+  if (day > addMonths(today, 12)) return "The next billing date must be within one year.";
+  lead.billingOverride = { startDate, nextBillingDate: day };
+  return "";
 }
 
 /* ── What a tutor may see: the billing dates, never how many classes are done or left ── */

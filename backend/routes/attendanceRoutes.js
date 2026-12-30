@@ -30,10 +30,11 @@ import {
   advanceToNextCycle,
   completeCycle,
   cycleForClassDate,
+  moveToCycle,
   refreshPastCycleCount,
   todayIST,
 } from "../utils/packageCycle.js";
-import { billingCycleOf, cardForTutor, cycleForTutor } from "../utils/billingCycle.js";
+import { billingCycleOf, cardForTutor, cycleForTutor, moveBillingDate } from "../utils/billingCycle.js";
 
 export { addOneMonth };
 
@@ -853,7 +854,7 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
         },
         assignedTutorId: { $ne: null },
       })
-        .select("_id requirementId wards assignedTutorId tutorAssignedAt")
+        .select("_id requirementId wards assignedTutorId tutorAssignedAt billingOverride")
         .lean(),
     ]);
 
@@ -903,29 +904,31 @@ router.get("/admin-alerts", verifyToken(["admin"]), async (req, res) => {
 });
 
 // =============================================================
-// PUT: Update tuition details / Start New Package Cycle (Admin only)
+// PUT: Update tuition details, change the cycle or the billing date (Admin only)
 // =============================================================
-router.put("/update-tuition/:id", verifyToken(["admin"]), async (req, res) => {
+router.put("/update-tuition/:id", verifyToken(["admin"]), (req, res) =>
+  // One at a time with attendance marking, so a cycle is never closed twice
+  withStudentLock(String(req.params.id), async () => {
   try {
-    const { classDuration, totalClasses, classSchedule, completedClasses, startNewCycle } = req.body;
+    const { classDuration, totalClasses, classSchedule, completedClasses, startNewCycle, nextBillingDate } = req.body;
     const lead = await ParentEnquiry.findById(req.params.id);
     if (!lead) return res.status(404).json({ message: "Student enquiry not found." });
 
-    if (startNewCycle) {
-      // Calculate actual completed count from DB for the cycle being archived
-      const currentCycle = lead.currentPackageCycle || 1;
-      const cycleFilter = currentCycle === 1
-        ? { $or: [{ packageCycle: 1 }, { packageCycle: { $exists: false } }, { packageCycle: null }] }
-        : { packageCycle: currentCycle };
-      const actualDoneCount = await Attendance.countDocuments({
-        parentEnquiryId: lead._id,
-        ...cycleFilter,
-        status: "Done",
-      });
+    // Nothing is saved unless both the date and the cycle are allowed
+    if (nextBillingDate) {
+      const logs = await Attendance.find({ parentEnquiryId: lead._id });
+      const problem = moveBillingDate(lead, logs, nextBillingDate);
+      if (problem) return res.status(400).json({ message: problem });
+    }
 
-      // Archive current cycle with accurate completed count, activate next cycle
-      advanceToNextCycle(lead, actualDoneCount);
-      if (totalClasses !== undefined && totalClasses > 0) {
+    const before = lead.currentPackageCycle || 1;
+    // startNewCycle: sent by admin pages opened before the month could be chosen
+    const cycle = req.body.cycle !== undefined ? Number(req.body.cycle) : before + (startNewCycle ? 1 : 0);
+    if (cycle !== before) {
+      const problem = await moveToCycle(lead, cycle);
+      if (problem) return res.status(400).json({ message: problem });
+      // A new month can have its own number of classes; an earlier one keeps what it had
+      if (cycle > before && totalClasses !== undefined && totalClasses > 0) {
         lead.totalClasses = totalClasses;
       }
       if (classDuration !== undefined) lead.classDuration = classDuration;
@@ -953,7 +956,7 @@ router.put("/update-tuition/:id", verifyToken(["admin"]), async (req, res) => {
     console.error(err);
     res.status(500).json({ message: err.message });
   }
-});
+}));
 
 // =============================================================
 // DELETE: Delete an attendance log (Admin only)

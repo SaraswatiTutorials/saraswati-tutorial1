@@ -8,7 +8,14 @@ import Tutor from "../models/Tutor.js";
 const fieldsOf = (query) => { query._applyPaths(); return query._fields || {}; };
 
 test("the organization is kept on the tutor", () => {
-  assert.equal(new Tutor({ name: "Asha", organization: " DPS School " }).organization, "DPS School");
+  const tutor = new Tutor({ name: "Asha", organization: " DPS School ", otherOrganization: " City College " });
+  assert.equal(tutor.organization, "DPS School");
+  assert.equal(tutor.otherOrganization, "City College");
+});
+
+test("ordinary and public queries leave the other workplace out too", () => {
+  assert.equal(fieldsOf(Tutor.find()).otherOrganization, 0);
+  assert.notEqual(fieldsOf(Tutor.find().select("+organization +otherOrganization")).otherOrganization, 0);
 });
 
 test("ordinary and public queries leave it out; only the admin's includes it", () => {

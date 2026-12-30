@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findFloods, fileKind, groupFiles, slotState, slotOrder, slotGroup, dayLabel, timeLabel, tutorCard, parentCard, humanInteraction, markFiles } from "../utils/humanInteraction.js";
+import { findFloods, fileKind, groupFiles, slotState, slotOrder, slotGroup, dayLabel, timeLabel, tutorCard, parentCard, humanInteraction, markFiles, markReferral, referralStart, lateReferrals } from "../utils/humanInteraction.js";
 
 const at = (min) => new Date(Date.UTC(2026, 11, 20, 10, min));
 const msg = (id, phone, dir, min, text = "") => ({ id, phone, dir, at: at(min), text });
@@ -117,6 +117,9 @@ function fakeDeps(over = {}) {
     attachments: async () => new Map([[50, [{ id: 500, name: "receipt.pdf", mimetype: "application/pdf", size: 1000 }]]]),
     whoIs: async (p) => (p === "9000000003" ? { who: "tutor", name: "Asha", code: "TUT0009" } : { who: "parent", name: "Meena" }),
     checked: async () => new Map(),
+    referralContacts: async () => [],
+    handled: async () => new Map(),
+    setHandled: async (...args) => { saved.push(args); },
     setChecked: async (...args) => { saved.push(args); },
     ...over,
   };
@@ -124,7 +127,7 @@ function fakeDeps(over = {}) {
 
 test("the page gets slots, files and floods, with who each person is", async () => {
   const r = await humanInteraction({}, fakeDeps());
-  assert.deepEqual(r.counts, { slots: 1, files: 1, checked: 0, floods: 1 });
+  assert.deepEqual(r.counts, { referrals: 0, slots: 1, files: 1, checked: 0, floods: 1 });
   assert.equal(r.slots[0].tutor.name, "Asha");
   assert.equal(r.floods[0].person.who, "tutor");
   assert.equal(r.files[0].person.name, "Meena");
@@ -159,4 +162,56 @@ test("slots: upcoming demos first, then picks with no date, then past demos", ()
     slot("past-new", "2026-12-20"), slot("none-new", "", "2026-12-22"), slot("today", "2026-12-23")];
   const order = rows.sort(slotOrder(new Date("2026-12-23T06:00:00Z"))).map((s) => s.id);
   assert.deepEqual(order, ["today", "soon", "later", "none-new", "none-old", "past-new", "past-old"]);
+});
+
+/* ── Chose referrals, no screenshot in 24 hours ──────────────────────────── */
+
+const H = 3600000;
+const NOW = new Date("2026-12-20T10:30:00Z");
+const ago = (h) => new Date(NOW - h * H);
+const tapped = (h, button, on = "options") => ({ at: ago(h), button, on });
+const CID = "64b000000000000000000001";
+const chose = (h, over = {}) => ({ _id: CID, phone: "9000000003", name: "Asha", outcome: "chose_referral", taps: [tapped(h, "Verify via Referrals")], ...over });
+const sent = (h, kind, text = "") => ({ phone: "9000000003", at: ago(h), text, files: kind ? [{ kind }] : [] });
+const late = (c, m = []) => lateReferrals([c], m, { now: NOW, since: ago(720) });
+
+test("referrals: listed from 24 hours after the tap, not before", () => {
+  assert.equal(late(chose(23.9)).length, 0);
+  assert.equal(late(chose(24)).length, 1);
+  assert.equal(late(chose(721)).length, 0, "older than the messages that were read");
+});
+
+test("referrals: a picture or PDF after the tap takes them off, also a late one", () => {
+  assert.equal(late(chose(30), [sent(20, "image")]).length, 0);
+  assert.equal(late(chose(30), [sent(20, "pdf")]).length, 0);
+  assert.equal(late(chose(30), [sent(1, "image")]).length, 0);
+  assert.equal(late(chose(30), [sent(31, "image")]).length, 1, "sent before they chose referrals");
+  assert.equal(late(chose(30), [{ ...sent(20, "image"), phone: "9000000009" }]).length, 1, "somebody else's picture");
+  assert.deepEqual(late(chose(30), [sent(29.9, null, "Verify via Referrals"), sent(20, null, "I will send tomorrow")])[0].texts, ["I will send tomorrow"]);
+});
+
+test("referrals: tapping again does not restart the 24 hours, paying in between does", () => {
+  assert.deepEqual(referralStart(chose(30, { taps: [tapped(30, "Verify via Referrals"), tapped(2, "Verify via Referrals")] })), ago(30));
+  assert.deepEqual(referralStart(chose(0, { outcome: "will_complete", taps: [tapped(30, "Verify via Referrals"), tapped(29, "I’ll Complete", "referral")] })), ago(30));
+  assert.deepEqual(referralStart(chose(0, { taps: [tapped(50, "Verify via Referrals"), tapped(40, "Switch to ₹500 Option", "referral"), tapped(5, "Verify Via Referrals!", "payment")] })), ago(5));
+  assert.equal(referralStart(chose(30, { outcome: "chose_paid" })), null);
+  assert.equal(referralStart(chose(30, { outcome: "payment_done" })), null);
+});
+
+test("referrals: on the page until marked done; nobody is listed when files cannot be read", async () => {
+  const over = { now: () => NOW, referralContacts: async () => [chose(30)] };
+  const open = await humanInteraction({}, fakeDeps(over));
+  assert.equal(open.counts.referrals, 1);
+  assert.equal(open.referrals[0].person.code, "TUT0009");
+  const key = open.referrals[0].key;
+  const done = await humanInteraction({}, fakeDeps({ ...over, handled: async () => new Map([[key, { doneAt: NOW, note: "Called" }]]) }));
+  assert.deepEqual([done.counts.referrals, done.referrals[0].done, done.referrals[0].note], [0, true, "Called"]);
+  const blind = await humanInteraction({}, fakeDeps({ ...over, attachments: async () => { throw new Error("no access"); } }));
+  assert.equal(blind.counts.referrals, 0);
+  assert.match(blind.error, /Files from Odoo/);
+
+  const d = fakeDeps();
+  assert.deepEqual(await markReferral({ key, note: " Called ", by: "Panel 1" }, d), { ok: true });
+  assert.deepEqual(d.saved[0], [key, true, "Called", "Panel 1"]);
+  assert.equal((await markReferral({ key: "file:5" }, d)).ok, false);
 });

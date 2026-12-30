@@ -481,3 +481,54 @@ describe("Cycle dates shown to tutors, parents and admins", () => {
     assert.equal(second.dateRangeDisplay, "");
   });
 });
+
+/* ── The admin changes the month or the billing date by hand ── */
+
+async function updateTuition(id, body) {
+  const { default: router } = await import(modulePath("routes/attendanceRoutes.js"));
+  const layer = router.stack.find((l) => l.route?.path === "/update-tuition/:id");
+  const res = { statusCode: 200, status(c) { this.statusCode = c; return this; }, json(d) { this.payload = d; return this; } };
+  await layer.route.stack.at(-1).handle({ params: { id }, body }, res);
+  return res;
+}
+const addDone = (id, count, cycle) => {
+  for (let i = 0; i < count; i++) logs.push(new FakeAttendance({ parentEnquiryId: id, date: daysAgo(40 - i - cycle * 10), status: "Done", packageCycle: cycle }));
+};
+
+test("the admin moves a student to Month 2 early, and back again", async () => {
+  const lead = makeLead({ _id: "hand", totalClasses: 12 });
+  addDone("hand", 5, 1);
+  let res = await updateTuition("hand", { cycle: 2, totalClasses: 8, completedClasses: 5 });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual([lead.currentPackageCycle, lead.totalClasses, lead.completedClasses], [2, 8, 0]);
+  assert.equal(lead.packageHistory.length, 1);
+  assert.equal(lead.packageHistory[0].renewalReminderPending, false);
+
+  res = await updateTuition("hand", { cycle: 1, totalClasses: 8, completedClasses: 0 });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual([lead.currentPackageCycle, lead.totalClasses, lead.completedClasses, lead.packageHistory.length], [1, 12, 5, 0]);
+  assert.equal(whatsappSent.length, 0);
+});
+
+test("a full month can't be opened again, and months can't be skipped", async () => {
+  const lead = makeLead({ _id: "full", totalClasses: 4, currentPackageCycle: 2, packageHistory: [{ cycle: 1, totalClasses: 4, completedClasses: 4 }] });
+  addDone("full", 4, 1);
+  assert.equal((await updateTuition("full", { cycle: 1 })).statusCode, 400);
+  assert.equal((await updateTuition("full", { cycle: 4 })).statusCode, 400);
+  assert.equal(lead.currentPackageCycle, 2);
+});
+
+test("saving the other details leaves the month and the billing date alone", async () => {
+  const lead = makeLead({ _id: "same", totalClasses: 12 });
+  assert.equal((await updateTuition("same", { cycle: 1, classDuration: "1 hour" })).statusCode, 200);
+  assert.deepEqual([lead.currentPackageCycle, lead.classDuration, lead.billingOverride], [1, "1 hour", undefined]);
+});
+
+test("the billing date is saved from the same form; a past one is refused", async () => {
+  const lead = makeLead({ _id: "bill", assignedTutorId: "tutor-1", tutorAssignedAt: new Date(Date.now() - 3 * 86400000) });
+  assert.equal((await updateTuition("bill", { cycle: 2, nextBillingDate: daysAgo(2) })).statusCode, 400);
+  assert.equal(lead.currentPackageCycle || 1, 1);
+  const res = await updateTuition("bill", { nextBillingDate: daysAgo(-10) });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.payload.studentCard.billingCycle.nextBillingDate, daysAgo(-10));
+});

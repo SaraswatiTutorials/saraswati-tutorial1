@@ -11,14 +11,21 @@
  *   floods  RED    Somebody wrote FLOOD_AT or more messages in a row and we have
  *                  sent them nothing since. The count goes up with every new
  *                  message, and the row goes away by itself once we write back.
+ *   referrals RED  A tutor tapped "Verify via Referrals" and has sent no
+ *                  screenshot (picture or PDF) in the REFERRAL_WAIT_HOURS after it.
+ *                  Goes away when the screenshot comes, when they switch to paying,
+ *                  or into "Done" when a person marks it.
  *
  * Messages are read from Odoo (whatsapp.message), which holds both what came in
  * and what we sent, including replies typed by hand in Odoo. Odoo is only read.
- * The one thing saved here is which files a person has checked (HumanFlag).
+ * Saved here (HumanFlag): which files a person has checked, and which referral
+ * follow-ups are done.
  */
+import { buttonFor } from "./verificationFlow.js";
 
 export const FLOOD_AT = 4; // "more than 3 messages"
 export const LOOK_BACK_DAYS = 30;
+export const REFERRAL_WAIT_HOURS = 24;
 const CACHE_MS = 60 * 1000;
 const MAX_INBOUND = 5000;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -88,6 +95,45 @@ export function groupFiles(messages, done = new Map()) {
   }
   for (const r of rows.values()) r.messages.sort((a, b) => b.at - a.at);
   return [...rows.values()].sort((a, b) => b.lastAt - a.lastAt);
+}
+
+/**
+ * When a person's present referral choice began: tapping the button again does
+ * not start the 24 hours again, but paying in between does. Null when they are
+ * not on the referral way now. `contact`: a verification_flow_contacts row.
+ */
+export function referralStart(contact) {
+  if (!["chose_referral", "will_complete"].includes(contact?.outcome)) return null;
+  let start = null;
+  for (const t of [...(contact.taps || [])].sort((a, b) => new Date(a.at) - new Date(b.at))) {
+    const outcome = buttonFor(t.on, t.button)?.outcome;
+    if (outcome === "chose_referral" || outcome === "will_complete") start ||= t.at;
+    else if (outcome && outcome !== "said_no") start = null;
+  }
+  start ||= contact.lastButtonAt;
+  return start ? new Date(start) : null;
+}
+
+/**
+ * Tutors who chose referrals 24 hours ago or more and have sent no picture or PDF
+ * since, longest wait first. `messages`: inbound [{ phone, at, text, files: [{ kind }] }].
+ * Older than `since` is left out: their messages were not read.
+ */
+export function lateReferrals(contacts, messages, { now = new Date(), since = new Date(0) } = {}) {
+  const byPhone = new Map();
+  for (const m of messages) if (m.phone) byPhone.set(m.phone, [...(byPhone.get(m.phone) || []), m]);
+  return contacts.flatMap((c) => {
+    const start = referralStart(c);
+    if (!start || start < since || now - start < REFERRAL_WAIT_HOURS * 3600000) return [];
+    const after = (byPhone.get(c.phone) || []).filter((m) => m.at >= start).sort((a, b) => a.at - b.at);
+    if (after.some((m) => (m.files || []).some((f) => f.kind === "image" || f.kind === "pdf"))) return [];
+    return [{
+      key: `referral:${c._id}:${start.getTime()}`, phone: c.phone, name: c.name || "", chosenAt: start,
+      willComplete: c.outcome === "will_complete",
+      sendFailed: c.template === "referral" && c.sendStatus === "Failed" ? c.failureReason || "Not sent" : "",
+      texts: after.map((m) => m.text).filter((t) => t && !buttonFor("", t)).slice(-2),
+    }];
+  }).sort((a, b) => a.chosenAt - b.chosenAt);
 }
 
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(", ") : String(v || ""));
@@ -256,9 +302,10 @@ async function build(d) {
   const now = d.now();
   const since = new Date(now - LOOK_BACK_DAYS * 864e5);
   const errors = [];
-  const [slots, msgs] = await Promise.all([
+  const [slots, msgs, chose] = await Promise.all([
     readSlots(d).catch((err) => { errors.push(`Slots: ${err.message}`); return []; }),
     readMessages(d, since).catch((err) => { errors.push(`WhatsApp from Odoo: ${err.message}`); return null; }),
+    d.referralContacts().catch((err) => { errors.push(`Referrals: ${err.message}`); return []; }),
   ]);
   if (msgs?.filesError) errors.push(`Files from Odoo: ${msgs.filesError}`);
 
@@ -266,13 +313,16 @@ async function build(d) {
     ...msgs.inbound.map((m) => ({ id: m.id, phone: m.phone, dir: "in", at: m.at, text: m.text })),
     ...msgs.outbound.map((m) => ({ id: m.id, phone: m.phone, dir: "out", at: m.at })),
   ]) : [];
-  const withFiles = msgs ? msgs.inbound.map((m) => ({
+  const allInbound = msgs ? msgs.inbound.map((m) => ({
     id: m.id, phone: m.phone, number: m.number, at: m.at, text: m.text,
     files: (msgs.files.get(m.mailId) || []).map((f) => ({ ...f, kind: fileKind(f.mimetype, f.name) })).filter((f) => f.kind),
-  })).filter((m) => m.files.length) : [];
+  })) : [];
+  const withFiles = allInbound.filter((m) => m.files.length);
+  // Without the files nobody can say who sent no screenshot, so nobody is accused of it
+  const referrals = msgs && !msgs.filesError ? lateReferrals(chose, allInbound, { now, since }) : [];
 
   // Who each number is, once per number
-  const phones = [...new Set([...floods.map((f) => f.phone), ...withFiles.map((m) => m.phone)].filter(Boolean))];
+  const phones = [...new Set([...floods.map((f) => f.phone), ...withFiles.map((m) => m.phone), ...referrals.map((r) => r.phone)].filter(Boolean))];
   const found = await eachLimited(phones, 8, (p) => d.whoIs(p).catch(() => null));
   const people = new Map(phones.map((p, i) => [p, found[i]]));
 
@@ -280,6 +330,10 @@ async function build(d) {
     readAt: now, lookBackDays: LOOK_BACK_DAYS, floodAt: FLOOD_AT, error: errors.join(" · "),
     slots,
     floods: floods.map((f) => ({ ...f, person: people.get(f.phone) || null })),
+    referrals: referrals.map((r) => {
+      const p = people.get(r.phone);
+      return { ...r, person: p ? { ...p, name: p.name || r.name } : { who: "tutor", name: r.name, code: "" } };
+    }),
     fileMessages: withFiles.map((m) => ({ ...m, person: people.get(m.phone) || null })),
   };
 }
@@ -298,13 +352,17 @@ export async function humanInteraction({ fresh = false } = {}, deps) {
   const d = deps || (await defaultDeps());
   const data = await readAll({ fresh }, deps);
   const ids = data.fileMessages.map((m) => m.id);
-  const done = await d.checked(ids);
+  const [done, handled] = await Promise.all([d.checked(ids), d.handled(data.referrals.map((r) => r.key))]);
+  const referrals = data.referrals.map((r) => {
+    const h = handled.get(r.key);
+    return { ...r, done: !!h, doneAt: h?.doneAt || null, doneBy: h?.doneBy || "", note: h?.note || "" };
+  });
   const groups = groupFiles(data.fileMessages, done).map((g) => ({ ...g, person: data.fileMessages.find((m) => m.phone === g.phone)?.person || null }));
   const files = groups.filter((g) => !g.done);
   return {
-    readAt: data.readAt, lookBackDays: data.lookBackDays, floodAt: data.floodAt, error: data.error,
-    counts: { slots: data.slots.length, files: files.length, checked: groups.length - files.length, floods: data.floods.length },
-    slots: data.slots, floods: data.floods, files, checked: groups.filter((g) => g.done).slice(0, 100),
+    readAt: data.readAt, lookBackDays: data.lookBackDays, floodAt: data.floodAt, referralHours: REFERRAL_WAIT_HOURS, error: data.error,
+    counts: { referrals: referrals.filter((r) => !r.done).length, slots: data.slots.length, files: files.length, checked: groups.length - files.length, floods: data.floods.length },
+    slots: data.slots, floods: data.floods, referrals, files, checked: groups.filter((g) => g.done).slice(0, 100),
   };
 }
 
@@ -315,6 +373,14 @@ export async function markFiles({ ids, done = true, note = "", by = "" }, deps) 
   if (!clean.length) return { ok: false, reason: "No files given." };
   await d.setChecked(clean, done, String(note || "").trim().slice(0, 1000), String(by || "").slice(0, 80));
   return { ok: true, count: clean.length };
+}
+
+/** A person marks a referral follow-up as done (or opens it again). */
+export async function markReferral({ key, done = true, note = "", by = "" }, deps) {
+  if (!/^referral:[a-f0-9]{24}:\d{10,16}$/.test(String(key || ""))) return { ok: false, reason: "Unknown row." };
+  const d = deps || (await defaultDeps());
+  await d.setHandled(String(key), done, String(note || "").trim().slice(0, 1000), String(by || "").slice(0, 80));
+  return { ok: true };
 }
 
 /** The file itself, for the "Open" button. Only a file that is on the list can be opened. */
@@ -382,9 +448,15 @@ export async function defaultDeps() {
       return null;
     },
 
+    referralContacts: () => coll("verification_flow_contacts").find(
+      { outcome: { $in: ["chose_referral", "will_complete"] } },
+      { projection: { phone: 1, name: 1, outcome: 1, taps: 1, lastButtonAt: 1, template: 1, sendStatus: 1, failureReason: 1 } },
+    ).toArray(),
+
+    // Newest first, so past the limit it is the oldest messages that are left out
     inbound: async (since, withMail) => (await odoo("whatsapp.message", "search_read",
       [[["message_type", "=", "inbound"], ["create_date", ">=", wa.toOdooDatetime(since)]]],
-      { fields: ["id", "mobile_number", "mobile_number_formatted", "create_date", "body", ...(withMail ? ["mail_message_id"] : [])], order: "id asc", limit: MAX_INBOUND })).map(inboundRow),
+      { fields: ["id", "mobile_number", "mobile_number_formatted", "create_date", "body", ...(withMail ? ["mail_message_id"] : [])], order: "id desc", limit: MAX_INBOUND })).map(inboundRow),
     // Anything we sent them that went out (failed sends never reached them)
     outbound: async (numbers, fromId) => {
       const rows = [];
@@ -433,6 +505,14 @@ export async function defaultDeps() {
     async checked(ids) {
       const rows = ids.length ? await HumanFlag.find({ key: { $in: ids.map((id) => `file:${id}`) }, doneAt: { $ne: null } }).lean() : [];
       return new Map(rows.map((r) => [Number(r.key.slice(5)), r]));
+    },
+    async handled(keys) {
+      const rows = keys.length ? await HumanFlag.find({ key: { $in: keys }, doneAt: { $ne: null } }).lean() : [];
+      return new Map(rows.map((r) => [r.key, r]));
+    },
+    async setHandled(key, done, note, by) {
+      if (!done) return HumanFlag.deleteOne({ key });
+      return HumanFlag.updateOne({ key }, { $set: { doneAt: new Date(), doneBy: by, note } }, { upsert: true });
     },
     async setChecked(ids, done, note, by) {
       if (!done) return HumanFlag.deleteMany({ key: { $in: ids.map((id) => `file:${id}`) } });

@@ -351,6 +351,13 @@ const parentEnquirySchema = new mongoose.Schema(
       default: null,
     },
 
+    // Set when an admin moves the next billing date: the billing month in progress runs from
+    // startDate to nextBillingDate ("YYYY-MM-DD"), then monthly from there. A new tutor clears it.
+    billingOverride: {
+      type: new mongoose.Schema({ startDate: String, nextBillingDate: String }, { _id: false }),
+      default: null,
+    },
+
     demoDate: {
       type: String,
       default: "",
@@ -549,7 +556,10 @@ parentEnquirySchema.pre("validate", function () {
 
 // A new tutor starts a new billing cycle; removing the tutor ends it
 parentEnquirySchema.pre("save", function () {
-  if (this.isModified("assignedTutorId")) this.tutorAssignedAt = this.assignedTutorId ? new Date() : null;
+  if (this.isModified("assignedTutorId")) {
+    this.tutorAssignedAt = this.assignedTutorId ? new Date() : null;
+    this.billingOverride = null;
+  }
 });
 
 // Indexing for scalability and performance

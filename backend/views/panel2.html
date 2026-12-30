@@ -1930,7 +1930,7 @@ function menuFor(section, rows) {
     return '<div class="group">Green</div>' + HUM_TABS.filter((t) => t.tone === "green").map(item).join("") +
       '<div class="group">Red flags</div>' + HUM_TABS.filter((t) => t.tone === "red").map(item).join("") +
       '<div class="group">Done</div>' + HUM_TABS.filter((t) => !t.tone).map(item).join("") +
-      '<div class="side-note">Red stays until somebody looks: a file until it is marked checked, messages until we write back.</div>';
+      '<div class="side-note">Red stays until somebody looks: a file until it is marked checked, messages until we write back, a referral until the screenshot comes or it is marked done.</div>';
   }
   if (section === "whatsapp") {
     const n = (MODULES.escalation.data || {}).counts || {};
@@ -4032,7 +4032,7 @@ MODULES.templates = {
 MODULES.human = {
   label: "Human interaction", icon: "users", url: "/panel2/api/human", noPeriod: true,
   title: "Human interaction",
-  lede: "Green: a parent chose a tutor. Red: files sent to us, or 4+ messages with no reply.",
+  lede: "Green: a parent chose a tutor. Red: files sent to us, 4+ messages with no reply, or referrals with no screenshot.",
   render: (d) => renderHuman(d),
   problems: () => 0,
 };
@@ -4771,11 +4771,12 @@ const HUM_TABS = [
   { key: "slots", label: "Tutor chosen", icon: "calendar", tone: "green", hint: "A parent chose a tutor. Both numbers, until the student is enrolled." },
   { key: "files", label: "Files sent", icon: "doc", tone: "red", hint: "A tutor or parent sent us a screenshot or a PDF on WhatsApp." },
   { key: "floods", label: "No reply (4+)", icon: "chat", tone: "red", hint: "4 or more messages in a row, and we have not written back." },
+  { key: "referrals", label: "Referral, no screenshot", icon: "clock", tone: "red", hint: "Tapped “Verify via Referrals” and sent no screenshot in 24 hours." },
   { key: "checked", label: "Files checked", icon: "check", hint: "Files somebody has already looked at." },
 ];
 // What is chosen and typed, kept here so a refresh keeps it. (`notes`: typed but not saved yet.)
-const hum = { tab: ["slots", "files", "floods", "checked"].includes(store.get("panel2-human")) ? store.get("panel2-human") : "slots", q: "", busy: "", error: "", done: "", notes: {} };
-const humRed = () => { const c = (MODULES.human.data || {}).counts || {}; return (c.files || 0) + (c.floods || 0); };
+const hum = { tab: HUM_TABS.some((t) => t.key === store.get("panel2-human")) ? store.get("panel2-human") : "slots", q: "", busy: "", error: "", done: "", notes: {} };
+const humRed = () => { const c = (MODULES.human.data || {}).counts || {}; return (c.files || 0) + (c.floods || 0) + (c.referrals || 0); };
 const humDraw = () => { shownHtml = ""; renderHealth(); renderQueues(); };
 const humDigits = (v) => { const d = String(v || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
 const humCall = (phone) => { const d = humDigits(phone); return d ? '<a class="btn btn-sm" href="tel:+91' + d + '">Call</a><a class="btn btn-sm" href="https://wa.me/91' + d + '" target="_blank" rel="noopener">WhatsApp</a>' : ""; };
@@ -4882,6 +4883,23 @@ function humFloodRow(f) {
     "</li>";
 }
 
+// A tutor who chose referrals and sent no screenshot in 24 hours
+function humReferralRow(r) {
+  const off = hum.busy ? " disabled" : "";
+  const h = Math.floor((Date.now() - new Date(r.chosenAt)) / 3600000);
+  const tags = (r.willComplete ? '<span class="status s-wait">Tapped “I\'ll Complete”</span>' : "") + (r.sendFailed ? '<span class="status s-bad">Referral message did not reach them</span>' : "");
+  return '<li class="hum-row">' +
+    humWhen(r.done ? '<span class="status s-ok">Done</span>' : '<span class="status s-bad">No screenshot in ' + (h < 48 ? h + " hours" : Math.floor(h / 24) + " days") + "</span>", humDay(r.chosenAt), humTime(r.chosenAt),
+      ["Chose referrals at this time", r.done && humJoin("Done " + when(r.doneAt), r.doneBy && "by " + r.doneBy)]) +
+    humSender(r.person, r.phone) +
+    '<div class="hum-who"><div class="hum-role">Follow up</div>' + (tags ? '<div class="hum-tags">' + tags + "</div>" : "") + humQuotes(r.texts || []) +
+      (r.done
+        ? '<div class="hum-act">' + (r.note ? '<span class="tr-why">Note: ' + esc(r.note) + "</span>" : "") + '<button class="btn btn-sm" data-hum-undo="' + esc(r.key) + '"' + off + ">Open again</button></div>"
+        : '<div class="hum-act"><input class="select" data-hum-note="' + esc(r.key) + '" data-keep="hum-' + esc(r.key) + '" maxlength="1000" aria-label="Note" placeholder="Note: called, will send today…" value="' + esc(hum.notes[r.key] ?? r.note ?? "") + '">' +
+          '<button class="btn btn-sm btn-primary" data-hum-done="' + esc(r.key) + '"' + off + ">Done</button></div>") +
+    "</div></li>";
+}
+
 function renderHuman(d) {
   const c = d.counts || {}, off = hum.busy ? " disabled" : "";
   const tab = HUM_TABS.find((t) => t.key === hum.tab) || HUM_TABS[0];
@@ -4894,6 +4912,11 @@ function renderHuman(d) {
   } else if (hum.tab === "floods") {
     rows = (d.floods || []).filter((f) => humMatch(f.phone, f.person && f.person.name, f.person && (f.person.code || f.person.requirementId)));
     body = rows.length ? humGroup("red", "Waiting for our reply", "Most messages first. Any message from us clears it.", rows.length, rows.map(humFloodRow).join("")) : "";
+  } else if (hum.tab === "referrals") {
+    rows = (d.referrals || []).filter((r) => humMatch(r.phone, r.name, r.person && r.person.name, r.person && r.person.code));
+    const open = rows.filter((r) => !r.done), done = rows.filter((r) => r.done);
+    body = (open.length ? humGroup("red", "Needs a call", "Longest wait first. A screenshot from the tutor clears it.", open.length, open.map(humReferralRow).join("")) : "") +
+      (done.length ? humGroup("grey", "Done", "", done.length, done.map(humReferralRow).join("")) : "");
   } else {
     const done = hum.tab === "checked";
     rows = (done ? d.checked || [] : d.files || []).filter((g) => humMatch(g.phone, g.number, g.person && g.person.name, g.person && (g.person.code || g.person.requirementId)));
@@ -4904,6 +4927,7 @@ function renderHuman(d) {
       slots: ["No open slots", "When a parent chooses a tutor, both show here."],
       files: ["No new files", "Screenshots and PDFs from tutors and parents show here."],
       floods: ["Nobody is waiting", "Nobody wrote " + (d.floodAt || 4) + " or more messages in a row without an answer."],
+      referrals: d.error ? ["Could not check right now", "It tries again every minute."] : ["Nobody is late", "Tutors who chose referrals and sent no screenshot in 24 hours show here."],
       checked: ["Nothing checked yet", ""],
     }[hum.tab];
     body = searching ? empty("Nothing found", "Try another name or number.") : empty(none[0], none[1]);
@@ -4918,17 +4942,18 @@ function renderHuman(d) {
     '<p class="small mut" style="margin-top:10px">' + (d.readAt ? "Updated " + esc(when(d.readAt)) + " · " : "") + "WhatsApp of the last " + (d.lookBackDays || 30) + " days · refreshes every minute</p>";
 }
 
-async function humMark(ids, done) {
+// `key`: message ids with commas (files), or a referral row's key
+async function humMark(key, done) {
   if (hum.busy) return;
-  const key = ids.join(",");
+  const referral = key.startsWith("referral:");
   Object.assign(hum, { busy: key, error: "", done: "" });
   humDraw();
   try {
-    const r = await fetch("/panel2/api/human/files", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
-      body: JSON.stringify({ ids, done, note: hum.notes[key] || "" }) });
+    const r = await fetch("/panel2/api/human/" + (referral ? "referrals" : "files"), { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN },
+      body: JSON.stringify({ ...(referral ? { key } : { ids: key.split(",").map(Number).filter(Boolean) }), done, note: hum.notes[key] || "" }) });
     if (r.status === 401) { hum.busy = ""; signOut(); return; }
     const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok !== false) { hum.done = done ? "Marked checked." : "Opened again."; delete hum.notes[key]; }
+    if (r.ok && j.ok !== false) { hum.done = !done ? "Opened again." : referral ? "Marked done." : "Marked checked."; delete hum.notes[key]; }
     else hum.error = j.reason || j.message || "That did not work.";
   } catch (err) {
     hum.error = "Could not reach the server: " + err.message;
@@ -4970,10 +4995,9 @@ el("healthBody").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
   const s = b.dataset;
-  const ids = (v) => v.split(",").map(Number).filter(Boolean);
   if (s.humTab) { hum.tab = s.humTab; store.set("panel2-human", hum.tab); Object.assign(hum, { error: "", done: "" }); humDraw(); renderCrumb(); }
-  else if (s.humDone) humMark(ids(s.humDone), true);
-  else if (s.humUndo) humMark(ids(s.humUndo), false);
+  else if (s.humDone) humMark(s.humDone, true);
+  else if (s.humUndo) humMark(s.humUndo, false);
   else if (s.humOpen) humOpen(s.humOpen);
   else if (s.humRefresh !== undefined) { hum.busy = "refresh"; humDraw(); waReload("human").finally(() => { hum.busy = ""; humDraw(); }); }
 });
@@ -4983,7 +5007,7 @@ el("healthBody").addEventListener("input", (e) => {
   if (e.target.matches("[data-hum-note]")) hum.notes[e.target.dataset.humNote] = e.target.value;
 });
 el("healthBody").addEventListener("keydown", (e) => {
-  if (view === "human" && e.key === "Enter" && e.target.matches("[data-hum-note]")) humMark(e.target.dataset.humNote.split(",").map(Number).filter(Boolean), true);
+  if (view === "human" && e.key === "Enter" && e.target.matches("[data-hum-note]")) humMark(e.target.dataset.humNote, true);
 });
 // Fresh while open (not while a note is being typed), and the menu badge wherever you are
 setInterval(() => {

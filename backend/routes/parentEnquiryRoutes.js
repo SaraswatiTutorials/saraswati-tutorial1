@@ -1,3 +1,4 @@
+import { isParentPhone } from "../utils/parentPhone.js";
 import express from "express";
 import ParentEnquiry from "../models/ParentEnquiry.js";
 import ParentEnquiryDraft from "../models/ParentEnquiryDraft.js";
@@ -510,6 +511,10 @@ router.patch("/drafts/:id/follow-up", verifyToken(["admin"]), async (req, res) =
 // =============================================================
 router.post("/", async (req, res) => {
   try {
+    if (!isParentPhone(req.body?.phone)) {
+      return res.status(400).json({ message: "Please enter a valid 10-digit phone number" });
+    }
+
     // Server-side fee check. PRICING_ENFORCEMENT defaults to "off", which saves
     // the submission exactly as before; "log" only reports problems.
     const pricing = applyPricingPolicy(req.body, process.env.PRICING_ENFORCEMENT);
@@ -754,6 +759,7 @@ router.put("/:id", verifyToken(["admin"]), async (req, res) => {
       const before = await ParentEnquiry.findById(req.params.id).select("assignedTutorId").lean();
       if (String(before?.assignedTutorId || "") !== String(allowedUpdates.assignedTutorId || "")) {
         allowedUpdates.tutorAssignedAt = allowedUpdates.assignedTutorId ? new Date() : null;
+        allowedUpdates.billingOverride = null;
       }
     }
 

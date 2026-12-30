@@ -69,7 +69,7 @@ router.get("/", async (req, res) => {
 
     // Exclude documents, phone, and email for public searches
     const tutorQuery = isAdmin
-      ? Tutor.find().select("+organization")
+      ? Tutor.find().select("+organization +otherOrganization")
       : Tutor.find({}, { documents: 0, phone: 0, email: 0 });
 
     // Optional ?limit=N returns only the newest N tutors (used for the dashboard's quick first batch).
@@ -394,7 +394,7 @@ router.post("/", async (req, res) => {
 router.put("/:id/mark-onboarded", verifyToken(["admin"]), async (req, res) => {
   try {
     const { onboardingCompleted = true } = req.body;
-    const tutor = await Tutor.findById(req.params.id).select("+organization");
+    const tutor = await Tutor.findById(req.params.id).select("+organization +otherOrganization");
     if (!tutor) {
       return res.status(404).json({ message: "Tutor not found" });
     }
@@ -443,7 +443,7 @@ router.put("/:id", verifyToken(["admin"]), async (req, res) => {
       req.params.id,
       req.body,
       { new: true, runValidators: true }
-    ).select("+organization");
+    ).select("+organization +otherOrganization");
 
     if (!updatedTutor) {
       return res.status(404).json({ message: "Tutor not found" });
