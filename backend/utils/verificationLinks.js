@@ -33,11 +33,12 @@
 import { agreementsByTutor } from "./agreementSync.js";
 
 export const PROFILE_TEMPLATE = process.env.WHATSAPP_PROFILE_LINK_TEMPLATE || "tutor_full_verification";
-export const AGREEMENT_TEMPLATE = process.env.WHATSAPP_AGREEMENT_LINK_TEMPLATE || "tutor_agreement_sign";
+export const AGREEMENT_TEMPLATE = process.env.WHATSAPP_AGREEMENT_LINK_TEMPLATE || "tutor_agreement4";
 
-/** The shared Odoo Sign link for the Tutor Engagement agreement (sign request 242). */
+/** The shared Odoo Sign link for the Tutor Engagement agreement (sign request 418, with the Aadhaar photo).
+ * tutor_agreement4's button is Static and holds this same link in Odoo: change both together. */
 export const AGREEMENT_LINK = process.env.TUTOR_AGREEMENT_SIGN_LINK ||
-  "https://odoo.saraswatitutorial.com/sign/document/mail/242/08a6535e-f877-49a0-a066-8cbab5ca8694";
+  "https://odoo.saraswatitutorial.com/sign/document/mail/418/e535eff6-76d2-47c3-af1f-2a9e1413cf43";
 
 /**
  * The agreement message that goes by itself after full verification
@@ -197,7 +198,7 @@ export async function sendVerificationLinks(lead, { group = "top3", dryRun = tru
       if (!row[kind].willSend) continue;
       const link = kind === "profile" ? loginLinkFor(p) : AGREEMENT_LINK;
       const templateName = kind === "profile" ? PROFILE_TEMPLATE : agreementTemplate;
-      const fromRequest = templateName === FULL_FORM_AGREEMENT_TEMPLATE && templateName !== AGREEMENT_TEMPLATE;
+      const fromRequest = kind === "agreement" && templateName === FULL_FORM_AGREEMENT_TEMPLATE;
       const result = await d.send({
         phoneNumber: p.phone,
         messageBody: kind === "profile" ? profileMessage(p.name, link) : agreementMessage(p.name, link),

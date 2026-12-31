@@ -31,7 +31,7 @@ test("full verification sends the agreement, from the shared agreement, with the
   assert.deepEqual(await agreementAfterFullForm(tutor, w.deps), { sent: true });
   assert.deepEqual(sent.map((s) => [s.phoneNumber, s.templateName]), [["9000000001", "tutor_agreement4"]]);
   assert.deepEqual(sent[0].templateVars, { "{{1}}": "Asha", button_dynamic_url_1: AGREEMENT_LINK });
-  assert.equal(sent[0].resId, 242);
+  assert.equal(sent[0].resId, 418);
   assert.deepEqual(recorded.map((r) => [r.personId, r.kind, r.status]), [["t1", "agreement", "Sent"]]);
 });
 
