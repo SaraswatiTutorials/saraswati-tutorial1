@@ -1112,6 +1112,7 @@ router.post("/:id/broadcast", verifyToken(["admin"]), async (req, res) => {
           templateName: process.env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4",
           templateLang: "en",
           templateVars: {
+            tutor_name: tutor.name || "Tutor", // {{1}} of tutor_agreement4
             button_dynamic_url_1: tutorSignLink,
           },
           resId: tutorSignRequestId, // Pass the sign.request record ID for correct model context
@@ -2438,6 +2439,7 @@ async function autoBroadcastTutorsForLead(leadData) {
           templateName: process.env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4",
           templateLang: "en",
           templateVars: {
+            tutor_name: tutor.name || "Tutor", // {{1}} of tutor_agreement4
             button_dynamic_url_1: tutorSignLink,
           },
           resId: tutorSignRequestId,
