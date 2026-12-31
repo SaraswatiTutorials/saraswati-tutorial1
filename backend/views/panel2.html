@@ -973,12 +973,19 @@
   .hum-group > header b { padding: 1px 8px; border-radius: 999px; background: var(--grey-soft); color: var(--ink-2); font-size: 12.5px; }
   .hum-group > header span { color: var(--mut); font-size: 13.5px; }
   .hum-group.green { --hum-mark: var(--ok-mark); } .hum-group.past { --hum-mark: var(--warn-mark); } .hum-group.red { --hum-mark: var(--bad-mark); } .hum-group.grey { --hum-mark: var(--faint); }
-  .hum-rows { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .hum-rows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
   .hum-row { min-width: 0; overflow: hidden; border-left: 4px solid var(--hum-mark); }
-  .hum-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .hum-when { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 18px; border: 0; background: transparent; color: inherit; text-align: left; }
+  .hum-when:hover { background: var(--surface-2); }
+  .hum-when:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .hum-when[aria-expanded="true"] { border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .hum-when > span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .hum-when > svg { flex: none; color: var(--mut); transform: rotate(90deg); transition: transform .15s; }
+  .hum-when[aria-expanded="true"] > svg { transform: rotate(-90deg); }
+  .hum-title { font-size: 16px; font-weight: 750; overflow-wrap: anywhere; }
+  .hum-title i { font-style: normal; font-weight: 500; color: var(--mut); }
   .hum-when .status { white-space: normal; }
-  .hum-when .day { font-size: 17px; font-weight: 750; }
-  .hum-when .day span { color: var(--ink-2); font-weight: 600; }
+  .hum-when .day { color: var(--ink-2); font-size: 14px; font-weight: 650; }
   .hum-notes { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-left: auto; color: var(--ink-2); font-size: 13.5px; }
   .hum-notes .id { font-weight: 700; }
   .hum-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -4816,8 +4823,8 @@ const HUM_TABS = [
   { key: "referrals", label: "Referral, no screenshot", icon: "clock", tone: "red", hint: "Tapped “Verify via Referrals” and sent no screenshot in 24 hours." },
   { key: "checked", label: "Files checked", icon: "check", hint: "Files somebody has already looked at." },
 ];
-// What is chosen and typed, kept here so a refresh keeps it. (`notes`: typed but not saved yet.)
-const hum = { tab: HUM_TABS.some((t) => t.key === store.get("panel2-human")) ? store.get("panel2-human") : "slots", q: "", busy: "", error: "", done: "", notes: {} };
+// What is chosen, opened and typed, kept here so a refresh keeps it. (`notes`: typed but not saved yet.)
+const hum = { tab: HUM_TABS.some((t) => t.key === store.get("panel2-human")) ? store.get("panel2-human") : "slots", q: "", busy: "", error: "", done: "", notes: {}, open: new Set() };
 const humRed = () => { const c = (MODULES.human.data || {}).counts || {}; return (c.files || 0) + (c.floods || 0) + (c.referrals || 0); };
 const humDraw = () => { shownHtml = ""; renderHealth(); renderQueues(); };
 const humDigits = (v) => { const d = String(v || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
@@ -4849,11 +4856,16 @@ function humWhoCell(who, role, name, phone, tags, facts) {
     "</div>";
 }
 
-// One card: when it happened on top (big day and time, state, small notes), then two halves
-const humCard = (tag, day, time, notes, halves) => '<li class="card hum-row"><div class="hum-when">' +
-  (day ? '<div class="day">' + esc(day) + (time ? "<span> · " + esc(time) + "</span>" : "") + "</div>" : "") + tag +
-  '<div class="hum-notes">' + notes.filter(Boolean).map((n) => (/^REQ/.test(n) ? '<span class="id">' : "<span>") + esc(n) + "</span>").join("") + "</div></div>" +
-  '<div class="hum-body">' + halves + "</div></li>";
+// One card. Closed it is one line: who (`title`, HTML), when it happened, state, small notes.
+// Press it for the two halves with every detail. `key` remembers which are open.
+const humCard = (key, title, tag, day, time, notes, halves) => {
+  const open = hum.open.has(key);
+  return '<li class="card hum-row"><button type="button" class="hum-when" data-hum-card="' + esc(key) + '" aria-expanded="' + open + '"><span><span class="hum-title">' + title + "</span>" +
+    (day ? '<span class="day">' + esc(day + (time ? " · " + time : "")) + "</span>" : "") + tag +
+    '<span class="hum-notes">' + notes.filter(Boolean).map((n) => (/^REQ/.test(n) ? '<span class="id">' : "<span>") + esc(n) + "</span>").join("") + "</span></span>" + svg(ICON.next, 18) + "</button>" +
+    '<div class="hum-body"' + (open ? "" : " hidden") + ">" + halves + "</div></li>";
+};
+const humName = (p, phone) => esc((p && p.name) || humPretty(phone) || "Unknown person");
 
 function humSlot(s) {
   const p = s.parent, t = s.tutor, st = s.state;
@@ -4861,7 +4873,7 @@ function humSlot(s) {
   const ts = HUM_TUTOR[t.status];
   const tags = (ts ? '<span class="status ' + ts[1] + '">' + ts[0] + "</span>" : "") +
     (t.found ? '<span class="status ' + (t.agreementSigned ? "s-ok" : "s-bad") + '">' + (t.agreementSigned ? "Agreement signed" : "Agreement not signed") + "</span>" : '<span class="status s-bad">Tutor record not found</span>');
-  return humCard('<span class="status ' + (HUM_SLOT_TONE[st.key] || "s-none") + '">' + esc(st.label) + "</span>", st.day, st.time,
+  return humCard("slot:" + s.id, esc(p.name || "(no name)") + " <i>with tutor</i> " + esc(t.name || "(no name)"), '<span class="status ' + (HUM_SLOT_TONE[st.key] || "s-none") + '">' + esc(st.label) + "</span>", st.day, st.time,
     [p.requirementId, p.status, s.chosenAt && "Tutor chosen " + when(s.chosenAt)],
     humWhoCell("parent", "Parent", p.name, p.whatsapp || p.phone, "", [
       ["Other phone", p.whatsapp && humPretty(p.phone)],
@@ -4911,7 +4923,7 @@ function humFileRow(g) {
   const files = g.messages.flatMap((m) => m.files.map((f) => '<button class="btn btn-sm" data-hum-open="' + f.id + '" title="' + esc(f.name) + '">' + svg(ICON.doc, 15) + " " +
     esc(f.kind === "pdf" ? "PDF" : f.kind === "image" ? "Picture" : "File") + " · " + esc(when(m.at)) + "</button>")).join("");
   const said = g.messages.map((m) => m.text).filter(Boolean).slice(0, 2);
-  return humCard(g.done ? '<span class="status s-ok">Checked</span>' : '<span class="status s-bad">' + plural(count, "file") + " sent</span>", humDay(g.lastAt), humTime(g.lastAt),
+  return humCard((g.done ? "checked:" : "file:") + (g.phone || g.number), humName(g.person, g.phone || g.number), g.done ? '<span class="status s-ok">Checked</span>' : '<span class="status s-bad">' + plural(count, "file") + " sent</span>", humDay(g.lastAt), humTime(g.lastAt),
       [g.done && humJoin("Checked " + when(g.doneAt), g.doneBy && "by " + g.doneBy)],
     humSender(g.person, g.phone || g.number) +
     '<div class="hum-who"><div class="hum-role">Files</div><div class="hum-files">' + files + "</div>" + humQuotes(said) +
@@ -4925,7 +4937,7 @@ function humFileRow(g) {
 function humFloodRow(f) {
   const days = (MODULES.human.data || {}).lookBackDays || 30;
   const texts = (f.texts || []).filter(Boolean);
-  return humCard('<span class="status s-bad">No reply</span>', plural(f.count, "message"), "",
+  return humCard("flood:" + f.phone, humName(f.person, f.phone), '<span class="status s-bad">No reply</span>', plural(f.count, "message"), "",
     ["First " + when(f.firstAt), "Last " + when(f.lastAt), f.lastOutAt ? "We last wrote " + when(f.lastOutAt) : "We have not written in " + days + " days"],
     humSender(f.person, f.phone) +
     '<div class="hum-who"><div class="hum-role">Last messages</div>' + (texts.length ? humQuotes(texts) : '<div class="small mut" style="margin-top:6px">No text (pictures or voice notes).</div>') + "</div>");
@@ -4936,7 +4948,7 @@ function humReferralRow(r) {
   const off = hum.busy ? " disabled" : "";
   const h = Math.floor((Date.now() - new Date(r.chosenAt)) / 3600000);
   const tags = (r.willComplete ? '<span class="status s-wait">Tapped “I\'ll Complete”</span>' : "") + (r.sendFailed ? '<span class="status s-bad">Referral message did not reach them</span>' : "");
-  return humCard(r.done ? '<span class="status s-ok">Done</span>' : '<span class="status s-bad">No screenshot in ' + (h < 48 ? h + " hours" : Math.floor(h / 24) + " days") + "</span>", humDay(r.chosenAt), humTime(r.chosenAt),
+  return humCard(r.key, humName(r.person, r.phone), r.done ? '<span class="status s-ok">Done</span>' : '<span class="status s-bad">No screenshot in ' + (h < 48 ? h + " hours" : Math.floor(h / 24) + " days") + "</span>", humDay(r.chosenAt), humTime(r.chosenAt),
       ["Chose referrals at this time", r.done && humJoin("Done " + when(r.doneAt), r.doneBy && "by " + r.doneBy)],
     humSender(r.person, r.phone) +
     '<div class="hum-who"><div class="hum-role">Follow up</div>' + (tags ? '<div class="hum-tags">' + tags + "</div>" : "") + humQuotes(r.texts || []) +
@@ -5012,8 +5024,15 @@ async function humMark(key, done) {
 // The file comes through our server (it needs the login), then opens in a new tab
 // { blob, name } of one file; null when signed out
 async function humFile(id) {
-  const r = await fetch("/panel2/api/human/file/" + encodeURIComponent(id), { headers: { Authorization: "Bearer " + TOKEN } })
-    .catch((err) => { throw new Error("Could not reach the server: " + err.message); });
+  // The connection can drop for a moment (the server restarting after an update): tried again by itself
+  const pauses = [1500, 4000];
+  let r;
+  for (let i = 0; ; i += 1) {
+    r = await fetch("/panel2/api/human/file/" + encodeURIComponent(id), { headers: { Authorization: "Bearer " + TOKEN } }).catch(() => null);
+    if ((r && ![502, 503, 504].includes(r.status)) || i === pauses.length) break;
+    await new Promise((done) => setTimeout(done, pauses[i]));
+  }
+  if (!r) throw new Error("Could not reach the server. Check your internet, then try again.");
   if (r.status === 401) { signOut(); return null; }
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
@@ -5076,13 +5095,17 @@ function humPicture(title, pictures, at) {
       img.onerror = () => { if (mine === pictures[at] && box.open) { clear(); body.textContent = "This picture type can't be shown here. Open it in Odoo."; } };
       img.src = url;
       body.replaceChildren(img);
-    } catch (err) { if (mine === pictures[at]) body.textContent = err.message; }
+    } catch (err) {
+      if (mine !== pictures[at] || !box.open) return;
+      body.innerHTML = '<div role="alert" style="text-align:center"><p>' + esc(err.message) + '</p><button type="button" class="btn btn-primary" data-again style="margin-top:12px">Try again</button></div>';
+    }
   };
   const step = (n) => { at = (at + n + pictures.length) % pictures.length; show(); };
   box.onclick = (e) => {
     const b = e.target.closest("button");
     if (e.target === box || (b && b.dataset.close !== undefined)) box.close();
     else if (b && b.dataset.step) step(Number(b.dataset.step));
+    else if (b && b.dataset.again !== undefined) show();
   };
   box.onkeydown = (e) => { if (many && e.key === "ArrowRight") step(1); if (many && e.key === "ArrowLeft") step(-1); };
   box.onclose = () => { clear(); box.remove(); };
@@ -5097,6 +5120,12 @@ el("healthBody").addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const s = b.dataset;
   if (s.humTab) { hum.tab = s.humTab; store.set("panel2-human", hum.tab); Object.assign(hum, { error: "", done: "" }); humDraw(); renderCrumb(); }
+  else if (s.humCard) {
+    const open = !hum.open.has(s.humCard);
+    if (open) hum.open.add(s.humCard); else hum.open.delete(s.humCard);
+    b.setAttribute("aria-expanded", open);
+    b.nextElementSibling.hidden = !open;
+  }
   else if (s.humDone) humMark(s.humDone, true);
   else if (s.humUndo) humMark(s.humUndo, false);
   else if (s.humOpen) humOpen(s.humOpen);
