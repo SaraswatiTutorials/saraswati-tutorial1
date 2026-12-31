@@ -57,6 +57,8 @@ import {
 import { API_BASE } from "../config";
 import { FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
 import FeedbackCard from "../components/admin/FeedbackCard";
+import PeriodCalendar from "../components/admin/PeriodCalendar";
+import { STAGE_PERIODS, inPeriod, isPicked, monthKey, periodLabel, periodRange } from "../utils/leadPeriod";
 import ThemeToggle from "../components/ThemeToggle";
 import AdminLayout from "../components/admin/AdminLayout";
 import EditLeadModal from "../components/admin/EditLeadModal";
@@ -157,23 +159,6 @@ const LEAD_PHASES = [
     ring: "ring-rose-500/30 border-rose-400 dark:border-rose-500",
   },
 ];
-
-// The "Lead stages" period: leads that came in this week (from Monday), this month, this year, or all.
-const STAGE_PERIODS = [
-  { key: "week", label: "This week" },
-  { key: "month", label: "This month" },
-  { key: "year", label: "This year" },
-  { key: "all", label: "All time" },
-];
-function stagePeriodStart(period, now = new Date()) {
-  if (period === "all") return null;
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  if (period === "month") d.setDate(1);
-  if (period === "year") d.setMonth(0, 1);
-  return d;
-}
 
 function leadMatchesFilter(status, filter) {
   if (filter === "All Leads") return true;
@@ -470,7 +455,7 @@ export default function AdminDashboard() {
   // Lists filter on a deferred copy so typing stays responsive with many records
   const deferredSearch = useDeferredValue(search);
   const [leadFilter, setLeadFilter] = useState("All Leads");
-  const [stagePeriod, setStagePeriod] = useState("all"); // a key of STAGE_PERIODS
+  const [stagePeriod, setStagePeriod] = useState("all"); // see utils/leadPeriod.js
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const [showParents, setShowParents] = useState(true);
@@ -1306,10 +1291,21 @@ export default function AdminDashboard() {
 
   // The leads that came in during the chosen "Lead stages" period
   const periodParentEnquiries = useMemo(() => {
-    const from = stagePeriodStart(stagePeriod);
-    if (!from) return uniqueParentEnquiries;
-    return uniqueParentEnquiries.filter((lead) => lead.createdAt && new Date(lead.createdAt) >= from);
+    if (stagePeriod === "all") return uniqueParentEnquiries;
+    const range = periodRange(stagePeriod);
+    return uniqueParentEnquiries.filter((lead) => inPeriod(lead.createdAt, range));
   }, [uniqueParentEnquiries, stagePeriod]);
+
+  // Leads per month, for the calendar
+  const leadsByMonth = useMemo(() => {
+    const counts = {};
+    for (const lead of uniqueParentEnquiries) {
+      if (!lead.createdAt) continue;
+      const key = monthKey(new Date(lead.createdAt));
+      counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
+  }, [uniqueParentEnquiries]);
 
   const filteredParentEnquiries = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
@@ -1431,7 +1427,7 @@ export default function AdminDashboard() {
     setVisibleLeadCount(CARD_BATCH_SIZE);
     setVisibleTutorCount(CARD_BATCH_SIZE);
     setVisibleDraftCount(CARD_BATCH_SIZE);
-  }, [search, leadFilter]);
+  }, [search, leadFilter, stagePeriod]);
 
   useEffect(() => {
     setVisibleTutorDraftCount(CARD_BATCH_SIZE);
@@ -2804,6 +2800,7 @@ export default function AdminDashboard() {
           ready={fullDataLoaded}
           period={stagePeriod}
           onPeriod={setStagePeriod}
+          monthCounts={fullDataLoaded ? leadsByMonth : null}
           filter={leadFilter}
           onSelect={showLeadStage}
           draftCount={totalDraftCount}
@@ -4655,7 +4652,7 @@ function ShowMoreButton({ onShowMore, children }) {
 
 // The admission pipeline at a glance: every lead stage, grouped into its four steps.
 // Clicking a stage, or a whole group, filters the lead list below.
-function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period = "all", onPeriod }) {
+function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period = "all", onPeriod, monthCounts }) {
   const phaseTotal = (phase) => phase.stages.reduce((n, s) => n + (counts[s] || 0), 0);
   const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
   const [open, demo, converted, lost] = LEAD_PHASES.map(phaseTotal);
@@ -4663,7 +4660,7 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period
   const shown = (n) => (ready ? n : "…");
 
   const summary = [
-    { label: period === "all" ? "Total leads" : `Leads ${STAGE_PERIODS.find((p) => p.key === period)?.label.toLowerCase()}`, value: total, note: draftCount && period === "all" ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
+    { label: period === "all" ? "Total leads" : isPicked(period) ? `Leads, ${periodLabel(period)}` : `Leads ${periodLabel(period).toLowerCase()}`, value: total, note: draftCount && period === "all" ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
     { label: "Still in progress", value: shown(open + demo), note: ready ? `${pct(open + demo)}% of leads` : "Counting…", icon: Clock, tone: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300" },
     { label: "Converted", value: shown(converted), note: ready ? `${pct(converted)}% conversion rate` : "Counting…", filter: "phase:converted", icon: Trophy, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
     { label: "Rejected", value: shown(lost), note: ready ? `${pct(lost)}% of leads` : "Counting…", filter: "phase:lost", icon: XCircle, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
@@ -4678,7 +4675,8 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period
             Where every parent lead is in the admission pipeline. Click a stage to see its leads.
           </p>
         </div>
-        <div className="ml-auto inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label="Leads that came in">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label="Leads that came in">
           {STAGE_PERIODS.map((p) => (
             <button
               key={p.key}
@@ -4694,6 +4692,8 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period
               {p.label}
             </button>
           ))}
+        </div>
+        <PeriodCalendar period={period} onPeriod={onPeriod} counts={monthCounts} />
         </div>
         {filter !== "All Leads" && (
           <button
