@@ -6,6 +6,7 @@
 //                               → FEEDBACK_ALERT_WHATSAPP (default 917980775104)
 //   notifyAdminOfAbandonedDraft a parent left the enquiry form on step 1, 2 or 3 without
 //                               submitting → ADMIN_WHATSAPP (sent by utils/draftAlertScheduler.js)
+//   notifyAdminOfPayment        Razorpay confirmed a payment (utils/razorpayPayments.js) → ADMIN_WHATSAPP
 //
 // The Odoo templates: scripts/createAdminAlertTemplates.js
 
@@ -228,5 +229,45 @@ export async function notifyAdminOfAbandonedDraft(draft, send = sendWhatsAppToTu
   });
   if (result.success) console.log(`[Admin Alert] Incomplete form (${draft.emailOrPhone}) sent to admin WhatsApp.`);
   else console.warn(`[Admin Alert] Incomplete form (${draft.emailOrPhone}) could not be sent: ${result.failureReason}`);
+  return result;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// A payment came in (utils/razorpayPayments.js)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PAYMENT_TEMPLATE_NAME = process.env.WHATSAPP_ADMIN_PAYMENT_TEMPLATE_NAME || "admin_payment_received_alert";
+const PAYMENT_RESULTS = {
+  matched: "Tutor marked as paid",
+  unmatched: "Number not on the verification list, please match it",
+  other_amount: "Not the ₹500 fee, please check it",
+  paid_twice: "This tutor had already paid, please check it",
+};
+
+// Template values in order: {{1}} amount, {{2}} name, {{3}} phone, {{4}} payment ID, {{5}} time, {{6}} result
+export function buildPaymentAlert(payment, contact) {
+  const amount = (payment.amount / 100).toLocaleString("en-IN");
+  const values = {
+    amount: templateValue(payment.currency && payment.currency !== "INR" ? `${payment.currency} ${amount}` : `₹${amount}`),
+    name: templateValue(contact?.name || "Not known"),
+    phone: templateValue(payment.phone),
+    payment_id: templateValue(payment.paymentId),
+    paid_at: templateValue(istTime(payment.paidAt)),
+    result: templateValue(PAYMENT_RESULTS[payment.status] || payment.status),
+  };
+  const messageBody = `Payment received on Razorpay: ${values.amount} from ${values.name} (${values.phone}), ${values.payment_id}, ${values.paid_at}. ${values.result}.`;
+  return { messageBody, templateVars: values };
+}
+
+export async function notifyAdminOfPayment(payment, contact, send = sendWhatsAppToTutor) {
+  const adminNumber = process.env.ADMIN_WHATSAPP || "";
+  if (!adminNumber) {
+    console.warn("[Admin Alert] ADMIN_WHATSAPP is not set. Skipping payment alert.");
+    return { success: false, failureReason: "ADMIN_WHATSAPP not set" };
+  }
+  const { messageBody, templateVars } = buildPaymentAlert(payment, contact);
+  const result = await send({ phoneNumber: adminNumber, messageBody, templateName: PAYMENT_TEMPLATE_NAME, templateVars, forceTemplate: true });
+  if (result.success) console.log(`[Admin Alert] Payment ${payment.paymentId} sent to admin WhatsApp.`);
+  else console.warn(`[Admin Alert] Payment ${payment.paymentId} could not be sent: ${result.failureReason}`);
   return result;
 }

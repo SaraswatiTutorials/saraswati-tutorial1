@@ -11,6 +11,7 @@
  * POST /start          first message to everybody who has not had it; body: { limit? }
  * POST /stop           take what has not gone yet out of the queue
  * POST /send           one message to one person; body: { contactId, template }
+ * POST /match-payment  whose Razorpay payment it was; body: { paymentId, phone }
  * POST /remove-unsent  take people who were never messaged off the list
  */
 import express from "express";
@@ -19,6 +20,7 @@ import { panelSendingEnabled } from "../utils/pipelineStages.js";
 import { cleanNumber } from "../utils/testSends.js";
 import { contactsFromFile, tidyName, FileError } from "../utils/excelContacts.js";
 import * as flow from "../utils/verificationFlow.js";
+import { matchByHand, paymentsToCheck } from "../utils/razorpayPayments.js";
 
 const answer = (handler) => async (req, res) => {
   try {
@@ -41,7 +43,10 @@ export default function verificationFlowRoutes(loginCheck) {
 
   router.get("/", answer(async (req, res) => {
     const { filter, q, page } = req.query;
-    res.json(await flow.flowOverview({ filter: String(filter || "all"), q: String(q || ""), page }));
+    const [overview, payments] = await Promise.all([
+      flow.flowOverview({ filter: String(filter || "all"), q: String(q || ""), page }), paymentsToCheck(),
+    ]);
+    res.json({ ...overview, payments });
   }));
 
   router.post("/import", express.raw({ type: () => true, limit: "5mb" }), answer(async (req, res) => {
@@ -71,6 +76,11 @@ export default function verificationFlowRoutes(loginCheck) {
     const { contactId, template } = req.body || {};
     if (!/^[0-9a-f]{24}$/i.test(String(contactId || ""))) return res.status(400).json({ ok: false, reason: "Unknown person." });
     const r = await flow.sendOne({ contactId: String(contactId), template: String(template || "") });
+    res.status(r.ok ? 200 : 400).json(r);
+  }));
+
+  router.post("/match-payment", canSave, answer(async (req, res) => {
+    const r = await matchByHand(req.body || {});
     res.status(r.ok ? 200 : 400).json(r);
   }));
 

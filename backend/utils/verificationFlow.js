@@ -8,7 +8,9 @@
  *   2 options   verification_2            Option 1st (Paid) → 4 · Verify via Referrals → 3
  *   3 referral  verification_referral_3   Switch to ₹500 Option → 4 · I'll Complete → nothing
  *   4 payment   verification_4th          Payment Done! → nothing · Verify Via Referrals! → 3
- *                                         (Pay ₹500 opens Razorpay; WhatsApp does not report it)
+ *                                         (Pay ₹500 opens Razorpay; WhatsApp does not report it,
+ *                                         Razorpay does: razorpayPayments.js → 5)
+ *   5 paid      tutor_payment_received    sent when the ₹500 arrived
  *
  * People can go back and forth as often as they like: each tap sends the
  * message again, also when they had it before, and also from an old message.
@@ -61,6 +63,7 @@ export const TEMPLATES = {
       { text: "Verify Via Referrals!", next: "referral", outcome: "chose_referral" },
     ],
   },
+  paid: { step: 5, name: process.env.VERIFY_FLOW_TEMPLATE_PAID || "tutor_payment_received", label: "Payment confirmation", usesName: true, buttons: [] },
 };
 
 /** The latest thing a person chose, as the page words it. `todo`: the team has something to check. */
@@ -71,6 +74,7 @@ export const OUTCOMES = {
   will_complete: { label: "Will complete referrals", todo: true },
   payment_done: { label: "Says payment is done", todo: true },
   said_no: { label: "Said No" },
+  paid: { label: "Paid ₹500" }, // not a button: Razorpay confirmed it (markPaid)
 };
 
 const GAP_MS = Math.max(1, Number(process.env.VERIFY_FLOW_GAP_SECONDS || 2)) * 1000; // from the start of one to the start of the next
@@ -147,13 +151,25 @@ export async function recordTap({ contactId, on, onMessageId = "", button, text,
       if (blocked) await d.updateContact(contactId, { $set: { template: button.next, sendStatus: "Failed", failureReason: blocked, messageId: "", sentAt: null } });
     }
   }
-  // Yes has priority: a "No" after any other answer is kept in the taps only
-  const keepYes = button.outcome === "said_no" && !!contact.outcome && contact.outcome !== "said_no";
+  // Yes has priority: a "No" after any other answer is kept in the taps only, and so is anything after they paid
+  const keepYes = !!contact.paidAt || button.outcome === "said_no" && !!contact.outcome && contact.outcome !== "said_no";
   await d.updateContact(contactId, {
     ...(keepYes ? {} : { $set: { outcome: button.outcome, lastButton: button.text, lastButtonAt: tappedAt } }),
     $push: { taps: { $each: [{ at: tappedAt, button: button.text, on: on || "", next: button.next }], $slice: -50 } },
   });
   return { queued: !!button.next, template: button.next };
+}
+
+/**
+ * Razorpay confirmed this person's ₹500 (razorpayPayments.js). Marks them paid
+ * and sends the confirmation, once per person however often it is called.
+ */
+export async function markPaid(contact, { paymentId, paidAt }, deps) {
+  const d = deps || (await defaultDeps());
+  await d.updateContact(contact._id, { $set: { outcome: "paid", paidAt, paymentId } });
+  if (!d.sendingOn()) return { queued: false };
+  await sendSoon({ key: `paid:${contact._id}`, contactId: contact._id, phone: contact.phone, template: "paid", kind: "reply", priority: 0, tappedAt: d.now() }, contact, d);
+  return { queued: true };
 }
 
 /** One message somebody is waiting for: sent straight away, or first in the queue when too many are going. */
@@ -400,7 +416,7 @@ export async function flowOverview({ filter = "all", q = "", page = 0 } = {}, de
       return {
         id: String(c._id), name: c.name, phone: c.phone, file: c.file, first: c.first, template: c.template, sendStatus: c.sendStatus,
         failureReason: c.failureReason, sentAt: c.sentAt, delivery: s?.state || "", deliveryError: s?.reason || "",
-        outcome: c.outcome, lastButton: c.lastButton, lastButtonAt: c.lastButtonAt, lastText: c.lastText, lastTextAt: c.lastTextAt, taps: c.taps || [],
+        outcome: c.outcome, lastButton: c.lastButton, lastButtonAt: c.lastButtonAt, lastText: c.lastText, lastTextAt: c.lastTextAt, paidAt: c.paidAt || null, paymentId: c.paymentId || "", taps: c.taps || [],
       };
     }),
   };
@@ -413,7 +429,7 @@ const TODO = Object.keys(OUTCOMES).filter((k) => OUTCOMES[k].todo);
 /** The page's filters, as database queries. */
 export const FILTERS = {
   all: {}, new: { first: "new" }, queued: { first: "queued" }, waiting: { first: "sent", outcome: "" },
-  todo: { outcome: { $in: TODO } }, paid: { outcome: { $in: ["chose_paid", "payment_done"] } },
+  todo: { outcome: { $in: TODO } }, paid: { outcome: { $in: ["chose_paid", "payment_done", "paid"] } }, received: { outcome: "paid" },
   referral: { outcome: { $in: ["chose_referral", "will_complete"] } }, no: { outcome: "said_no" }, failed: { sendStatus: "Failed" },
 };
 

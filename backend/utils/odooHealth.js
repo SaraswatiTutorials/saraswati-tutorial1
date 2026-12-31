@@ -234,6 +234,8 @@ export function templateChecklist(env = process.env) {
     { key: "agreement", use: "Tutor agreement after registration", names: [env.WHATSAPP_ONBOARDING_TEMPLATE_NAME || "tutor_agreement4"] },
     { key: "missed", use: "Attendance not marked reminder", names: [env.WHATSAPP_MISSED_CLASS_TEMPLATE_NAME || "tutor_attendance_not_marked2"] },
     { key: "admin", use: "New enquiry alert to the admin", names: [env.WHATSAPP_ADMIN_ENQUIRY_TEMPLATE_NAME || "admin_new_enquiry_alert"] },
+    { key: "paid", use: "Payment received, to the tutor (verification fee)", names: [env.VERIFY_FLOW_TEMPLATE_PAID || "tutor_payment_received"] },
+    { key: "adminPayment", use: "Payment received, to the admin", names: [env.WHATSAPP_ADMIN_PAYMENT_TEMPLATE_NAME || "admin_payment_received_alert"] },
   ];
 }
 
