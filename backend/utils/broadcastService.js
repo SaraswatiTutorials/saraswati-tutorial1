@@ -390,7 +390,7 @@ class BroadcastService {
       messageBody,
       templateName,
       templateLang: "en",
-      templateVars: { button_dynamic_url_1: tutorSignLink },
+      templateVars: { tutor_name: tutor.name || "Tutor", button_dynamic_url_1: tutorSignLink },
       resId:        tutorSignRequestId,
     });
 

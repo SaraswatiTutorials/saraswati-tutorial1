@@ -62,7 +62,7 @@ test("real run sends the login link before the agreement and records every send"
   assert.equal(r.sent, 3);
   // Always the template with its button, never plain text (24-hour window)
   assert.ok(w.sent.every((s) => s.forceTemplate === true));
-  assert.deepEqual(w.sent.map((s) => [s.templateVars.tutor_name, s.templateName]), [
+  assert.deepEqual(w.sent.map((s) => [s.templateVars["{{1}}"] || s.templateVars.tutor_name, s.templateName]), [
     ["Bala", AGREEMENT_TEMPLATE],
     ["Chitra", PROFILE_TEMPLATE],
     ["Chitra", AGREEMENT_TEMPLATE],
@@ -71,6 +71,7 @@ test("real run sends the login link before the agreement and records every send"
   assert.equal(chitraLogin.templateVars.button_dynamic_url_1, loginLinkFor(PEOPLE.c));
   assert.match(chitraLogin.templateVars.button_dynamic_url_1, /\?id=TUT0003$/);
   assert.equal(w.sent[2].templateVars.button_dynamic_url_1, AGREEMENT_LINK);
+  assert.deepEqual([AGREEMENT_TEMPLATE, w.sent[2].templateVars["{{1}}"], w.sent[2].resId], ["tutor_agreement4", "Chitra", 418]);
   // The free-form text (used inside WhatsApp's 24-hour window) carries the link too
   assert.ok(chitraLogin.messageBody.includes(loginLinkFor(PEOPLE.c)));
   assert.deepEqual(w.recorded.map((x) => [x.tutorName, x.kind, x.status, x.group]), [
