@@ -167,9 +167,6 @@
   .queues .n { color: var(--mut); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .queues button[aria-current="true"] .n { color: var(--accent); font-weight: 600; }
   .queues .has-problem .n { color: var(--bad); font-weight: 700; }
-  .queues .side-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: var(--ink-2); font-size: 14px; text-decoration: none; }
-  .queues .side-link svg { color: var(--mut); }
-  .queues .side-link:hover { background: var(--surface-2); }
   .scrim { display: none; position: fixed; inset: 0; background: var(--scrim); z-index: 25; }
 
   .main { margin-left: var(--side-w); min-width: 0; transition: margin-left .2s ease; }
@@ -177,14 +174,20 @@
   body.nav-collapsed .sidebar { width: var(--rail-w); }
   body.nav-collapsed .subnav { display: none; }
   body.nav-collapsed .main { margin-left: var(--rail-w); }
+  /* Pages with their filters on the page itself (FILTERS_ON_PAGE): no second menu. */
+  body.no-sub .main { margin-left: var(--rail-w); }
+  @media (min-width: 1100px) { body.no-sub #navBtn { display: none; } }
   @media (max-width: 1099px) {
     .sidebar, body.nav-collapsed .sidebar { transform: translateX(-100%); width: var(--side-w); }
     body.nav-collapsed .subnav { display: flex; }
     .main, body.nav-collapsed .main { margin-left: 0; }
+    body.no-sub .main { margin-left: 0; }
     body.nav-open .sidebar { transform: none; box-shadow: 0 10px 40px rgba(15, 23, 42, .25); }
     body.nav-open .scrim { display: block; }
     body.nav-open { overflow: hidden; }
   }
+  body.no-sub .sidebar { width: var(--rail-w); }
+  body.no-sub .subnav { display: none; }
 
   /* ---------- Top bar ---------- */
   .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: var(--bar-h); padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -1229,6 +1232,7 @@
 
       <div id="fbPage" hidden>
         <div class="fb-stats" id="fbStats"></div>
+        <p class="small" style="margin:0 0 14px"><a href="https://saraswatitutorial.com/tutor-feedback/preview" target="_blank" rel="noopener">See the form parents get</a></p>
         <div id="fbBody"></div>
       </div>
 
@@ -1457,7 +1461,7 @@ const ICON = {
 
 /* ---------------- Sections and their menus ---------------- */
 
-// The rail on the left. Each section has its own menu (see menuFor).
+// The rail on the left. Each section has its own menu (see menuFor), except FILTERS_ON_PAGE.
 const SECTIONS = [
   { key: "dashboard", label: "Overview", icon: "home", sub: "Everything at a glance" },
   { key: "send", label: "To do", icon: "todo", sub: "Messages ready to send" },
@@ -1472,6 +1476,8 @@ const SECTIONS = [
   { key: "health", label: "Health", icon: "pulse", sub: "Problems, and system checks" },
   { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
 ];
+// Their filters are the buttons under the search bar (renderChips), so the rail is the only menu.
+const FILTERS_ON_PAGE = ["send", "pipeline", "chats", "feedback", "reports"];
 const WA_PAGES = ["escalation", "templates"];
 const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "verification" || v === "automation" || v === "human" ? v : WA_PAGES.includes(v) ? "whatsapp" : v === "demo" || v === "testing" ? "tools" : "health");
 
@@ -1913,30 +1919,6 @@ function menuFor(section, rows) {
       menuButton({ go: "health|", label: "Health problems", icon: "pulse", n: healthProblems() || "", problem: true }),
     ].join("");
   }
-  if (section === "pipeline") {
-    return QUEUES.map((q) => q.group ? '<div class="group">' + esc(q.group) + "</div>"
-      : menuButton({ go: "pipeline|" + q.key, label: q.label, icon: q.icon, n: count(rows, (b) => inQueue(b, q.key)),
-          current: view === "pipeline" && queue === q.key, problem: q.problem })).join("");
-  }
-  if (section === "send" || section === "reports") {
-    return '<div class="group">' + (section === "send" ? "Ready to send" : "Reports") + "</div>" +
-      filterItems(section, rows).map(menuButton).join("") +
-      (section === "send" ? '<div class="side-note">Each enquiry is listed under the next thing it needs. ' + (((lastData || {}).automatic || {}).steps ? 'Automatic sending is on, so most of these go by themselves. <button class="link-btn" data-go="automation|">See when</button>' : "Nothing goes out until you see the preview and press Send.") + "</div>" : "");
-  }
-  if (section === "chats") {
-    const states = rows.map(chatState);
-    return '<div class="group">Conversations</div>' + CHAT_FILTERS.map((f) =>
-      menuButton({ go: "chats|" + f.key, label: f.label, icon: f.icon, n: count(states, (s) => inChatFilter(s, f.key)),
-        current: view === "chats" && chatFilter === f.key, problem: f.problem })).join("");
-  }
-  if (section === "feedback") {
-    const fbs = feedbackRows(rows);
-    return '<div class="group">Parent feedback</div>' + FB_FILTERS.map((f) =>
-      menuButton({ go: "feedback|" + f.key, label: f.label, icon: f.icon, n: count(fbs, (x) => inFbFilter(x.f, f.key)),
-        current: view === "feedback" && fbFilter === f.key, problem: f.problem })).join("") +
-      '<div class="group">Form</div><a class="side-link" href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">' +
-        svg(ICON.open) + "<span>See the form parents get</span></a>";
-  }
   if (section === "automation") {
     const d = MODULES.automation.data;
     return '<div class="group">Enquiries</div>' + AUTO_GROUPS.map((g) => menuButton({ go: "automation|" + g.key, label: g.label, icon: g.icon,
@@ -2042,11 +2024,13 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
   const sec = SECTIONS.find((s) => s.key === here);
   el("secTitle").textContent = sec.label;
   el("secSub").textContent = sec.sub;
-  el("queues").innerHTML = menuFor(here, rows);
+  const noMenu = FILTERS_ON_PAGE.includes(here);
+  document.body.classList.toggle("no-sub", noMenu);
+  el("queues").innerHTML = noMenu ? "" : menuFor(here, rows);
   if (view === "problems") renderHealth();
 }
 
-// A page's filters, as data: the side menu and the chips under the search bar both draw from it.
+// A page's filters, as data, for the buttons under the search bar.
 function filterItems(section, rows) {
   const have = !!lastData;
   const count = (list, test) => (have ? list.filter(test).length : "");
@@ -5891,6 +5875,7 @@ el("rail").addEventListener("click", (e) => {
   if (!btn) return;
   // On a phone the rail and the menu open together; picking a section keeps the menu open to choose from.
   goSection(btn.dataset.section);
+  if (FILTERS_ON_PAGE.includes(btn.dataset.section)) closeNav();
 });
 
 // Overview, Chats and Feedback: links between the pages.
