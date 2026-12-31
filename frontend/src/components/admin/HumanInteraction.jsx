@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock, Download, FileText, GraduationCap, Image as ImageIcon, MessageCircle, MessagesSquare, Paperclip, Phone, RefreshCw, RotateCcw, Search, UserRound, X } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, FileText, GraduationCap, Image as ImageIcon, MessageCircle, MessagesSquare, Paperclip, Phone, RefreshCw, RotateCcw, Search, UserRound, X } from "lucide-react";
 import { API_BASE } from "../../config";
 
 // Human interaction (backend utils/humanInteraction.js, GET /api/human-interaction):
@@ -104,31 +104,39 @@ function Group({ title, text, count, tone, children }) {
         <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold tabular-nums text-slate-700 dark:bg-slate-700 dark:text-slate-100">{count}</span>
         {text && <span className="text-sm text-slate-500 dark:text-slate-400">{text}</span>}
       </header>
-      <ul className="space-y-4">{children}</ul>
+      <ul className="space-y-2.5">{children}</ul>
     </section>
   );
 }
 
-/** One card: when it happened on top (state, big day and time, small notes), then two halves side by side. */
+/** One card. Closed it is one line: who, when it happened, state, small notes. Press it for the two halves with every detail. */
 const EDGE = { green: "border-l-emerald-500 dark:border-l-emerald-500", amber: "border-l-amber-400 dark:border-l-amber-400", red: "border-l-rose-500 dark:border-l-rose-500", grey: "border-l-slate-300 dark:border-l-slate-600" };
-function Card({ tone = "grey", tag, day, time, notes = [], children }) {
+function Card({ tone = "grey", title, tag, day, time, notes = [], children }) {
+  const [open, setOpen] = useState(false);
   return (
     <li className={`overflow-hidden rounded-2xl border border-l-4 border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 ${EDGE[tone]}`}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 dark:border-slate-700 dark:bg-slate-800/60">
-        {day && (
-          <p className="text-lg font-bold text-slate-900 dark:text-white">
-            {day}{time && <span className="font-semibold text-slate-600 dark:text-slate-300"> · {time}</span>}
-          </p>
-        )}
-        {tag}
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 lg:ml-auto dark:text-slate-300">
-          {notes.filter(Boolean).map((n, i) => <span key={i}>{n}</span>)}
-        </p>
-      </div>
-      <div className="grid divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-slate-700">{children}</div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 sm:px-5 dark:hover:bg-slate-800 ${open ? "border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60" : ""}`}
+      >
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
+          <span className="min-w-0 break-words text-base font-bold text-slate-900 dark:text-white">{title}</span>
+          {day && <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{day}{time && ` · ${time}`}</span>}
+          {tag}
+          <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 lg:ml-auto dark:text-slate-300">
+            {notes.filter(Boolean).map((n, i) => <span key={i}>{n}</span>)}
+          </span>
+        </span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform dark:text-slate-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && <div className="grid divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-slate-700">{children}</div>}
     </li>
   );
 }
+/** The name on a closed card, from our records or else the number. */
+const senderName = (person, phone) => person?.name || pretty(phone) || "Unknown person";
 const Half = ({ children }) => <div className="min-w-0 px-4 py-4 sm:px-5">{children}</div>;
 
 const Chips = ({ items }) => (
@@ -224,6 +232,7 @@ function SlotRow({ slot }) {
   return (
     <Card
       tone={slot.group === "past" ? "amber" : "green"}
+      title={<>{p.name || "(no name)"} <span className="font-medium text-slate-500 dark:text-slate-400">with tutor</span> {t.name || "(no name)"}</>}
       tag={<Tag tone={SLOT_TONE[state.key] || "grey"}>{state.label}</Tag>}
       day={state.day}
       time={state.time}
@@ -277,9 +286,16 @@ function SlotRow({ slot }) {
 
 const FILE_LABEL = { pdf: "PDF", image: "Picture", document: "File" };
 
+// The connection can drop for a moment (the server restarting after an update): tried again by itself
+const RETRY_AFTER_MS = [1500, 4000];
 async function getFile(id) {
-  const res = await fetch(`${API_BASE}/human-interaction/file/${encodeURIComponent(id)}`, { headers: auth() })
-    .catch((err) => { throw new Error(`Could not reach the server: ${err.message}`); });
+  let res;
+  for (let i = 0; ; i += 1) {
+    res = await fetch(`${API_BASE}/human-interaction/file/${encodeURIComponent(id)}`, { headers: auth() }).catch(() => null);
+    if ((res && ![502, 503, 504].includes(res.status)) || i === RETRY_AFTER_MS.length) break;
+    await new Promise((done) => { setTimeout(done, RETRY_AFTER_MS[i]); });
+  }
+  if (!res) throw new Error("Could not reach the server. Check your internet, then try again.");
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.reason || body.message || "The file could not be opened.");
@@ -318,6 +334,7 @@ function PictureViewer({ title, pictures, start, onClose }) {
   const [at, setAt] = useState(start);
   const [file, setFile] = useState(null); // { url, name } or { error }
   const [big, setBig] = useState(false);
+  const [again, setAgain] = useState(0); // "Try again" pressed
   const picture = pictures[at];
   const many = pictures.length > 1;
   const step = (n) => setAt((i) => (i + n + pictures.length) % pictures.length);
@@ -332,9 +349,9 @@ function PictureViewer({ title, pictures, start, onClose }) {
       if (gone) return;
       url = URL.createObjectURL(blob);
       setFile({ url, name });
-    }).catch((err) => { if (!gone) setFile({ error: err.message }); });
+    }).catch((err) => { if (!gone) setFile({ error: err.message, retry: true }); });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-  }, [picture.id]);
+  }, [picture.id, again]);
 
   const icon = "inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800";
   return (
@@ -358,7 +375,14 @@ function PictureViewer({ title, pictures, start, onClose }) {
       </div>
       <div className={`h-[min(76dvh,820px)] overflow-auto bg-slate-100 dark:bg-slate-950 ${big ? "" : "flex items-center justify-center p-3"}`}>
         {!file && <p className="text-sm text-slate-600 dark:text-slate-300">Loading picture…</p>}
-        {file?.error && <p role="alert" className="px-4 text-center text-sm font-semibold text-rose-700 dark:text-rose-300">{file.error}</p>}
+        {file?.error && (
+          <div className="px-4 text-center">
+            <p role="alert" className="text-sm font-semibold text-rose-700 dark:text-rose-300">{file.error}</p>
+            {file.retry && (
+              <button type="button" onClick={() => setAgain((n) => n + 1)} className="mt-3 cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Try again</button>
+            )}
+          </div>
+        )}
         {file?.url && (
           <img
             src={file.url}
@@ -386,6 +410,7 @@ function FileRow({ group, onMark, busy, setError, onPicture }) {
   return (
     <Card
       tone={group.done ? "grey" : "red"}
+      title={senderName(group.person, group.phone || group.number)}
       tag={group.done ? <Tag tone="green">Checked</Tag> : <Tag tone="red">{count} {count === 1 ? "file" : "files"} sent</Tag>}
       day={dayOf(group.lastAt)}
       time={timeOf(group.lastAt)}
@@ -436,6 +461,7 @@ function FloodRow({ flood, days }) {
   return (
     <Card
       tone="red"
+      title={senderName(flood.person, flood.phone)}
       tag={<Tag tone="red">No reply</Tag>}
       day={`${flood.count} messages`}
       notes={[
@@ -467,6 +493,7 @@ function ReferralRow({ row, onMark, busy }) {
   return (
     <Card
       tone={row.done ? "grey" : "red"}
+      title={senderName(row.person, row.phone)}
       tag={row.done ? <Tag tone="green">Done</Tag> : <Tag tone="red">No screenshot in {waited(row.chosenAt)}</Tag>}
       day={dayOf(row.chosenAt)}
       time={timeOf(row.chosenAt)}

@@ -387,8 +387,10 @@ export async function markReferral({ key, done = true, note = "", by = "" }, dep
 export async function openFile(attachmentId, deps) {
   const d = deps || (await defaultDeps());
   const id = Number(attachmentId);
-  const data = await readAll({}, deps);
-  const known = data.fileMessages.some((m) => m.files.some((f) => f.id === id));
+  const listed = (data) => data.fileMessages.some((m) => m.files.some((f) => f.id === id));
+  // The list the page was drawn from is enough, however old: reading 30 days of
+  // messages again first made the picture wait for nothing
+  const known = (!deps && cache && listed(cache.data)) || listed(await readAll({}, deps));
   if (!known) return null;
   return d.fileContent(id);
 }
