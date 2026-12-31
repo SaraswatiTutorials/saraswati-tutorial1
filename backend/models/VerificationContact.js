@@ -27,6 +27,10 @@ const verificationContactSchema = new mongoose.Schema(
     lastButtonAt: { type: Date, default: null },
     taps: [{ _id: false, at: Date, button: String, on: String, next: String }],
 
+    // The ₹500, once Razorpay confirmed it (utils/razorpayPayments.js)
+    paidAt: { type: Date, default: null },
+    paymentId: { type: String, default: "" },
+
     // Something they wrote in answer to one of the messages
     lastText: { type: String, default: "" },
     lastTextAt: { type: Date, default: null },

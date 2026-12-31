@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, ChevronDown, ClipboardCheck, Clock, FileSpreadsheet, IndianRupee, Inbox, Loader2, MessageCircle, Search, Send, Share2, Square, UserPlus, Users, XCircle } from "lucide-react";
+import { AlertCircle, BadgeCheck, ChevronDown, ClipboardCheck, Clock, FileSpreadsheet, IndianRupee, Inbox, Loader2, MessageCircle, Search, Send, Share2, Square, UserPlus, Users, XCircle } from "lucide-react";
 import { API_BASE } from "../../config";
 
 // Tutor verification on WhatsApp: import people from Excel, send the first
@@ -12,6 +12,7 @@ const FILTERS = [
   { key: "waiting", label: "No answer yet", icon: Inbox },
   { key: "todo", label: "Check these", icon: ClipboardCheck },
   { key: "paid", label: "Chose ₹500", icon: IndianRupee },
+  { key: "received", label: "Paid", icon: BadgeCheck },
   { key: "referral", label: "Chose referrals", icon: Share2 },
   { key: "no", label: "Said No", icon: XCircle },
   { key: "failed", label: "Failed", icon: AlertCircle },
@@ -152,6 +153,41 @@ function FlowMap({ templates, outcomes }) {
   );
 }
 
+const PAYMENT_STATUS = {
+  unmatched: "Nobody on the list has this number. It may also be a parent.",
+  other_amount: "This tutor paid an amount other than the fee, so they are not marked paid.",
+  paid_twice: "This tutor had already paid.",
+};
+
+/** Razorpay payments that did not mark anybody paid by themselves. */
+function PaymentsToCheck({ payments, busy, onMatch }) {
+  const [phones, setPhones] = useState({});
+  if (!payments?.length) return null;
+  return (
+    <div className={CARD}>
+      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Payments to check</h3>
+      <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+        {payments.map((p) => (
+          <li key={p.paymentId} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+            <div>
+              <div className="font-semibold text-slate-900 dark:text-slate-100">{p.currency === "INR" ? "₹" : `${p.currency} `}{p.rupees} from {p.phone || p.email || "an unknown number"}</div>
+              <div className="text-xs text-slate-500">{fmt(p.paidAt)} · {p.paymentId}</div>
+              <div className="text-xs text-slate-500">{PAYMENT_STATUS[p.status]}</div>
+            </div>
+            {p.status === "unmatched" && (
+              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onMatch(p, phones[p.paymentId] || ""); }}>
+                <input className={`${FIELD} w-48`} value={phones[p.paymentId] || ""} onChange={(e) => setPhones({ ...phones, [p.paymentId]: e.target.value })}
+                  placeholder="Tutor's WhatsApp number" aria-label={`Tutor's WhatsApp number for ${p.paymentId}`} inputMode="tel" required />
+                <button type="submit" className={PLAIN} disabled={!!busy}>Mark paid</button>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function PersonRow({ person: p, data, disabled, onSend }) {
   const template = data.templates.find((t) => t.key === p.template);
   const outcome = data.outcomes[p.outcome];
@@ -177,7 +213,8 @@ function PersonRow({ person: p, data, disabled, onSend }) {
         {outcome && (
           <>
             <Badge tone={outcome.todo ? "amber" : p.outcome === "said_no" ? "red" : "green"} title={p.taps.map((t) => `${fmt(t.at)}: ${t.button}`).join("\n")}>{outcome.label}</Badge>
-            <div className="mt-1 text-xs text-slate-500">Tapped {p.lastButton}, {fmt(p.lastButtonAt)}</div>
+            {p.paidAt && <div className="mt-1 text-xs text-slate-500">Razorpay, {fmt(p.paidAt)}<br />{p.paymentId}</div>}
+            {p.lastButton && <div className="mt-1 text-xs text-slate-500">Tapped {p.lastButton}, {fmt(p.lastButtonAt)}</div>}
           </>
         )}
         {p.lastText && <div className="mt-1 max-w-xs text-xs text-slate-500">Wrote: {p.lastText.slice(0, 120)}</div>}
@@ -308,6 +345,11 @@ export default function TutorVerification() {
     });
   };
 
+  const matchPayment = (payment, tutorPhone) => {
+    if (!window.confirm(`Mark the tutor with number ${tutorPhone} as paid with ${payment.paymentId}? They may get the confirmation on WhatsApp.`)) return;
+    act("match", async () => `${(await api("/match-payment", { json: { paymentId: payment.paymentId, phone: tutorPhone } })).name} is marked paid.`);
+  };
+
   return (
     <div className="animate-slideFade">
       <div className="mb-6">
@@ -380,6 +422,8 @@ export default function TutorVerification() {
               {fresh > 0 && <button type="button" onClick={removeUnsent} disabled={!!busy} className="mt-4 text-sm text-slate-500 underline hover:text-slate-700 disabled:opacity-50 dark:hover:text-slate-200 cursor-pointer">Remove everyone not sent yet</button>}
             </div>
           </div>
+
+          <PaymentsToCheck payments={data.payments} busy={busy} onMatch={matchPayment} />
 
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap gap-2 px-4 pt-4">

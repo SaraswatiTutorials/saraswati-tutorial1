@@ -35,6 +35,7 @@ import partialTutorRoutes from "./routes/partialTutorRoutes.js";
 import agreementRoutes from "./routes/agreementRoutes.js";
 import locationMapRoutes from "./routes/locationMapRoutes.js";
 import verificationFlowRoutes from "./routes/verificationFlowRoutes.js";
+import razorpayRoutes from "./routes/razorpayRoutes.js";
 import humanInteractionRoutes from "./routes/humanInteractionRoutes.js";
 import { verifyToken } from "./middleware/authMiddleware.js";
 import demoTimeRoutes from "./routes/demoTimeRoutes.js";
@@ -80,8 +81,8 @@ app.use(
     maxAge: 86400,
   })
 );
-// Keeps the raw bytes for the WhatsApp Flow endpoint, which checks Meta's signature on them
-app.use(express.json({ verify: (req, _res, buf) => { if (req.originalUrl.startsWith("/api/demo-flow")) req.rawBody = Buffer.from(buf); } }));
+// Keeps the raw bytes where a signature is checked on them: the WhatsApp Flow endpoint (Meta) and Razorpay's webhook
+app.use(express.json({ verify: (req, _res, buf) => { if (/^\/api\/(demo-flow|razorpay)/.test(req.originalUrl)) req.rawBody = Buffer.from(buf); } }));
 app.use(compression());
 
 // ── Health check ──────────────────────────────────────────────────────────────
@@ -136,6 +137,7 @@ app.use("/api/partial-tutors",   partialTutorRoutes);
 app.use("/api/agreements",       agreementRoutes);
 // Odoo calls this when a WhatsApp message comes in, so a tapped button is answered at once
 app.post("/api/whatsapp/incoming", (req, res) => res.json({ ok: wakeInboundSync() }));
+app.use("/api/razorpay",         razorpayRoutes); // Razorpay says a payment came in
 app.use("/api/verification-flow", verificationFlowRoutes(verifyToken(["admin"]))); // admin dashboard: tutor verification on WhatsApp
 app.use("/api/human-interaction", humanInteractionRoutes(verifyToken(["admin"]), { who: "Panel 1" })); // panel 1: green slots and red flags
 app.use("/api/location-map",     locationMapRoutes); // panel 1 Insights: where parents and tutors are
