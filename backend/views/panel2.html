@@ -167,9 +167,6 @@
   .queues .n { color: var(--mut); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .queues button[aria-current="true"] .n { color: var(--accent); font-weight: 600; }
   .queues .has-problem .n { color: var(--bad); font-weight: 700; }
-  .queues .side-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: var(--ink-2); font-size: 14px; text-decoration: none; }
-  .queues .side-link svg { color: var(--mut); }
-  .queues .side-link:hover { background: var(--surface-2); }
   .scrim { display: none; position: fixed; inset: 0; background: var(--scrim); z-index: 25; }
 
   .main { margin-left: var(--side-w); min-width: 0; transition: margin-left .2s ease; }
@@ -177,14 +174,20 @@
   body.nav-collapsed .sidebar { width: var(--rail-w); }
   body.nav-collapsed .subnav { display: none; }
   body.nav-collapsed .main { margin-left: var(--rail-w); }
+  /* Pages with their filters on the page itself (FILTERS_ON_PAGE): no second menu. */
+  body.no-sub .main { margin-left: var(--rail-w); }
+  @media (min-width: 1100px) { body.no-sub #navBtn { display: none; } }
   @media (max-width: 1099px) {
     .sidebar, body.nav-collapsed .sidebar { transform: translateX(-100%); width: var(--side-w); }
     body.nav-collapsed .subnav { display: flex; }
     .main, body.nav-collapsed .main { margin-left: 0; }
+    body.no-sub .main { margin-left: 0; }
     body.nav-open .sidebar { transform: none; box-shadow: 0 10px 40px rgba(15, 23, 42, .25); }
     body.nav-open .scrim { display: block; }
     body.nav-open { overflow: hidden; }
   }
+  body.no-sub .sidebar { width: var(--rail-w); }
+  body.no-sub .subnav { display: none; }
 
   /* ---------- Top bar ---------- */
   .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: var(--bar-h); padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -963,43 +966,62 @@
   .hum-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
   .hum-act .select { flex: 1 1 180px; min-width: 0; }
   .fchip.is-good b { color: var(--ok); }
-  .hum-group { margin-bottom: 18px; overflow: hidden; }
-  .hum-group > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 11px 18px; border-bottom: 1px solid var(--line); background: var(--ok-soft); }
-  .hum-group.past > header { background: var(--warn-soft); }
-  .hum-group.red > header { background: var(--bad-soft); }
-  .hum-group.grey > header { background: var(--surface-2); }
-  .hum-group > header h3 { margin: 0; font-size: 14.5px; font-weight: 750; }
-  .hum-group > header b { color: var(--mut); font-size: 14px; }
-  .hum-group > header span { color: var(--mut); font-size: 12.5px; }
-  .hum-rows { margin: 0; padding: 0; list-style: none; border-left: 4px solid var(--ok-mark); }
-  .hum-group.past .hum-rows { border-left-color: var(--warn-mark); }
-  .hum-group.red .hum-rows { border-left-color: var(--bad-mark); }
-  .hum-group.grey .hum-rows { border-left-color: var(--line); }
-  .hum-row { display: grid; grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 16px 18px; border-bottom: 1px solid var(--line-soft); }
-  .hum-row:last-child { border-bottom: 0; }
-  .hum-when .status { white-space: normal; max-width: 100%; }
-  .hum-when .day { margin-top: 8px; font-size: 15.5px; font-weight: 750; }
-  .hum-when .time { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
-  .hum-who { min-width: 0; overflow-wrap: anywhere; }
-  .hum-role { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--faint); }
-  .hum-name { margin-top: 2px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hum-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
-  .hum-phone b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 2px; }
+  .hum-group { margin-bottom: 28px; }
+  .hum-group > header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-bottom: 12px; }
+  .hum-group > header::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--hum-mark); }
+  .hum-group > header h3 { margin: 0; font-size: 16px; font-weight: 750; }
+  .hum-group > header b { padding: 1px 8px; border-radius: 999px; background: var(--grey-soft); color: var(--ink-2); font-size: 12.5px; }
+  .hum-group > header span { color: var(--mut); font-size: 13.5px; }
+  .hum-group.green { --hum-mark: var(--ok-mark); } .hum-group.past { --hum-mark: var(--warn-mark); } .hum-group.red { --hum-mark: var(--bad-mark); } .hum-group.grey { --hum-mark: var(--faint); }
+  .hum-rows { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .hum-row { min-width: 0; overflow: hidden; border-left: 4px solid var(--hum-mark); }
+  .hum-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .hum-when .status { white-space: normal; }
+  .hum-when .day { font-size: 17px; font-weight: 750; }
+  .hum-when .day span { color: var(--ink-2); font-weight: 600; }
+  .hum-notes { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-left: auto; color: var(--ink-2); font-size: 13.5px; }
+  .hum-notes .id { font-weight: 700; }
+  .hum-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hum-who { min-width: 0; padding: 16px 18px; overflow-wrap: anywhere; }
+  .hum-who + .hum-who { border-left: 1px solid var(--line); }
+  .hum-id { display: flex; align-items: flex-start; gap: 12px; }
+  .hum-face { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--grey-soft); color: var(--ink-2); }
+  .hum-face.parent { background: var(--accent-soft); color: var(--accent); }
+  .hum-face.tutor { background: var(--violet-soft); color: var(--violet); }
+  .hum-role { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
+  .hum-name { font-size: 17px; font-weight: 750; line-height: 1.35; }
+  .hum-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .hum-phone b { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; margin-right: 8px; }
   .hum-phone a { text-decoration: none; }
-  .hum-lines { margin-top: 8px; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
-  .hum-lines p { margin: 0; }
-  .hum-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .hum-more { margin-top: 8px; font-size: 13px; }
-  .hum-more summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 12.5px; }
-  .hum-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
+  .hum-phone .wa { background: #047857; border-color: #047857; color: #fff; }
+  .hum-phone .wa:hover { background: #065f46; border-color: #065f46; }
+  .hum-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .hum-dl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px 12px; margin: 16px 0 0; font-size: 14px; }
   .hum-dl dt { color: var(--mut); }
-  .hum-dl dd { margin: 0; }
-  @media (max-width: 1100px) { .hum-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .hum-when { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; } .hum-when .day { margin-top: 0; } }
-  @media (max-width: 700px) { .hum-row { grid-template-columns: 1fr; gap: 14px; } }
-  .hum-count { display: flex; align-items: baseline; gap: 6px; margin-top: 8px; color: var(--bad); font-weight: 800; font-size: 22px; }
-  .hum-count span { font-size: 13.5px; font-weight: 600; }
+  .hum-dl dd { margin: 0; font-weight: 550; }
+  .hum-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hum-chips span { padding: 1px 8px; border-radius: 6px; background: var(--grey-soft); font-size: 13px; }
+  @media (max-width: 1100px) { .hum-notes { margin-left: 0; } }
+  @media (max-width: 860px) { .hum-body { grid-template-columns: minmax(0, 1fr); } .hum-who + .hum-who { border-left: 0; border-top: 1px solid var(--line); } }
+  @media (max-width: 480px) { .hum-dl { grid-template-columns: 92px minmax(0, 1fr); } }
   .hum-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .hum-said { margin-top: 6px; padding: 6px 10px; border-radius: 7px; background: var(--surface-2); font-size: 13.5px; color: var(--ink-2); }
+  .pb-list { margin: 0; padding: 0; list-style: none; }
+  .pb-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 16px 18px; border-left: 4px solid var(--bad-mark); }
+  .pb-list li + li { border-top: 1px solid var(--line); }
+  .pb-mark { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--bad-soft); color: var(--bad); }
+  .pb-main { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+  .pb-main p { margin: 3px 0 0; color: var(--ink-2); font-size: 14px; }
+  .pic-dialog { width: min(900px, calc(100vw - 24px)); max-width: none; margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); }
+  .pic-dialog::backdrop { background: rgba(0, 0, 0, .7); }
+  .pic-head { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .pic-head > div { flex: 1; min-width: 0; }
+  .pic-head b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+  .pic-head span { color: var(--ink-2); font-size: 13.5px; }
+  .pic-body { display: flex; align-items: center; justify-content: center; height: min(76dvh, 820px); padding: 12px; overflow: auto; background: var(--bg); color: var(--ink-2); text-align: center; }
+  .pic-body img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
+  .pic-body.big { display: block; padding: 0; }
+  .pic-body.big img { width: 200%; max-width: none; max-height: none; cursor: zoom-out; }
+  .hum-said { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--grey-soft); font-size: 14px; color: var(--ink); }
   @media (max-width: 700px) { .hum-tools { flex: 1 1 100%; } }
 
   .quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1158,7 +1180,6 @@
         </div>
       </div>
       <div id="modes"></div>
-      <div id="undelivered"></div>
       <div id="error"></div>
       <div id="notices"></div>
 
@@ -1211,6 +1232,7 @@
 
       <div id="fbPage" hidden>
         <div class="fb-stats" id="fbStats"></div>
+        <p class="small" style="margin:0 0 14px"><a href="https://saraswatitutorial.com/tutor-feedback/preview" target="_blank" rel="noopener">See the form parents get</a></p>
         <div id="fbBody"></div>
       </div>
 
@@ -1439,7 +1461,7 @@ const ICON = {
 
 /* ---------------- Sections and their menus ---------------- */
 
-// The rail on the left. Each section has its own menu (see menuFor).
+// The rail on the left. Each section has its own menu (see menuFor), except FILTERS_ON_PAGE.
 const SECTIONS = [
   { key: "dashboard", label: "Overview", icon: "home", sub: "Everything at a glance" },
   { key: "send", label: "To do", icon: "todo", sub: "Messages ready to send" },
@@ -1451,9 +1473,11 @@ const SECTIONS = [
   { key: "feedback", label: "Feedback", icon: "star", sub: "What parents said after the demo" },
   { key: "reports", label: "Reports", icon: "chart", sub: "Numbers and charts" },
   { key: "verification", label: "Verify", icon: "check", sub: "Tutor verification messages" },
-  { key: "health", label: "Health", icon: "pulse", sub: "Database, Odoo and WhatsApp" },
+  { key: "health", label: "Health", icon: "pulse", sub: "Problems, and system checks" },
   { key: "tools", label: "Tools", icon: "wrench", sub: "Test sends" },
 ];
+// Their filters are the buttons under the search bar (renderChips), so the rail is the only menu.
+const FILTERS_ON_PAGE = ["send", "pipeline", "chats", "feedback", "reports"];
 const WA_PAGES = ["escalation", "templates"];
 const sectionOf = (v) => (BOARD_VIEWS.includes(v) ? v : v === "verification" || v === "automation" || v === "human" ? v : WA_PAGES.includes(v) ? "whatsapp" : v === "demo" || v === "testing" ? "tools" : "health");
 
@@ -1711,10 +1735,10 @@ async function load() {
     ]);
     if (r.status === 401) { signOut(); return; }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { showError(j.message || "Could not load the board."); return; }
+    if (!r.ok) { boardFailed(j.message || "Could not load the board."); return; }
     // The period was changed while this was on its way: drop it; the new one is asked for below.
     if (qs !== periodQuery()) return;
-    showError("");
+    boardFailed("");
     chartData = chart;
     lastData = j;
     lastLoadedAt = Date.now();
@@ -1727,7 +1751,7 @@ async function load() {
       pendingTimer = setTimeout(() => { if (TOKEN && !document.hidden) load(); }, 4000);
     }
   } catch {
-    showError("Could not reach the server. It will try again on the next refresh.");
+    boardFailed("Could not reach the server. It will try again on the next refresh.");
   } finally {
     loading = false;
     el("refreshBtn").disabled = false;
@@ -1777,6 +1801,14 @@ function stepPeriod(kind, by) {
   choosePeriod(kind, ymd(from).slice(0, kind === "day" ? 10 : 7));
 }
 
+// Loading failed. While an earlier board is on screen this is listed under Health → Problems;
+// with nothing to show yet, the page itself has to say why it is empty.
+let boardError = "";
+function boardFailed(message) {
+  boardError = message;
+  showError(lastData ? "" : message);
+  renderQueues();
+}
 function showError(message) {
   el("error").innerHTML = message ? '<div class="notice err" role="alert">' + esc(message) + "</div>" : "";
 }
@@ -1867,7 +1899,7 @@ function menuButton({ go, label, icon, n, current, problem, good }) {
     svg(ICON[icon]) + '<span class="label">' + esc(label) + '</span><span class="n">' + (n === 0 || n ? n : "") + "</span></button>";
 }
 const moduleProblems = (key) => { const m = MODULES[key]; return m.problems(m.data); };
-const healthProblems = () => MODULE_ORDER.reduce((n, k) => n + moduleProblems(k), 0);
+const healthProblems = () => HEALTH_PAGES.reduce((n, k) => n + moduleProblems(k), 0);
 
 // What each section's own menu holds.
 function menuFor(section, rows) {
@@ -1886,30 +1918,6 @@ function menuFor(section, rows) {
       menuButton({ go: "feedback|answered", label: "Feedback answered", icon: "thumb", n: count(fbs, (x) => x.f.submittedAt) }),
       menuButton({ go: "health|", label: "Health problems", icon: "pulse", n: healthProblems() || "", problem: true }),
     ].join("");
-  }
-  if (section === "pipeline") {
-    return QUEUES.map((q) => q.group ? '<div class="group">' + esc(q.group) + "</div>"
-      : menuButton({ go: "pipeline|" + q.key, label: q.label, icon: q.icon, n: count(rows, (b) => inQueue(b, q.key)),
-          current: view === "pipeline" && queue === q.key, problem: q.problem })).join("");
-  }
-  if (section === "send" || section === "reports") {
-    return '<div class="group">' + (section === "send" ? "Ready to send" : "Reports") + "</div>" +
-      filterItems(section, rows).map(menuButton).join("") +
-      (section === "send" ? '<div class="side-note">Each enquiry is listed under the next thing it needs. ' + (((lastData || {}).automatic || {}).steps ? 'Automatic sending is on, so most of these go by themselves. <button class="link-btn" data-go="automation|">See when</button>' : "Nothing goes out until you see the preview and press Send.") + "</div>" : "");
-  }
-  if (section === "chats") {
-    const states = rows.map(chatState);
-    return '<div class="group">Conversations</div>' + CHAT_FILTERS.map((f) =>
-      menuButton({ go: "chats|" + f.key, label: f.label, icon: f.icon, n: count(states, (s) => inChatFilter(s, f.key)),
-        current: view === "chats" && chatFilter === f.key, problem: f.problem })).join("");
-  }
-  if (section === "feedback") {
-    const fbs = feedbackRows(rows);
-    return '<div class="group">Parent feedback</div>' + FB_FILTERS.map((f) =>
-      menuButton({ go: "feedback|" + f.key, label: f.label, icon: f.icon, n: count(fbs, (x) => inFbFilter(x.f, f.key)),
-        current: view === "feedback" && fbFilter === f.key, problem: f.problem })).join("") +
-      '<div class="group">Form</div><a class="side-link" href="' + FEEDBACK_FORM_PREVIEW + '" target="_blank" rel="noopener">' +
-        svg(ICON.open) + "<span>See the form parents get</span></a>";
   }
   if (section === "automation") {
     const d = MODULES.automation.data;
@@ -1940,7 +1948,7 @@ function menuFor(section, rows) {
       '<div class="group">Needs a person</div>' + ESC_FILTERS.filter((f) => f.key !== "open").map((f) => menuButton({ go: "escalation|" + f.key, label: f.label, icon: f.icon, n: n[f.key],
         current: view === "escalation" && esca.filter === f.key, problem: f.problem })).join("");
   }
-  const keys = section === "tools" ? TOOL_ORDER : MODULE_ORDER;
+  const keys = section === "tools" ? TOOL_ORDER : HEALTH_PAGES;
   return '<div class="group">' + (section === "tools" ? "Tools" : "Health checks") + "</div>" + keys.map((k) => {
     const n = moduleProblems(k);
     return menuButton({ go: k + "|", label: MODULES[k].label, icon: MODULES[k].icon, n: n || "", current: view === k, problem: true });
@@ -1951,19 +1959,49 @@ function menuFor(section, rows) {
 // nobody solved must not leave the badge at midnight.
 const escOpenAll = () => (MODULES.escalation.data || {}).openAll || 0;
 
-// On every page, until somebody presses "Working on it" or "Solved": WhatsApp
-// messages that did not arrive after the automatic resends.
-function renderUndelivered() {
-  const u = (MODULES.escalation.data || {}).undelivered;
-  const e = u && u.newest[0];
-  const html = !e ? "" : '<div class="notice err" role="alert"><b>' + plural(u.count, "WhatsApp message") + " did not reach the person, and nobody has picked " + (u.count === 1 ? "it" : "them") + " up.</b> " +
-    (u.count === 1 ? "" : "Newest: ") + esc([e.name, e.phone].filter(Boolean).join(", ") || "unknown number") + (e.template ? ", " + esc(e.template) : "") + ", " + esc(when(e.at)) + ". " +
-    '<button class="link-btn" data-undelivered>See ' + (u.count === 1 ? "it" : "them") + "</button></div>";
-  if (el("undelivered").innerHTML !== html) el("undelivered").innerHTML = html;
+/* Everything that failed, for Health → Problems and its badge. The pages themselves stay
+   clear of it. Each: { title, text, button, go } (`go` as in menuButton). */
+function whatFailed() {
+  const list = [];
+  const u = (MODULES.escalation.data || {}).undelivered, e = u && u.newest[0];
+  if (e) {
+    list.push({ title: plural(u.count, "WhatsApp message") + " did not reach the person, and nobody has picked " + (u.count === 1 ? "it" : "them") + " up",
+      text: (u.count === 1 ? "" : "Newest: ") + [[e.name, e.phone].filter(Boolean).join(", ") || "unknown number", e.template, when(e.at)].filter(Boolean).join(", ") + ".",
+      button: "See " + (u.count === 1 ? "it" : "them"), go: "undelivered" });
+  }
+  const board = lastData || {}, p = board.deliveryProblem;
+  if (p) {
+    list.push({ title: "WhatsApp refused " + plural(p.count, "message") + " to the enquiries in the chosen period",
+      text: "Most common reason: " + p.reason + ". Refused messages are not sent again on their own.", button: "See the chats", go: "chats|failed" });
+  } else if (board.deliveryUnavailable) {
+    list.push({ title: "Delivery status unavailable", text: "Odoo could not be reached, so the panel cannot show which messages WhatsApp delivered.", button: "Check Odoo", go: "odoo|" });
+  }
+  if (boardError && lastData) list.push({ title: "The enquiries could not be refreshed", text: boardError + " Until then you see the last ones that loaded.", button: "Open Enquiries", go: "pipeline|" });
+  for (const [key, m] of Object.entries(MODULES)) {
+    if (HEALTH_PAGES.includes(key) || !m.data) continue; // the health checks have their own pages; a page with nothing loaded says so itself
+    if (m.error) list.push({ title: m.label + " could not be refreshed", text: m.error, button: "Open it", go: key + "|" });
+    else if (m.data.error) list.push({ title: m.label + ": WhatsApp messages could not all be read", text: m.data.error + ". It tries again by itself.", button: "Open it", go: key + "|" });
+  }
+  return list;
+}
+
+function renderProblems() {
+  const row = (x) => '<li><span class="pb-mark">' + svg(ICON.alert, 18) + '</span><div class="pb-main"><b>' + esc(x.title) + "</b>" + (x.text ? "<p>" + esc(x.text) + "</p>" : "") + "</div>" +
+    '<button class="btn btn-sm" ' + (x.go === "undelivered" ? "data-undelivered" : 'data-go="' + esc(x.go) + '"') + ">" + esc(x.button) + "</button></li>";
+  const checks = MODULE_ORDER.flatMap((k) => {
+    const m = MODULES[k], n = moduleProblems(k);
+    if (!m.error && !n) return [];
+    const said = m.data && Array.isArray(m.data.problems) ? m.data.problems.filter((t) => typeof t === "string").slice(0, 3).join(" ") : "";
+    return [{ title: m.label + ": " + (m.error ? "could not check" : plural(n, "problem")), text: m.error || said, button: "Open", go: k + "|" }];
+  });
+  const all = [...whatFailed(), ...checks];
+  if (all.length) return '<section class="card"><ul class="pb-list">' + all.map(row).join("") + "</ul></section>";
+  const waiting = !lastData || !MODULES.escalation.data || MODULE_ORDER.some((k) => !MODULES[k].data);
+  return '<section class="card"><div class="todo-empty">' + svg(ICON[waiting ? "clock" : "check"], 34) + "<b>" + (waiting ? "Checking…" : "No problems") + "</b>" +
+    (waiting ? "Nothing has failed so far. Some checks are still running." : "Anything that fails shows here.") + "</div></section>";
 }
 
 function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
-  renderUndelivered();
   const here = sectionOf(view);
   const badge = {
     send: lastData ? rows.filter((b) => inSendFilter(b, "all")).length : 0,
@@ -1986,10 +2024,13 @@ function renderQueues(rows = (lastData?.board || []).filter(matchesQuery)) {
   const sec = SECTIONS.find((s) => s.key === here);
   el("secTitle").textContent = sec.label;
   el("secSub").textContent = sec.sub;
-  el("queues").innerHTML = menuFor(here, rows);
+  const noMenu = FILTERS_ON_PAGE.includes(here);
+  document.body.classList.toggle("no-sub", noMenu);
+  el("queues").innerHTML = noMenu ? "" : menuFor(here, rows);
+  if (view === "problems") renderHealth();
 }
 
-// A page's filters, as data: the side menu and the chips under the search bar both draw from it.
+// A page's filters, as data, for the buttons under the search bar.
 function filterItems(section, rows) {
   const have = !!lastData;
   const count = (list, test) => (have ? list.filter(test).length : "");
@@ -2044,7 +2085,7 @@ function renderCrumb() {
 // Goes to a page, and to a filter on it ("chats|failed", "pipeline|due", "odoo|").
 function go(target) {
   const [page, filter] = String(target).split("|");
-  if (page === "health") return setView(store.get("panel2-health") || "mongodb");
+  if (page === "health") return setView("problems");
   if (page === "pipeline" && filter) queue = filter;
   if (page === "chats" && filter) chatFilter = filter;
   if (page === "feedback" && filter) fbFilter = filter;
@@ -2086,15 +2127,8 @@ function renderModes() {
 }
 
 function renderNotices() {
-  const p = lastData.deliveryProblem;
-  el("notices").innerHTML = p
-    ? '<div class="notice err" role="alert"><b>WhatsApp refused ' + plural(p.count, "message") + " on this board.</b> Most common reason: " +
-      esc(p.reason) + ". Refused messages are not sent again on their own.</div>"
-    : lastData.deliveryUnavailable
-      ? '<div class="notice warn" role="alert"><b>Delivery status unavailable.</b> Odoo could not be reached, so this board cannot show which messages WhatsApp delivered.</div>'
-    : lastData.deliveryPending
-      ? '<div class="notice" role="status"><b>Checking delivery with WhatsApp.</b> Odoo is slow to answer; delivery shows here in a few seconds.</div>'
-      : "";
+  el("notices").innerHTML = lastData.deliveryPending && !lastData.deliveryProblem && !lastData.deliveryUnavailable
+    ? '<div class="notice" role="status"><b>Checking delivery with WhatsApp.</b> Odoo is slow to answer; delivery shows here in a few seconds.</div>' : "";
 }
 
 const percent = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
@@ -3924,10 +3958,10 @@ function renderDashboard(rows) {
 }
 
 function renderDashHealth() {
-  el("dashHealth").innerHTML = dashHead("System health", "Database, Odoo and WhatsApp", "health|", "Open") + '<div class="dash-list">' + MODULE_ORDER.map((k) => {
+  el("dashHealth").innerHTML = dashHead("System health", "What failed, and the database, Odoo and WhatsApp", "health|", "Open") + '<div class="dash-list">' + HEALTH_PAGES.map((k) => {
     const m = MODULES[k], d = m.data, n = m.problems(d);
     const tone = m.error ? "bad" : !d ? "" : n ? "bad" : d.setup || d.status === "warn" || d.status === "unknown" || (d.warnings || []).length ? "warn" : "ok";
-    const word = m.error ? "Could not check" : !d ? "Checking…" : n ? plural(n, "problem") : d.setup ? "Not set up yet" : tone === "warn" ? "Worth a look" : "Working";
+    const word = m.error ? "Could not check" : !d ? "Checking…" : n ? plural(n, "problem") : d.setup ? "Not set up yet" : tone === "warn" ? "Worth a look" : m.fine || "Working";
     return '<button data-go="' + k + '|"><i class="h-dot ' + tone + '"></i>' + svg(ICON[m.icon], 18) +
       '<span class="dl-main"><b>' + esc(m.label) + "</b><span>" + esc(word) + "</span></span></button>";
   }).join("") + "</div>";
@@ -3984,6 +4018,14 @@ const MODULES = {
     problems: (d) => (d?.summary ? d.summary.bad + d.summary.unknown + (d.database?.connected === false ? 1 : 0) : 0),
   },
 };
+// Drawn from what the other pages already loaded, so it has no address of its own
+MODULES.problems = {
+  label: "Problems", icon: "alert", noPeriod: true, data: {}, error: "", loadedAt: 0, fine: "Nothing failed",
+  title: "Problems",
+  lede: "Everything that failed, in one place: messages that did not arrive, pages that could not refresh, and health checks that found something.",
+  render: () => renderProblems(),
+  problems: () => whatFailed().length,
+};
 MODULES.demo = {
   label: "Demo send", icon: "send", url: "/panel2/api/demo/verification", noPeriod: true,
   title: "Demo: full verification & agreement",
@@ -4038,6 +4080,7 @@ MODULES.human = {
 };
 // The health checks refresh on a timer; the tool pages only load when opened.
 const MODULE_ORDER = ["mongodb", "odoo", "meta", "data"];
+const HEALTH_PAGES = ["problems", ...MODULE_ORDER];
 const TOOL_ORDER = ["testing", "demo"];
 for (const key of [...MODULE_ORDER, ...TOOL_ORDER, "automation", "verification", "human", ...WA_PAGES]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
@@ -4056,7 +4099,6 @@ function setView(next) {
   view = isModule(next) || BOARD_VIEWS.includes(next) ? next : "dashboard";
   store.set("panel2-view", view);
   const onModule = isModule(view);
-  if (MODULE_ORDER.includes(view)) store.set("panel2-health", view);
   el("pipelineView").hidden = onModule;
   el("healthView").hidden = !onModule;
   for (const [v, id] of [["dashboard", "dashPage"], ["send", "sendPage"], ["pipeline", "enqPage"], ["chats", "chatPage"], ["feedback", "fbPage"], ["reports", "reportsPage"]]) el(id).hidden = view !== v;
@@ -4093,7 +4135,7 @@ function loadHealth(fresh = false) {
 
 async function loadModule(key, fresh = false, { method = "GET", path = "" } = {}) {
   const m = MODULES[key];
-  if (m.loading || !TOKEN) return;
+  if (!m.url || m.loading || !TOKEN) return;
   m.loading = true;
   const asked = prefs.hours;
   let again = false;
@@ -4126,7 +4168,8 @@ async function loadModule(key, fresh = false, { method = "GET", path = "" } = {}
 function renderHealth() {
   if (!isModule(view)) return;
   const m = MODULES[view];
-  el("healthError").innerHTML = m.error ? '<div class="notice err" role="alert">' + esc(m.error) + "</div>" : "";
+  // Another page with older data still on it: the failure is listed under Health → Problems
+  el("healthError").innerHTML = m.error && (!m.data || HEALTH_PAGES.includes(view)) ? '<div class="notice err" role="alert">' + esc(m.error) + "</div>" : "";
   if (!m.data) {
     if (shownHtml === "loading") return;
     el("healthBody").innerHTML = '<div class="card health-top" aria-hidden="true"><span class="skeleton" style="width:40%"></span></div>' +
@@ -4636,7 +4679,6 @@ function renderEscalation(d) {
   };
   const items = d.items || [];
   return (esca.error ? '<div class="notice err" role="alert">' + esc(esca.error) + "</div>" : "") + (esca.done ? '<div class="notice ok" role="status">' + esc(esca.done) + "</div>" : "") +
-    (d.error ? '<div class="alert wait" style="margin-bottom:12px">The last check could not read everything, it tries again by itself: ' + esc(d.error) + "</div>" : "") +
     '<div class="esc-days"><div class="chip-row">' + ESC_PERIODS.map(([key, label]) => '<button class="fchip" data-esc-period="' + key + '" aria-pressed="' + (esca.period === key) + '">' + label + "</button>").join("") + "</div>" +
       '<label class="esc-date' + (escPicked() ? " is-on" : "") + '">Choose a date<input class="select" type="date" data-esc-date max="' + istDay() + '" value="' + escPicked() + '"></label></div>' +
     '<section class="card esc-card"><div class="esc-bar"><div class="chip-row">' + [...ESC_FILTERS, ...(esca.filter === "bounces" ? [ESC_BOUNCES] : [])].map((f) => '<button class="fchip' + (f.problem && c[f.key] ? " has-problem" : "") + '" data-esc-filter="' + f.key + '" aria-pressed="' + (esca.filter === f.key) + '">' + esc(f.label) + "<b>" + (c[f.key] || 0) + "</b></button>").join("") + "</div>" +
@@ -4779,7 +4821,7 @@ const hum = { tab: HUM_TABS.some((t) => t.key === store.get("panel2-human")) ? s
 const humRed = () => { const c = (MODULES.human.data || {}).counts || {}; return (c.files || 0) + (c.floods || 0) + (c.referrals || 0); };
 const humDraw = () => { shownHtml = ""; renderHealth(); renderQueues(); };
 const humDigits = (v) => { const d = String(v || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
-const humCall = (phone) => { const d = humDigits(phone); return d ? '<a class="btn btn-sm" href="tel:+91' + d + '">Call</a><a class="btn btn-sm" href="https://wa.me/91' + d + '" target="_blank" rel="noopener">WhatsApp</a>' : ""; };
+const humCall = (phone) => { const d = humDigits(phone); return d ? '<a class="btn btn-sm" href="tel:+91' + d + '">Call</a><a class="btn btn-sm wa" href="https://wa.me/91' + d + '" target="_blank" rel="noopener">WhatsApp</a>' : ""; };
 const humWho = (p) => (p ? '<span class="who-tag ' + p.who + '">' + (p.who === "tutor" ? "Tutor" : "Parent") + "</span>" + (p.code || p.requirementId ? '<span class="small mut">' + esc(p.code || p.requirementId) + "</span>" : "") : '<span class="who-tag none">Not in our records</span>');
 const humMatch = (...parts) => { const q = hum.q.trim().toLowerCase(); if (!q) return true; const digits = q.replace(/\D/g, ""); return parts.some((x) => String(x || "").toLowerCase().includes(q) || (digits.length >= 4 && String(x || "").replace(/\D/g, "").includes(digits))); };
 
@@ -4792,41 +4834,55 @@ const HUM_GROUPS = [
 const HUM_TUTOR = { partial: ["Partial form", "s-wait"], approved: ["Approved", "s-ok"], pending: ["Waiting for approval", "s-wait"], rejected: ["Rejected", "s-bad"] };
 const humJoin = (...parts) => parts.filter(Boolean).join(" · ");
 
-// One side of a slot: who, their number, a few short lines; the rest under "More details"
-function humWhoCell(role, name, phone, lines, tags, more) {
-  const extra = more.filter((r) => r[1]);
-  return '<div class="hum-who"><div class="hum-role">' + esc(role) + '</div><div class="hum-name" title="' + esc(name) + '">' + esc(name || "(no name)") + "</div>" +
-    '<div class="hum-phone"><b>' + esc(phone || "No number") + "</b>" + humCall(phone) + "</div>" +
-    (lines.some(Boolean) ? '<div class="hum-lines">' + lines.filter(Boolean).map((l) => "<p>" + esc(l) + "</p>").join("") + "</div>" : "") +
+const humPretty = (phone) => { const d = humDigits(phone); return d ? d.slice(0, 5) + " " + d.slice(5) : String(phone || ""); };
+
+// One person: who, their number, tags, then every detail on its own labelled line.
+// `facts`: [label, text], or [label, [texts]] for small chips.
+function humWhoCell(who, role, name, phone, tags, facts) {
+  const shown = facts.filter((r) => (Array.isArray(r[1]) ? r[1].length : r[1]));
+  return '<div class="hum-who"><div class="hum-id"><span class="hum-face ' + who + '">' + svg(ICON[who === "tutor" ? "cap" : "users"], 20) + "</span>" +
+    '<div><div class="hum-role">' + esc(role) + '</div><div class="hum-name">' + esc(name || "(no name)") + "</div></div></div>" +
+    '<div class="hum-phone"><b>' + esc(humPretty(phone) || "No number") + "</b>" + humCall(phone) + "</div>" +
     (tags ? '<div class="hum-tags">' + tags + "</div>" : "") +
-    (extra.length ? '<details class="hum-more"><summary>More details</summary><dl class="hum-dl">' + extra.map((r) => "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>").join("") + "</dl></details>" : "") +
+    (shown.length ? '<dl class="hum-dl">' + shown.map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" +
+      (Array.isArray(v) ? '<span class="hum-chips">' + v.map((x) => "<span>" + esc(x) + "</span>").join("") + "</span>" : esc(v)) + "</dd>").join("") + "</dl>" : "") +
     "</div>";
 }
+
+// One card: when it happened on top (big day and time, state, small notes), then two halves
+const humCard = (tag, day, time, notes, halves) => '<li class="card hum-row"><div class="hum-when">' +
+  (day ? '<div class="day">' + esc(day) + (time ? "<span> · " + esc(time) + "</span>" : "") + "</div>" : "") + tag +
+  '<div class="hum-notes">' + notes.filter(Boolean).map((n) => (/^REQ/.test(n) ? '<span class="id">' : "<span>") + esc(n) + "</span>").join("") + "</div></div>" +
+  '<div class="hum-body">' + halves + "</div></li>";
 
 function humSlot(s) {
   const p = s.parent, t = s.tutor, st = s.state;
   const students = p.students || [];
-  const studentLines = students.slice(0, 2).map((x) => humJoin(x.name, x.grade ? "Class " + x.grade : "", x.board, x.subjects));
-  if (students.length > 2) studentLines.push("+ " + (students.length - 2) + " more");
-  const fee = p.fee ? "₹" + Number(p.fee).toLocaleString("en-IN") + "/month" + (p.plan ? " (" + p.plan + ")" : "") : p.plan;
   const ts = HUM_TUTOR[t.status];
   const tags = (ts ? '<span class="status ' + ts[1] + '">' + ts[0] + "</span>" : "") +
-    (t.found ? '<span class="status ' + (t.agreementSigned ? "s-ok" : "s-none") + '">' + (t.agreementSigned ? "Agreement signed" : "Agreement not signed") + "</span>" : '<span class="status s-bad">Tutor record not found</span>');
-  return '<li class="hum-row"><div class="hum-when"><span class="status ' + (HUM_SLOT_TONE[st.key] || "s-none") + '">' + esc(st.label) + "</span>" +
-      (st.day ? '<div class="day">' + esc(st.day) + "</div>" + (st.time ? '<div class="time">' + esc(st.time) + "</div>" : "") : "") +
-      '<div class="small mut" style="margin-top:8px">' + esc(humJoin(p.requirementId, p.status)) + "</div>" +
-      (s.chosenAt ? '<div class="small mut">Tutor chosen ' + esc(when(s.chosenAt)) + "</div>" : "") + "</div>" +
-    humWhoCell("Parent", p.name, p.whatsapp || p.phone, [...studentLines, p.area, humJoin(p.mode, p.schedule, p.timing), fee], "",
-      [["Phone", p.whatsapp ? p.phone : ""], ["Address", p.address], ["Tutor wanted", p.tutorGender], ["Note", p.note]]) +
-    humWhoCell("Tutor" + (s.choice ? " · option " + s.choice : ""), t.name, t.whatsapp || t.phone,
-      [humJoin(t.code, t.gender, t.experience ? t.experience + " experience" : ""), t.area, humJoin(t.qualification, t.occupation)], tags,
-      [["Phone", t.whatsapp ? t.phone : ""], ["Teaches", t.mode]]) +
-    "</li>";
+    (t.found ? '<span class="status ' + (t.agreementSigned ? "s-ok" : "s-bad") + '">' + (t.agreementSigned ? "Agreement signed" : "Agreement not signed") + "</span>" : '<span class="status s-bad">Tutor record not found</span>');
+  return humCard('<span class="status ' + (HUM_SLOT_TONE[st.key] || "s-none") + '">' + esc(st.label) + "</span>", st.day, st.time,
+    [p.requirementId, p.status, s.chosenAt && "Tutor chosen " + when(s.chosenAt)],
+    humWhoCell("parent", "Parent", p.name, p.whatsapp || p.phone, "", [
+      ["Other phone", p.whatsapp && humPretty(p.phone)],
+      ...students.flatMap((x, i) => [
+        [students.length > 1 ? "Student " + (i + 1) : "Student", x.name], ["Class", humJoin(x.grade, x.board)],
+        ["Subjects", String(x.subjects || "").split(",").map((v) => v.trim()).filter(Boolean)],
+      ]),
+      ["Class type", p.mode], ["Schedule", p.schedule], ["Timing", p.timing],
+      ["Fee", p.fee ? "₹" + Number(p.fee).toLocaleString("en-IN") + " / month" : ""],
+      ["Plan", p.plan && p.plan[0].toUpperCase() + p.plan.slice(1)], ["Tutor wanted", p.tutorGender],
+      ["Area", p.area], ["Address", p.address], ["Note", p.note],
+    ]) +
+    humWhoCell("tutor", "Tutor" + (s.choice ? " · option " + s.choice : ""), t.name, t.whatsapp || t.phone, tags, [
+      ["Other phone", t.whatsapp && humPretty(t.phone)], ["Tutor ID", t.code], ["Gender", t.gender], ["Experience", t.experience],
+      ["Qualification", t.qualification], ["Work", t.occupation], ["Teaches", t.mode], ["Area", t.area],
+    ]));
 }
 
-// A list section: a coloured title strip, then rows with a coloured left edge (tone: green, past, red, grey)
+// A list section: a title line, then one card per row (tone: green, past, red, grey)
 const humGroup = (tone, title, text, count, rows) =>
-  '<section class="card hum-group ' + tone + '"><header><h3>' + esc(title) + "</h3><b>" + count + "</b>" + (text ? "<span>" + esc(text) + "</span>" : "") + "</header>" +
+  '<section class="hum-group ' + tone + '"><header><h3>' + esc(title) + "</h3><b>" + count + "</b>" + (text ? "<span>" + esc(text) + "</span>" : "") + "</header>" +
   '<ul class="hum-rows">' + rows + "</ul></section>";
 
 function humSlotGroups(rows) {
@@ -4836,17 +4892,14 @@ function humSlotGroups(rows) {
   }).join("");
 }
 
-// The "when" column: a state label, a big day, a time and small lines under it
 const IST_DAY = { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" };
 const humDay = (d) => (d ? new Date(d).toLocaleDateString("en-IN", IST_DAY) : "");
 const humTime = (d) => (d ? new Date(d).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).toUpperCase() : "");
-const humWhen = (tag, day, time, lines) => '<div class="hum-when">' + tag + (day ? '<div class="day">' + esc(day) + "</div>" + (time ? '<div class="time">' + esc(time) + "</div>" : "") : "") +
-  lines.filter(Boolean).map((l, i) => '<div class="small mut"' + (i ? "" : ' style="margin-top:8px"') + ">" + esc(l) + "</div>").join("") + "</div>";
 
 // Who sent a message, from our records (tutor or parent)
 function humSender(p, phone) {
   const role = !p ? "Not in our records" : p.who === "tutor" ? humJoin("Tutor", p.code) : humJoin("Parent", p.requirementId);
-  return humWhoCell(role, (p && p.name) || "Unknown person", phone, [], p && p.who === "parent" && p.status ? '<span class="status s-none">' + esc(p.status) + "</span>" : "", []);
+  return humWhoCell(p ? p.who : "", role, (p && p.name) || "Unknown person", phone, p && p.who === "parent" && p.status ? '<span class="status s-none">' + esc(p.status) + "</span>" : "", []);
 }
 const humQuotes = (texts) => texts.map((t) => '<div class="hum-said">“' + esc(t) + "”</div>").join("");
 
@@ -4858,29 +4911,24 @@ function humFileRow(g) {
   const files = g.messages.flatMap((m) => m.files.map((f) => '<button class="btn btn-sm" data-hum-open="' + f.id + '" title="' + esc(f.name) + '">' + svg(ICON.doc, 15) + " " +
     esc(f.kind === "pdf" ? "PDF" : f.kind === "image" ? "Picture" : "File") + " · " + esc(when(m.at)) + "</button>")).join("");
   const said = g.messages.map((m) => m.text).filter(Boolean).slice(0, 2);
-  return '<li class="hum-row">' +
-    humWhen(g.done ? '<span class="status s-ok">Checked</span>' : '<span class="status s-bad">' + plural(count, "file") + " sent</span>", humDay(g.lastAt), humTime(g.lastAt),
-      [g.done && humJoin("Checked " + when(g.doneAt), g.doneBy && "by " + g.doneBy)]) +
+  return humCard(g.done ? '<span class="status s-ok">Checked</span>' : '<span class="status s-bad">' + plural(count, "file") + " sent</span>", humDay(g.lastAt), humTime(g.lastAt),
+      [g.done && humJoin("Checked " + when(g.doneAt), g.doneBy && "by " + g.doneBy)],
     humSender(g.person, g.phone || g.number) +
     '<div class="hum-who"><div class="hum-role">Files</div><div class="hum-files">' + files + "</div>" + humQuotes(said) +
       (g.done
         ? '<div class="hum-act">' + (g.note ? '<span class="tr-why">Note: ' + esc(g.note) + "</span>" : "") + '<button class="btn btn-sm" data-hum-undo="' + ids + '"' + off + ">Open again</button></div>"
         : '<div class="hum-act"><input class="select" data-hum-note="' + ids + '" data-keep="hum-' + ids + '" maxlength="1000" aria-label="Note" placeholder="Note: fee receipt, ID, marks…" value="' + esc(note) + '">' +
           '<button class="btn btn-sm btn-primary" data-hum-done="' + ids + '"' + off + ">Checked</button></div>") +
-    "</div></li>";
+    "</div>");
 }
 
 function humFloodRow(f) {
   const days = (MODULES.human.data || {}).lookBackDays || 30;
   const texts = (f.texts || []).filter(Boolean);
-  return '<li class="hum-row"><div class="hum-when"><span class="status s-bad">No reply</span>' +
-      '<div class="hum-count">' + f.count + "<span>messages</span></div>" +
-      '<div class="time">Last ' + esc(when(f.lastAt)) + "</div>" +
-      '<div class="small mut" style="margin-top:8px">First ' + esc(when(f.firstAt)) + "</div>" +
-      '<div class="small mut">' + (f.lastOutAt ? "We last wrote " + esc(when(f.lastOutAt)) : "We have not written in " + days + " days") + "</div></div>" +
+  return humCard('<span class="status s-bad">No reply</span>', plural(f.count, "message"), "",
+    ["First " + when(f.firstAt), "Last " + when(f.lastAt), f.lastOutAt ? "We last wrote " + when(f.lastOutAt) : "We have not written in " + days + " days"],
     humSender(f.person, f.phone) +
-    '<div class="hum-who"><div class="hum-role">Last messages</div>' + (texts.length ? humQuotes(texts) : '<div class="small mut" style="margin-top:6px">No text (pictures or voice notes).</div>') + "</div>" +
-    "</li>";
+    '<div class="hum-who"><div class="hum-role">Last messages</div>' + (texts.length ? humQuotes(texts) : '<div class="small mut" style="margin-top:6px">No text (pictures or voice notes).</div>') + "</div>");
 }
 
 // A tutor who chose referrals and sent no screenshot in 24 hours
@@ -4888,16 +4936,15 @@ function humReferralRow(r) {
   const off = hum.busy ? " disabled" : "";
   const h = Math.floor((Date.now() - new Date(r.chosenAt)) / 3600000);
   const tags = (r.willComplete ? '<span class="status s-wait">Tapped “I\'ll Complete”</span>' : "") + (r.sendFailed ? '<span class="status s-bad">Referral message did not reach them</span>' : "");
-  return '<li class="hum-row">' +
-    humWhen(r.done ? '<span class="status s-ok">Done</span>' : '<span class="status s-bad">No screenshot in ' + (h < 48 ? h + " hours" : Math.floor(h / 24) + " days") + "</span>", humDay(r.chosenAt), humTime(r.chosenAt),
-      ["Chose referrals at this time", r.done && humJoin("Done " + when(r.doneAt), r.doneBy && "by " + r.doneBy)]) +
+  return humCard(r.done ? '<span class="status s-ok">Done</span>' : '<span class="status s-bad">No screenshot in ' + (h < 48 ? h + " hours" : Math.floor(h / 24) + " days") + "</span>", humDay(r.chosenAt), humTime(r.chosenAt),
+      ["Chose referrals at this time", r.done && humJoin("Done " + when(r.doneAt), r.doneBy && "by " + r.doneBy)],
     humSender(r.person, r.phone) +
     '<div class="hum-who"><div class="hum-role">Follow up</div>' + (tags ? '<div class="hum-tags">' + tags + "</div>" : "") + humQuotes(r.texts || []) +
       (r.done
         ? '<div class="hum-act">' + (r.note ? '<span class="tr-why">Note: ' + esc(r.note) + "</span>" : "") + '<button class="btn btn-sm" data-hum-undo="' + esc(r.key) + '"' + off + ">Open again</button></div>"
         : '<div class="hum-act"><input class="select" data-hum-note="' + esc(r.key) + '" data-keep="hum-' + esc(r.key) + '" maxlength="1000" aria-label="Note" placeholder="Note: called, will send today…" value="' + esc(hum.notes[r.key] ?? r.note ?? "") + '">' +
           '<button class="btn btn-sm btn-primary" data-hum-done="' + esc(r.key) + '"' + off + ">Done</button></div>") +
-    "</div></li>";
+    "</div>");
 }
 
 function renderHuman(d) {
@@ -4937,7 +4984,6 @@ function renderHuman(d) {
       '<div class="hum-tools"><input class="select" type="search" aria-label="Search" placeholder="Search name, number, ID" data-hum-q data-keep="hum-q" value="' + esc(hum.q) + '">' +
       '<button class="btn btn-primary" data-hum-refresh' + off + ">" + (hum.busy === "refresh" ? "Checking…" : "Check now") + "</button></div></div>" +
     (hum.error ? '<div class="notice err" role="alert">' + esc(hum.error) + "</div>" : "") + (hum.done ? '<div class="notice ok" role="status">' + esc(hum.done) + "</div>" : "") +
-    (d.error ? '<div class="alert wait" style="margin-bottom:12px">WhatsApp messages could not be read right now (' + esc(d.error) + "). It tries again every minute.</div>" : "") +
     body +
     '<p class="small mut" style="margin-top:10px">' + (d.readAt ? "Updated " + esc(when(d.readAt)) + " · " : "") + "WhatsApp of the last " + (d.lookBackDays || 30) + " days · refreshes every minute</p>";
 }
@@ -4964,30 +5010,85 @@ async function humMark(key, done) {
 }
 
 // The file comes through our server (it needs the login), then opens in a new tab
+// { blob, name } of one file; null when signed out
+async function humFile(id) {
+  const r = await fetch("/panel2/api/human/file/" + encodeURIComponent(id), { headers: { Authorization: "Bearer " + TOKEN } })
+    .catch((err) => { throw new Error("Could not reach the server: " + err.message); });
+  if (r.status === 401) { signOut(); return null; }
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.reason || j.message || "The file could not be opened.");
+  }
+  return { blob: await r.blob(), name: (/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "") || [])[1] || "file" };
+}
+
+// A picture opens in a popup here; a PDF in a new tab; anything else downloads
 async function humOpen(id) {
+  const d = MODULES.human.data || {};
+  const group = [...(d.files || []), ...(d.checked || [])].find((g) => g.messages.some((m) => m.files.some((f) => String(f.id) === id)));
+  const pictures = group ? group.messages.flatMap((m) => m.files.filter((f) => f.kind === "image").map((f) => ({ id: String(f.id), at: m.at }))) : [];
+  const start = pictures.findIndex((x) => x.id === id);
+  if (start >= 0) { humPicture((group.person && group.person.name) || humPretty(group.phone || group.number), pictures, start); return; }
   const tab = window.open("", "_blank");
   try {
-    const r = await fetch("/panel2/api/human/file/" + encodeURIComponent(id), { headers: { Authorization: "Bearer " + TOKEN } });
-    if (r.status === 401) { if (tab) tab.close(); signOut(); return; }
-    if (!r.ok) {
-      const j = await r.json().catch(() => ({}));
-      if (tab) tab.close();
-      hum.error = j.reason || j.message || "The file could not be opened."; humDraw();
-      return;
-    }
-    const blob = await r.blob();
-    const url = URL.createObjectURL(blob);
-    if (blob.type === "application/octet-stream" || !tab) {
+    const file = await humFile(id);
+    if (!file) { if (tab) tab.close(); return; }
+    const url = URL.createObjectURL(file.blob);
+    if (file.blob.type === "application/octet-stream" || !tab) {
       if (tab) tab.close();
       const a = document.createElement("a");
-      a.href = url; a.download = (/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "") || [])[1] || "file";
+      a.href = url; a.download = file.name;
       document.body.appendChild(a); a.click(); a.remove();
     } else tab.location = url;
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (err) {
     if (tab) tab.close();
-    hum.error = "Could not reach the server: " + err.message; humDraw();
+    hum.error = err.message; humDraw();
   }
+}
+
+// The popup: this person's pictures, one at a time. Click a picture to make it bigger.
+function humPicture(title, pictures, at) {
+  const many = pictures.length > 1;
+  const box = document.createElement("dialog");
+  box.className = "pic-dialog";
+  box.setAttribute("aria-label", "Picture from " + title);
+  box.innerHTML = '<div class="pic-head"><div><b>' + esc(title) + "</b><span></span></div>" +
+    (many ? '<button type="button" class="icon-btn" data-step="-1" aria-label="Previous picture" title="Previous">' + svg(ICON.prev, 18) + '</button><button type="button" class="icon-btn" data-step="1" aria-label="Next picture" title="Next">' + svg(ICON.next, 18) + "</button>" : "") +
+    '<a class="icon-btn" hidden aria-label="Download picture" title="Download">' + svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', 18) + '</a><button type="button" class="icon-btn" data-close aria-label="Close" title="Close">' + svg(ICON.x, 18) + '</button></div><div class="pic-body"></div>';
+  const body = box.querySelector(".pic-body"), save = box.querySelector("a");
+  let url = "";
+  const clear = () => { if (url) URL.revokeObjectURL(url); url = ""; save.hidden = true; body.className = "pic-body"; };
+  const show = async () => {
+    const mine = pictures[at];
+    clear();
+    box.querySelector(".pic-head span").textContent = when(mine.at) + (many ? " · " + (at + 1) + " of " + pictures.length : "");
+    body.textContent = "Loading picture…";
+    try {
+      const file = await humFile(mine.id);
+      if (!file) { box.close(); return; }
+      if (!box.open || mine !== pictures[at]) return; // closed, or moved on meanwhile
+      url = URL.createObjectURL(file.blob);
+      Object.assign(save, { href: url, download: file.name, hidden: false });
+      const img = new Image();
+      img.alt = "Sent by " + title;
+      img.onclick = () => body.classList.toggle("big");
+      img.onerror = () => { if (mine === pictures[at] && box.open) { clear(); body.textContent = "This picture type can't be shown here. Open it in Odoo."; } };
+      img.src = url;
+      body.replaceChildren(img);
+    } catch (err) { if (mine === pictures[at]) body.textContent = err.message; }
+  };
+  const step = (n) => { at = (at + n + pictures.length) % pictures.length; show(); };
+  box.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (e.target === box || (b && b.dataset.close !== undefined)) box.close();
+    else if (b && b.dataset.step) step(Number(b.dataset.step));
+  };
+  box.onkeydown = (e) => { if (many && e.key === "ArrowRight") step(1); if (many && e.key === "ArrowLeft") step(-1); };
+  box.onclose = () => { clear(); box.remove(); };
+  document.body.appendChild(box);
+  box.showModal();
+  show();
 }
 
 el("healthBody").addEventListener("click", (e) => {
@@ -5050,7 +5151,7 @@ setInterval(() => {
 // The badge in the menu, wherever you are
 setInterval(() => { if (TOKEN && !document.hidden && view !== "escalation") loadModule("escalation"); }, 120000);
 
-el("undelivered").addEventListener("click", (e) => {
+el("healthBody").addEventListener("click", (e) => {
   if (!e.target.closest("[data-undelivered]")) return;
   setView("escalation");
   escShow({ filter: "bounce", period: "all", q: "", page: 0 });
@@ -5774,6 +5875,7 @@ el("rail").addEventListener("click", (e) => {
   if (!btn) return;
   // On a phone the rail and the menu open together; picking a section keeps the menu open to choose from.
   goSection(btn.dataset.section);
+  if (FILTERS_ON_PAGE.includes(btn.dataset.section)) closeNav();
 });
 
 // Overview, Chats and Feedback: links between the pages.

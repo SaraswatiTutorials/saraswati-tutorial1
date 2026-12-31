@@ -57,6 +57,8 @@ import {
 import { API_BASE } from "../config";
 import { FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
 import FeedbackCard from "../components/admin/FeedbackCard";
+import PeriodCalendar from "../components/admin/PeriodCalendar";
+import { STAGE_PERIODS, inPeriod, isPicked, monthKey, periodLabel, periodRange } from "../utils/leadPeriod";
 import ThemeToggle from "../components/ThemeToggle";
 import AdminLayout from "../components/admin/AdminLayout";
 import EditLeadModal from "../components/admin/EditLeadModal";
@@ -76,7 +78,7 @@ const SiteAnalytics = React.lazy(() => import("../components/admin/SiteAnalytics
 
 // Header title and breadcrumb section for each sidebar page (keys = currentMainTab values)
 const ADMIN_PAGES = {
-  leads: { title: "Parent Leads", section: "Lead Stages" },
+  leads: { title: "Parent Leads", section: "Leads" },
   tutors: { title: "Tutors", section: "Tutors" },
   partialTutors: { title: "Partial Forms", section: "Tutors" },
   agreements: { title: "Signed Agreements", section: "Tutors" },
@@ -158,22 +160,8 @@ const LEAD_PHASES = [
   },
 ];
 
-// The "Lead stages" period: leads that came in this week (from Monday), this month, this year, or all.
-const STAGE_PERIODS = [
-  { key: "week", label: "This week" },
-  { key: "month", label: "This month" },
-  { key: "year", label: "This year" },
-  { key: "all", label: "All time" },
-];
-function stagePeriodStart(period, now = new Date()) {
-  if (period === "all") return null;
-  const d = new Date(now);
-  d.setHours(0, 0, 0, 0);
-  if (period === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  if (period === "month") d.setDate(1);
-  if (period === "year") d.setMonth(0, 1);
-  return d;
-}
+/** The group a lead filter belongs to: "phase:demo" or one of its stages. None for "All Leads". */
+const phaseOfFilter = (filter) => LEAD_PHASES.find((p) => filter === `phase:${p.key}` || p.stages.includes(filter));
 
 function leadMatchesFilter(status, filter) {
   if (filter === "All Leads") return true;
@@ -470,7 +458,7 @@ export default function AdminDashboard() {
   // Lists filter on a deferred copy so typing stays responsive with many records
   const deferredSearch = useDeferredValue(search);
   const [leadFilter, setLeadFilter] = useState("All Leads");
-  const [stagePeriod, setStagePeriod] = useState("all"); // a key of STAGE_PERIODS
+  const [stagePeriod, setStagePeriod] = useState("all"); // see utils/leadPeriod.js
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   const [showParents, setShowParents] = useState(true);
@@ -1306,10 +1294,21 @@ export default function AdminDashboard() {
 
   // The leads that came in during the chosen "Lead stages" period
   const periodParentEnquiries = useMemo(() => {
-    const from = stagePeriodStart(stagePeriod);
-    if (!from) return uniqueParentEnquiries;
-    return uniqueParentEnquiries.filter((lead) => lead.createdAt && new Date(lead.createdAt) >= from);
+    if (stagePeriod === "all") return uniqueParentEnquiries;
+    const range = periodRange(stagePeriod);
+    return uniqueParentEnquiries.filter((lead) => inPeriod(lead.createdAt, range));
   }, [uniqueParentEnquiries, stagePeriod]);
+
+  // Leads per month, for the calendar
+  const leadsByMonth = useMemo(() => {
+    const counts = {};
+    for (const lead of uniqueParentEnquiries) {
+      if (!lead.createdAt) continue;
+      const key = monthKey(new Date(lead.createdAt));
+      counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
+  }, [uniqueParentEnquiries]);
 
   const filteredParentEnquiries = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
@@ -1431,7 +1430,7 @@ export default function AdminDashboard() {
     setVisibleLeadCount(CARD_BATCH_SIZE);
     setVisibleTutorCount(CARD_BATCH_SIZE);
     setVisibleDraftCount(CARD_BATCH_SIZE);
-  }, [search, leadFilter]);
+  }, [search, leadFilter, stagePeriod]);
 
   useEffect(() => {
     setVisibleTutorDraftCount(CARD_BATCH_SIZE);
@@ -1800,13 +1799,8 @@ export default function AdminDashboard() {
   };
 
   const goToTab = (key) => {
-    // Sidebar "Lead Stages" items: "leads" or "leads:<phase key>"
-    if (key === "leads:same") {
-      showSameStudents();
-      return;
-    }
-    if (key.startsWith("leads")) {
-      showLeadStage(key.includes(":") ? `phase:${key.split(":")[1]}` : "All Leads");
+    if (key === "leads") {
+      showLeadStage("All Leads");
       window.scrollTo({ top: 0 });
       return;
     }
@@ -1821,18 +1815,9 @@ export default function AdminDashboard() {
 
   const navGroups = [
     {
-      label: "Lead Stages",
-      items: [
-        { key: "leads", label: "All Parent Leads", icon: Users, badge: totalLeadCount },
-        { key: "leads:same", label: "Same Student", icon: UsersRound, badge: fullDataLoaded && sameStudentToCheck ? sameStudentToCheck : undefined },
-        // Stage counts need the full lead list, so they appear once it has loaded
-        ...LEAD_PHASES.map((phase) => ({
-          key: `leads:${phase.key}`,
-          label: phase.short,
-          icon: phase.icon,
-          badge: fullDataLoaded ? phaseCount(phase) : undefined,
-        })),
-      ],
+      // One entry; its sections are the menu at the top of the page (LeadMenu)
+      label: "Leads",
+      items: [{ key: "leads", label: "All Parent Leads", icon: Users, badge: totalLeadCount }],
     },
     {
       // One entry; its menus are inside the page. The badge counts the red ones only.
@@ -1870,6 +1855,8 @@ export default function AdminDashboard() {
       items: [{ key: "account", label: "Change Password", icon: Lock }],
     },
   ];
+  // "All" in the Parent Leads menu, and the total in Lead stages
+  const stageTotal = fullDataLoaded ? periodParentEnquiries.length : stagePeriod === "all" ? totalLeadCount : "…";
   const activePage = ADMIN_PAGES[currentMainTab] || ADMIN_PAGES.leads;
 
   const adminEmail = (() => {
@@ -2016,15 +2003,7 @@ export default function AdminDashboard() {
   return (
     <AdminLayout
       navGroups={navGroups}
-      activeKey={
-        humanTab ? "human"
-          : currentMainTab !== "leads" ? currentMainTab
-          : leadTab === "same" ? "leads:same"
-          : leadFilter.startsWith("phase:") ? `leads:${leadFilter.slice(6)}`
-          : leadFilter === "All Leads" ? "leads"
-          // A single stage lights up the group it belongs to
-          : `leads:${(LEAD_PHASES.find((p) => p.stages.includes(leadFilter)) || { key: "" }).key}`
-      }
+      activeKey={humanTab ? "human" : currentMainTab}
       onNavigate={goToTab}
       title={activePage.title}
       breadcrumb={["Admin", activePage.section]}
@@ -2798,16 +2777,29 @@ export default function AdminDashboard() {
         {currentMainTab === "leads" && (
           <>
 
-        <LeadStages
-          counts={leadStageCounts}
-          total={fullDataLoaded ? periodParentEnquiries.length : stagePeriod === "all" ? totalLeadCount : "…"}
-          ready={fullDataLoaded}
-          period={stagePeriod}
-          onPeriod={setStagePeriod}
-          filter={leadFilter}
-          onSelect={showLeadStage}
-          draftCount={totalDraftCount}
+        <LeadMenu
+          current={leadTab === "same" ? "same" : phaseOfFilter(leadFilter)?.key || "all"}
+          counts={{
+            all: stageTotal,
+            same: fullDataLoaded ? sameStudentToCheck : "…",
+            ...Object.fromEntries(LEAD_PHASES.map((phase) => [phase.key, fullDataLoaded ? phaseCount(phase) : "…"])),
+          }}
+          onSelect={(key) => (key === "same" ? showSameStudents() : showLeadStage(key === "all" ? "All Leads" : `phase:${key}`))}
         />
+
+        {leadTab !== "same" && (
+          <LeadStages
+            counts={leadStageCounts}
+            total={stageTotal}
+            ready={fullDataLoaded}
+            period={stagePeriod}
+            onPeriod={setStagePeriod}
+            monthCounts={fullDataLoaded ? leadsByMonth : null}
+            filter={leadFilter}
+            onSelect={showLeadStage}
+            draftCount={totalDraftCount}
+          />
+        )}
 
         <div className="mb-6 rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none">
           <div className="flex flex-wrap gap-3">
@@ -2907,6 +2899,7 @@ export default function AdminDashboard() {
             />
 
             {/* Sub-tabs for Parent Leads */}
+            {leadTab !== "same" && (
             <div className="mb-6 flex gap-6 overflow-x-auto whitespace-nowrap border-b border-slate-200/80 dark:border-slate-800">
               <button
                 onClick={() => setLeadTab("active")}
@@ -2918,22 +2911,6 @@ export default function AdminDashboard() {
               >
                 Active Leads ({visibleLeadTotal})
                 {leadTab === "active" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
-                )}
-              </button>
-              <button
-                onClick={() => setLeadTab("same")}
-                className={`pb-4 text-sm font-semibold transition-all relative cursor-pointer inline-flex items-center gap-1.5 ${
-                  leadTab === "same"
-                    ? "text-indigo-600 dark:text-indigo-400"
-                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
-                }`}
-              >
-                Same Student ({fullDataLoaded ? sameStudentToCheck : "…"})
-                {fullDataLoaded && sameStudentToCheck > 0 && (
-                  <span className="h-2 w-2 rounded-full bg-rose-500" aria-label="Requests to check" />
-                )}
-                {leadTab === "same" && (
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 rounded-full" />
                 )}
               </button>
@@ -2983,6 +2960,7 @@ export default function AdminDashboard() {
                 )}
               </button>
             </div>
+            )}
 
             {leadTab === "same" ? (
               <SameStudentPanel
@@ -4653,17 +4631,52 @@ function ShowMoreButton({ onShowMore, children }) {
   );
 }
 
+// The sections of Parent Leads, at the top of the page
+function LeadMenu({ current, counts, onSelect }) {
+  const items = [
+    { key: "all", label: "All", icon: Users },
+    ...LEAD_PHASES,
+    { key: "same", label: "Same Student", icon: UsersRound },
+  ];
+  return (
+    <nav className="mb-5 flex flex-wrap gap-2" aria-label="Parent lead sections">
+      {items.map(({ key, label, icon: Icon }) => {
+        const on = key === current;
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-current={on ? "page" : undefined}
+            onClick={() => onSelect(key)}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${on
+              ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-500/15 dark:text-indigo-200"
+              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {label}
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${on ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+              {counts[key]}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 // The admission pipeline at a glance: every lead stage, grouped into its four steps.
-// Clicking a stage, or a whole group, filters the lead list below.
-function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period = "all", onPeriod }) {
+// Clicking a stage, or a whole group, filters the lead list below. Inside a group's
+// section it shrinks to that group's stages, so its leads are near the top.
+function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period = "all", onPeriod, monthCounts }) {
   const phaseTotal = (phase) => phase.stages.reduce((n, s) => n + (counts[s] || 0), 0);
   const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
   const [open, demo, converted, lost] = LEAD_PHASES.map(phaseTotal);
   const other = Math.max(0, total - open - demo - converted - lost);
   const shown = (n) => (ready ? n : "…");
+  const section = phaseOfFilter(filter);
 
   const summary = [
-    { label: period === "all" ? "Total leads" : `Leads ${STAGE_PERIODS.find((p) => p.key === period)?.label.toLowerCase()}`, value: total, note: draftCount && period === "all" ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
+    { label: period === "all" ? "Total leads" : isPicked(period) ? `Leads, ${periodLabel(period)}` : `Leads ${periodLabel(period).toLowerCase()}`, value: total, note: draftCount && period === "all" ? `+ ${draftCount} incomplete drafts` : "Every stage", filter: "All Leads", icon: Users, tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
     { label: "Still in progress", value: shown(open + demo), note: ready ? `${pct(open + demo)}% of leads` : "Counting…", icon: Clock, tone: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300" },
     { label: "Converted", value: shown(converted), note: ready ? `${pct(converted)}% conversion rate` : "Counting…", filter: "phase:converted", icon: Trophy, tone: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" },
     { label: "Rejected", value: shown(lost), note: ready ? `${pct(lost)}% of leads` : "Counting…", filter: "phase:lost", icon: XCircle, tone: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300" },
@@ -4673,12 +4686,15 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period
     <section className="mb-6 rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:bg-slate-900 dark:shadow-none sm:p-5" aria-label="Lead stages">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Lead stages</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{section ? section.label : "Lead stages"}</h2>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            Where every parent lead is in the admission pipeline. Click a stage to see its leads.
+            {section
+              ? `${section.stages.length > 1 ? "Choose a stage, or see all of them. " : ""}Leads that came in: ${isPicked(period) ? periodLabel(period) : periodLabel(period).toLowerCase()}.`
+              : "Where every parent lead is in the admission pipeline. Click a stage to see its leads."}
           </p>
         </div>
-        <div className="ml-auto inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label="Leads that came in">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700" role="group" aria-label="Leads that came in">
           {STAGE_PERIODS.map((p) => (
             <button
               key={p.key}
@@ -4695,17 +4711,31 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period
             </button>
           ))}
         </div>
-        {filter !== "All Leads" && (
-          <button
-            type="button"
-            onClick={() => onSelect("All Leads")}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            Showing: {filter.startsWith("phase:") ? LEAD_PHASES.find((p) => `phase:${p.key}` === filter)?.label : filter} · Clear
-          </button>
-        )}
+        <PeriodCalendar period={period} onPeriod={onPeriod} counts={monthCounts} />
+        </div>
       </div>
 
+      {section && section.stages.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={`${section.label} stages`}>
+          {[[`phase:${section.key}`, "All", phaseTotal(section)], ...section.stages.map((stage) => [stage, stage, counts[stage] || 0])].map(([target, label, n]) => (
+            <button
+              key={target}
+              type="button"
+              aria-pressed={filter === target}
+              onClick={() => onSelect(target)}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-semibold transition ${filter === target
+                ? `ring-2 ${section.ring} ${section.soft} ${section.text}`
+                : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"}`}
+            >
+              <span className={`h-2 w-2 rounded-full ${section.dot}`} aria-hidden="true" />
+              {label}
+              <span className="tabular-nums">{shown(n)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!section && (<>
       {/* Headline numbers */}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {summary.map(({ label, value, note, filter: target, icon: Icon, tone }) => {
@@ -4808,6 +4838,7 @@ function LeadStages({ counts, total, ready, filter, onSelect, draftCount, period
           {other} {other === 1 ? "lead has" : "leads have"} a status outside these stages and {other === 1 ? "is" : "are"} only counted in the total.
         </p>
       )}
+      </>)}
     </section>
   );
 }

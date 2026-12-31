@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarCheck, CheckCircle2, Clock, FileText, MessagesSquare, Paperclip, RefreshCw, RotateCcw, Search } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, Clock, Download, FileText, GraduationCap, Image as ImageIcon, MessageCircle, MessagesSquare, Paperclip, Phone, RefreshCw, RotateCcw, Search, UserRound, X } from "lucide-react";
 import { API_BASE } from "../../config";
 
 // Human interaction (backend utils/humanInteraction.js, GET /api/human-interaction):
@@ -67,13 +67,16 @@ export function useHumanInteraction(enabled = true) {
 
 const BTN = "inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800";
 
+const pretty = (phone) => { const d = digits(phone); return d ? `${d.slice(0, 5)} ${d.slice(5)}` : String(phone || ""); };
+
 function CallButtons({ phone }) {
   const d = digits(phone);
   if (!d) return null;
+  const cls = "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition";
   return (
-    <span className="inline-flex gap-1.5">
-      <a className={BTN} href={`tel:+91${d}`}>Call</a>
-      <a className={BTN} href={`https://wa.me/91${d}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+    <span className="inline-flex gap-2">
+      <a className={`${cls} border border-slate-300 text-slate-800 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800`} href={`tel:+91${d}`}><Phone className="h-4 w-4" /> Call</a>
+      <a className={`${cls} bg-emerald-700 text-white hover:bg-emerald-800`} href={`https://wa.me/91${d}`} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
     </span>
   );
 }
@@ -85,80 +88,90 @@ const TONE = {
   grey: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
 };
 const Tag = ({ tone = "grey", children }) => (
-  <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${TONE[tone]}`}>{children}</span>
+  <span className={`inline-block rounded-md px-2.5 py-1 text-xs font-bold ${TONE[tone]}`}>{children}</span>
 );
 const join = (...parts) => parts.filter(Boolean).join(" · ");
-const Label = ({ children }) => <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{children}</p>;
+const Label = ({ children }) => <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{children}</p>;
 
-/** A list section: a coloured title strip, then rows with a coloured left edge. */
-const EDGE = { green: "border-l-emerald-500", amber: "border-l-amber-400", red: "border-l-rose-500", grey: "border-l-slate-300 dark:border-l-slate-600" };
-const STRIP = { green: "bg-emerald-50/70 dark:bg-emerald-500/5", amber: "bg-amber-50/70 dark:bg-amber-500/5", red: "bg-rose-50/70 dark:bg-rose-500/5", grey: "bg-slate-50 dark:bg-slate-800/40" };
+/** A list section: a title line, then one card per row. */
+const DOT = { green: "bg-emerald-500", amber: "bg-amber-400", red: "bg-rose-500", grey: "bg-slate-400" };
 function Group({ title, text, count, tone, children }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <header className={`flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-slate-200 px-4 py-3 sm:px-5 dark:border-slate-800 ${STRIP[tone]}`}>
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">{title}</h3>
-        <span className="text-sm font-semibold tabular-nums text-slate-500">{count}</span>
-        {text && <span className="text-xs text-slate-500">{text}</span>}
+    <section>
+      <header className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+        <span className={`h-2.5 w-2.5 rounded-full ${DOT[tone]}`} aria-hidden="true" />
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">{title}</h3>
+        <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold tabular-nums text-slate-700 dark:bg-slate-700 dark:text-slate-100">{count}</span>
+        {text && <span className="text-sm text-slate-500 dark:text-slate-400">{text}</span>}
       </header>
-      <ul className={`divide-y divide-slate-100 border-l-4 dark:divide-slate-800 ${EDGE[tone]}`}>{children}</ul>
+      <ul className="space-y-4">{children}</ul>
     </section>
   );
 }
 
-/** Every row has the same three columns: when / who / what. */
-const Row = ({ children }) => (
-  <li className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[190px_minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">{children}</li>
-);
-
-/** The "when" column: a state label, a big day, a time and small lines under it. */
-function WhenCell({ tag, day, time, lines = [] }) {
+/** One card: when it happened on top (state, big day and time, small notes), then two halves side by side. */
+const EDGE = { green: "border-l-emerald-500 dark:border-l-emerald-500", amber: "border-l-amber-400 dark:border-l-amber-400", red: "border-l-rose-500 dark:border-l-rose-500", grey: "border-l-slate-300 dark:border-l-slate-600" };
+function Card({ tone = "grey", tag, day, time, notes = [], children }) {
   return (
-    <div className="min-w-0">
-      {tag}
-      {day ? (
-        <>
-          <p className="mt-2 text-base font-bold text-slate-900 dark:text-white">{day}</p>
-          {time && <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{time}</p>}
-        </>
-      ) : null}
-      {lines.filter(Boolean).map((l, i) => <p key={i} className={`${i ? "" : "mt-2 "}text-xs text-slate-500`}>{l}</p>)}
-    </div>
+    <li className={`overflow-hidden rounded-2xl border border-l-4 border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 ${EDGE[tone]}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5 dark:border-slate-700 dark:bg-slate-800/60">
+        {day && (
+          <p className="text-lg font-bold text-slate-900 dark:text-white">
+            {day}{time && <span className="font-semibold text-slate-600 dark:text-slate-300"> · {time}</span>}
+          </p>
+        )}
+        {tag}
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 lg:ml-auto dark:text-slate-300">
+          {notes.filter(Boolean).map((n, i) => <span key={i}>{n}</span>)}
+        </p>
+      </div>
+      <div className="grid divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-slate-700">{children}</div>
+    </li>
   );
 }
+const Half = ({ children }) => <div className="min-w-0 px-4 py-4 sm:px-5">{children}</div>;
 
-/** The "who" column: role, name, number with Call / WhatsApp, a few lines, tags, and "More details". */
-function PersonCell({ role, name, phone, lines = [], tags = [], more = [] }) {
-  const extra = more.filter(([, v]) => v);
+const Chips = ({ items }) => (
+  <span className="flex flex-wrap gap-1.5">
+    {items.map((x, i) => <span key={i} className="rounded-md bg-slate-100 px-2 py-0.5 text-[13px] font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-100">{x}</span>)}
+  </span>
+);
+
+const WHO = {
+  parent: [UserRound, "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"],
+  tutor: [GraduationCap, "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"],
+};
+
+/** One person: who, their number with Call / WhatsApp, then every detail on its own labelled line. */
+function PersonCell({ who, role, name, phone, tags = [], facts = [] }) {
+  const [Icon, color] = WHO[who] || [UserRound, TONE.grey];
+  const shown = facts.filter(([, v]) => v);
   const shownTags = tags.filter(Boolean);
   return (
-    <div className="min-w-0">
-      <Label>{role}</Label>
-      <p className="mt-0.5 truncate text-[15px] font-semibold text-slate-900 dark:text-white" title={name}>{name || "(no name)"}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium tabular-nums text-slate-700 dark:text-slate-200">{phone || "No number"}</span>
+    <Half>
+      <div className="flex items-start gap-3">
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${color}`}><Icon className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <Label>{role}</Label>
+          <p className="break-words text-lg font-bold leading-snug text-slate-900 dark:text-white">{name || "(no name)"}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="text-base font-semibold tabular-nums text-slate-900 dark:text-white">{pretty(phone) || "No number"}</span>
         <CallButtons phone={phone} />
       </div>
-      {lines.some(Boolean) && (
-        <div className="mt-2 space-y-0.5 text-sm text-slate-600 dark:text-slate-300">
-          {lines.filter(Boolean).map((l, i) => <p key={i} className="break-words">{l}</p>)}
-        </div>
+      {shownTags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{shownTags.map((t, i) => <React.Fragment key={i}>{t}</React.Fragment>)}</div>}
+      {shown.length > 0 && (
+        <dl className="mt-4 grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm sm:grid-cols-[112px_minmax(0,1fr)]">
+          {shown.map(([k, v], i) => (
+            <React.Fragment key={i}>
+              <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
+              <dd className="min-w-0 break-words font-medium text-slate-900 dark:text-slate-100">{v}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
       )}
-      {shownTags.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{shownTags.map((t, i) => <React.Fragment key={i}>{t}</React.Fragment>)}</div>}
-      {extra.length > 0 && (
-        <details className="mt-2 text-sm">
-          <summary className="cursor-pointer select-none text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">More details</summary>
-          <dl className="mt-1.5 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-            {extra.map(([k, v]) => (
-              <React.Fragment key={k}>
-                <dt className="text-slate-500 dark:text-slate-400">{k}</dt>
-                <dd className="break-words text-slate-800 dark:text-slate-100">{v}</dd>
-              </React.Fragment>
-            ))}
-          </dl>
-        </details>
-      )}
-    </div>
+    </Half>
   );
 }
 
@@ -167,6 +180,7 @@ function SenderCell({ person, phone }) {
   const role = !person ? "Not in our records" : person.who === "tutor" ? join("Tutor", person.code) : join("Parent", person.requirementId);
   return (
     <PersonCell
+      who={person?.who}
       role={role}
       name={person?.name || "Unknown person"}
       phone={phone}
@@ -176,7 +190,7 @@ function SenderCell({ person, phone }) {
 }
 
 const Quote = ({ children }) => (
-  <p className="mt-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">“{children}”</p>
+  <p className="mt-2 break-words rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-800 dark:bg-slate-800 dark:text-slate-100">“{children}”</p>
 );
 
 /* ---------- green: tutor chosen ---------- */
@@ -194,41 +208,68 @@ const SLOT_GROUPS = [
   { key: "past", title: "Demo day passed, not enrolled yet", text: "Follow up with both.", tone: "amber" },
 ];
 
+/** Each student's name, class and subjects, as labelled lines. */
+const studentFacts = (students) => students.flatMap((x, i) => {
+  const subjects = String(x.subjects || "").split(",").map((v) => v.trim()).filter(Boolean);
+  return [
+    [students.length > 1 ? `Student ${i + 1}` : "Student", x.name],
+    ["Class", join(x.grade, x.board)],
+    ["Subjects", subjects.length > 0 && <Chips items={subjects} />],
+  ];
+});
+
 function SlotRow({ slot }) {
   const { parent: p, tutor: t, state } = slot;
-  const students = p.students || [];
-  const studentLines = students.slice(0, 2).map((x) => join(x.name, x.grade ? `Class ${x.grade}` : "", x.board, x.subjects));
-  if (students.length > 2) studentLines.push(`+ ${students.length - 2} more`);
-  const fee = p.fee ? `₹${Number(p.fee).toLocaleString("en-IN")}/month${p.plan ? ` (${p.plan})` : ""}` : p.plan;
   const status = TUTOR_STATUS[t.status];
   return (
-    <Row>
-      <WhenCell
-        tag={<Tag tone={SLOT_TONE[state.key] || "grey"}>{state.label}</Tag>}
-        day={state.day}
-        time={state.time}
-        lines={[join(p.requirementId, p.status), slot.chosenAt && `Tutor chosen ${fmt(slot.chosenAt)}`]}
-      />
+    <Card
+      tone={slot.group === "past" ? "amber" : "green"}
+      tag={<Tag tone={SLOT_TONE[state.key] || "grey"}>{state.label}</Tag>}
+      day={state.day}
+      time={state.time}
+      notes={[p.requirementId && <b>{p.requirementId}</b>, p.status, slot.chosenAt && `Tutor chosen ${fmt(slot.chosenAt)}`]}
+    >
       <PersonCell
+        who="parent"
         role="Parent"
         name={p.name}
         phone={p.whatsapp || p.phone}
-        lines={[...studentLines, p.area, join(p.mode, p.schedule, p.timing), fee]}
-        more={[["Phone", p.whatsapp ? p.phone : ""], ["Address", p.address], ["Tutor wanted", p.tutorGender], ["Note", p.note]]}
+        facts={[
+          ["Other phone", p.whatsapp && pretty(p.phone)],
+          ...studentFacts(p.students || []),
+          ["Class type", p.mode],
+          ["Schedule", p.schedule],
+          ["Timing", p.timing],
+          ["Fee", p.fee ? `₹${Number(p.fee).toLocaleString("en-IN")} / month` : ""],
+          ["Plan", p.plan && <span className="capitalize">{p.plan}</span>],
+          ["Tutor wanted", p.tutorGender],
+          ["Area", p.area],
+          ["Address", p.address],
+          ["Note", p.note],
+        ]}
       />
       <PersonCell
+        who="tutor"
         role={`Tutor${slot.choice ? ` · option ${slot.choice}` : ""}`}
         name={t.name}
         phone={t.whatsapp || t.phone}
-        lines={[join(t.code, t.gender, t.experience ? `${t.experience} experience` : ""), t.area, join(t.qualification, t.occupation)]}
         tags={[
           status && <Tag tone={status[1]}>{status[0]}</Tag>,
-          t.found && <Tag tone={t.agreementSigned ? "green" : "grey"}>{t.agreementSigned ? "Agreement signed" : "Agreement not signed"}</Tag>,
+          t.found && <Tag tone={t.agreementSigned ? "green" : "red"}>{t.agreementSigned ? "Agreement signed" : "Agreement not signed"}</Tag>,
           !t.found && <Tag tone="red">Tutor record not found</Tag>,
         ]}
-        more={[["Phone", t.whatsapp ? t.phone : ""], ["Teaches", t.mode]]}
+        facts={[
+          ["Other phone", t.whatsapp && pretty(t.phone)],
+          ["Tutor ID", t.code],
+          ["Gender", t.gender],
+          ["Experience", t.experience],
+          ["Qualification", t.qualification],
+          ["Work", t.occupation],
+          ["Teaches", t.mode],
+          ["Area", t.area],
+        ]}
       />
-    </Row>
+    </Card>
   );
 }
 
@@ -236,24 +277,28 @@ function SlotRow({ slot }) {
 
 const FILE_LABEL = { pdf: "PDF", image: "Picture", document: "File" };
 
+async function getFile(id) {
+  const res = await fetch(`${API_BASE}/human-interaction/file/${encodeURIComponent(id)}`, { headers: auth() })
+    .catch((err) => { throw new Error(`Could not reach the server: ${err.message}`); });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.reason || body.message || "The file could not be opened.");
+  }
+  const name = (/filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "") || [])[1] || "file";
+  return { blob: await res.blob(), name };
+}
+
+/** A PDF opens in a new tab; anything else downloads (the server decides). Pictures use PictureViewer. */
 async function openFile(id, setError) {
   const tab = window.open("", "_blank");
   try {
-    const res = await fetch(`${API_BASE}/human-interaction/file/${encodeURIComponent(id)}`, { headers: auth() });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      tab?.close();
-      setError(body.reason || body.message || "The file could not be opened.");
-      return;
-    }
-    const blob = await res.blob();
+    const { blob, name } = await getFile(id);
     const url = URL.createObjectURL(blob);
-    // Only pictures and PDFs open in a tab; anything else downloads (the server decides)
     if (blob.type === "application/octet-stream" || !tab) {
       tab?.close();
       const a = document.createElement("a");
       a.href = url;
-      a.download = (/filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "") || [])[1] || "file";
+      a.download = name;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -263,30 +308,96 @@ async function openFile(id, setError) {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (err) {
     tab?.close();
-    setError(`Could not reach the server: ${err.message}`);
+    setError(err.message);
   }
 }
 
-function FileRow({ group, onMark, busy, setError }) {
+/** A picture in a popup on the same page. `pictures`: all of this person's, to step through. */
+function PictureViewer({ title, pictures, start, onClose }) {
+  const box = useRef(null);
+  const [at, setAt] = useState(start);
+  const [file, setFile] = useState(null); // { url, name } or { error }
+  const [big, setBig] = useState(false);
+  const picture = pictures[at];
+  const many = pictures.length > 1;
+  const step = (n) => setAt((i) => (i + n + pictures.length) % pictures.length);
+
+  useEffect(() => { if (!box.current.open) box.current.showModal(); }, []);
+  useEffect(() => {
+    let gone = false;
+    let url = "";
+    setFile(null);
+    setBig(false);
+    getFile(picture.id).then(({ blob, name }) => {
+      if (gone) return;
+      url = URL.createObjectURL(blob);
+      setFile({ url, name });
+    }).catch((err) => { if (!gone) setFile({ error: err.message }); });
+    return () => { gone = true; if (url) URL.revokeObjectURL(url); };
+  }, [picture.id]);
+
+  const icon = "inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800";
+  return (
+    <dialog
+      ref={box}
+      aria-label={`Picture from ${title}`}
+      onClose={onClose}
+      onClick={(e) => { if (e.target === box.current) box.current.close(); }}
+      onKeyDown={(e) => { if (many && e.key === "ArrowRight") step(1); if (many && e.key === "ArrowLeft") step(-1); }}
+      className="m-auto w-[min(900px,calc(100vw-24px))] max-w-none overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-black/70 dark:border-slate-700 dark:bg-slate-900"
+    >
+      <div className="flex items-center gap-1 border-b border-slate-200 px-3 py-2 sm:px-4 dark:border-slate-700">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base font-bold text-slate-900 dark:text-white">{title}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{fmt(picture.at)}{many && ` · ${at + 1} of ${pictures.length}`}</p>
+        </div>
+        {many && <button type="button" aria-label="Previous picture" title="Previous" onClick={() => step(-1)} className={icon}><ChevronLeft className="h-5 w-5" /></button>}
+        {many && <button type="button" aria-label="Next picture" title="Next" onClick={() => step(1)} className={icon}><ChevronRight className="h-5 w-5" /></button>}
+        {file?.url && <a href={file.url} download={file.name} aria-label="Download picture" title="Download" className={icon}><Download className="h-5 w-5" /></a>}
+        <button type="button" aria-label="Close" title="Close" onClick={() => box.current.close()} className={icon}><X className="h-5 w-5" /></button>
+      </div>
+      <div className={`h-[min(76dvh,820px)] overflow-auto bg-slate-100 dark:bg-slate-950 ${big ? "" : "flex items-center justify-center p-3"}`}>
+        {!file && <p className="text-sm text-slate-600 dark:text-slate-300">Loading picture…</p>}
+        {file?.error && <p role="alert" className="px-4 text-center text-sm font-semibold text-rose-700 dark:text-rose-300">{file.error}</p>}
+        {file?.url && (
+          <img
+            src={file.url}
+            alt={`Sent by ${title}`}
+            title={big ? "Click to fit" : "Click to make it bigger"}
+            onClick={() => setBig((v) => !v)}
+            onError={() => setFile({ error: "This picture type can't be shown here. Open it in Odoo." })}
+            className={big ? "w-[200%] max-w-none cursor-zoom-out" : "max-h-full max-w-full cursor-zoom-in object-contain"}
+          />
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+function FileRow({ group, onMark, busy, setError, onPicture }) {
+  const pictures = group.messages.flatMap((m) => m.files.filter((f) => f.kind === "image").map((f) => ({ id: f.id, at: m.at })));
+  const open = (f) => (f.kind === "image"
+    ? onPicture({ title: group.person?.name || pretty(group.phone || group.number), pictures, start: pictures.findIndex((x) => x.id === f.id) })
+    : openFile(f.id, setError));
   const ids = group.messages.map((m) => m.id);
   const [note, setNote] = useState(group.note || "");
   const count = group.messages.reduce((n, m) => n + m.files.length, 0);
   const said = group.messages.map((m) => m.text).filter(Boolean).slice(0, 2);
   return (
-    <Row>
-      <WhenCell
-        tag={group.done ? <Tag tone="green">Checked</Tag> : <Tag tone="red">{count} {count === 1 ? "file" : "files"} sent</Tag>}
-        day={dayOf(group.lastAt)}
-        time={timeOf(group.lastAt)}
-        lines={[group.done && join(`Checked ${fmt(group.doneAt)}`, group.doneBy && `by ${group.doneBy}`)]}
-      />
+    <Card
+      tone={group.done ? "grey" : "red"}
+      tag={group.done ? <Tag tone="green">Checked</Tag> : <Tag tone="red">{count} {count === 1 ? "file" : "files"} sent</Tag>}
+      day={dayOf(group.lastAt)}
+      time={timeOf(group.lastAt)}
+      notes={[group.done && join(`Checked ${fmt(group.doneAt)}`, group.doneBy && `by ${group.doneBy}`)]}
+    >
       <SenderCell person={group.person} phone={group.phone || group.number} />
-      <div className="min-w-0">
+      <Half>
         <Label>Files</Label>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {group.messages.flatMap((m) => m.files.map((f) => (
-            <button key={f.id} type="button" title={f.name} onClick={() => openFile(f.id, setError)} className={BTN}>
-              <FileText className="h-3.5 w-3.5" /> {FILE_LABEL[f.kind] || "File"} · {fmt(m.at)}
+            <button key={f.id} type="button" title={f.name} onClick={() => open(f)} className={BTN}>
+              {f.kind === "image" ? <ImageIcon className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />} {FILE_LABEL[f.kind] || "File"} · {fmt(m.at)}
             </button>
           )))}
         </div>
@@ -309,13 +420,13 @@ function FileRow({ group, onMark, busy, setError }) {
               placeholder="Note: fee receipt, ID, marks…"
               className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
-            <button type="button" disabled={busy} onClick={() => onMark(ids, true, note)} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => onMark(ids, true, note)} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
               <CheckCircle2 className="h-3.5 w-3.5" /> Checked
             </button>
           </div>
         )}
-      </div>
-    </Row>
+      </Half>
+    </Card>
   );
 }
 
@@ -323,25 +434,24 @@ function FileRow({ group, onMark, busy, setError }) {
 
 function FloodRow({ flood, days }) {
   return (
-    <Row>
-      <div className="min-w-0">
-        <Tag tone="red">No reply</Tag>
-        <p className="mt-2 flex items-baseline gap-1.5 text-rose-600 dark:text-rose-400">
-          <span className="text-2xl font-extrabold tabular-nums">{flood.count}</span>
-          <span className="text-sm font-semibold">messages</span>
-        </p>
-        <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Last {fmt(flood.lastAt)}</p>
-        <p className="mt-2 text-xs text-slate-500">First {fmt(flood.firstAt)}</p>
-        <p className="text-xs text-slate-500">{flood.lastOutAt ? `We last wrote ${fmt(flood.lastOutAt)}` : `We have not written in ${days} days`}</p>
-      </div>
+    <Card
+      tone="red"
+      tag={<Tag tone="red">No reply</Tag>}
+      day={`${flood.count} messages`}
+      notes={[
+        `First ${fmt(flood.firstAt)}`,
+        `Last ${fmt(flood.lastAt)}`,
+        flood.lastOutAt ? `We last wrote ${fmt(flood.lastOutAt)}` : `We have not written in ${days} days`,
+      ]}
+    >
       <SenderCell person={flood.person} phone={flood.phone} />
-      <div className="min-w-0">
+      <Half>
         <Label>Last messages</Label>
         {(flood.texts || []).filter(Boolean).length
           ? flood.texts.filter(Boolean).map((t, i) => <Quote key={i}>{t}</Quote>)
           : <p className="mt-1.5 text-sm text-slate-500">No text (pictures or voice notes).</p>}
-      </div>
-    </Row>
+      </Half>
+    </Card>
   );
 }
 
@@ -355,15 +465,15 @@ const waited = (d) => {
 function ReferralRow({ row, onMark, busy }) {
   const [note, setNote] = useState(row.note || "");
   return (
-    <Row>
-      <WhenCell
-        tag={row.done ? <Tag tone="green">Done</Tag> : <Tag tone="red">No screenshot in {waited(row.chosenAt)}</Tag>}
-        day={dayOf(row.chosenAt)}
-        time={timeOf(row.chosenAt)}
-        lines={["Chose referrals at this time", row.done && join(`Done ${fmt(row.doneAt)}`, row.doneBy && `by ${row.doneBy}`)]}
-      />
+    <Card
+      tone={row.done ? "grey" : "red"}
+      tag={row.done ? <Tag tone="green">Done</Tag> : <Tag tone="red">No screenshot in {waited(row.chosenAt)}</Tag>}
+      day={dayOf(row.chosenAt)}
+      time={timeOf(row.chosenAt)}
+      notes={["Chose referrals at this time", row.done && join(`Done ${fmt(row.doneAt)}`, row.doneBy && `by ${row.doneBy}`)]}
+    >
       <SenderCell person={row.person} phone={row.phone} />
-      <div className="min-w-0">
+      <Half>
         <Label>Follow up</Label>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {row.willComplete && <Tag tone="amber">Tapped “I'll Complete”</Tag>}
@@ -388,13 +498,13 @@ function ReferralRow({ row, onMark, busy }) {
               placeholder="Note: called, will send today…"
               className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
-            <button type="button" disabled={busy} onClick={() => onMark(row.key, true, note)} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => onMark(row.key, true, note)} className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
               <CheckCircle2 className="h-3.5 w-3.5" /> Done
             </button>
           </div>
         )}
-      </div>
-    </Row>
+      </Half>
+    </Card>
   );
 }
 
@@ -464,6 +574,7 @@ export default function HumanInteraction({ tab = "slots", onTab, state }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [viewer, setViewer] = useState(null);
   const current = HUMAN_TABS.find((t) => t.key === tab) || HUMAN_TABS[0];
   const total = data?.counts?.[current.key] || 0;
 
@@ -522,7 +633,7 @@ export default function HumanInteraction({ tab = "slots", onTab, state }) {
     body = searching ? <Empty title="Nothing found" text="Try another name or number." /> : <Empty title={empty[0]} text={empty[1]} />;
   } else if (tab === "slots") {
     body = (
-      <div className="space-y-5">
+      <div className="space-y-8">
         {SLOT_GROUPS.map((g) => {
           const rows = shown.filter((s) => (s.group || "nodate") === g.key);
           return rows.length ? (
@@ -543,7 +654,7 @@ export default function HumanInteraction({ tab = "slots", onTab, state }) {
     const open = shown.filter((r) => !r.done);
     const done = shown.filter((r) => r.done);
     body = (
-      <div className="space-y-5">
+      <div className="space-y-8">
         {open.length > 0 && (
           <Group title="Needs a call" text="Longest wait first. A screenshot from the tutor clears it." count={open.length} tone="red">
             {open.map((r) => <ReferralRow key={r.key} row={r} onMark={markReferral} busy={busy} />)}
@@ -560,7 +671,7 @@ export default function HumanInteraction({ tab = "slots", onTab, state }) {
     const done = tab === "checked";
     body = (
       <Group title={done ? "Checked" : "Not checked yet"} text={done ? "Newest first." : "Open each file, add a note, then press Checked."} count={shown.length} tone={done ? "grey" : "red"}>
-        {shown.map((g) => <FileRow key={`${g.phone}|${g.done}|${g.messages[0]?.id}`} group={g} onMark={mark} busy={busy} setError={setError} />)}
+        {shown.map((g) => <FileRow key={`${g.phone}|${g.done}|${g.messages[0]?.id}`} group={g} onMark={mark} busy={busy} setError={setError} onPicture={setViewer} />)}
       </Group>
     );
   }
@@ -608,9 +719,10 @@ export default function HumanInteraction({ tab = "slots", onTab, state }) {
       {data?.error && <Banner tone="amber">WhatsApp messages could not be read right now ({data.error}). It tries again every minute.</Banner>}
 
       {body}
+      {viewer && <PictureViewer {...viewer} onClose={() => setViewer(null)} />}
 
       {data && (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
           Updated {fmt(data.readAt)} · WhatsApp of the last {days} days · refreshes every minute
         </p>
       )}
