@@ -1,5 +1,6 @@
 import { isParentPhone } from "../utils/parentPhone.js";
 import express from "express";
+import { plainDocs } from "../utils/plainDocs.js";
 import ParentEnquiry from "../models/ParentEnquiry.js";
 import ParentEnquiryDraft from "../models/ParentEnquiryDraft.js";
 import Attendance from "../models/Attendance.js";
@@ -144,8 +145,8 @@ router.get("/", verifyToken(["admin"]), async (req, res) => {
     const leadQuery = ParentEnquiry.find().sort({ createdAt: -1 });
     if (limit > 0) leadQuery.limit(limit);
 
-    const [data, attendanceSummary] = await Promise.all([
-      leadQuery.batchSize(1000),
+    const [rows, attendanceSummary] = await Promise.all([
+      leadQuery.batchSize(1000).lean(),
       Attendance.aggregate([
         {
           $group: {
@@ -159,6 +160,8 @@ router.get("/", verifyToken(["admin"]), async (req, res) => {
         },
       ]),
     ]);
+
+    const data = plainDocs(ParentEnquiry, rows);
 
     const attendanceCounts = new Map();
     const cycleFirstDates = new Map(); // first class date per lead + cycle (a cycle's month starts there)
@@ -188,12 +191,12 @@ router.get("/", verifyToken(["admin"]), async (req, res) => {
           if (lead.completedClasses !== completedCount || lead.packageStatus !== pkgStatus) {
             lead.completedClasses = completedCount;
             lead.packageStatus = pkgStatus;
-            await lead.save({ validateBeforeSave: false }).catch(() => {});
+            await ParentEnquiry.updateOne({ _id: lead._id }, { $set: { completedClasses: completedCount, packageStatus: pkgStatus } }).catch(() => {});
           }
         }
 
         const currentCycleStartDate = cycleFirstDates.get(`${lead._id}:${lead.currentPackageCycle || 1}`) || "";
-        return { ...lead.toJSON(), currentCycleStartDate };
+        return { ...lead, currentCycleStartDate };
       })
     );
     res.json(synchronizedData);
@@ -244,8 +247,8 @@ router.post("/:id/restore", verifyToken(["admin"]), async (req, res) => {
 // =============================================================
 router.get("/drafts", verifyToken(["admin"]), async (req, res) => {
   try {
-    const drafts = await ParentEnquiryDraft.find().sort({ updatedAt: -1 });
-    res.json(drafts);
+    const drafts = await ParentEnquiryDraft.find().sort({ updatedAt: -1 }).lean();
+    res.json(plainDocs(ParentEnquiryDraft, drafts));
   } catch (error) {
     console.error("Draft enquiry fetch error:", error);
     res.status(500).json({ message: error.message });

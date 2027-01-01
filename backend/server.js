@@ -85,6 +85,19 @@ app.use(
 app.use(express.json({ verify: (req, _res, buf) => { if (/^\/api\/(demo-flow|razorpay)/.test(req.originalUrl)) req.rawBody = Buffer.from(buf); } }));
 app.use(compression());
 
+// Slow answers are written to the log, so "the panel is slow" can be traced to an address.
+// The path only: what comes after "?" can hold a phone number.
+const SLOW_MS = 1500;
+app.use((req, res, next) => {
+  const start = Date.now();
+  const path = req.originalUrl.split("?")[0];
+  res.on("finish", () => {
+    const ms = Date.now() - start;
+    if (ms >= SLOW_MS) console.log(`[Slow] ${req.method} ${path} ${res.statusCode} ${ms} ms`);
+  });
+  next();
+});
+
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get("/api/health", (req, res) => {
   res.status(200).json({

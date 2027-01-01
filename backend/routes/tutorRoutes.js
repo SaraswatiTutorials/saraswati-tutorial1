@@ -18,6 +18,8 @@ import mongoose from "mongoose";
 import { registerTutor, tutorCodeOptions } from "../utils/tutorRegistration.js";
 import { findExistingTutor, tutorExistsBody } from "../utils/tutorExists.js";
 
+import { plainDocs } from "../utils/plainDocs.js";
+
 const router = express.Router();
 
 
@@ -68,6 +70,7 @@ router.get("/", async (req, res) => {
     }
 
     // Exclude documents, phone, and email for public searches
+    const hiddenFromPublic = ["documents", "phone", "email"];
     const tutorQuery = isAdmin
       ? Tutor.find().select("+organization +otherOrganization")
       : Tutor.find({}, { documents: 0, phone: 0, email: 0 });
@@ -79,8 +82,8 @@ router.get("/", async (req, res) => {
     if (limit > 0) tutorQuery.limit(limit);
 
     // Load tutors and their assigned leads at the same time (one DB round trip each)
-    const [tutors, assignedLeads] = await Promise.all([
-      tutorQuery.batchSize(1000),
+    const [rows, assignedLeads] = await Promise.all([
+      tutorQuery.batchSize(1000).lean(),
       ParentEnquiry.find({
         $or: [
           { assignedTutorId: { $ne: null } },
@@ -91,11 +94,13 @@ router.get("/", async (req, res) => {
         .lean()
     ]);
 
+    const tutors = plainDocs(Tutor, rows, isAdmin ? { also: ["organization", "otherOrganization"] } : { without: hiddenFromPublic });
+
     // Append performance stats dynamically
     const statsMap = getTutorStatsMap(tutors, assignedLeads);
 
     const tutorsWithStats = tutors.map((tutor) => ({
-      ...tutor.toObject(),
+      ...tutor,
       performanceStats: statsMap.get(String(tutor._id))
     }));
     res.json(tutorsWithStats);
@@ -151,8 +156,8 @@ router.post("/draft", async (req, res) => {
 // =============================================================
 router.get("/drafts", verifyToken(["admin"]), async (req, res) => {
   try {
-    const drafts = await TutorRegistrationDraft.find().sort({ updatedAt: -1 });
-    res.json(drafts);
+    const drafts = await TutorRegistrationDraft.find().sort({ updatedAt: -1 }).lean();
+    res.json(plainDocs(TutorRegistrationDraft, drafts));
   } catch (error) {
     console.error("[TutorDraft] Fetch all error:", error);
     res.status(500).json({ message: error.message });

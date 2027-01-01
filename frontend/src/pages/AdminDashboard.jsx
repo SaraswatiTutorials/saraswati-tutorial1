@@ -635,8 +635,12 @@ export default function AdminDashboard() {
     navigate("/admin-login");
   }
 
+  // What is on screen stays there while the same list is read again: "Loading" shows only
+  // the first time and when another filter is chosen
+  const shownFilter = useRef({});
+
   const fetchTncRecords = async (actionFilter = "all") => {
-    setTncLoading(true);
+    if (shownFilter.current.tnc !== actionFilter) setTncLoading(true);
     try {
       const token = localStorage.getItem("adminToken");
       const query = actionFilter !== "all" ? `?action=${actionFilter}` : "";
@@ -645,6 +649,7 @@ export default function AdminDashboard() {
       });
       if (res.ok) {
         const data = await res.json();
+        shownFilter.current.tnc = actionFilter;
         setTncRecords(data.records || []);
         setVisibleTncRecordCount(CARD_BATCH_SIZE);
         setTncStats({
@@ -661,7 +666,7 @@ export default function AdminDashboard() {
   };
 
   const fetchFeedback = async (sourceFilter = "all") => {
-    setFeedbackLoading(true);
+    if (shownFilter.current.feedback !== sourceFilter) setFeedbackLoading(true);
     try {
       const token = localStorage.getItem("adminToken");
       const query = sourceFilter !== "all" ? `?source=${sourceFilter}` : "";
@@ -674,6 +679,7 @@ export default function AdminDashboard() {
       }
       if (res.ok) {
         const data = await res.json();
+        shownFilter.current.feedback = sourceFilter;
         setFeedbackRecords(data.records || []);
         setVisibleFeedbackCount(CARD_BATCH_SIZE);
         setFeedbackCounts({ total: data.total || 0, ...data.counts });
@@ -722,12 +728,12 @@ export default function AdminDashboard() {
     }
   };
 
-  const fetchPartialTutors = async (statusFilter = "all") => {
-    setPartialLoading(true);
+  // Every submitted form; the New / Contacted / Registered buttons filter them on the page
+  const fetchPartialTutors = async () => {
+    if (!shownFilter.current.partial) setPartialLoading(true);
     try {
       const token = localStorage.getItem("adminToken");
-      const query = statusFilter !== "all" ? `?status=${statusFilter}` : "";
-      const res = await fetch(`${API_BASE}/partial-tutors${query}`, {
+      const res = await fetch(`${API_BASE}/partial-tutors?limit=5000`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.status === 401) {
@@ -736,8 +742,8 @@ export default function AdminDashboard() {
       }
       if (res.ok) {
         const data = await res.json();
+        shownFilter.current.partial = true;
         setPartialRecords(data.records || []);
-        setVisiblePartialCount(CARD_BATCH_SIZE);
         setPartialCounts({ total: data.total || 0, ...data.counts });
       }
     } catch (err) {
@@ -767,8 +773,8 @@ export default function AdminDashboard() {
   };
 
   // The submitted forms also carry the totals at the top, so both are read together
-  const refreshPartialForms = (filter = partialFilter) => {
-    fetchPartialTutors(filter === "incomplete" ? "all" : filter);
+  const refreshPartialForms = () => {
+    fetchPartialTutors();
     fetchPartialDrafts();
   };
 
@@ -802,7 +808,7 @@ export default function AdminDashboard() {
         handleLogout();
         return;
       }
-      if (res.ok) fetchPartialTutors(partialFilter);
+      if (res.ok) fetchPartialTutors();
     } catch (err) {
       console.error("[PartialTutor] status update error:", err);
     }
@@ -820,7 +826,7 @@ export default function AdminDashboard() {
         handleLogout();
         return;
       }
-      if (res.ok) fetchPartialTutors(partialFilter);
+      if (res.ok) fetchPartialTutors();
     } catch (err) {
       console.error("[PartialTutor] delete error:", err);
     }
@@ -1216,7 +1222,7 @@ export default function AdminDashboard() {
     fetchFirstBatch().then(() => fetchData());
     fetchAlerts();
     fetchFeedback();
-    refreshPartialForms("all");
+    refreshPartialForms();
   }, []);
 
   // One card per person (see keepUniqueRecords). A lead with a tutor assigned, and a tutor
@@ -1404,18 +1410,22 @@ export default function AdminDashboard() {
     });
   }, [tutorDrafts, tutorDraftSearch]);
 
+  const statusPartialRecords = useMemo(() => (
+    ["all", "incomplete"].includes(partialFilter) ? partialRecords : partialRecords.filter((pt) => pt.status === partialFilter)
+  ), [partialRecords, partialFilter]);
+
   // Every word must match somewhere, so "rahul koramangala" finds Rahul in Koramangala.
   // Digits are also compared with spaces and +91 removed, so a pasted number still matches.
   const filteredPartialRecords = useMemo(() => {
     const query = partialSearch.trim().toLowerCase();
-    if (!query) return partialRecords;
+    if (!query) return statusPartialRecords;
     // Typed a tutor ID: only entries with exactly that ID
     const codeNumber = tutorCodeQuery(query);
-    if (codeNumber != null) return partialRecords.filter((pt) => tutorCodeIs(pt.tutorCode, codeNumber));
+    if (codeNumber != null) return statusPartialRecords.filter((pt) => tutorCodeIs(pt.tutorCode, codeNumber));
     const words = query.split(/\s+/);
     // A query with no letters is a phone number, however it is spaced: "+91 98450 12345".
     const phone = /[a-z]/.test(query) ? "" : query.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
-    return partialRecords.filter((pt) => {
+    return statusPartialRecords.filter((pt) => {
       const loc = pt.location || {};
       const text = [
         pt.name, pt.tutorCode, pt.whatsapp, pt.experience, pt.occupation,
@@ -1424,7 +1434,7 @@ export default function AdminDashboard() {
       if (phone.length >= 3 && String(pt.whatsapp || "").replace(/\D/g, "").includes(phone)) return true;
       return words.every((word) => text.includes(word));
     });
-  }, [partialRecords, partialSearch]);
+  }, [statusPartialRecords, partialSearch]);
 
   useEffect(() => {
     setVisibleLeadCount(CARD_BATCH_SIZE);
@@ -2249,7 +2259,7 @@ export default function AdminDashboard() {
                 <button
                   key={f}
                   aria-pressed={partialFilter === f}
-                  onClick={() => { setPartialFilter(f); refreshPartialForms(f); }}
+                  onClick={() => { setPartialFilter(f); setVisiblePartialCount(CARD_BATCH_SIZE); }}
                   className={`rounded-xl px-4 py-1.5 text-xs font-bold capitalize transition cursor-pointer ${
                     partialFilter === f
                       ? "bg-indigo-600 text-white shadow"
@@ -2261,7 +2271,7 @@ export default function AdminDashboard() {
               ))}
               {partialSearch.trim() && !partialLoading && partialFilter !== "incomplete" && (
                 <span className="ml-auto text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {filteredPartialRecords.length} of {partialRecords.length} match
+                  {filteredPartialRecords.length} of {statusPartialRecords.length} match
                 </span>
               )}
             </div>
@@ -2278,7 +2288,7 @@ export default function AdminDashboard() {
                 <RefreshCw className="mx-auto h-8 w-8 text-indigo-400 animate-spin mb-3" />
                 <p className="text-sm text-slate-400">Loading partial forms…</p>
               </div>
-            ) : partialRecords.length === 0 ? (
+            ) : statusPartialRecords.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-16 text-center">
                 <UserPlus className="mx-auto mb-4 h-12 w-12 text-slate-300 dark:text-slate-600" />
                 <p className="text-base font-bold text-slate-400 dark:text-slate-500">No partial forms yet</p>

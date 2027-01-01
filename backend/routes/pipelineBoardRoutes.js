@@ -59,7 +59,7 @@ const BROADCAST_FIELDS = {
 // How long the board waits for Odoo before it goes out without the delivery
 // states it has not got yet (they are marked "Checking…" and the page asks
 // again a few seconds later, by when the lookups below have filled the caches).
-const ODOO_WAIT_MS = Number(process.env.PANEL2_ODOO_WAIT_MS || 2500);
+const ODOO_WAIT_MS = Number(process.env.PANEL2_ODOO_WAIT_MS || 800);
 // Options lookups are one Odoo call per parent; this many run at a time.
 const OPTIONS_LOOKUPS_AT_ONCE = 6;
 
