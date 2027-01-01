@@ -17,6 +17,7 @@ export const HUMAN_TABS = [
 ];
 
 const REFRESH_MS = 60 * 1000;
+const NEWER_MS = 5 * 1000; // when the server says a newer answer is on its way
 const auth = () => ({ Authorization: `Bearer ${localStorage.getItem("adminToken")}` });
 const IST = { timeZone: "Asia/Kolkata" };
 const fmt = (d) =>
@@ -34,16 +35,24 @@ export function useHumanInteraction(enabled = true) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const busy = useRef(false);
+  const last = useRef("");
 
+  // Only "Check now" and the first load show as loading: the refresh each minute is silent,
+  // and an answer that is the same as the last one does not draw the dashboard again
   const load = useCallback(async (fresh = false) => {
     if (busy.current) return;
     busy.current = true;
-    setLoading(true);
+    if (fresh || !last.current) setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/human-interaction${fresh ? "?fresh=1" : ""}`, { headers: auth() });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.message || `Could not load (${res.status})`);
-      setData(body);
+      const text = await res.text();
+      let body = {};
+      try { body = JSON.parse(text); } catch { /* not from our server */ }
+      if (!res.ok || !body.counts) throw new Error(body.message || `Could not load (${res.status})`);
+      if (text !== last.current) {
+        last.current = text;
+        setData(body);
+      }
       setError("");
     } catch (err) {
       setError(err.message);
@@ -59,6 +68,12 @@ export function useHumanInteraction(enabled = true) {
     const timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [enabled, load]);
+
+  useEffect(() => {
+    if (!data?.refreshing) return undefined;
+    const timer = setInterval(() => { if (!document.hidden) load(); }, NEWER_MS);
+    return () => clearInterval(timer);
+  }, [data?.refreshing, load]);
 
   return { data, error, loading, reload: load };
 }

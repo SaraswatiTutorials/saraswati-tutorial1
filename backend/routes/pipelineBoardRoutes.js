@@ -852,6 +852,7 @@ router.get("/api/board", requireLogin, async (req, res) => {
  * page asks on every refresh and the answer does not change that quickly.
  */
 const HEALTH_TTL_MS = 15 * 1000;
+const DATA_HEALTH_TTL_MS = 60 * 1000; // the heaviest one: it reads every phone number to find doubles
 const healthCache = new Map();
 
 router.get("/api/data-health", requireLogin, async (req, res) => {
@@ -868,7 +869,7 @@ router.get("/api/data-health", requireLogin, async (req, res) => {
     // Clamped here too, so the cache can only ever hold one entry per real period.
     const hours = Math.min(Math.max(Math.round(Number(req.query.hours) || 24), 1), MAX_HOURS);
     const held = healthCache.get(hours);
-    if (held && Date.now() - held.at < HEALTH_TTL_MS && req.query.fresh !== "1") return res.json(held.value);
+    if (held && Date.now() - held.at < DATA_HEALTH_TTL_MS && req.query.fresh !== "1") return res.json(held.value);
 
     const value = await buildDataHealth(db, { hours });
     healthCache.set(hours, { at: Date.now(), value });
