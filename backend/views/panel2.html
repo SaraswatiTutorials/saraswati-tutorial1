@@ -1645,7 +1645,7 @@ function show() {
   // The board first. The health checks (Odoo's especially) are slower and only feed
   // the menu badges, so they start once the board is on screen; a health page
   // opened directly is loaded by setView above straight away.
-  load().finally(() => setTimeout(() => { if (TOKEN) { loadHealth(); loadModule("automation"); loadModule("verification"); loadModule("escalation"); loadModule("human"); } }, 300));
+  load().finally(() => setTimeout(() => { if (TOKEN) loadRest(); }, 300));
   restart();
   clearInterval(ticker);
   ticker = setInterval(tickUpdated, 1000);
@@ -4138,6 +4138,13 @@ function setView(next) {
 /** Every module, so the menu can show each one's problem count wherever you are. */
 function loadHealth(fresh = false) {
   for (const key of MODULE_ORDER) loadModule(key, fresh);
+}
+
+// After signing in: the pages people open first, then the health checks one at a time, so
+// that the server still answers quickly when somebody clicks meanwhile
+async function loadRest() {
+  await Promise.all(["human", "escalation", "automation", "verification"].map((key) => loadModule(key)));
+  for (const key of MODULE_ORDER) await loadModule(key);
 }
 
 // On a timer and on coming back to the tab. The checks are heavy, so only the one on screen
