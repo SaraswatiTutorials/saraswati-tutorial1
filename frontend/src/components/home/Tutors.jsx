@@ -5,8 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, RotateCw, Search, UserPlus } from "lucide-react";
 
-// The newest tutors first, four at a time
+// Four at a time: the chosen tutors first, then the newest
 const STEP = 4;
+// The tutors chosen for the home page, in this order (by tutor code): school teachers and college
+// lecturers with 2 to 7 years of experience, a full profile and a clear photo. A tutor who is no
+// longer approved drops off by themselves. To change who comes first, change this list.
+const CHOSEN = ["TUT0751", "TUT0006", "TUT0036", "TUT0156", "TUT0012", "TUT0754", "TUT0149"];
+const placeOf = (t) => { const n = CHOSEN.indexOf(t.tutorCode); return n < 0 ? CHOSEN.length : n; };
 import { ANY_AREA } from "../../seo/home";
 import { trackEvent } from "../../utils/analytics";
 
@@ -45,6 +50,9 @@ function years(value) {
   return !n && !m[2] ? "" : `${n}${m[2]} ${n === 1 && !m[2] ? "year" : "years"}`;
 }
 
+// Their day job, when it is teaching
+const TEACHING_JOB = /teacher|lecturer|professor|faculty/i;
+
 // One colour per tutor for the initials, so the cards don't all look the same
 const toneOf = (name = "") => [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
 
@@ -66,9 +74,10 @@ function IdCard({ tutor, fit, focus, order, onViewProfile, onBook }) {
   const extra = subjects.length - 3;
   const rows = [
     ["Area", tutorArea(tutor)],
+    ["Works as", TEACHING_JOB.test(tutor.occupation || "") ? tutor.occupation : ""],
     ["Experience", years(tutor.experience)],
     ["Teaches", teaches(tutor.mode)],
-    ["Studied", tutor.qualification],
+    ["Studied", String(tutor.qualification || "").replace(/[\s,]+$/, "")],
   ].filter(([, value]) => value);
   return (
     <li className={`hm-id is-tone-${toneOf(name)}`} style={{ "--i": order % 4 }}>
@@ -123,7 +132,7 @@ export default function Tutors({ tutors, loading, failed, onRetry, want, onViewP
       .filter((t) => !verifiedOnly || t.verified)
       .filter((t) => !onlineOnly || low(t.mode).includes("online"))
       .map((t) => ({ t, fit: fitOf(t, want) }))
-      .sort((a, b) => b.fit.score - a.fit.score || new Date(b.t.createdAt || 0) - new Date(a.t.createdAt || 0));
+      .sort((a, b) => b.fit.score - a.fit.score || placeOf(a.t) - placeOf(b.t) || new Date(b.t.createdAt || 0) - new Date(a.t.createdAt || 0));
   }, [tutors, query, verifiedOnly, onlineOnly, want]);
 
   const matches = list.filter((x) => x.fit.score > 0).length;
@@ -149,7 +158,7 @@ export default function Tutors({ tutors, loading, failed, onRetry, want, onViewP
         <header className="hm-staff-head">
           <div>
             <h2 id="hm-staff-title">Meet the tutors who come to your door</h2>
-            <p>Look through our newest tutors. Search by subject, name or area, and ask for a free demo with the one you like.</p>
+            <p>Start with our school teachers and college lecturers. Search by subject, name or area, and ask for a free demo with the one you like.</p>
           </div>
           <Link to="/become-a-tutor" className="hm-staff-join" onClick={() => trackEvent("become_tutor")}><UserPlus aria-hidden="true" />Are you a tutor? Join us</Link>
         </header>
