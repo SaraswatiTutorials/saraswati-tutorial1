@@ -22,6 +22,12 @@ const TUTOR_BETTER = [
 const RECOMMEND = ["Would recommend", "end", "would recommend Saraswati Tutorials"];
 const NOT_RECOMMEND = ["Would not recommend", "end", "would not recommend Saraswati Tutorials"];
 
+export const CLASSES = ["LKG", "UKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+export const SUBJECTS = ["All subjects", "Maths", "Science", "English", "Social Science", "Hindi", "Kannada", "Physics", "Chemistry", "Biology", "Computer Science", "Accountancy", "Economics"];
+
+// The areas on our Bangalore map (components/about/serviceAreas.js)
+export const AREAS = ["Marathahalli", "Whitefield", "Bellandur", "Sarjapur Road", "HSR Layout", "Koramangala", "Indiranagar", "Jayanagar", "Electronic City", "Yelahanka", "JP Nagar", "BTM Layout", "Hebbal", "Malleshwaram", "Bannerghatta Road", "Kanakapura Road", "Vijayanagar", "Other parts of Bangalore"];
+
 export const PEOPLE = [
   {
     key: "parent", label: "Parent", names: { tutor: "the tutor", self: "my child", team: "the team" }, end: "We",
@@ -74,8 +80,36 @@ const list = (items) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} an
 const lower = (text) => (text.startsWith("I ") ? text : text.charAt(0).toLowerCase() + text.slice(1));
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** person: one of PEOPLE; tapped: the buttons' texts. Returns [{ key, title, text }]. */
-export function tapCards(person, tapped) {
+// "Class 8", "Classes 8 and 9", "LKG and Class 1"
+const classText = (classes) => {
+  const numbers = classes.filter((c) => /^\d/.test(c));
+  return list([...classes.filter((c) => !/^\d/.test(c)), ...(numbers.length ? [`${numbers.length > 1 ? "Classes" : "Class"} ${list(numbers)}`] : [])]);
+};
+
+// The opening sentence with the class, subjects and area, and the same as an ending for "Saraswati Tutorials"
+function withDetails(person, { classes = [], subjects = [], areas = [] }) {
+  const cls = classText(CLASSES.filter((c) => classes.includes(c)));
+  const area = list(AREAS.filter((a) => areas.includes(a))).replace(/^Other parts of /, "").replace("Other parts", "other parts");
+  const where = area && ` in ${area}`;
+  const all = subjects.includes(SUBJECTS[0]);
+  const sub = all ? "all subjects" : list(SUBJECTS.filter((s) => subjects.includes(s)));
+  let what = [cls, sub].filter(Boolean).join(" "); // "Class 8 Maths and Science"
+  if (cls && all) what = classes.length > 1 ? `all subjects in ${cls}` : `all ${cls} subjects`;
+  if (!what && !where) return { intro: person.intro, about: "" };
+  const about = `${what && ` for ${what}`}${where}`;
+  if (person.key === "parent") return { intro: `We take tuition${about} through Saraswati Tutorials.`, about };
+  if (person.key === "student") {
+    return { intro: `I ${cls && !sub ? `am in ${cls} and study` : `study${what && ` ${what}`}`}${where} with a tutor from Saraswati Tutorials.`, about };
+  }
+  return { intro: `I teach${what && ` ${what}`}${where} through Saraswati Tutorials.`, about: ` as a tutor${about}` };
+}
+
+/**
+ * person: one of PEOPLE; tapped: the buttons' texts; details: { classes, subjects, areas }.
+ * Returns [{ key, title, text }]. The details alone are not a review, so they make no cards.
+ */
+export function tapCards(person, tapped, details = {}) {
+  const { intro, about } = withDetails(person, details);
   const has = ([label]) => tapped.includes(label);
   const good = person.good.filter(has);
   const better = person.better.filter(has);
@@ -93,24 +127,24 @@ export function tapCards(person, tapped) {
   const card = (key, title, ...parts) => ({ key, title, text: parts.flat().filter(Boolean).join(" ") });
 
   if (!good.length && !better.length) return [];
-  const cards = [card("full", "Full review", person.intro, praise, but, ending)];
+  const cards = [card("full", "Full review", intro, praise, but, ending)];
   if (short.length) {
-    cards.push(card("like", "In short", `${person.like}: ${list(short)}.`, but, ending));
-    if (praise.length > 1) cards.push(card("turned", "Another way", sentences(good, [...order].reverse()), person.intro, but, ending));
-    cards.push(card("so", "My experience", `${person.so} so far: ${list([...short].reverse())}.`, but, ending));
-    cards.push(card("from", "From experience", `${person.from}, ${lower(praise[0])}`, praise.slice(1), but, ending));
+    cards.push(card("like", "In short", `${person.like}${about}: ${list(short)}.`, but, ending));
+    if (praise.length > 1) cards.push(card("turned", "Another way", sentences(good, [...order].reverse()), intro, but, ending));
+    cards.push(card("so", "My experience", `${person.so}${about} so far: ${list([...short].reverse())}.`, but, ending));
+    cards.push(card("from", "From experience", `${person.from}${about}, ${lower(praise[0])}`, praise.slice(1), but, ending));
     if (short.length > 1) {
-      const points = ["Saraswati Tutorials", ...short.map((s) => `- ${upper(s)}`)].join("\n");
+      const points = [`Saraswati Tutorials${about}`, ...short.map((s) => `- ${upper(s)}`)].join("\n");
       cards.push({ key: "points", title: "Point by point", text: [points, [but, ending].filter(Boolean).join(" ")].filter(Boolean).join("\n") });
     }
     if (praise.length > 1) {
       for (const [who, title] of [["tutor", "About the tutor"], ["self", person.key === "parent" ? "About my child" : "About me"], ["team", "About the team"]]) {
         const own = person.names[who] ? sentences(good, [who]) : [];
-        if (own.length) cards.push(card(who, title, person.intro, own, but));
+        if (own.length) cards.push(card(who, title, intro, own, but));
       }
     }
   } else if (better.some((c) => c[1] !== "end")) {
-    cards.push(card("better", "In short", "Saraswati Tutorials.", but, ending));
+    cards.push(card("better", "In short", `Saraswati Tutorials${about}.`, but, ending));
   }
   return cards;
 }
