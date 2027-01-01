@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { API_BASE } from "../config";
 import BrandLogo from "../components/BrandLogo";
+import ReviewCards from "../components/reviews/ReviewCards";
 import "@fontsource-variable/plus-jakarta-sans";
 
 // A parent's feedback about the tutor sent for their child's demo. Opened from
@@ -285,7 +286,7 @@ export default function TutorFeedback() {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(answers),
       });
       const body = await r.json().catch(() => ({}));
-      if (r.ok || r.status === 409) { setDone(true); window.scrollTo(0, 0); }
+      if (r.ok || r.status === 409) { setInfo((i) => ({ ...i, reviewCards: body.reviewCards || [] })); setDone(true); window.scrollTo(0, 0); }
       else setError(body.message || "We couldn't send your feedback. Please try again.");
     } catch {
       setError("We couldn't send your feedback. Please check your internet connection and try again.");
@@ -376,6 +377,8 @@ export default function TutorFeedback() {
             )}
           </div>
         </div>
+        {/* No demo yet: nothing to review */}
+        {(info.submitted ? info.reviewCards?.length > 0 : happened) && <ReviewCards cards={info.reviewCards} preview={info.preview} />}
       </Page>
     );
   }

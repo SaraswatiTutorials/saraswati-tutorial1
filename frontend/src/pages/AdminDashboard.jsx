@@ -53,6 +53,7 @@ import {
   PhoneCall,
   StickyNote,
   UsersRound,
+  Star,
 } from "lucide-react";
 import { API_BASE } from "../config";
 import { FEEDBACK_SOURCE_LABELS, FEEDBACK_STATUSES } from "../data/feedbackConfig";
@@ -74,6 +75,7 @@ import TimeInput12 from "../components/TimeInput12";
 
 // The map library is only downloaded when the Location Map page is opened
 const LocationMap = React.lazy(() => import("../components/admin/LocationMap"));
+const GoogleReviews = React.lazy(() => import("../components/admin/GoogleReviews"));
 const SiteAnalytics = React.lazy(() => import("../components/admin/SiteAnalytics"));
 
 // Header title and breadcrumb section for each sidebar page (keys = currentMainTab values)
@@ -87,6 +89,7 @@ const ADMIN_PAGES = {
   attendance: { title: "Attendance & Class Tracking", section: "Operations" },
   analytics: { title: "Analytics", section: "Insights" },
   locations: { title: "Location Map", section: "Insights" },
+  googleReviews: { title: "Google Reviews", section: "Insights" },
   feedback: { title: "Feedback", section: "Insights" },
   humanSlots: { title: "Tutor chosen", section: "Human interaction" },
   humanFiles: { title: "Files sent", section: "Human interaction" },
@@ -1853,6 +1856,7 @@ export default function AdminDashboard() {
       items: [
         { key: "analytics", label: "Analytics", icon: BarChart3 },
         { key: "locations", label: "Location Map", icon: MapPin },
+        { key: "googleReviews", label: "Google Reviews", icon: Star },
         { key: "feedback", label: "Feedback", icon: MessageSquare, badge: feedbackOpen },
       ],
     },
@@ -2203,6 +2207,13 @@ export default function AdminDashboard() {
             fallback={<div className="rounded-2xl bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500">Loading the map…</div>}
           >
             <LocationMap phases={LEAD_PHASES} />
+          </React.Suspense>
+        )}
+
+        {/* Insights → Google Reviews: the review link, who used it and the reviews gained */}
+        {currentMainTab === "googleReviews" && (
+          <React.Suspense fallback={<div className="rounded-2xl bg-white dark:bg-slate-900 p-10 text-center text-sm text-slate-500">Loading…</div>}>
+            <GoogleReviews />
           </React.Suspense>
         )}
 

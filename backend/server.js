@@ -21,6 +21,7 @@ import uploadRoutes from "./routes/uploadRoutes.js";
 import blogAuthRoutes from "./routes/blogAuthRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import pageInteractionRoutes from "./routes/pageInteractionRoutes.js";
+import reviewFunnelRoutes from "./routes/reviewFunnelRoutes.js";
 import attendanceRoutes from "./routes/attendanceRoutes.js";
 import broadcastDashboardRoutes from "./routes/broadcastDashboardRoutes.js";
 import broadcastOdooRoutes from "./routes/broadcastOdooRoutes.js";
@@ -140,6 +141,7 @@ app.use("/api/upload",           uploadRoutes);
 app.use("/api/blog-auth",        blogAuthRoutes);
 app.use("/api/analytics",        analyticsRoutes);
 app.use("/api/page-interactions", pageInteractionRoutes); // panel 1 Insights: sections seen and clicks on each page
+app.use("/api/review-funnel",    reviewFunnelRoutes); // the Google review page and its numbers
 app.use("/api/attendance",       attendanceRoutes);
 app.use("/api/tnc",              tncRoutes);
 app.use("/api/pricing",          pricingRoutes);
