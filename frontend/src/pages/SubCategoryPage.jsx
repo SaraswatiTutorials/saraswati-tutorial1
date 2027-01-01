@@ -25,7 +25,7 @@ export default function SubCategoryPage() {
           {/* Thin legacy page: the full subject and class pages are indexed instead */}
           <meta name="robots" content="noindex, follow" />
           <title>
-            {subData.name} Tuition in Bangalore | Saraswati Tutorial
+            {subData.name} Tuition in Bangalore | Saraswati Tutorials
           </title>
 
           <meta
