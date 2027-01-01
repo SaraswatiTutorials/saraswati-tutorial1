@@ -1705,13 +1705,13 @@ function closeDetail() { document.body.classList.remove("detail-open"); }
 function restart() {
   clearInterval(timer);
   const s = Number(prefs.every);
-  if (s > 0) timer = setInterval(() => { if (!document.hidden) { load(); loadHealth(); } }, s * 1000);
+  if (s > 0) timer = setInterval(() => { if (!document.hidden) { load(); refreshHealth(s * 1000); } }, s * 1000);
 }
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !TOKEN || el("boardView").hidden) return;
   if (Date.now() - lastLoadedAt > 10000) load();
-  for (const key of MODULE_ORDER) if (Date.now() - MODULES[key].loadedAt > 10000) loadModule(key);
+  refreshHealth(10000);
 });
 
 /** The Refresh button: asks the server to run the data checks again rather than reuse its last answer. */
@@ -4091,7 +4091,7 @@ const HEALTH_PAGES = ["problems", ...MODULE_ORDER];
 const TOOL_ORDER = ["testing", "demo"];
 for (const key of [...MODULE_ORDER, ...TOOL_ORDER, "automation", "verification", "human", ...WA_PAGES]) Object.assign(MODULES[key], { data: null, error: "", loading: false, loadedAt: 0 });
 const isModule = (key) => Object.prototype.hasOwnProperty.call(MODULES, key);
-let shownHtml = "";
+let shownHtml = "", humTimer = null;
 
 const SEARCH_HINT = {
   dashboard: "Search parent, phone, ID, area",
@@ -4140,6 +4140,16 @@ function loadHealth(fresh = false) {
   for (const key of MODULE_ORDER) loadModule(key, fresh);
 }
 
+// On a timer and on coming back to the tab. The checks are heavy, so only the one on screen
+// (all of them on Problems) is asked that often; the rest only feed the menu's counts.
+const HEALTH_BEHIND_MS = 3 * 60 * 1000;
+function refreshHealth(every) {
+  for (const key of MODULE_ORDER) {
+    const age = Date.now() - MODULES[key].loadedAt + 1000; // the timer is not exact
+    if (age >= (view === key || view === "problems" ? every : HEALTH_BEHIND_MS)) loadModule(key);
+  }
+}
+
 async function loadModule(key, fresh = false, { method = "GET", path = "" } = {}) {
   const m = MODULES[key];
   if (!m.url || m.loading || !TOKEN) return;
@@ -4161,6 +4171,8 @@ async function loadModule(key, fresh = false, { method = "GET", path = "" } = {}
       m.error = "";
       m.data = j;
       m.loadedAt = Date.now();
+      // The server answered with what it had and is reading again: ask once more shortly
+      if (key === "human" && j.refreshing) { clearTimeout(humTimer); humTimer = setTimeout(humRefresh, 5000); }
     }
   } catch {
     if (asked !== prefs.hours) again = true;
@@ -4699,11 +4711,11 @@ function renderEscalation(d) {
 }
 
 /** The newest version of a page, also when a background refresh is on its way with the old one. */
-async function waReload(key) {
+async function waReload(key, fresh = true) {
   const m = MODULES[key];
   shownHtml = ""; renderHealth();
   while (m.loading) await new Promise((r) => setTimeout(r, 100));
-  await loadModule(key, true);
+  await loadModule(key, fresh);
 }
 function escShow(change) {
   Object.assign(esca, change, { error: "", done: "" });
@@ -5017,7 +5029,7 @@ async function humMark(key, done) {
     hum.error = "Could not reach the server: " + err.message;
   }
   hum.busy = "";
-  await waReload("human");
+  await waReload("human", false); // the ticks are always new; the messages need no new read for it
   renderQueues();
 }
 
@@ -5140,10 +5152,11 @@ el("healthBody").addEventListener("keydown", (e) => {
   if (view === "human" && e.key === "Enter" && e.target.matches("[data-hum-note]")) humMark(e.target.dataset.humNote, true);
 });
 // Fresh while open (not while a note is being typed), and the menu badge wherever you are
-setInterval(() => {
+function humRefresh() {
   if (!TOKEN || document.hidden || hum.busy || document.activeElement.matches("[data-hum-note]")) return;
   loadModule("human");
-}, 60000);
+}
+setInterval(humRefresh, 60000);
 
 /* ---- WhatsApp: templates ---- */
 

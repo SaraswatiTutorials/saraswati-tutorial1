@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findFloods, fileKind, groupFiles, slotState, slotOrder, slotGroup, dayLabel, timeLabel, tutorCard, parentCard, humanInteraction, markFiles, markReferral, referralStart, lateReferrals } from "../utils/humanInteraction.js";
+import { findFloods, fileKind, groupFiles, slotState, slotOrder, slotGroup, dayLabel, timeLabel, tutorCard, parentCard, humanInteraction, markFiles, markReferral, referralStart, lateReferrals, readAll } from "../utils/humanInteraction.js";
 
 const at = (min) => new Date(Date.UTC(2026, 11, 20, 10, min));
 const msg = (id, phone, dir, min, text = "") => ({ id, phone, dir, at: at(min), text });
@@ -115,7 +115,7 @@ function fakeDeps(over = {}) {
     ],
     outbound: async () => [],
     attachments: async () => new Map([[50, [{ id: 500, name: "receipt.pdf", mimetype: "application/pdf", size: 1000 }]]]),
-    whoIs: async (p) => (p === "9000000003" ? { who: "tutor", name: "Asha", code: "TUT0009" } : { who: "parent", name: "Meena" }),
+    people: async (phones) => new Map(phones.map((p) => [p, p === "9000000003" ? { who: "tutor", name: "Asha", code: "TUT0009" } : { who: "parent", name: "Meena" }])),
     checked: async () => new Map(),
     referralContacts: async () => [],
     handled: async () => new Map(),
@@ -214,4 +214,43 @@ test("referrals: on the page until marked done; nobody is listed when files cann
   assert.deepEqual(await markReferral({ key, note: " Called ", by: "Panel 1" }, d), { ok: true });
   assert.deepEqual(d.saved[0], [key, true, "Called", "Panel 1"]);
   assert.equal((await markReferral({ key: "file:5" }, d)).ok, false);
+});
+
+/* ── Nobody waits for Odoo once there is an answer ───────────────────────── */
+
+test("an old answer is given at once and read again behind it; a failed read waits a minute", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  t.mock.method(console, "error", () => {});
+  const tick = () => new Promise((r) => setImmediate(r));
+  let reads = 0, finish;
+  const load = () => { reads += 1; return new Promise((ok, no) => { finish = { ok, no }; }); };
+
+  const first = Promise.all([readAll({}, null, load), readAll({}, null, load)]); // two panels at once: one read
+  finish.ok({ n: 1 });
+  assert.deepEqual(await first, [{ n: 1 }, { n: 1 }]);
+  assert.equal(reads, 1);
+
+  t.mock.timers.tick(2 * 60000);
+  await readAll({}, null, load);
+  assert.equal(reads, 1); // still new enough
+
+  t.mock.timers.tick(60000);
+  assert.deepEqual(await readAll({}, null, load), { n: 1 }); // does not wait for the new read
+  await readAll({}, null, load);
+  assert.equal(reads, 2);
+  finish.no(new Error("Odoo down"));
+  await tick();
+  assert.deepEqual(await readAll({}, null, load), { n: 1 }); // the old answer stays
+  assert.equal(reads, 2);
+
+  t.mock.timers.tick(60000);
+  await readAll({}, null, load);
+  assert.equal(reads, 3);
+  finish.ok({ n: 2 });
+  await tick();
+  assert.deepEqual(await readAll({}, null, load), { n: 2 });
+
+  const asked = readAll({ fresh: true }, null, load); // "Check now" does wait
+  finish.ok({ n: 3 });
+  assert.deepEqual(await asked, { n: 3 });
 });

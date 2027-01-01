@@ -26,7 +26,10 @@ import { buttonFor } from "./verificationFlow.js";
 export const FLOOD_AT = 4; // "more than 3 messages"
 export const LOOK_BACK_DAYS = 30;
 export const REFERRAL_WAIT_HOURS = 24;
-const CACHE_MS = 60 * 1000;
+// Reading 30 days of messages takes Odoo a while, so nobody waits for it: the page
+// gets the last answer at once, and one older than this is read again behind it
+const CACHE_MS = 3 * 60 * 1000;
+const RETRY_MS = 60 * 1000; // after a read that could not get everything
 const MAX_INBOUND = 5000;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 // Before enrolment: after it, the tutor is teaching and the slot is filled
@@ -321,10 +324,9 @@ async function build(d) {
   // Without the files nobody can say who sent no screenshot, so nobody is accused of it
   const referrals = msgs && !msgs.filesError ? lateReferrals(chose, allInbound, { now, since }) : [];
 
-  // Who each number is, once per number
+  // Who each number is, all numbers together
   const phones = [...new Set([...floods.map((f) => f.phone), ...withFiles.map((m) => m.phone), ...referrals.map((r) => r.phone)].filter(Boolean))];
-  const found = await eachLimited(phones, 8, (p) => d.whoIs(p).catch(() => null));
-  const people = new Map(phones.map((p, i) => [p, found[i]]));
+  const people = phones.length ? await d.people(phones).catch((err) => { errors.push(`Names: ${err.message}`); return new Map(); }) : new Map();
 
   return {
     readAt: now, lookBackDays: LOOK_BACK_DAYS, floodAt: FLOOD_AT, error: errors.join(" · "),
@@ -340,11 +342,21 @@ async function build(d) {
 
 let cache = null; // { at, data }
 let running = null;
-async function readAll({ fresh = false } = {}, deps) {
-  if (deps) return build(deps);
-  if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.data;
-  running ||= defaultDeps().then(build).then((data) => { cache = { at: Date.now(), data }; return data; }).finally(() => { running = null; });
+let triedAt = 0;
+const readNow = (load) => {
+  if (!running) triedAt = Date.now();
+  running ||= load().then((data) => { cache = { at: Date.now(), data }; return data; }).finally(() => { running = null; });
   return running;
+};
+/** The last answer at once, however old (an old one is read again behind it); waits only for the first one or for `fresh`. */
+export async function readAll({ fresh = false } = {}, deps, load = () => defaultDeps().then(build)) {
+  if (deps) return build(deps);
+  if (fresh || !cache) return readNow(load);
+  // triedAt: a read that failed is not tried again at once
+  if (Date.now() - cache.at >= (cache.data.error ? RETRY_MS : CACHE_MS) && Date.now() - triedAt >= RETRY_MS) {
+    readNow(load).catch((err) => console.error("[Human interaction] Reading again failed:", err.message));
+  }
+  return cache.data;
 }
 
 /** Everything the page shows. Checked files are read fresh each time, so a tick shows at once. */
@@ -360,6 +372,8 @@ export async function humanInteraction({ fresh = false } = {}, deps) {
   const groups = groupFiles(data.fileMessages, done).map((g) => ({ ...g, person: data.fileMessages.find((m) => m.phone === g.phone)?.person || null }));
   const files = groups.filter((g) => !g.done);
   return {
+    // A newer answer is on its way: the page asks again in a few seconds
+    refreshing: !deps && !!running,
     readAt: data.readAt, lookBackDays: data.lookBackDays, floodAt: data.floodAt, referralHours: REFERRAL_WAIT_HOURS, error: data.error,
     counts: { referrals: referrals.filter((r) => !r.done).length, slots: data.slots.length, files: files.length, checked: groups.length - files.length, floods: data.floods.length },
     slots: data.slots, floods: data.floods, referrals, files, checked: groups.filter((g) => g.done).slice(0, 100),
@@ -491,17 +505,26 @@ export async function defaultDeps() {
       return { name: a.name || "file", mimetype: a.mimetype || "application/octet-stream", bytes: Buffer.from(a.datas, "base64") };
     },
 
-    async whoIs(phone) {
-      const number = { $regex: `${phone}$` };
-      const any = { $or: [{ whatsapp: number }, { phone: number }] };
-      const [tutor, partial, parent] = await Promise.all([
-        coll("tutors").findOne(any, { projection: { name: 1, tutorCode: 1 } }),
-        coll("partialtutors").findOne({ whatsapp: number }, { projection: { name: 1, tutorCode: 1 } }),
-        coll("parentenquiries").find(any, { projection: { parentName: 1, requirementId: 1, status: 1 } }).sort({ createdAt: -1 }).limit(1).next(),
+    // last 10 digits → who it is, a tutor before a parent. Each collection is read once for
+    // all numbers: looking up every number by its last digits read all of them each time.
+    async people(phones) {
+      const wanted = new Set(phones);
+      const read = async (name, fields, who, sort) => {
+        const found = new Map();
+        for await (const doc of coll(name).find({}, { projection: fields }).sort(sort)) {
+          for (const p of [last10(doc.whatsapp), last10(doc.phone)]) if (wanted.has(p) && !found.has(p)) found.set(p, who(doc));
+        }
+        return found;
+      };
+      const tutor = (t) => ({ who: "tutor", name: t.name || "", code: t.tutorCode || "" });
+      const [tutors, partials, parents] = await Promise.all([
+        read("tutors", { name: 1, tutorCode: 1, phone: 1, whatsapp: 1 }, tutor, { _id: 1 }),
+        read("partialtutors", { name: 1, tutorCode: 1, whatsapp: 1 }, tutor, { _id: 1 }),
+        // Newest enquiry first
+        read("parentenquiries", { parentName: 1, requirementId: 1, status: 1, phone: 1, whatsapp: 1 },
+          (e) => ({ who: "parent", name: e.parentName || "", requirementId: e.requirementId || "", status: e.status || "" }), { createdAt: -1 }),
       ]);
-      const t = tutor || partial;
-      if (t) return { who: "tutor", name: t.name || "", code: t.tutorCode || "" };
-      return parent ? { who: "parent", name: parent.parentName || "", requirementId: parent.requirementId || "", status: parent.status || "" } : null;
+      return new Map([...parents, ...partials, ...tutors]); // later wins
     },
 
     async checked(ids) {
