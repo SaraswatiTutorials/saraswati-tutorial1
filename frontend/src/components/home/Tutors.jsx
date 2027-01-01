@@ -5,16 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, RotateCw, Search, UserPlus } from "lucide-react";
 
-// Four at a time: the chosen tutors first, then the newest
+// Four at a time: the chosen tutors, then other teachers and lecturers, then the most experienced
 const STEP = 4;
 // The tutors chosen for the home page, in this order (by tutor code): school teachers and college
-// lecturers with 2 to 7 years of experience, a full profile and a clear photo. A tutor who is no
-// longer approved drops off by themselves. To change who comes first, change this list.
+// lecturers with 2 to 7 years of experience. To change who comes first, change this list.
 const CHOSEN = [
-  "TUT0751", "TUT0006", "TUT0036", "TUT0156", "TUT0012", "TUT0754", "TUT0149", "TUT0169", "TUT0084", "TUT0067",
-  "TUT0181", "TUT0753", "TUT0743", "TUT0747", "TUT0009", "TUT0221", "TUT0131", "TUT0196", "TUT0150", "TUT0008",
+  "TUT0751", "TUT0006", "TUT0156", "TUT0012", "TUT0149", "TUT0084", "TUT0181", "TUT0067", "TUT0743", "TUT0747",
+  "TUT0221", "TUT0009", "TUT0131", "TUT0754", "TUT0008", "TUT0742", "TUT-156", "TUT-082", "TUT-100", "TUT-128",
 ];
-const placeOf = (t) => { const n = CHOSEN.indexOf(t.tutorCode); return n < 0 ? CHOSEN.length : n; };
 import { ANY_AREA } from "../../seo/home";
 import { trackEvent } from "../../utils/analytics";
 
@@ -55,6 +53,15 @@ function years(value) {
 
 // Their day job, when it is teaching
 const TEACHING_JOB = /teacher|lecturer|professor|faculty/i;
+
+// The order of the cards, lowest first. "5+ years" can be up to 9, so it isn't counted as 2 to 7.
+const yearsOf = (t) => parseFloat(t.experience) || 0;
+const inRange = (t) => !String(t.experience || "").includes("+") && yearsOf(t) >= 2 && yearsOf(t) <= 7;
+function placeOf(t) {
+  const teaches = TEACHING_JOB.test(t.occupation || ""), fits = teaches && inRange(t) && Boolean(t.photo);
+  const n = fits ? CHOSEN.indexOf(t.tutorCode) : -1;
+  return n >= 0 ? n : CHOSEN.length + (fits ? 0 : teaches ? 1 : 2);
+}
 
 // One colour per tutor for the initials, so the cards don't all look the same
 const toneOf = (name = "") => [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
@@ -135,7 +142,7 @@ export default function Tutors({ tutors, loading, failed, onRetry, want, onViewP
       .filter((t) => !verifiedOnly || t.verified)
       .filter((t) => !onlineOnly || low(t.mode).includes("online"))
       .map((t) => ({ t, fit: fitOf(t, want) }))
-      .sort((a, b) => b.fit.score - a.fit.score || placeOf(a.t) - placeOf(b.t) || new Date(b.t.createdAt || 0) - new Date(a.t.createdAt || 0));
+      .sort((a, b) => b.fit.score - a.fit.score || placeOf(a.t) - placeOf(b.t) || yearsOf(b.t) - yearsOf(a.t) || new Date(b.t.createdAt || 0) - new Date(a.t.createdAt || 0));
   }, [tutors, query, verifiedOnly, onlineOnly, want]);
 
   const matches = list.filter((x) => x.fit.score > 0).length;
