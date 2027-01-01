@@ -10,7 +10,10 @@ const STEP = 4;
 // The tutors chosen for the home page, in this order (by tutor code): school teachers and college
 // lecturers with 2 to 7 years of experience, a full profile and a clear photo. A tutor who is no
 // longer approved drops off by themselves. To change who comes first, change this list.
-const CHOSEN = ["TUT0751", "TUT0006", "TUT0036", "TUT0156", "TUT0012", "TUT0754", "TUT0149"];
+const CHOSEN = [
+  "TUT0751", "TUT0006", "TUT0036", "TUT0156", "TUT0012", "TUT0754", "TUT0149", "TUT0169", "TUT0084", "TUT0067",
+  "TUT0181", "TUT0753", "TUT0743", "TUT0747", "TUT0009", "TUT0221", "TUT0131", "TUT0196", "TUT0150", "TUT0008",
+];
 const placeOf = (t) => { const n = CHOSEN.indexOf(t.tutorCode); return n < 0 ? CHOSEN.length : n; };
 import { ANY_AREA } from "../../seo/home";
 import { trackEvent } from "../../utils/analytics";
