@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { ArrowDown, Check, Copy, UsersRound } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
 import { CardList } from "../components/reviews/ReviewCards";
-import { PEOPLE, tapCards } from "../data/reviewTaps";
+import { AREAS, CLASSES, PEOPLE, SUBJECTS, tapCards } from "../data/reviewTaps";
 import { copyText } from "../utils/copyText";
 import { MUST_OPEN_BROWSER, accountLink, reportStep, startNextPerson } from "../utils/reviewFunnel";
 import "@fontsource-variable/plus-jakarta-sans";
@@ -23,6 +23,9 @@ export default function ReviewPage() {
   const from = useParams().from || "";
   const [role, setRole] = useState("parent");
   const [tapped, setTapped] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [areas, setAreas] = useState([]);
   const [posted, setPosted] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
@@ -39,18 +42,23 @@ export default function ReviewPage() {
   }, [posted]);
 
   const person = PEOPLE.find((p) => p.key === role);
-  const cards = tapCards(person, tapped);
+  const cards = tapCards(person, tapped, { classes, subjects, areas });
   const report = (step) => reportStep(step, { from });
-  const toggle = (label) => setTapped((list) => (list.includes(label) ? list.filter((l) => l !== label) : [...list, label]));
-  const taps = (title, choices) => (
+  const clear = () => { setTapped([]); setClasses([]); setSubjects([]); setAreas([]); };
+  const flip = (list, label) => (list.includes(label) ? list.filter((l) => l !== label) : [...list, label]);
+  // One class and one area for a parent or student, several for a tutor
+  const choose = (set) => (label) => set((list) => (role === "teacher" ? flip(list, label) : list.includes(label) ? [] : [label]));
+  // "All subjects" and single subjects replace each other
+  const tapSubject = (label) => setSubjects((list) => (label === SUBJECTS[0] ? (list.includes(label) ? [] : [label]) : flip(list.filter((l) => l !== SUBJECTS[0]), label)));
+  const taps = (title, labels, chosen, tap) => (
     <fieldset className="mt-5">
       <legend className={`text-[15px] font-semibold ${ink}`}>{title}</legend>
       <div className="mt-2.5 flex flex-wrap gap-2">
-        {choices.map(([label]) => {
-          const on = tapped.includes(label);
+        {labels.map((label) => {
+          const on = chosen.includes(label);
           return (
-            <button key={label} type="button" aria-pressed={on} onClick={() => toggle(label)}
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium ${focus} ${on
+            <button key={label} type="button" aria-pressed={on} onClick={() => tap(label)}
+              className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 text-[15px] font-medium ${focus} ${on
                 ? "border-[#5046d8] bg-[#f1f0ff] text-[#3d33b8] dark:border-[#8f88ff] dark:bg-[#8f88ff]/15 dark:text-[#dedbff]"
                 : "border-[#d5d9e8] bg-white text-[#2a3150] dark:border-[#2f3860] dark:bg-[#161c38] dark:text-[#dfe3f5]"}`}>
               {on && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}{label}
@@ -77,7 +85,7 @@ export default function ReviewPage() {
             {/* For a parent and a student on one phone: one review each, from their own account */}
             <div className="mt-6 border-t border-[#e6e8f2] pt-5 dark:border-[#232a47]">
               <p className={`text-[15px] font-semibold ${ink}`}>Is someone else in your family reviewing too?</p>
-              <button type="button" onClick={() => { startNextPerson(from); report("open"); setTapped([]); setPosted(false); window.scrollTo(0, 0); }} className={`${second} mt-3`}>
+              <button type="button" onClick={() => { startNextPerson(from); report("open"); clear(); setPosted(false); window.scrollTo(0, 0); }} className={`${second} mt-3`}>
                 <UsersRound className="h-4 w-4" aria-hidden="true" /> Start their review
               </button>
               <p className={`mt-2 text-[13.5px] leading-relaxed ${muted}`}>One review per person, from their own Gmail.</p>
@@ -99,14 +107,17 @@ export default function ReviewPage() {
 
             <div role="group" aria-label="I am a" className="mt-5 grid grid-cols-3 gap-2">
               {PEOPLE.map((p) => (
-                <button key={p.key} type="button" aria-pressed={role === p.key} onClick={() => { if (p.key !== role) { setRole(p.key); setTapped([]); } }}
+                <button key={p.key} type="button" aria-pressed={role === p.key} onClick={() => { if (p.key !== role) { setRole(p.key); clear(); } }}
                   className={`min-h-11 cursor-pointer rounded-xl border text-[15px] font-semibold ${focus} ${role === p.key ? "border-[#5046d8] bg-[#5046d8] text-white" : "border-[#d5d9e8] bg-white text-[#2a3150] dark:border-[#2f3860] dark:bg-[#161c38] dark:text-[#dfe3f5]"}`}>
                   {p.label}
                 </button>
               ))}
             </div>
-            {taps("What is good?", person.good)}
-            {taps("What could be better?", person.better)}
+            {taps(role === "teacher" ? "Classes you teach" : "Class", CLASSES, classes, choose(setClasses))}
+            {taps(role === "teacher" ? "Subjects you teach" : "Subject", SUBJECTS, subjects, tapSubject)}
+            {taps(role === "teacher" ? "Areas you teach in" : "Location", AREAS, areas, choose(setAreas))}
+            {taps("What is good?", person.good.map((c) => c[0]), tapped, (label) => setTapped((list) => flip(list, label)))}
+            {taps("What could be better?", person.better.map((c) => c[0]), tapped, (label) => setTapped((list) => flip(list, label)))}
 
             <section ref={cardsRef} className="scroll-mt-4 pt-7">
               <h2 aria-live="polite" className={`text-[19px] font-bold tracking-[-0.02em] ${ink}`}>{cards.length ? "Pick one, copy it and post it" : "Or go straight to Google"}</h2>
