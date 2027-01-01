@@ -51,6 +51,7 @@ const BlogPage = lazyPage(() => import("./pages/BlogPage"));
 const BlogDetail = lazyPage(() => import("./pages/BlogDetail"));
 const ThankYou = lazyPage(() => import("./pages/ThankYou"));
 const TutorFeedback = lazyPage(() => import("./pages/TutorFeedback"));
+const ReviewPage = lazyPage(() => import("./pages/ReviewPage"));
 const DemoTimePicker = lazyPage(() => import("./pages/DemoTimePicker"));
 const TutorRegistration = lazyPage(() => import("./pages/TutorRegistration"));
 const PartialTutorForm = lazyPage(() => import("./pages/PartialTutorForm"));
@@ -247,6 +248,8 @@ export default function App() {
           <Route path="/parent-enquiry" element={<ParentEnquiryForm />} />
           <Route path="/thank-you" element={<Private><ThankYou /></Private>} />
           <Route path="/tutor-feedback/:token" element={<Private><TutorFeedback /></Private>} />
+          <Route path="/review" element={<Private><ReviewPage /></Private>} />
+          <Route path="/r/:from" element={<Private><ReviewPage /></Private>} />
           <Route path="/demo-time/:token" element={<Private><DemoTimePicker /></Private>} />
           <Route path="/tutor-verification" element={<TutorRegistration />} />
           <Route path="/partial-verification" element={<Private><PartialTutorForm /></Private>} />
