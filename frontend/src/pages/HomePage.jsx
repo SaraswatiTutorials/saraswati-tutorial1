@@ -233,7 +233,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#eff6ff,transparent_50%),radial-gradient(ellipse_at_bottom,#f5f3ff,transparent_50%),linear-gradient(to_bottom,#f8fafc,#f1f5f9)] dark:bg-none dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 selection:bg-blue-600 selection:text-white">
       <Seo
         title="Best Home Tuition in Bangalore | Saraswati Tutorials"
-        description="Experienced home tutors in Bangalore for Classes 1–12 and degree courses across CBSE, ICSE, IGCSE, IB and State Board. One-to-one, at home or online."
+        description="Verified home tutors in Bangalore for Classes 1–12 and degree courses. Free demo within 24 hours, fees starting from ₹4,500/month."
         path="/"
         schema={homeSchema}
       />
