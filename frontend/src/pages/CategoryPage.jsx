@@ -23,7 +23,7 @@ export default function CategoryPage() {
         <Helmet>
           {/* Thin legacy page: the full subject and class pages are indexed instead */}
           <meta name="robots" content="noindex, follow" />
-          <title>{mainCategory.name} in Bangalore | Saraswati Tutorial</title>
+          <title>{mainCategory.name} in Bangalore | Saraswati Tutorials</title>
           <meta
             name="description"
             content={
