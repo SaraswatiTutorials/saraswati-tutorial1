@@ -5,6 +5,13 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "saraswati-tutorial1-rho.vercel.app" }], "destination": "https://saraswatitutorial.com/$1", "permanent": true },
+    { "source": "/courses/school-tuition/:level/maths", "destination": "/maths-home-tuition-bangalore", "permanent": true },
+    { "source": "/courses/school-tuition/:level/science", "destination": "/science-tuition-bangalore", "permanent": true },
+    { "source": "/courses/school-tuition/class-9-10", "destination": "/class-10-tuition-bangalore", "permanent": true },
+    { "source": "/courses/competitive-exams/jee/physics", "destination": "/physics-home-tuition-bangalore", "permanent": true },
+    { "source": "/courses/skills/communication/spoken-english", "destination": "/english-tuition-bangalore", "permanent": true },
+    { "source": "/courses/:path*", "destination": "/tuition-services", "permanent": true },
     { "source": "/about", "destination": "/about-us", "permanent": true },
     { "source": "/contact", "destination": "/contact-details", "permanent": true },
     { "source": "/tutors", "destination": "/", "permanent": true },
