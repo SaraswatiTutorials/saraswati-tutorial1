@@ -2,18 +2,18 @@ import { Link, useLocation } from "react-router-dom";
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Lightbulb, Mail, MessageCircle, Phone } from "lucide-react";
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
-import { SUBJECT_PHOTOS } from "../components/subjects/photos";
+import { SEO_PAGE_PHOTOS } from "../components/seoPagePhotos";
 import PhotoCredit from "../components/PhotoCredit";
 import Seo from "../components/seo/Seo";
 import RichText from "../components/seo/RichText";
 import { LINK_PAGES, SEO_PAGES } from "../seo/content";
 import { pageSchema, updatedOn } from "../seo/pageSchema";
-import { CONTACT } from "../seo/site";
+import { CONTACT, absoluteUrl } from "../seo/site";
 import { trackEvent } from "../utils/analytics";
 
 // One page per subject, class, mode and Bangalore area, plus the hubs. All text comes from seo/content.js and is prerendered to static HTML
 // at build time, so search engines and AI crawlers read it without running JavaScript. The subjects in SUBJECT_PATHS
-// (seo/routes.js) have their own layout instead: pages/SubjectPage.jsx. The other subject pages add a photo (components/subjects/photos.js),
+// (seo/routes.js) have their own layout instead: pages/SubjectPage.jsx. Each page has a photo at the top (components/seoPagePhotos.js),
 // and their sections can have stages (class by class), mistakes (where marks are lost) and a tip from our tutors.
 
 function Breadcrumbs({ crumbs }) {
@@ -228,11 +228,12 @@ export default function SeoPage() {
   const { pathname } = useLocation();
   const page = SEO_PAGES[pathname.replace(/\/+$/, "") || "/"];
   if (!page) return null;
-  const photo = SUBJECT_PHOTOS[page.path];
+  const photo = SEO_PAGE_PHOTOS[page.path];
+  const image = photo && absoluteUrl(photo.src);
 
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#eff6ff,transparent_50%),radial-gradient(ellipse_at_bottom,#f5f3ff,transparent_50%),linear-gradient(to_bottom,#f8fafc,#f1f5f9)] font-sans text-slate-900 selection:bg-blue-600 selection:text-white dark:bg-none dark:bg-slate-950 dark:text-slate-100">
-      <Seo title={page.title} description={page.description} path={page.path} schema={pageSchema(page)} />
+      <Seo title={page.title} description={page.description} path={page.path} image={image} imageAlt={photo?.alt} schema={pageSchema(page, image)} />
       <SiteHeader city="Bangalore" />
 
       <main>

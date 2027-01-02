@@ -170,7 +170,7 @@ export default function BlogDetail() {
           {blog.image && (
             <div className="mx-auto mt-8 max-w-[980px] sm:mt-10">
               <figure className="desk-photo !pb-[10px]">
-                <img src={coverUrl(blog.image, 1400)} alt="" className="max-h-[480px]" fetchpriority="high" />
+                <img src={coverUrl(blog.image, 1400)} alt={blog.title} className="max-h-[480px]" fetchpriority="high" />
               </figure>
             </div>
           )}
