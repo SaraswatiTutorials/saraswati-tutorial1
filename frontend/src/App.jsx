@@ -59,9 +59,6 @@ const JoinCommunity = lazyPage(() => import("./pages/JoinCommunity"));
 const PaymentPage = lazyPage(() => import("./pages/PaymentPage"));
 const BlogLogin = lazyPage(() => import("./pages/BlogLogin"));
 const AdminBlogEditor = lazyPage(() => import("./pages/AdminBlogEditor"));
-const CategoryPage = lazyPage(() => import("./pages/CategoryPage"));
-const CoursePage = lazyPage(() => import("./pages/CoursePage"));
-const SubCategoryPage = lazyPage(() => import("./pages/SubCategoryPage"));
 const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
 const Disclaimer = lazyPage(() => import("./pages/Disclaimer"));
 const TermsConditions = lazyPage(() => import("./pages/TermsAndConditions"));
@@ -305,10 +302,6 @@ export default function App() {
           />
 
           <Route path="/testimonials" element={<Testimonials />} />
-
-          <Route path="/courses/:category" element={<CategoryPage />} />
-          <Route path="/courses/:main/:sub" element={<SubCategoryPage />} />
-          <Route path="/courses/:main/:sub/:course" element={<CoursePage />} />
 
           <Route path="/terms-conditions" element={<TermsConditions />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
