@@ -166,7 +166,7 @@ const IGCSE = {
   description: `IGCSE tutors in Bangalore for Maths, sciences and English: Core and Extended, past papers, AS & A Level, at home or online. Grade 10 from ${fee("10", "IGCSE")} a month.`,
   h1: ["IGCSE", "home tuition in Bangalore"],
   intro: "IGCSE papers ask students to explain, work without a calculator and use what they know. We find tutors who have taught the Cambridge syllabus, for one-to-one classes at your home or online.",
-  photo: { name: "writing-notes" },
+  photo: { name: "board-igcse-class" },
   about: {
     title: "What IGCSE is",
     text: [
@@ -353,7 +353,7 @@ const NIOS = {
   description: `NIOS tutors in Bangalore for Class 10 and 12: subject choice, assignments and exam practice at your child's pace, at home or online. From ${fee("10", "NIOS")} a month.`,
   h1: ["NIOS", "home tuition in Bangalore"],
   intro: "NIOS is for students who need a timetable of their own: sport, music, health, a job, or a fresh start after a hard year. Our tutor becomes the regular class they do not have, at home or online.",
-  photo: { name: "board-nios" },
+  photo: { name: "board-nios-class" },
   about: {
     title: "What NIOS is",
     text: [

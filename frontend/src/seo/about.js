@@ -43,7 +43,7 @@ const ABOUT_US = {
   description: "Saraswati Tutorials finds one private tutor for one child, for home or online tuition in Bangalore and Mumbai. Who we are, how we work and how to reach us.",
   h1: "About Saraswati Tutorials",
   intro: "We find one tutor for one child, for classes at home or online, in Bangalore and Mumbai. Then we stay involved, class after class.",
-  photo: { name: "about-home", caption: "One pencil, one notebook, one child." },
+  photo: { name: "about-study", caption: "One pencil, one notebook, one child." },
   // The tall print in the hero, our own picture with our message, and the note taped beside it
   sign: { name: "about-sign", caption: "The right tutor, a brighter future." },
   note: { text: "We believe in every child.", sign: "Saraswati Tutorials" },
@@ -145,7 +145,7 @@ const OUR_APPROACH = {
   description: "How we arrange a home or online tutor in Bangalore: we take your child's measure, send up to three tutor profiles, start with a free demo and log every class.",
   h1: ["Made to measure.", "Our approach to home tuition"],
   intro: "A good tailor measures first and cuts later. We work the same way. Before we suggest a tutor, we take your child's measure: the class, the board, the subjects, your area and timings, and the kind of teacher your child gets along with.",
-  photo: { name: "approach-tailor", caption: "Measure first, cut later." },
+  photo: { name: "approach-measure", caption: "Measure first, cut later." },
   // The parent enquiry form, as a tailor's order slip. The handwritten answers are an example.
   slip: [
     { label: "Class", asks: "1 to 12, or a degree course", example: "Class 9" },
@@ -176,6 +176,7 @@ const OUR_APPROACH = {
     "Parents tell us how the demo went before regular classes are confirmed.",
   ],
   online: {
+    photo: { name: "approach-laptop" },
     title: "At home, or online",
     text: [
       "At home, the tutor sits with your child at their own study table. Online classes are one-to-one as well: live, with a tutor from the same panel, and about 30% cheaper.",
@@ -244,7 +245,7 @@ const WHY_CHOOSE_US = {
     {
       id: "boards",
       says: "Board exams are this year.",
-      photo: "why-smile",
+      photo: "why-exam",
       answer: "Look at the Elite Mentor plan: senior tutors with 5 to 12 years of experience, a test every two weeks, and WhatsApp doubt support with the same tutor. Our exam preparation page has the 2027 board dates and a study plan.",
       links: [
         { to: "/exam-preparation", label: "Exam preparation" },
@@ -269,7 +270,7 @@ const WHY_CHOOSE_US = {
     {
       id: "far",
       says: "No tutor seems to come to our area.",
-      photo: "approach-online",
+      photo: "why-laptop",
       answer: "We match tutors by the real distance to your home, across Bangalore. If no one can reach you, online classes are one-to-one too, with a tutor from the same panel, at about 30% lower fees.",
       links: [
         { to: "/areas-we-serve", label: "Areas we serve" },
@@ -279,7 +280,7 @@ const WHY_CHOOSE_US = {
     {
       id: "board",
       says: "Our child studies IGCSE or IB.",
-      photo: "about-home",
+      photo: "why-college",
       answer: "We arrange tutors for IGCSE and IB as well as CBSE, ICSE and State Board, who teach from the same syllabus your child's school follows.",
       links: [
         { to: "/igcse-tuition-bangalore", label: "IGCSE tuition" },

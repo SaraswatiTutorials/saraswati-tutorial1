@@ -14,6 +14,7 @@ export const PARENT_PHOTOS = {
   "sign-boy": sign(boy600, boy1199, "A smiling boy in a yellow T-shirt holding a handwritten sign: Saraswati Tutorial. Find the right tutor for a brighter future. All subjects, all classes, online and home tutors. saraswatitutorial.com"),
   "sign-girl": sign(girl600, girl1199, "A smiling girl in a pink T-shirt holding a handwritten sign: Saraswati Tutorial. Learn, practice, excel. All subjects, all classes, online and home tutors. www.saraswatitutorial.com"),
   "tutor-home": TUTOR_PHOTOS["tutor-home"],
+  "tutor-suit": TUTOR_PHOTOS["tutor-suit"],
   "tutor-online": TUTOR_PHOTOS["tutor-online"],
   "about-home": ABOUT_PHOTOS["about-home"],
   "about-family": ABOUT_PHOTOS["about-family"],

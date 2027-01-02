@@ -163,7 +163,7 @@ function HomeOrOnline() {
           <p className="ta-after"><Link to={online.link.to} className="ta-link">{online.link.label}</Link></p>
         </div>
         <figure className="ta-online-photo">
-          <AboutPhoto name="approach-online" sizes="(min-width: 960px) 540px, 92vw" />
+          <AboutPhoto name={online.photo.name} sizes="(min-width: 960px) 540px, 92vw" />
         </figure>
       </div>
     </section>

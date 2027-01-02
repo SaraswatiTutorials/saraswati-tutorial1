@@ -232,7 +232,7 @@ const FAQS = {
 // ─── Online Tuition: the parts its new design adds to the page in content.js ───
 
 export const ONLINE_EXTRAS = {
-  photo: "approach-online",
+  photo: "tutor-suit",
   // Ticked one by one in "Check your setup"
   setup: [
     { id: "device", title: "A laptop or tablet", text: "With a camera and a microphone." },

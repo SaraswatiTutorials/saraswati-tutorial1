@@ -5,6 +5,7 @@ import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
 import RichText, { plainText } from "../seo/RichText";
+import PagePhotoCredits from "../PagePhotoCredits";
 import { PHOTOS } from "../resources/photos";
 import { BOARD_PHOTOS } from "./photos";
 import { BOARD_LINKS } from "./links";
@@ -46,6 +47,7 @@ export function BoardShell({ page, look, children }) {
       <main data-own-colors>
         <Seo title={page.title} description={page.description} path={page.path} image={`${SITE_URL}${photoOf(page.photo.name).src}`} schema={pageSchema(page)} />
         {children}
+        <PagePhotoCredits photos={[photoOf(page.photo.name)]} />
       </main>
       <SiteFooter city="Bangalore" />
     </div>

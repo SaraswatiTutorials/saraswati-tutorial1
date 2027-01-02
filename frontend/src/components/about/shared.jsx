@@ -5,6 +5,7 @@ import SiteHeader from "../SiteHeader";
 import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
 import RichText, { plainText } from "../seo/RichText";
+import PagePhotoCredits from "../PagePhotoCredits";
 import { ABOUT_PHOTOS } from "./photos";
 import { ABOUT_LINKS } from "./links";
 import { ABOUT_UPDATED } from "../../seo/about";
@@ -42,6 +43,7 @@ export function AboutShell({ page, look, type = "WebPage", children }) {
       <main data-own-colors>
         <Seo title={page.title} description={page.description} path={page.path} image={imageOf(page)} schema={pageSchema(page, type)} />
         {children}
+        <PagePhotoCredits photos={[page.photo.name, page.online?.photo.name, ...(page.homes || []).map((home) => home.photo)].map((name) => ABOUT_PHOTOS[name])} />
       </main>
       <SiteFooter city="Bangalore" />
     </div>
