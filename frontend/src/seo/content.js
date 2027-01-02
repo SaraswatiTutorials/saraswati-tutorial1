@@ -12,7 +12,7 @@ import { BOARD_PAGES, BOARDS_HUB } from "./boards.js";
 import { ABOUT_PAGES } from "./about.js";
 import { BOARD_PATHS, BOARDS_HUB_PATH, SEO_PATHS } from "./routes.js";
 
-export const CONTENT_UPDATED = "2026-12-10";
+export const CONTENT_UPDATED = "2027-01-02";
 
 const from = (classGrade, curriculum = "CBSE", online = false) => rupees(feeFrom(classGrade, curriculum, online));
 
@@ -1618,7 +1618,7 @@ const hubPages = [
     path: "/tuition-services",
     kind: "hub",
     linkLabel: "All Tuition Services",
-    updated: "2026-12-16",
+    updated: "2027-01-02",
     title: "Best Tuition in Bangalore | Home & Online Tutors, Fees",
     description: `Tuition in Bangalore compared: home tutor, online class or coaching centre, with monthly fees by class. One-to-one from ${FEES.class10Online} online for Class 10.`,
     eyebrow: "Tuition services",

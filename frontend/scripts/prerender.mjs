@@ -154,7 +154,8 @@ if (blogs.length) {
 }
 console.log(`prerender: ${articles} of ${blogs.length} articles written`);
 
-// 3. sitemap.xml: prerendered pages, other public pages, and blog posts
+// 3. sitemap.xml: prerendered pages, other public pages, and blog posts, each with its photos
+// (Google's image sitemap tags), so Google Images can find them
 const xml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const lastmodOf = (pagePath) => {
   if (RESOURCE_PATHS.includes(pagePath)) return RESOURCES_UPDATED;
@@ -181,15 +182,26 @@ for (const blog of blogs) {
   entries.push({ loc: urlOf(`/blogs/${encodeURIComponent(blog.slug.trim())}`), lastmod: /^\d{4}-\d{2}-\d{2}$/.test(lastmod) ? lastmod : undefined });
 }
 
+// The photos in a page's HTML: not the logos, nor the small pictures of the menus (files in public/
+// and menu-*), nor pictures inside the HTML itself (data:)
+async function photosOf(loc) {
+  const pagePath = loc === MUMBAI_URL ? MUMBAI_PATH : new URL(loc).pathname;
+  const html = await fs.readFile(fileOf(pagePath), "utf8").catch(() => "");
+  const sources = [...html.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)].map(([, src]) => src.replace(/&amp;/g, "&"));
+  const photos = sources.filter((src) => (src.startsWith("/assets/") && !src.startsWith("/assets/menu-")) || src.startsWith("https://res.cloudinary.com/"));
+  return [...new Set(photos)].map((src) => new URL(src, SITE_URL).href);
+}
+for (const entry of entries) entry.photos = await photosOf(entry.loc);
+
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${entries
-  .map((entry) => `  <url>\n    <loc>${xml(entry.loc)}</loc>${entry.lastmod ? `\n    <lastmod>${entry.lastmod}</lastmod>` : ""}\n  </url>`)
+  .map((entry) => `  <url>\n    <loc>${xml(entry.loc)}</loc>${entry.lastmod ? `\n    <lastmod>${entry.lastmod}</lastmod>` : ""}${entry.photos.map((photo) => `\n    <image:image><image:loc>${xml(photo)}</image:loc></image:image>`).join("")}\n  </url>`)
   .join("\n")}
 </urlset>
 `;
 await fs.writeFile(path.join(dist, "sitemap.xml"), sitemap);
-console.log(`prerender: sitemap.xml with ${entries.length} URLs (${blogs.length} blog posts)`);
+console.log(`prerender: sitemap.xml with ${entries.length} URLs (${blogs.length} blog posts, ${entries.reduce((sum, entry) => sum + entry.photos.length, 0)} photos)`);
 
 // 4. llms.txt (https://llmstxt.org): who we are and where the facts live
 const byKind = (...kinds) => SEO_PAGE_LIST.filter((page) => kinds.includes(page.kind));

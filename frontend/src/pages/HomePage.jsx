@@ -5,7 +5,7 @@ import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import { CheckCircle2, Home, X } from "lucide-react";
 import { plainText } from "../components/seo/RichText";
-import { faqSchema, organizationSchema, websiteSchema } from "../seo/site";
+import { OG_IMAGE_URL, faqSchema, organizationSchema, webPageSchema, websiteSchema } from "../seo/site";
 import { FOOTER_SERVICE_LINKS } from "../seo/routes";
 import FrontDoor from "../components/home/FrontDoor";
 import GroupPhoto from "../components/home/GroupPhoto";
@@ -226,6 +226,7 @@ export default function HomePage() {
   const homeSchema = [
     organizationSchema({ catalog: FOOTER_SERVICE_LINKS.map((link) => ({ name: link.label, path: link.path })) }),
     websiteSchema(),
+    webPageSchema({ path: "/", name: "Home Tuition in Bangalore | Saraswati Tutorials", image: OG_IMAGE_URL }),
     faqSchema(FAQS.map((faq) => ({ q: faq.q, a: plainText(faq.a) }))),
   ];
 

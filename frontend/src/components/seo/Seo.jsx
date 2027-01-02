@@ -14,16 +14,17 @@ export function SiteDefaults() {
       <meta property="og:locale" content="en_IN" />
       <meta property="og:type" content="website" />
       <meta property="og:image" content={OG_IMAGE_URL} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content="A home tutor teaching a student at a study table" />
       <meta name="twitter:card" content="summary_large_image" />
     </Helmet>
   );
 }
 
-// path: the page's own path (canonical URL); schema: JSON-LD objects
-export default function Seo({ title, description, path, noindex = false, type = "website", image, schema = [] }) {
+const DEFAULT_IMAGE = { url: OG_IMAGE_URL, width: 1200, height: 630, alt: "A home tutor teaching a student at a study table" };
+
+// path: the page's own path (canonical URL); schema: JSON-LD objects.
+// image: the page's main picture (full URL), which Google may show beside the result; imageAlt says what is in it
+export default function Seo({ title, description, path, noindex = false, type = "website", image, imageAlt, schema = [] }) {
+  const picture = image ? { url: image, alt: imageAlt } : DEFAULT_IMAGE;
   const url = path ? absoluteUrl(path) : null;
   return (
     <Helmet>
@@ -35,7 +36,10 @@ export default function Seo({ title, description, path, noindex = false, type = 
       {description && <meta property="og:description" content={description} />}
       {url && <meta property="og:url" content={url} />}
       <meta property="og:type" content={type} />
-      {image && <meta property="og:image" content={image} />}
+      <meta property="og:image" content={picture.url} />
+      {picture.width && <meta property="og:image:width" content={String(picture.width)} />}
+      {picture.height && <meta property="og:image:height" content={String(picture.height)} />}
+      {picture.alt && <meta property="og:image:alt" content={picture.alt} />}
       <meta name="twitter:title" content={title} />
       {description && <meta name="twitter:description" content={description} />}
       {schema.map((item, index) => (

@@ -10,11 +10,12 @@ const formatDate = (iso) => {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 };
 
-export function pageSchema(page) {
+// image: the full URL of the page's main photo
+export function pageSchema(page, image) {
   const schema = [
     organizationSchema(),
     breadcrumbSchema(page.crumbs),
-    webPageSchema({ path: page.path, name: page.title, description: page.description, dateModified: page.updated || CONTENT_UPDATED }),
+    webPageSchema({ path: page.path, name: page.title, description: page.description, dateModified: page.updated || CONTENT_UPDATED, image }),
   ];
   if (page.service) {
     schema.push(

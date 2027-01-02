@@ -10,7 +10,7 @@ import SiteFooter from "../SiteFooter";
 import Seo from "../seo/Seo";
 import RichText from "../seo/RichText";
 import { LINK_PAGES } from "../../seo/content";
-import { CONTACT } from "../../seo/site";
+import { CONTACT, absoluteUrl } from "../../seo/site";
 import { trackEvent } from "../../utils/analytics";
 import { AtomCanvas, CellLab, ElementsLab, HelixCanvas, LatticeCanvas, ParabolaLab, PendulumLab, PhLab, PunnettLab, SurfaceCanvas, TricksLab } from "./stemLab";
 import { BookCanvas, MarkingLab, MarksLab, TenseLab } from "./englishLab";
@@ -551,7 +551,7 @@ export default function StemPage({ page, schema, updated }) {
 
   return (
     <div className={`sx is-${look.id}`} ref={root}>
-      <Seo title={page.title} description={page.description} path={page.path} schema={schema} />
+      <Seo title={page.title} description={page.description} path={page.path} image={photo && absoluteUrl(photo.src)} imageAlt={photo?.alt} schema={schema} />
       <SiteHeader city="Bangalore" />
 
       <main data-own-colors>
