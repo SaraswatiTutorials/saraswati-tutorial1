@@ -159,8 +159,8 @@ export default function IgcsePage() {
           </div>
           <div className="omr-hero-side">
             <WordGrid />
-            {/* A wide photo in a tall box: sizes is the width of the whole photo, not of the box */}
-            <div className="omr-hero-photo"><BoardPhoto name={page.photo.name} priority sizes="(min-width: 900px) 960px, 820px" /></div>
+            {/* sizes is the width of the whole photo, which is a little wider than its box */}
+            <div className="omr-hero-photo"><BoardPhoto name={page.photo.name} priority sizes="(min-width: 900px) 420px, 380px" /></div>
           </div>
         </header>
 
