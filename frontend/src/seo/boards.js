@@ -166,7 +166,7 @@ const IGCSE = {
   description: `IGCSE tutors in Bangalore for Maths, sciences and English: Core and Extended, past papers, AS & A Level, at home or online. Grade 10 from ${fee("10", "IGCSE")} a month.`,
   h1: ["IGCSE", "home tuition in Bangalore"],
   intro: "IGCSE papers ask students to explain, work without a calculator and use what they know. We find tutors who have taught the Cambridge syllabus, for one-to-one classes at your home or online.",
-  photo: { name: "board-igcse" },
+  photo: { name: "writing-notes" },
   about: {
     title: "What IGCSE is",
     text: [
