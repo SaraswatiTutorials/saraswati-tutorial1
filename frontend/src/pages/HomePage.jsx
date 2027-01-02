@@ -232,8 +232,8 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#eff6ff,transparent_50%),radial-gradient(ellipse_at_bottom,#f5f3ff,transparent_50%),linear-gradient(to_bottom,#f8fafc,#f1f5f9)] dark:bg-none dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 selection:bg-blue-600 selection:text-white">
       <Seo
-        title="Get a Free Demo in 24 Hours | Home Tutors in Bangalore"
-        description="Verified home tutors in Bangalore starting from ₹4,500/month. Free demo guaranteed within 24 hours."
+        title="Get Home Tutor Demo in 24 Hours—Or Your First Class Is Free! | ₹4500/Month"
+        description="Get a verified home tutor demo in whole Bangalore within 24 hours, or your demo is on us! 1-on-1 Classes 1–12 & degree starting from ₹4,500/month. Home tutor or online tuition."
         path="/"
         schema={homeSchema}
       />
