@@ -49,7 +49,7 @@ export function organizationSchema({ catalog } = {}) {
     image: OG_IMAGE_URL,
     slogan: "Beyond Tuition",
     description:
-      "Saraswati Tutorials arranges verified private tutors for one-to-one home tuition and online tuition in Bangalore and Mumbai, for Classes 1 to 12 and degree courses across CBSE, ICSE, IGCSE, IB and State Board.",
+      "Verified home tutors in Bangalore for Classes 1–12 and degree courses. Free demo within 24 hours, fees starting from ₹4,500/month. One-to-one tuition at home or online, also in Mumbai, across CBSE, ICSE, IGCSE, IB and State Board.",
     email: CONTACT.email,
     telephone: CONTACT.phones[0].tel,
     areaServed: [
@@ -60,7 +60,7 @@ export function organizationSchema({ catalog } = {}) {
       "@type": "ContactPoint",
       telephone: phone.tel,
       email: CONTACT.email,
-      contactType: "customer support",
+      contactType: "customer service",
       areaServed: "IN",
       availableLanguage: ["English", "Hindi", "Kannada"],
     })),
@@ -166,7 +166,7 @@ export function serviceSchema({ name, description, path, serviceType, area, area
     availableChannel: {
       "@type": "ServiceChannel",
       serviceUrl: `${SITE_URL}/parent-enquiry`,
-      servicePhone: { "@type": "ContactPoint", telephone: CONTACT.phones[0].tel, contactType: "customer support" },
+      servicePhone: { "@type": "ContactPoint", telephone: CONTACT.phones[0].tel, contactType: "customer service" },
     },
   };
   if (audience) schema.audience = { "@type": "EducationalAudience", educationalRole: "student", audienceType: audience };
